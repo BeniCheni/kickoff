@@ -2,11 +2,17 @@ import { catalogueNumber, COVER_LIBRARY, type MatchdayBook } from '../lib/lensSe
 import { BookDateLine } from './BookDateLine'
 import { CoverBand } from './CoverBand'
 import { MatchdayLines } from './MatchdayLines'
+import { getPhotograph } from '../lib/photographs'
+import { Photograph } from './Photograph'
 
-export function BookCover({ book, now, league }: { book: MatchdayBook | null; now: string; league: string }) {
+export function BookCover({ book, now, league, priority }: {
+  book: MatchdayBook | null; now: string; league: string; priority?: boolean
+}) {
   const slot = book ? book.closed ? 'closed' : book.slot : 'register'
   const [title, tagline] = COVER_LIBRARY[slot]
+  const photograph = getPhotograph(slot)
   return <div className="book-cover" data-stock="black" data-slot={slot}>
+    {photograph && <Photograph files={photograph} priority={priority} />}
     <div className="book-scrim">
       <div className="book-title-block">
         <h2 className="book-title">{title}</h2>

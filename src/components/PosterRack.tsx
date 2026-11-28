@@ -150,7 +150,7 @@ export function PosterRack({
                 onRegister()
               }
             }} />
-          <BookCover book={book} now={now} league={COMPETITIONS[league].name} />
+          <BookCover book={book} now={now} league={COMPETITIONS[league].name} priority={i === rest} />
         </div>
       })}
     </div>

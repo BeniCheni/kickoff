@@ -33,10 +33,15 @@ function kickoffHarnessSpecimen() {
 // straight from the filesystem by double-click, the way the original prototype did.
 // `--mode offline` is the separate Fixtures-and-Table file (N0-Q2 Keep). It does not replace single.
 // The default build emits a normal static bundle for hosting.
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, command }) => ({
   base: './',
   // The header's version string comes from package.json — one source of truth.
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __KICKOFF_PHOTOGRAPH_DIRECTORY__: JSON.stringify(
+      mode === 'single' || mode === 'offline' ? null : command === 'serve' ? '/photographs/' : './photographs/',
+    ),
+  },
   plugins: [
     themeBootstrap(),
     kickoffHarnessSpecimen(),

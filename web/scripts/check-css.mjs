@@ -43,6 +43,7 @@ assert.deepEqual(sources, [
   '../../src/components/PosterPart.tsx',
   '../../src/components/OpenedBook.tsx',
   '../../src/components/BookCover.tsx',
+  '../../src/components/Photograph.tsx',
   '../../src/components/CoverBand.tsx',
   '../../src/components/BookDateLine.tsx',
   '../../src/components/FixtureRow.tsx',

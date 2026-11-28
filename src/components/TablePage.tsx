@@ -155,7 +155,7 @@ export function TablePage() {
   const picker = <LeagueTabs league={league} onPick={pickLeague} />
   if (!rows.length) {
     return <div className="register">
-      <RegisterCover league={comp.name} asOf={null} />
+      <RegisterCover league={comp.name} asOf={null} showPhotograph={false} />
       {picker}
       <p className="register-note" data-voice="ink" data-empty-table="">
         No table in the snapshot for {comp.name} — {META.standingsDegraded?.includes(league)
