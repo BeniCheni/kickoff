@@ -29,7 +29,7 @@ import puppeteer from 'puppeteer-core'
 import { decodePng } from '../../scripts/decode-png.mjs'
 import { COMPETITIONS, COMPETITION_KEYS } from '../../src/lib/competitions.ts'
 import { addDays, brooklynDate, chooseWeeks, matrixAnchor, readSnapshot, startOfWeek } from '../../scripts/evidence-weeks.mjs'
-import { BITMAP_GLYPH, contrastRatio, createColdLoad, isLargeText, paintedColor, sampleContrast, unexpectedHost, unreadColors } from '../../scripts/rendered-contrast.mjs'
+import { BITMAP_GLYPH, contrastRatio, createColdLoad, isLargeText, paintedColor, parseColor, sampleContrast, unexpectedHost, unreadColors } from '../../scripts/rendered-contrast.mjs'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
 const chrome = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
@@ -205,7 +205,12 @@ async function collectText(page, scope = null) {
 // animations stop with the text, so the second capture never catches an ink mid-fade.
 // `scope` holds the sample to the text inside one element.
 async function measureContrast(page, id, width, shown, scope = null) {
-  const collected = await collectText(page, scope)
+  const [result] = await measureContrastScopes(page, width, shown, [{ id, scope }])
+  return result
+}
+
+async function measureContrastScopes(page, width, shown, scopes) {
+  const readings = await Promise.all(scopes.map(async ({ id, scope }) => ({ id, ...await collectText(page, scope) })))
   await page.evaluate(() => {
     const style = document.createElement('style')
     style.setAttribute('data-contrast-hide', '')
@@ -213,22 +218,24 @@ async function measureContrast(page, id, width, shown, scope = null) {
     document.documentElement.appendChild(style)
   })
   await page.setViewport({ width, height: 844, deviceScaleFactor: 1 })
-  const buffer = await page.screenshot({ fullPage: true })
-  const image = decodePng(buffer)
-  const samples = collected.samples.map((sample) => ({
-    ...sample,
-    color: paintedColor(sample.color, sample.fill),
-    large: isLargeText(sample.fontSize, sample.fontWeight),
-  }))
-  const scaleX = collected.innerWidth ? image.width / collected.innerWidth : 1
-  const scaleY = collected.scrollHeight ? image.height / collected.scrollHeight : 1
-  return {
-    id,
-    image: { width: image.width, height: image.height },
-    minimums: sampleContrast(samples, image, scaleX, scaleY, shown ? decodePng(shown) : null),
-    unread: unreadColors(samples),
-    pictographs: collected.pictographs,
-  }
+  const image = decodePng(await page.screenshot({ fullPage: true }))
+  const drawn = shown ? decodePng(shown) : null
+  return readings.map(({ id, samples, pictographs, scrollHeight, innerWidth }) => {
+    const painted = samples.map((sample) => ({
+      ...sample,
+      color: paintedColor(sample.color, sample.fill),
+      large: isLargeText(sample.fontSize, sample.fontWeight),
+    }))
+    const scaleX = innerWidth ? image.width / innerWidth : 1
+    const scaleY = scrollHeight ? image.height / scrollHeight : 1
+    return {
+      id,
+      image: { width: image.width, height: image.height },
+      minimums: sampleContrast(painted, image, scaleX, scaleY, drawn),
+      unread: unreadColors(painted),
+      pictographs,
+    }
+  })
 }
 
 function cellReceipt(id, state, errors) {
@@ -2130,6 +2137,132 @@ export async function captureWeeks(browser, { origins, out, weeks, contrast }, r
   return result
 }
 
+const PHOTOGRAPH_SLOTS = [
+  'fri', 'sat', 'sun', 'mon', 'midweek', 'firstNight', 'secondNight', 'europa',
+  'closed', 'register', 'registerShort', 'quiet', 'part',
+]
+
+export async function capturePhotographs(browser, origins, out, window, result, contrastCells) {
+  const harness = process.env.KICKOFF_HARNESS_ORIGIN ?? 'http://127.0.0.1:5175'
+  for (const theme of ['light', 'dark']) for (const width of WEEK_WIDTHS) {
+    const id = `photographs-${theme}-${width}`
+    const { context, page, errors } = await openPage(browser,
+      `${harness}/tests/harness/states.html?photographs&lens=poster&theme=${theme}`, theme, width, { reduced: true })
+    try {
+      await page.waitForSelector('[data-photograph-specimens]')
+      const cells = await page.evaluate(async () => {
+        const photos = [...document.querySelectorAll('[data-photograph-specimen]')]
+        for (const image of document.querySelectorAll('[data-photograph-specimen] picture img')) image.loading = 'eager'
+        return Promise.all(photos.map(async (cell) => {
+          const image = cell.querySelector('picture img')
+          if (image) await image.decode()
+          const caption = cell.querySelector('.photograph-caption')
+          const scrims = [...cell.querySelectorAll('[data-photograph-scrim]')].map(el => getComputedStyle(el).backgroundColor)
+          for (const el of cell.querySelectorAll('.book-title-block, .part-plate-text')) {
+            scrims.push(getComputedStyle(el, '::before').backgroundColor)
+          }
+          return {
+            slot: cell.dataset.photographSpecimen, file: image?.currentSrc ?? null,
+            caption: caption?.textContent ?? null, scrims,
+          }
+        }))
+      })
+      assert.deepEqual(cells.map(cell => cell.slot), [...PHOTOGRAPH_SLOTS, 'none'], id)
+      for (const { slot, file, caption, scrims } of cells) {
+        if (slot === 'none') {
+          assert.equal(file, null, id)
+          assert.equal(caption, null, id)
+          continue
+        }
+        assert.match(file, /\/photographs\/.+\.(avif|webp)$/, `${id} ${slot}`)
+        const wording = slot === 'part' ? 'ILLUSTRATIVE'
+          : slot === 'quiet' ? 'ART & TITLE · ILLUSTRATIVE' : 'ART · ILLUSTRATIVE'
+        assert.equal(caption, wording, `${id} ${slot}`)
+        assert.ok(scrims.length, `${id} ${slot} rendered without a scrim`)
+        for (const background of scrims) {
+          const color = parseColor(background)
+          assert.ok(color && color.r === 10 && color.g === 10 && color.b === 12 && color.a >= 0.9,
+            `${id} ${slot} scrim ${background} is below the 90% floor`)
+        }
+      }
+      const state = await inspect(page)
+      assert.equal(state.scrollWidth, state.innerWidth, id)
+      assert.deepEqual(errors, [], id)
+      const shown = await shoot(page, path.join(out, id + '.png'), width)
+      const measurements = await measureContrastScopes(page, width, shown, PHOTOGRAPH_SLOTS.map(slot => ({
+        id: `${id}-${slot}`, scope: `[data-photograph-specimen="${slot}"]`,
+      })))
+      for (const measurement of measurements) assert.ok(measurement.minimums.length, measurement.id)
+      contrastCells.push(...measurements)
+      result.push({ id, cells })
+    } finally { await context.close() }
+  }
+  for (const [app, origin] of Object.entries(origins)) {
+    for (const theme of ['light', 'dark']) for (const width of WEEK_WIDTHS) {
+      const id = `${app}-photographs-beyond-snapshot-${theme}-${width}`
+      const { context, page, errors } = await openPage(browser,
+        `${origin}/?lens=poster&date=${addDays(window.from, -7)}`, theme, width, { reduced: true })
+      try {
+        const state = await inspect(page)
+        assertCell(state, errors, { id, lens: 'poster', theme, tab: 'fixtures' })
+        assert.match(state.text, /Beyond the Snapshot/i, id)
+        assert.doesNotMatch(state.text, /generated photographs?|photograph is generated/i, id)
+        assert.equal(await page.$('.photograph-picture, .photograph-caption'), null, id)
+        await shoot(page, path.join(out, id + '.png'), width)
+        result.push(cellReceipt(id, state, errors))
+      } finally { await context.close() }
+    }
+  }
+}
+
+export async function provePhotographShift(browser, origins, anchor, results) {
+  for (const [app, origin] of Object.entries(origins)) for (const width of [360, 375, 390]) {
+    const id = `${app}-photograph-arrival-${width}`
+    const context = await browser.createBrowserContext()
+    try {
+      const page = await context.newPage()
+      await page.setViewport({ width, height: 844, deviceScaleFactor: 1 })
+      await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
+      await page.evaluateOnNewDocument(() => {
+        window.__photographShifts = []
+        new PerformanceObserver((entries) => {
+          for (const entry of entries.getEntries()) if (!entry.hadRecentInput) {
+            window.__photographShifts.push({ time: entry.startTime, value: entry.value })
+          }
+        }).observe({ type: 'layout-shift', buffered: true })
+      })
+      await page.setRequestInterception(true)
+      const blocked = []
+      let released = false
+      page.on('request', request => {
+        if (!released && new URL(request.url()).pathname.includes('/photographs/')) blocked.push(request)
+        else void request.continue().catch(() => {})
+      })
+      await page.goto(`${origin}/?lens=poster&date=${anchor}`, { waitUntil: 'domcontentloaded' })
+      await page.waitForSelector('.rack-slide [fetchpriority=high]')
+      await page.waitForFunction(() => !document.querySelector('.rack-slide [fetchpriority=high]').complete)
+      await page.evaluate(() => document.fonts.ready)
+      const geometry = () => [...document.querySelectorAll('.rack-faces, .book-title-block, .part-plate, .week-row, .page-foot')]
+        .map(el => { const { x, y, width, height } = el.getBoundingClientRect(); return [x, y, width, height] })
+      const before = await page.evaluate(geometry)
+      const start = await page.evaluate(() => performance.now())
+      assert.ok(blocked.length, id)
+      released = true
+      await Promise.all(blocked.map(request => request.continue()))
+      const file = await page.$eval('.rack-slide [fetchpriority=high]', async img => {
+        await img.decode()
+        return img.currentSrc
+      })
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+      const after = await page.evaluate(geometry)
+      const shifts = await page.evaluate(at => window.__photographShifts.filter(entry => entry.time >= at), start)
+      assert.deepEqual(after, before, id)
+      assert.deepEqual(shifts, [], id)
+      results.push({ id, file, shift: 0 })
+    } finally { await context.close() }
+  }
+}
+
 // The path after `fonts/`, so a relative stylesheet url and an absolute preload href
 // name the same file.
 export function fontFile(href) {
@@ -2265,7 +2398,13 @@ export async function captureRequests(browser, origins, anchor, rows = []) {
     await client.send('Network.enable')
     await client.send('Network.setCacheDisabled', { cacheDisabled: true })
     const log = createColdLoad()
-    client.on('Network.requestWillBeSent', (event) => log.requestWillBeSent(event))
+    const photographRequests = []
+    client.on('Network.requestWillBeSent', (event) => {
+      log.requestWillBeSent(event)
+      if (new URL(event.request.url).pathname.includes('/photographs/')) {
+        photographRequests.push({ url: event.request.url, priority: event.request.initialPriority })
+      }
+    })
     client.on('Network.responseReceived', (event) => log.responseReceived(event))
     client.on('Network.loadingFinished', (event) => log.loadingFinished(event))
     await page.setViewport({ width, height: 844, deviceScaleFactor: 1 })
@@ -2350,6 +2489,7 @@ export async function captureRequests(browser, origins, anchor, rows = []) {
       app,
       bytes: tally.bytes,
       hosts: tally.hosts,
+      photographRequests,
       preloads: usage.preloads,
       unused,
     })
@@ -3579,6 +3719,10 @@ async function main() {
     }
   }
   try {
+    steps.photographs = []
+    await capturePhotographs(browser, origins, out, window, steps.photographs, weekRun.contrast)
+    steps.photographShift = []
+    await provePhotographShift(browser, origins, anchor, steps.photographShift)
     steps.motion = await proveMotion(browser, origins, out)
     steps.poster = []
     await provePoster(browser, origins, fixtures, out, steps.poster, weekRun.contrast)
