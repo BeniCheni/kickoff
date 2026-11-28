@@ -81,6 +81,74 @@ const declared = FACES.flatMap(([family, style, weight, file]) => {
 
 const vite = readFileSync('public/faces.css', 'utf8')
 
+const syntheticSnapshot = {
+  fixtures: [{
+    competition: 'laliga' as const,
+    status: 'scheduled' as const,
+    home: { name: 'Home', sourceId: 'home' },
+    away: { name: 'Away', sourceId: 'away' },
+    venue: 'Ground',
+    note: 'Note',
+  }],
+  standings: {
+    laliga: [{ teamId: 'home', name: 'Full Name', shortName: 'Short Name', abbrev: 'HOM' }],
+  },
+}
+
+function extendedFiles(snapshot: Parameters<typeof inlineFaceCss>[2]): string[] {
+  const files: string[] = []
+  inlineFaceCss(vite, src => {
+    if (src.endsWith('-ext.woff2')) files.push(path.basename(src))
+    return Buffer.from('face')
+  }, snapshot)
+  return files.sort()
+}
+
+it.each([
+  ['no extended characters', () => {}, []],
+  ['a home team name', s => { s.fixtures[0]!.home.name += 'ğ' }, ['KickoffMono-Regular-ext.woff2', 'LibreCaslonText-Regular-ext.woff2']],
+  ['an away team name', s => { s.fixtures[0]!.away.name += 'ğ' }, ['KickoffMono-Regular-ext.woff2', 'LibreCaslonText-Regular-ext.woff2']],
+  ['a venue', s => { s.fixtures[0]!.venue += 'ğ' }, ['KickoffMono-Regular-ext.woff2']],
+  ['a fixture note', s => { s.fixtures[0]!.note += 'ğ' }, ['LibreCaslonText-Regular-ext.woff2']],
+  ['a full standings name', s => { s.standings.laliga[0]!.name += 'ğ' }, ['LibreCaslonText-Regular-ext.woff2']],
+  ['a short standings name', s => { s.standings.laliga[0]!.shortName += 'ğ' }, ['LibreCaslonText-Regular-ext.woff2']],
+  ['a club code with no opponent use', s => { s.standings.laliga[0]!.abbrev += 'ğ' }, ['KickoffMono-SemiBold-ext.woff2']],
+  ['a club code used as an opponent', s => {
+    s.standings.laliga[0]!.abbrev += 'ğ'
+    s.standings.laliga.push({ ...s.standings.laliga[0]!, teamId: 'away', abbrev: 'AWY' })
+  }, ['KickoffMono-Medium-ext.woff2', 'KickoffMono-SemiBold-ext.woff2']],
+  ['an opponent code derived from its name', s => { s.fixtures[0]!.away.name = 'ğway' },
+    ['KickoffMono-Medium-ext.woff2', 'KickoffMono-Regular-ext.woff2', 'LibreCaslonText-Regular-ext.woff2']],
+  ['overlap already covered by Latin', s => { s.fixtures[0]!.venue += 'Œ\u0304' }, []],
+  ['a character outside both halves', s => { s.fixtures[0]!.venue += '⭐' }, []],
+  ['a Latin character whose uppercase needs the extended half', s => { s.fixtures[0]!.venue += 'ÿ' }, ['KickoffMono-Regular-ext.woff2']],
+] satisfies [string, (snapshot: typeof syntheticSnapshot) => void, string[]][])('selects extended halves for %s', (_name, add, want) => {
+  const snapshot = structuredClone(syntheticSnapshot)
+  add(snapshot)
+  expect(extendedFiles(snapshot)).toEqual(want)
+})
+
+it.each([
+  ['title', { title: 'Maçın öyküsüğ' }, ['Inter-ext.woff2', 'Oswald-ext.woff2']],
+  ['neutral title', { editorial: { neutralTitle: 'Maçın öyküsüğ' } }, ['Inter-ext.woff2', 'Oswald-ext.woff2']],
+  ['note', { editorial: { note: 'Maçın öyküsüğ' } }, ['Inter-ext.woff2']],
+  ['neutral note', { editorial: { neutralNote: 'Maçın öyküsüğ' } }, ['Inter-ext.woff2']],
+  ['team name', { fixture: { home: { name: 'Ğ' }, away: { name: 'Away' } } }, ['Inter-ext.woff2']],
+  ['source name', { source: { name: 'Sourceğ' } }, ['Inter-ext.woff2', 'KickoffMono-Medium-ext.woff2']],
+  ['source description', { source: { content: { description: 'Descriptionğ' } } }, ['KickoffMono-Medium-ext.woff2']],
+  ['source observation', { source: { availability: [{ note: 'Observationğ' }] } }, ['Inter-ext.woff2']],
+] as const)('selects extended halves for a single-file Moments %s', (_name, moment, want) => {
+  const defaults = {
+    title: 'Title',
+    fixture: { home: { name: 'Home' }, away: { name: 'Away' } },
+    source: { name: 'Source' },
+  }
+  expect(extendedFiles({
+    ...syntheticSnapshot,
+    moments: [{ ...defaults, ...moment, source: { ...defaults.source, ...('source' in moment ? moment.source : {}) } }],
+  })).toEqual(want)
+})
+
 it('the stylesheet names both halves of each face, and every face swaps', () => {
   const left = facesOf(vite)
   expect(left.map(face => face.display)).toEqual(left.map(() => 'swap'))
@@ -125,9 +193,14 @@ it('no reader page contacts a font host', () => {
   }
 })
 
-it('the single-file build inlines the six rendered faces and nothing else', () => {
-  const html = inlineBundledFaces(readFileSync('index.html', 'utf8'))
-  expect(html).toBe(inlineBundledFaces(html))
+it.each([
+  ['single', 'index.html'],
+  ['offline', 'offline.html'],
+] as const)('the %s file inlines the six Latin halves and the extended half used by the venue', (mode, entry) => {
+  const snapshot = structuredClone(syntheticSnapshot)
+  snapshot.fixtures[0]!.venue = 'Groundğ'
+  const html = inlineBundledFaces(readFileSync(entry, 'utf8'), mode, snapshot)
+  expect(html).toBe(inlineBundledFaces(html, mode))
   expect(html).not.toMatch(/fonts\.googleapis\.com|fonts\.gstatic\.com|url\("\.\/fonts\/|rel="preload"|href="\.\/faces\.css"/)
   expect(html).toContain('data:font/woff2;base64,')
   const facesStart = html.indexOf('<style data-kickoff-faces')
@@ -138,21 +211,16 @@ it('the single-file build inlines the six rendered faces and nothing else', () =
   // Kickoff Mono 400 is inlined as Kickoff Mono Text. A 400 face on Kickoff
   // Mono would replace the 500 the page currently gets as the nearest weight.
   expect(inlined.map(face => `${face.family} ${face.weight} ${half(face.range)}`)).toEqual([
-    'Oswald 500 700 ext',
     'Oswald 500 700 latin',
-    'Inter 400 600 ext',
     'Inter 400 600 latin',
-    'Kickoff Mono 500 ext',
     'Kickoff Mono 500 latin',
-    'Kickoff Mono 600 ext',
     'Kickoff Mono 600 latin',
-    'Libre Caslon Text 400 ext',
     'Libre Caslon Text 400 latin',
     'Kickoff Mono Text 400 ext',
     'Kickoff Mono Text 400 latin',
   ])
   expect(inlined.every(face => face.range.length > 0)).toBe(true)
-  expect(html.match(/url\("data:font\/woff2;base64,/g)).toHaveLength(12)
+  expect(html.match(/url\("data:font\/woff2;base64,/g)).toHaveLength(7)
   expect(html).not.toMatch(/size-adjust|Oswald Fallback|Chakra|Kickoff Display/)
   expect(rest).not.toMatch(/@font-face|Caslon|Kickoff Mono Text/)
   expect(block).not.toMatch(/italic/)

@@ -33,6 +33,8 @@ import { BITMAP_GLYPH, contrastRatio, createColdLoad, isLargeText, paintedColor,
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
 const chrome = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+// This Node runner reads the Vite build map at runtime. It is outside the Next TypeScript graph.
+const { bundledFaces, bundledFieldFaces } = await import(new URL('../../scripts/inline-faces.ts', import.meta.url).href)
 
 export function originsFromEnv() {
   return {
@@ -2643,6 +2645,115 @@ export async function captureOffline(browser, out, result = { sizes: {}, cells: 
   return result
 }
 
+// The build maps snapshot text to these faces. Read the computed styles on
+// disk so a face change in either edition has to update the build's map.
+const BUNDLED_FIXTURE_SITES = [
+  ['Poster team names', '.fixture-poster .fixture-names, .band-names', bundledFieldFaces.posterTeams, 'none'],
+  ['Ledger team names', '.fixture-ledger .fixture-names', bundledFieldFaces.ledgerTeams, 'none'],
+  ['Next Up team names', '.next-pairing, .next-more', bundledFieldFaces.posterTeams, 'none'],
+  ['Poster venue', '.fixture-poster .fixture-competition + span:not(:has(.stadium-clock))', bundledFieldFaces.venue, 'none'],
+  ['Ledger venue', '.fixture-ledger .fixture-competition + span:not(:has(.stadium-clock))', bundledFieldFaces.venue, 'uppercase'],
+  ['fixture note', '.fixture-note', bundledFieldFaces.fixtureNote, 'none'],
+  ['fixture competition and matchday', '.fixture-competition, .matchday-line', 'monoText'],
+  ['fixture dates', '.week-range, .ledger-date', 'oswald'],
+  ['book date and count', '.book-date', 'monoMedium'],
+  ['Ledger Brooklyn time and fixture scores', '.fixture-ledger .fixture-clock, .next-card .fixture-clock, .fixture-score', 'monoSemiBold'],
+  ['Poster Brooklyn time', '.fixture-poster .fixture-clock', 'monoMedium'],
+  ['stadium time, day note and cover clocks', '.stadium-clock, .fixture-day-note, .band-clocks', 'monoText'],
+  ['unset time', '.fixture-unset', 'caslon'],
+]
+const BUNDLED_TABLE_SITES = [
+  ['standings name', '.register-name', bundledFieldFaces.standingsName, 'none'],
+  ['club code', '.register-tile', bundledFieldFaces.clubCode, 'none'],
+  ['opponent code, next day and Brooklyn time', '.next-cell > :first-child, .next-cell-brooklyn', bundledFieldFaces.opponentCode, 'none'],
+  ['Table local time and unset note', '.next-cell-local, .next-cell-unset', 'monoText'],
+  ['competition and progress', '.register-cover-line', 'monoMedium'],
+  ['standings rank and figures', '.register-pos, .register-figures > :not(.register-points), .register-num:not(.register-points)', 'monoMedium'],
+  ['standings points', '.register-points', 'monoSemiBold'],
+]
+const BUNDLED_CHROME_SITES = [
+  ['band and foot provenance', '[data-provenance]', 'monoText'],
+  ['foot copy', '.page-foot-copy', 'caslon'],
+  ['staleness', '.staleness', 'caslon'],
+  ['staleness command', '.staleness code', 'monoText'],
+]
+
+async function assertBundledFaceSites(page, id, sites) {
+  const rendered = await page.evaluate(sites => sites.map(([field, selector]) => {
+    const nodes = [...document.querySelectorAll(selector)].filter(el => el.getClientRects().length && el.textContent.trim())
+    const styles = nodes.map(el => {
+      const css = getComputedStyle(el)
+      return JSON.stringify([
+        css.fontFamily.split(',')[0].trim().replace(/["']/g, ''),
+        Number(css.fontWeight), css.textTransform,
+      ])
+    })
+    return { field, count: nodes.length, styles: [...new Set(styles)].map(style => JSON.parse(style)) }
+  }), sites)
+  for (const [index, [field, , face, transform]] of sites.entries()) {
+    const { family, weights: [low, high] } = bundledFaces[face]
+    for (const [actualFamily, weight, actualTransform] of rendered[index].styles) {
+      assert.equal(actualFamily, family, `${id}: ${field} face`)
+      assert.ok(low <= weight && weight <= high, `${id}: ${field} weight ${weight} outside ${low}–${high}`)
+      if (transform) assert.equal(actualTransform, transform, `${id}: ${field} text transform`)
+    }
+  }
+  return rendered.filter(row => row.count)
+}
+
+export async function captureBundledFaceMap(browser, result = []) {
+  const { window, fixtures } = readSnapshot(root)
+  const weeks = chooseWeeks(fixtures, window)
+  const date = weeks.uefa.monday ?? weeks.heavy.monday ?? matrixAnchor(window, weeks)
+  const meta = JSON.parse(readFileSync(path.join(root, 'src/data/meta.json'), 'utf8'))
+  const clock = Date.parse(meta.lastSyncAt) + 25 * 3_600_000
+  const standings = committedStandings()
+  const league = TABLE_LEAGUE_KEYS.find(key => standings[key]?.length) ?? TABLE_LEAGUE_KEYS[0]
+  const fixturesWithVenue = new Set(fixtures.filter(fixture => fixture.venue).map(fixture => fixture.id))
+  for (const edition of ['offline', 'single']) for (const lens of ['poster', 'ledger']) for (const theme of ['light', 'dark']) {
+    for (const tab of ['fixtures', 'table']) for (const width of [390, 1000]) {
+      const id = [edition, lens, theme, tab, width].join('-')
+      const url = pathToFileURL(path.join(root, `dist-${edition}/index.html`))
+      url.search = new URLSearchParams({ date, lens, tab, league }).toString()
+      const { context, page, errors, escaped } = await openPage(browser, url.href, theme, width, {
+        waitUntil: 'domcontentloaded', offline: true, clock,
+      })
+      try {
+        await page.waitForSelector(tab === 'table' ? '[data-table-picker]' : '.week-row')
+        const sites = tab === 'table' ? BUNDLED_TABLE_SITES : BUNDLED_FIXTURE_SITES
+        const fields = await assertBundledFaceSites(page, id, [...sites, ...BUNDLED_CHROME_SITES])
+        const requireField = name => assert.ok(fields.some(field => field.field === name), `${id}: missing ${name}`)
+        requireField('band and foot provenance')
+        requireField('staleness')
+        if (tab === 'fixtures') {
+          const rows = await page.$$eval('[data-fixture-id]', nodes => nodes.map(node => node.dataset.fixtureId))
+          const lensName = lens === 'poster' ? 'Poster' : 'Ledger'
+          if (rows.length) requireField(`${lensName} team names`)
+          if (rows.some(fixture => fixturesWithVenue.has(fixture))) requireField(`${lensName} venue`)
+        } else if (standings[league]?.length) {
+          requireField('standings name')
+          requireField('club code')
+        }
+        assert.deepEqual(escaped, [], id)
+        assert.deepEqual(errors, [], id)
+        result.push({ id, fields })
+      } finally { await context.close() }
+    }
+  }
+  // Notes are optional in the snapshot. The harness uses the shared FixtureRow
+  // to exercise the note even while no committed fixture has one.
+  const harness = process.env.KICKOFF_HARNESS_ORIGIN ?? 'http://127.0.0.1:5175'
+  const { context, page } = await openPage(browser, `${harness}/tests/harness/states.html?lens=ledger&theme=light`, 'light', 390, { waitUntil: 'load' })
+  try {
+    await page.waitForSelector('.fixture-note')
+    const sites = BUNDLED_FIXTURE_SITES.filter(([field]) => field === 'fixture note')
+    const fields = await assertBundledFaceSites(page, 'harness fixture note', sites)
+    assert.equal(fields.length, 1, 'harness fixture note')
+    result.push({ id: 'harness fixture note', fields })
+  } finally { await context.close() }
+  return result
+}
+
 /** `cells` is filled as cells pass, so the caller's receipt keeps them if a later cell throws. */
 export async function captureHarness(browser, out, cells = [], contrasts = []) {
   const origin = process.env.KICKOFF_HARNESS_ORIGIN ?? 'http://127.0.0.1:5175'
@@ -3809,6 +3920,8 @@ async function main() {
     }
   }
   try {
+    steps.bundledFaceMap = []
+    await captureBundledFaceMap(browser, steps.bundledFaceMap)
     steps.photographFallback = []
     await provePhotographFallback(browser, origins, anchor, weeks.quiet.monday, steps.photographFallback)
     steps.contrastClips = []

@@ -90,7 +90,7 @@ export default defineConfig(({ mode, command }) => ({
       transformIndexHtml: {
         order: 'pre' as const,
         handler(html: string) {
-          return inlineBundledFaces(html)
+          return inlineBundledFaces(html, mode)
         },
       },
     }, viteSingleFile()] : []),
