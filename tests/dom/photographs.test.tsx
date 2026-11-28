@@ -56,9 +56,15 @@ function assertPictures(root: HTMLElement) {
   }
 }
 
-function assertNoPictures(root: HTMLElement) {
+function assertNoPictures(root: HTMLElement, { foot = true } = {}) {
   expect(root.querySelector('picture, .photograph-caption')).toBeNull()
-  expect(root.querySelector('.page-foot')?.textContent ?? '').not.toMatch(generated)
+  const pageFoot = root.querySelector('.page-foot')
+  if (foot) {
+    expect(pageFoot, 'expected the page foot to remain without photographs').not.toBeNull()
+    expect(pageFoot?.textContent).not.toMatch(generated)
+  } else {
+    expect(pageFoot).toBeNull()
+  }
 }
 
 it('names the photographs on the Poster and gives only the resting cover priority', () => {
@@ -118,7 +124,7 @@ it('keeps the empty Table on flat stock', () => {
   vi.spyOn(standings, 'tableFor').mockReturnValue([])
   const { container } = render(<TablePage />)
   expect(container.querySelector('[data-empty-table]')).toBeTruthy()
-  assertNoPictures(container)
+  assertNoPictures(container, { foot: false })
 })
 
 it('prints no photograph or related copy when the build has no photographs', () => {
