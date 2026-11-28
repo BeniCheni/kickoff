@@ -42,12 +42,14 @@ const sources = [
     file: 'round-2/R2/r2-run1-topaz-hfv2-2x.png',
     size: [1888, 2208],
     sha256: '616c865223c35bc302c684da5033c45c1b94e9e709fa31a54f59e7075929f7a7',
+    looked: passed,
     crops: [portrait('sat', ['sat'])],
   },
   {
     file: 'round-3/F1/f1-run2-topaz-hfv2-2x.png',
     size: [1760, 2368],
     sha256: '6e4e57bb950926e9374a8ead9d9dd13920a3bc2554832c454d9c03f34971a9d2',
+    looked: passed,
     crops: [portrait('sun', ['sun'])],
   },
   {
@@ -61,6 +63,7 @@ const sources = [
     file: 'round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png',
     size: [2784, 1504],
     sha256: '903559d5a1a888f246d8e3fc491d6d5b07d0b8e2492c7611c822814297bf17be',
+    looked: passed,
     crops: [
       portrait('first-night', ['firstNight', 'secondNight'], 0.51),
       windowCrop('part', ['part'], 5 / 2, plateWidths, 0.37),
@@ -70,6 +73,7 @@ const sources = [
     file: 'round-3/F2/f2-r5-nano-run4-topaz-hfv2-2x.png',
     size: [1856, 2304],
     sha256: '5cf48cee68c7994264c65e384ae39d735e5d2e7c64171d27279b0400bc0b7357',
+    looked: passed,
     notes: 'Google documents SynthID watermarking on Nano Banana 2 output.',
     crops: [portrait('europa', ['europa'])],
   },
@@ -77,12 +81,14 @@ const sources = [
     file: 'round-1/J7b/j7b-run3-s858205303.png',
     size: [3136, 1344],
     sha256: '1a9b069d49f146d47d37fe4fafb5e1c8985d03871cfc6cb0cfbb0f3245dd1b23',
+    looked: passed,
     crops: [portrait('closed', ['closed'], 0.69)],
   },
   {
     file: 'round-2/R3/r3-g12-run2-topaz-hfv2-2x.png',
     size: [1888, 2208],
     sha256: 'c81cea253ae10939cbf6754ab47e70757ea96888d50593b1ab3f9870dcc6f34f',
+    looked: passed,
     crops: [
       portrait('register', ['register']),
       windowCrop('register-short', ['registerShort'], 13 / 5, shortWidths, 0.53),
@@ -92,6 +98,7 @@ const sources = [
     file: 'round-2/R4/r4-j1-run1-topaz-hfv2-2x.png',
     size: [1888, 2208],
     sha256: 'ebfc9ea7ec13ac5ac3732550827addf674f7580a46368e0f88b98cdf4657f10a',
+    looked: passed,
     crops: [windowCrop('quiet-short', ['quiet'], 13 / 5, shortWidths, 0.34)],
   },
 ]

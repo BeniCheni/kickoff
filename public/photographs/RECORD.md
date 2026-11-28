@@ -158,7 +158,7 @@ WebP options: `{"quality":79,"effort":6,"preset":"photo","smartSubsample":true}`
 
 - Source SHA-256: `616c865223c35bc302c684da5033c45c1b94e9e709fa31a54f59e7075929f7a7`
 - Dimensions: 1888 × 2208
-- Full-size review: pending: Beni's PR 7 sitting
+- Full-size review: Beni, Sat 28 Nov 2026, full size, Pass
 - sat crop: 1766 × 2208 from (61, 0)
 
 - pen.dev · Generate · not recorded · 2026-11-12T18:14:50.653Z
@@ -181,7 +181,7 @@ WebP options: `{"quality":79,"effort":6,"preset":"photo","smartSubsample":true}`
 
 - Source SHA-256: `6e4e57bb950926e9374a8ead9d9dd13920a3bc2554832c454d9c03f34971a9d2`
 - Dimensions: 1760 × 2368
-- Full-size review: pending: Beni's PR 7 sitting
+- Full-size review: Beni, Sat 28 Nov 2026, full size, Pass
 - sun crop: 1760 × 2200 from (0, 84)
 
 - fal.ai · fal-ai/flux-pro/v1.1-ultra · FLUX 1.1 Ultra · 2026-11-13T15:28:41-0500
@@ -226,7 +226,7 @@ WebP options: `{"quality":79,"effort":6,"preset":"photo","smartSubsample":true}`
 
 - Source SHA-256: `903559d5a1a888f246d8e3fc491d6d5b07d0b8e2492c7611c822814297bf17be`
 - Dimensions: 2784 × 1504
-- Full-size review: pending: Beni's PR 7 sitting
+- Full-size review: Beni, Sat 28 Nov 2026, full size, Pass
 - first-night crop: 1203 × 1504 from (818, 0)
 - part crop: 2784 × 1114 from (0, 0)
 
@@ -250,7 +250,7 @@ WebP options: `{"quality":79,"effort":6,"preset":"photo","smartSubsample":true}`
 
 - Source SHA-256: `5cf48cee68c7994264c65e384ae39d735e5d2e7c64171d27279b0400bc0b7357`
 - Dimensions: 1856 × 2304
-- Full-size review: pending: Beni's PR 7 sitting
+- Full-size review: Beni, Sat 28 Nov 2026, full size, Pass
 - Google documents SynthID watermarking on Nano Banana 2 output.
 - europa crop: 1843 × 2304 from (7, 0)
 
@@ -268,7 +268,7 @@ WebP options: `{"quality":79,"effort":6,"preset":"photo","smartSubsample":true}`
 
 - Source SHA-256: `1a9b069d49f146d47d37fe4fafb5e1c8985d03871cfc6cb0cfbb0f3245dd1b23`
 - Dimensions: 3136 × 1344
-- Full-size review: pending: Beni's PR 7 sitting
+- Full-size review: Beni, Sat 28 Nov 2026, full size, Pass
 - closed crop: 1075 × 1344 from (1626, 0)
 
 - fal.ai · fal-ai/flux-pro/v1.1-ultra · FLUX 1.1 Ultra · 2026-11-13T15:36:35-0500
@@ -280,7 +280,7 @@ WebP options: `{"quality":79,"effort":6,"preset":"photo","smartSubsample":true}`
 
 - Source SHA-256: `c81cea253ae10939cbf6754ab47e70757ea96888d50593b1ab3f9870dcc6f34f`
 - Dimensions: 1888 × 2208
-- Full-size review: pending: Beni's PR 7 sitting
+- Full-size review: Beni, Sat 28 Nov 2026, full size, Pass
 - register crop: 1766 × 2208 from (61, 0)
 - register-short crop: 1888 × 726 from (0, 807)
 
@@ -304,7 +304,7 @@ WebP options: `{"quality":79,"effort":6,"preset":"photo","smartSubsample":true}`
 
 - Source SHA-256: `ebfc9ea7ec13ac5ac3732550827addf674f7580a46368e0f88b98cdf4657f10a`
 - Dimensions: 1888 × 2208
-- Full-size review: pending: Beni's PR 7 sitting
+- Full-size review: Beni, Sat 28 Nov 2026, full size, Pass
 - quiet-short crop: 1888 × 726 from (0, 388)
 
 - pen.dev · Generate · not recorded · 2026-11-12T20:36:04.788Z
