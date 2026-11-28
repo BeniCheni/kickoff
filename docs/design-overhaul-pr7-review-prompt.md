@@ -273,3 +273,27 @@ VERIFICATION AT YOUR COMMIT. At the root: npm run typecheck, npm test with real 
 COMMIT AND THE RECORD. Commit as git -c user.name=Codex -c user.email=noreply@openai.com commit, saying what broke, how you proved it and how you verified the fix. Stage the two paths explicitly. Push to codex/overhaul-pr7-imagery. Do not mark the PR ready, approve, merge, tag, bump a version or deploy. Never run npm run sync, and leave sync/scheduled alone. Update the PR body: Beni's Keep with the spec line, Beni's Fold with the commit SHA, findings 10 and 11 marked fixed, and the open list cut to the seven looks, Beyond the Snapshot, the phone and VoiceOver. Keep local paths and private material out of the public body and comment.
 HANDOFF. Post one short comment on #404 per pr-comment.md. Its first line gives your model and effort and says the session's workspace and where the work was done. Then give the fold commit's SHA, each guard red under its mutation and green restored, the gates as run with real counts, the verify run at the new tip, and what you did not run and why. End in chat with the comment's link, the new tip SHA, and the live folders and ports you leave running and until when. A seat that did not build it checks this commit next, then the merge waits for Beni's sitting and your record commit.
 ````
+
+## The fold commit, checked by the PM seat (Sat 28 Nov 2026, TZ=America/New_York)
+
+Codex posted its [fold comment](https://github.com/BeniCheni/kickoff/pull/404#issuecomment-7246312732)
+at 4:50 PM EST. The new tip is `69043e5`, "Require photograph fallback feet and reject stray Next
+assets". At 4:54 PM EST, `gh pr view 404` showed it as a draft and CLEAN, with `verify`, `tier` and
+Vercel Preview Comments passing. `git diff --stat 5a95417 69043e5` lists the two files named in the
+brief, +16/−4, and the commit is authored by Codex.
+
+The PM seat did not build this, so it checked each guard in a scratch export of `69043e5`, using
+`kickoff-pr7`'s `node_modules` read-only:
+
+- **Finding 10.** With the Table's `PageFoot` rendered only while `!photographFailed`,
+  `npx vitest run tests/dom/photographs.test.tsx` gave 2 failed and 5 passed out of 7. With the
+  original file restored, all 7 passed. The empty Table now asserts that it has no foot at all.
+- **Finding 11.** A `stray.txt` in `public/photographs/` made `copyPhotographs()` throw
+  "Unexpected entry in public/photographs/: "stray.txt"", and so did an empty subdirectory. With
+  both removed, it returned normally, and `web/public/photographs/` held 112 files, all crops, each
+  byte-identical to its source (`cmp`). `web/package.json`'s `build` runs it through
+  `scripts/write-shell-css.mjs`.
+
+Both guards hold. One step is left before the merge: Codex's record commit after Beni's sitting.
+The handoff block's first check is now `git diff --stat 69043e5 <new head>`, which must list only
+`public/photographs/RECORD.json` and `RECORD.md`.
