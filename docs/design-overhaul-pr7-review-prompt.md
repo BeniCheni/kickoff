@@ -207,3 +207,38 @@ THE LANDING. This is not a release: no version bump, CHANGELOG section or tag, a
 DELIVERABLES. Two only. One short PR comment on #404 per pr-comment.md, recording the corroboration and the escalation, first line your model and effort. Then the Executive Summary Brief in chat per executive-brief.md, with the scored gate, what you could not verify (VoiceOver on macOS and iOS, a real phone, Safari, WebKit and Firefox, the signed-in Vercel preview, at least), the one-word questions for Beni, and the handoff block last as one fenced, paste-ready block. Push nothing and edit nothing in the PR or its body. Keep local paths, fal cost or source fields, and private material out of the public comment. End with the folders and ports you leave running and until when.
 SEALED APPENDIX. These are the PM seat's observations from reading the fix range at 3:06 to 3:09 PM EST, not conclusions. Verify each independently, and say so where one does not hold. (1) git log 01ca2cc..5a95417 shows two commits, both authored Codex <noreply@openai.com>: 0f40dbe "Handle failed photographs during hydration" and 5a95417 "Serve photograph crops and keep provenance in Git". git diff --stat over the range gives 10 files, +213/−35: .github/workflows/ci.yml, README.md, src/components/Photograph.tsx, src/lib/photographs.ts, three test files, vite.config.ts, web/scripts/copy-photographs.mjs and web/scripts/evidence.mjs. Over the same range, git diff --stat on src/lib/lensSelectors.ts, urlCodecs.ts, useUrlState.ts, time.ts, schema.ts, src/data, LICENSE, package.json and package-lock.json prints nothing. (2) Photograph.tsx's mount check is useEffect(..., [fail]) reading image.complete && image.naturalWidth === 0 through a ref. Two things to probe: the effect re-runs whenever onError's identity changes, and a lazy image the browser has not started, or one still decoding inside a picture element, must not read as complete with zero width in any engine. Confirm in Chromium that no photograph that loads is removed on mount or on a later render. Say plainly that WebKit and Firefox are not verified unless you run them. (3) The vite.config.ts plugin adds configurePreviewServer middleware that answers 404 for any /photographs/ path that is not an existing [a-z-]+-<width>.(avif|webp) crop. So a 404 for RECORD.json from vite preview proves nothing about dist/photographs/ on its own. Prove the strip by listing dist/photographs/ and web/public/photographs/ after each build. Also say what the hosted Vite site (GitHub Pages, which has no such middleware) would serve. (4) One expect line is removed in tests/ over the range: .page-foot's textContent not.toMatch(generated) became textContent ?? '' not.toMatch(generated). With ?? '' the assertion also passes when there is no .page-foot at all. Check which case it guards (Pass 1's 5c, the empty Table, has no foot) and whether anything else still requires the foot to exist where it should. (5) git ls-tree 5a95417 public/photographs/ lists 112 .avif and .webp files and 3 others. The record says nine sources: 2 looked, 7 "pending: Beni's PR 7 sitting". Confirm the crops are byte-identical to H and that the record changed in no field but whatever Pass 2 states. (6) git show 0967c09:README.md shows the old licence paragraph as one paragraph ending in "The variance is undefeated." At the tip, that paragraph holds the docs/design/ exception, then string 35, then the betting sentence, wrapped within 100 columns. (7) Pass 2's figures to re-derive: Register 1× AVIF from 14,235 to 29,493 bytes (Pass 1 measured transfer from 14,503 to 29,761); 12 of 12 served failure cells passing at the tip; 96 of 96 matrix cells and 64 of 64 disk cells; 144 photographs decoded; zero image-attributed layout shift in six held-image cells; 3,747 colour pairs.
 ````
+
+## Pass 2.5's result, and the calls for Pass 3 (Sat 28 Nov 2026, TZ=America/New_York)
+
+A fresh Claude Code session on `claude-opus-5-5` at `high` sat Pass 2.5 from its own clone,
+`kickoff-pr404-pass25`. It posted the
+[Pass 2.5 comment](https://github.com/BeniCheni/kickoff/pull/404#issuecomment-7245488601) at
+3:43 PM EST: "Fixes hold; escalated to Beni, not mergeable until the seven looks and the record
+commit". It found that every fix holds, scored all nine of Beni's rulings met (ruling 5 met in
+outcome only, see finding 11), and reproduced Pass 2's counts exactly. Its Executive Summary Brief
+went to Beni in that session's chat and is not copied here. Its receipts are in
+`~/code/kickoff-receipts/pr404/pass25/`.
+
+It raised two new findings, both low:
+
+- **10.** `tests/dom/photographs.test.tsx:61`: `assertNoPictures` reads `.page-foot` with `?? ''`,
+  so it also passes when a foot that should exist is gone. A mutation that drops the Table's whole
+  foot fails at H and passes at the tip.
+- **11.** `web/scripts/copy-photographs.mjs:12-17` copies only crops and then checks that only crops
+  arrived, so it cannot fail. Ruling 5 asked for a check that fails on anything else; Vite's does.
+
+The PM seat read both cited lines at `5a95417` and they read as stated. At 4:38 PM EST, ports
+7594 to 7596 and 7694 to 7696 were idle, and the head was still `5a95417`, a draft and CLEAN.
+
+**Calls for Pass 3.** For Beni's sitting: the seven looks, each Pass or Fix; Beyond the Snapshot,
+None or Shop; the phone, Pass or Fix; VoiceOver on macOS Safari and on iOS, each Pass or Fix. Also
+finding 2, Keep or Hide: Pass 2 and Pass 2.5 both read Keep. And findings 10 and 11, Fold or
+Later.
+
+The PM seat recommends **Keep** and **Fold**. Keep, because the foot's sentence covers the whole
+edition, and hiding it would need failure tracking across the Rack, which PR 6 owns and this PR
+doesn't touch. Fold, because finding 11 is the part of ruling 5 that isn't met yet. Codex would
+land both in its own commit before the record commit. A non-building seat would then show each
+guard red under its mutation and green restored, and widen the handoff block's precondition from
+the two record files to those two files plus `tests/dom/photographs.test.tsx` and
+`web/scripts/copy-photographs.mjs`.
