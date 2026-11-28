@@ -22,6 +22,17 @@ session. A reader should re-run them, not trust them: the commands are given whe
 - **This thread's archive is #379** (`claude/track-a-archive-8` into `main`, docs only). It waits
   for its tier 1 read and Beni's merge.
 
+> **Dated note, Sat 28 Nov 2026, about 6:15 PM EST** (Claude Code, `claude-opus-5-5`, refreshing
+> #379 onto `main` by merge). The bullets above are as of 24 Nov, and three no longer hold.
+> `main` is at `b26be6f` (#407), still `0.5.5` with newest tag `v0.5.5`, and its last three
+> `sync.yml` runs succeeded. `overhaul/second-edition` is at `ae2f985`, 20 commits ahead of `main`
+> and 18 behind (`git rev-list --left-right --count origin/main...origin/overhaul/second-edition`).
+> PR 5 is no longer open or unreviewed: #377 was squashed into the integration branch as `bf7b82b`
+> on 24 Nov at 10:55 PM EST, and its cycle is in `docs/design-overhaul-pr5-review-prompt.md`. PR 6
+> (#393, `0b924ff`) and PR 7 (#404, `ae2f985`) have landed there too
+> (`gh pr view 377 --json state,mergedAt,mergeCommit`, and likewise for 393 and 404). #379 still
+> waits for its tier 1 read and Beni's merge.
+
 ## What this thread did
 
 ### Rulings recorded (Beni's word, each answerable in one word)
@@ -86,6 +97,16 @@ reviewed its own work. With `tests/setupGitEnv.ts` on `main`, later briefs drop 
   - `~/code/kickoff-pr370-changelog`, `~/code/kickoff-pr370-read` and
     `/private/tmp/kickoff-test-git-env` can go now that #370 has merged. Keep
     `~/code/kickoff-receipts/pr370-*`.
+
+> **Dated note, Sat 28 Nov 2026, about 6:15 PM EST** (same refresh). Of what was handed on: PR 5's
+> 360 ran and #377 landed (above). #358 was squashed onto `main` as `13f1f01` and closed #361 on
+> 27 Nov at 11:37 PM EST. #328 was merged as `48f1cc5` on 25 Nov at 10:04 PM EST. #360 and #372 to
+> #375 are still open (`gh pr view 358 --json state,mergedAt,mergeCommit`; `gh issue view 361`,
+> and likewise for the others). Of the live folders, Beni's main checkout `~/code/kickoff` no
+> longer exists, so `.claude/worktrees/track-a-archive` went with it. `~/code/kickoff-pr5`,
+> `~/code/kickoff-pr5-base`, `~/code/kickoff-pr370-changelog`, `~/code/kickoff-pr370-read` and
+> `/private/tmp/kickoff-test-git-env` are gone too (`ls -d` on each). This refresh works in
+> `~/code/kickoff-pr379-refresh` until #379 merges.
 
 ## Lessons worth keeping
 
