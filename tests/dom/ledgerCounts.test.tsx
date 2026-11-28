@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fireEvent, render, within } from '@testing-library/react'
 import { COMPETITIONS, COMPETITION_KEYS, type CompetitionKey } from '../../src/lib/competitions'
-import { FIXTURES } from '../../src/lib/fixtures'
+import { FIXTURES, META } from '../../src/lib/fixtures'
 import { addDays, brooklynDate, startOfWeek, weekdayShort } from '../../src/lib/time'
 import { LedgerWeek } from '../../src/components/LedgerWeek'
 import { PosterWeek } from '../../src/components/PosterWeek'
@@ -12,7 +12,9 @@ for (const f of FIXTURES) {
   const monday = startOfWeek(brooklynDate(f.kickoffUtc))
   byWeek.set(monday, (byWeek.get(monday) ?? 0) + 1)
 }
-const week = [...byWeek.keys()].sort().find(monday => byWeek.get(monday)! >= 40)!
+const week = [...byWeek.keys()].sort().find(monday =>
+  byWeek.get(monday)! >= 40 && META.window.from <= monday && addDays(monday, 6) <= META.window.to,
+)!
 
 describe.each(['poster', 'ledger'] as const)('%s snapshot accounts', lens => {
   it.each([
