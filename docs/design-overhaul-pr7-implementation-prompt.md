@@ -30,6 +30,8 @@ EST today, and R4 of 22 Nov.
 **Rulings carried, all from the plan review of 14 Nov unless marked:**
 - 4 **Record:** the seven Pen-made photographs ship with provider pen.dev, their verbatim prompt
   and "model: not recorded".
+  As built in #404, six Pen-origin sources shipped; ruling 5 kept the seventh, the void, as a
+  design preview.
 - 5 **Reuse:** no fal spend. The second Champions League night reuses the first night's plate,
   and a domestic midweek reuses the Friday cover.
 - 6 **Yes**, done today: Pass, Pass.

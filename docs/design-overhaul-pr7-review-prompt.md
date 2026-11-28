@@ -215,7 +215,7 @@ A fresh Claude Code session on `claude-opus-5-5` at `high` sat Pass 2.5 from its
 [Pass 2.5 comment](https://github.com/BeniCheni/kickoff/pull/404#issuecomment-7245488601) at
 3:43 PM EST: "Fixes hold; escalated to Beni, not mergeable until the seven looks and the record
 commit". It found that every fix holds, scored all nine of Beni's rulings met (ruling 5 met in
-outcome only, see finding 11), and reproduced Pass 2's counts exactly. Its Executive Summary Brief
+outcome only, see finding 11), and reproduced Pass 2's evidence-runner counts exactly. Its Executive Summary Brief
 went to Beni in that session's chat and is not copied here. Its receipts are in
 `~/code/kickoff-receipts/pr404/pass25/`.
 
@@ -236,8 +236,7 @@ finding 2, Keep or Hide: Pass 2 and Pass 2.5 both read Keep. And findings 10 and
 Later.
 
 The PM seat recommends **Keep** and **Fold**. Keep, because the foot's sentence covers the whole
-edition, and hiding it would need failure tracking across the Rack, which PR 6 owns and this PR
-doesn't touch. Fold, because finding 11 is the part of ruling 5 that isn't met yet. Codex would
+edition, and hiding it would need failure tracking across the Rack. Fold, because finding 11 is the part of ruling 5 that isn't met yet. Codex would
 land both in its own commit before the record commit. A non-building seat would then show each
 guard red under its mutation and green restored, and widen the handoff block's precondition from
 the two record files to those two files plus `tests/dom/photographs.test.tsx` and
@@ -296,7 +295,9 @@ The PM seat did not build this, so it checked each guard in a scratch export of 
 
 Both guards hold. One step is left before the merge: Codex's record commit after Beni's sitting.
 The handoff block's first check is now `git diff --stat 69043e5 <new head>`, which must list only
-`public/photographs/RECORD.json` and `RECORD.md`.
+`public/photographs/RECORD.json` and `RECORD.md`. (Superseded in the next section. The record is
+generated, so the record commit also changes `scripts/crop-photographs.mjs`, and the check lists
+those three files.)
 
 ## Beni's sitting, and the record-commit brief for Codex (Sat 28 Nov 2026, TZ=America/New_York)
 
