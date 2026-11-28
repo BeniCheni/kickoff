@@ -359,3 +359,21 @@ the expected tree, then marks the PR ready and runs the head-pinned squash with 
 then checks the squash's tree and runs typecheck, test and build in a new detached worktree,
 `kickoff-pr404-landed`. Everything up to `gh pr checks` was dry-run at about 5:27 PM EST and passed.
 Nothing was marked ready or merged.
+
+## Pass 3: Beni's word and the merge (Sat 28 Nov 2026, TZ=America/New_York)
+
+At about 5:28 PM EST, in the PM seat's session, Beni answered "Merge". The PM seat ran the merge
+block. The base was still `0b924ff`, the head still `73c6b4c` and every check passing. The block
+marked #404 ready and squash-merged it, pinned to that head, at 22:28:24Z (5:28 PM EST), through
+Beni's account.
+
+- Squash: `ae2f985c9083fd442cd5c24f9c15cb68ce0586be` on `overhaul/second-edition`, first parent
+  `0b924ff`, subject "Overhaul PR 7: imagery and its licence (#404)", with both `Co-authored-by`
+  trailers.
+- Tree check: the squash's tree is `81d8320`, the tree `git merge-tree --write-tree 0b924ff
+  73c6b4c` predicted.
+- After the merge, in a detached worktree at the squash (`~/code/kickoff-pr404-landed`), these
+  were green: `npm ci`, `npm run typecheck`, `npm test` (1,667 tests in 126 files) and
+  `npm run build`. `dist/photographs/` holds 112 files.
+
+Not a release: no version, CHANGELOG section or tag. No landing comment has been posted on #404.
