@@ -2227,7 +2227,11 @@ export async function provePhotographShift(browser, origins, anchor, results) {
         window.__photographShifts = []
         new PerformanceObserver((entries) => {
           for (const entry of entries.getEntries()) if (!entry.hadRecentInput) {
-            window.__photographShifts.push({ time: entry.startTime, value: entry.value })
+            window.__photographShifts.push({
+              time: entry.startTime,
+              value: entry.value,
+              nodes: entry.sources.map(({ node }) => node?.parentElement?.className || node?.nodeName),
+            })
           }
         }).observe({ type: 'layout-shift', buffered: true })
       })
@@ -2241,7 +2245,14 @@ export async function provePhotographShift(browser, origins, anchor, results) {
       await page.goto(`${origin}/?lens=poster&date=${anchor}`, { waitUntil: 'domcontentloaded' })
       await page.waitForSelector('.rack-slide [fetchpriority=high]')
       await page.waitForFunction(() => !document.querySelector('.rack-slide [fetchpriority=high]').complete)
-      await page.evaluate(() => document.fonts.ready)
+      // Let the cold font swap paint while the image requests are still blocked.
+      await page.evaluate(async () => {
+        const frame = () => new Promise(resolve => requestAnimationFrame(resolve))
+        await frame()
+        await document.fonts.ready
+        await frame()
+        await frame()
+      })
       const geometry = () => [...document.querySelectorAll('.rack-faces, .book-title-block, .part-plate, .week-row, .page-foot')]
         .map(el => { const { x, y, width, height } = el.getBoundingClientRect(); return [x, y, width, height] })
       const before = await page.evaluate(geometry)

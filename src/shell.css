@@ -1642,6 +1642,8 @@ body:has(.poster-rack) { container-type: inline-size; }
 .book-cover:has(> .photograph-picture) .book-scrim { position: relative; background: none; }
 .book-cover:has(> .photograph-picture) .book-title-block,
 .part-plate:has(> .photograph-picture) .part-plate-text { position: relative; isolation: isolate; }
+.part-plate-text { display: contents; }
+.part-plate:has(> .photograph-picture) .part-plate-text { display: flex; flex-direction: column; }
 .book-cover:has(> .photograph-picture) .book-title-block::before,
 .part-plate:has(> .photograph-picture) .part-plate-text::before {
   content: ''; position: absolute; z-index: -1; inset: -7px -16px -12px;
