@@ -3,15 +3,26 @@ import { cleanup, fireEvent, render, within } from '@testing-library/react'
 import { FixturesPage } from '../../src/components/FixturesPage'
 import { QuietWeek } from '../../src/components/QuietWeek'
 import { TablePage } from '../../src/components/TablePage'
-import { FIXTURES, META } from '../../src/lib/fixtures'
+import { META } from '../../src/lib/fixtures'
 import * as photographs from '../../src/lib/photographs'
+import * as standings from '../../src/lib/standings'
 import { addDays } from '../../src/lib/time'
-import { chooseWeeks } from '../../scripts/evidence-weeks.mjs'
 
-const weeks = chooseWeeks(FIXTURES, META.window)
-const active = new Set(FIXTURES.map(fixture => fixture.competition))
-const quiet = weeks.quiet.monday!
-const heavy = weeks.heavy.monday!
+vi.mock('../../src/data/fixtures.json', async () => {
+  const { edgeFixture } = await import('../fixtures/edgeFixtures')
+  return { default: [
+    edgeFixture({ id: 'synthetic:monday', kickoffUtc: '2030-01-14T20:00:00.000Z' }),
+    edgeFixture({ id: 'synthetic:saturday', kickoffUtc: '2030-01-19T20:00:00.000Z' }),
+  ] }
+})
+vi.mock('../../src/data/meta.json', async (original) => ({
+  default: { ...(await original<{ default: typeof import('../../src/data/meta.json') }>()).default,
+    window: { from: '2030-01-02', to: '2030-01-27' } },
+}))
+
+const active = new Set(['laliga'] as const)
+const quiet = '2030-01-07'
+const matchWeek = '2030-01-14'
 const beyond = addDays(META.window.from, -7)
 const generated = /generated photographs?\b|photograph is generated/i
 
@@ -47,16 +58,17 @@ function assertPictures(root: HTMLElement) {
 
 function assertNoPictures(root: HTMLElement) {
   expect(root.querySelector('picture, .photograph-caption')).toBeNull()
-  expect(root.querySelector('.page-foot')?.textContent).not.toMatch(generated)
+  expect(root.querySelector('.page-foot')?.textContent ?? '').not.toMatch(generated)
 }
 
 it('names the photographs on the Poster and gives only the resting cover priority', () => {
-  const root = fixtures(heavy)
+  const root = fixtures(matchWeek)
   assertPictures(root)
   expect(root.querySelector('.book-cover .photograph-caption')?.textContent).toBe('ART · ILLUSTRATIVE')
   expect(root.querySelector('.part-plate .photograph-caption')?.textContent).toBe('ILLUSTRATIVE')
   expect(root.querySelectorAll('[fetchpriority=high]')).toHaveLength(1)
   expect(root.querySelector('.rack-slide[data-position=center] img')?.getAttribute('fetchpriority')).toBe('high')
+  expect(root.querySelector('img[fetchpriority=high]')?.getAttribute('loading')).toBe('eager')
   expect(root.querySelector('.page-foot')?.textContent).toContain('The cover and plates are generated photographs. Titles and taglines are ILLUSTRATIVE.')
   fireEvent.click(within(root).getByRole('button', { name: /^Open / }))
   expect(root.querySelector('.opened-book .part-plate picture')?.getAttribute('data-photograph')).toBe('part')
@@ -80,22 +92,38 @@ it('keeps fully and partly uncovered quiet covers and the Ledger on flat stock',
   const { container } = render(<QuietWeek start={beyond} today={beyond} active={active} now={META.lastSyncAt} coverage="partial" />)
   expect(container.querySelector('picture, .photograph-caption')).toBeNull()
   cleanup()
-  assertNoPictures(fixtures(heavy, 'ledger'))
+  assertNoPictures(fixtures(matchWeek, 'ledger'))
 })
 
 it('pairs the short Register window with its foot and falls back to flat stock on error', () => {
   const { container } = render(<TablePage />)
   assertPictures(container)
   expect(container.querySelector('.register-cover-art .photograph-caption')?.textContent).toBe('ART · ILLUSTRATIVE')
+  expect(container.querySelector('.register-cover-art img')?.getAttribute('sizes')).toBe('(min-width: 820px) 820px, 100vw')
   expect(container.querySelector('.page-foot')?.textContent).toContain('The cover is a generated photograph. The title and tagline are ILLUSTRATIVE.')
   fireEvent.error(container.querySelector('.register-cover-art img')!)
   assertNoPictures(container)
   expect(within(container).getByText('The Register', { exact: true })).toBeTruthy()
 })
 
+it('falls back when an image has already failed at mount', () => {
+  vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
+  vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(0)
+  const { container } = render(<TablePage />)
+  assertNoPictures(container)
+  expect(container.querySelector('.register-cover-art')?.getAttribute('aria-hidden')).toBe('true')
+})
+
+it('keeps the empty Table on flat stock', () => {
+  vi.spyOn(standings, 'tableFor').mockReturnValue([])
+  const { container } = render(<TablePage />)
+  expect(container.querySelector('[data-empty-table]')).toBeTruthy()
+  assertNoPictures(container)
+})
+
 it('prints no photograph or related copy when the build has no photographs', () => {
   vi.spyOn(photographs, 'getPhotograph').mockReturnValue(undefined)
-  assertNoPictures(fixtures(heavy))
+  assertNoPictures(fixtures(matchWeek))
   cleanup()
   assertNoPictures(fixtures(quiet))
   cleanup()

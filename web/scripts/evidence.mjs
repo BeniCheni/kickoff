@@ -168,7 +168,7 @@ async function collectText(page, scope = null) {
         for (let el = parent; el && el !== document.documentElement; el = el.parentElement) {
           const own = getComputedStyle(el)
           // The narrow Rack clips neighbour type to zero area. checkVisibility still sees its boxes.
-          if (own.clipPath === 'inset(50%)') {
+          if (own.clipPath === 'inset(50%)' && el.getClientRects().length > 0) {
             opacity = 0
             break
           }
@@ -204,6 +204,37 @@ async function collectText(page, scope = null) {
       innerWidth: window.innerWidth,
     }
   }, BITMAP_GLYPH.source, BITMAP_GLYPH.flags, scope)
+}
+
+export async function proveContrastClips(browser, rows = []) {
+  // The cold review's specimens cover clips with and without painted text.
+  const cases = [
+    ['inset-50', 'clip-path: inset(50%)', false],
+    ['right-half', 'clip-path: inset(0 50% 0 0)', true],
+    ['inset-49', 'clip-path: inset(49%)', true],
+    ['circle-0', 'clip-path: circle(0)', true],
+    ['contents-wrapper', 'display: contents; clip-path: inset(50%)', true],
+    ['inset-100', 'clip-path: inset(100%)', true],
+    ['four-values', 'clip-path: inset(50% 50% 50% 50%)', false],
+    ['overflow', 'overflow: hidden; width: 120px; white-space: nowrap', true],
+    ['plain', '', true],
+    ['inset-top', 'clip-path: inset(40% 0 0 0)', true],
+  ]
+  const context = await browser.createBrowserContext()
+  try {
+    const page = await context.newPage()
+    await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 })
+    await page.setContent(`<style>
+      body { margin: 0; padding: 20px; font: 400 16px/1.5 sans-serif; }
+      section { height: 60px; margin-bottom: 20px; }
+      p { margin: 0; width: 300px; }
+    </style>${cases.map(([id, style]) => `<section id="${id}"><div style="${style}"><p>Clipped text specimen</p></div></section>`).join('')}`)
+    for (const [id, , expected] of cases) {
+      const { samples } = await collectText(page, '#' + id)
+      rows.push({ id, expected, read: samples.length > 0 })
+    }
+    assert.deepEqual(rows.filter(({ read, expected }) => read !== expected), [], 'contrast clip specimens')
+  } finally { await context.close() }
 }
 
 // `shown` is the capture just taken of this page with its text drawn. Transitions and
@@ -2147,6 +2178,49 @@ const PHOTOGRAPH_SLOTS = [
   'closed', 'register', 'registerShort', 'quiet', 'part',
 ]
 
+export async function provePhotographFallback(browser, origins, anchor, quietDate, rows = []) {
+  const pages = [
+    ['poster', '/?lens=poster&date=' + anchor],
+    ['table', '/?lens=poster&tab=table'],
+  ]
+  if (quietDate) pages.push(['quiet', '/?lens=poster&date=' + quietDate])
+  for (const [app, origin] of Object.entries(origins)) {
+    for (const mode of ['404', 'abort']) for (const [view, search] of pages) {
+      const context = await browser.createBrowserContext()
+      try {
+        const page = await context.newPage()
+        await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 })
+        let requests = 0
+        await page.setRequestInterception(true)
+        page.on('request', request => {
+          if (!new URL(request.url()).pathname.startsWith('/photographs/')) return request.continue()
+          requests += 1
+          return mode === '404' ? request.respond({ status: 404, body: 'Not found' }) : request.abort()
+        })
+        await page.goto(origin + search, { waitUntil: 'networkidle0', timeout: 30_000 })
+        await page.waitForSelector('.page-foot')
+        // Exercise lazy images below the viewport as well as those requested before hydration.
+        await page.$$eval('.photograph-picture img', async images => {
+          for (const image of images) image.loading = 'eager'
+          await Promise.all(images.map(image => image.decode().catch(() => {})))
+        })
+        await page.waitForNetworkIdle()
+        const state = await page.evaluate(() => ({
+          pictures: document.querySelectorAll('.photograph-picture').length,
+          captions: document.querySelectorAll('.photograph-caption').length,
+          artHidden: document.querySelector('.quiet-art, .register-cover-art')?.getAttribute('aria-hidden'),
+          disclosure: /generated photographs?|photograph is generated/i.test(document.querySelector('.page-foot')?.textContent ?? ''),
+          overflow: document.documentElement.scrollWidth !== innerWidth,
+        }))
+        rows.push({ app, mode, view, requests, ...state })
+      } finally { await context.close() }
+    }
+  }
+  // The regular Poster's build-level disclosure is an open Pass 2 spec question.
+  assert.deepEqual(rows.filter(row => !row.requests || row.pictures || row.captions || row.overflow
+    || (row.view !== 'poster' && (row.artHidden !== 'true' || row.disclosure))), [], 'blocked photograph fallback')
+}
+
 export async function capturePhotographs(browser, origins, out, window, result, contrastCells) {
   const harness = process.env.KICKOFF_HARNESS_ORIGIN ?? 'http://127.0.0.1:5175'
   for (const theme of ['light', 'dark']) for (const width of WEEK_WIDTHS) {
@@ -3735,6 +3809,10 @@ async function main() {
     }
   }
   try {
+    steps.photographFallback = []
+    await provePhotographFallback(browser, origins, anchor, weeks.quiet.monday, steps.photographFallback)
+    steps.contrastClips = []
+    await proveContrastClips(browser, steps.contrastClips)
     steps.photographs = []
     await capturePhotographs(browser, origins, out, window, steps.photographs, weekRun.contrast)
     steps.photographShift = []

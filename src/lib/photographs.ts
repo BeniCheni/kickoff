@@ -42,7 +42,7 @@ const slots: Partial<Record<Slot, PhotographFiles>> = directory ? {
   europa: portrait('europa'),
   closed: portrait('closed', 1075),
   register: portrait('register'),
-  registerShort: wide('register-short', 13 / 5, [390, 780, 1170], 780),
+  registerShort: wide('register-short', 13 / 5, [390, 780, 1170], 820),
   quiet: wide('quiet-short', 13 / 5, [390, 780, 1170], 640),
   part: wide('part', 5 / 2, [390, 780, 1170, 1280], 640),
 } : {}

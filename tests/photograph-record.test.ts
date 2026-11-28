@@ -29,6 +29,9 @@ it('records every shipped photograph and checks every byte', () => {
   JSON.stringify(record, (key, value: unknown) => {
     expect(key).not.toMatch(/(?:^|_)(?:cost|url)(?:_|$)/i)
     if (typeof value === 'string') expect(value).not.toMatch(/\b[a-z][a-z\d+.-]*:\/\/|\bwww\./i)
+    for (const text of [key, value]) {
+      if (typeof text === 'string') expect(text).not.toMatch(/\/(?:Users|home)\/|~\/|\b[a-z]:[/\\]/i)
+    }
     return value
   })
 })
