@@ -242,3 +242,34 @@ land both in its own commit before the record commit. A non-building seat would 
 guard red under its mutation and green restored, and widen the handoff block's precondition from
 the two record files to those two files plus `tests/dom/photographs.test.tsx` and
 `web/scripts/copy-photographs.mjs`.
+
+## Beni's rulings on Keep and Fold, and the fold brief for Codex (Sat 28 Nov 2026, TZ=America/New_York)
+
+At about 4:38 PM EST, in the PM seat's session, Beni answered "Yes, Keep and Fold":
+
+- **Finding 2, Keep.** The regular Poster keeps its foot's generated-art sentence when every
+  photograph fails to load. Pass 2's spec line stands as written. The plan text is unchanged.
+- **Findings 10 and 11, Fold.** Codex fixes both in one commit of its own, before the record commit
+  and before Beni's sitting. A seat that did not build it then shows each guard red under its
+  mutation and green when restored. The handoff block's precondition widens to four files: the two
+  record files, plus `tests/dom/photographs.test.tsx` and `web/scripts/copy-photographs.mjs`.
+
+When the PM seat wrote the brief below, at 4:38 PM EST, `gh pr view 404` showed `5a95417`, a draft
+and CLEAN, and `kickoff-pr7` was clean on `codex/overhaul-pr7-imagery` at that SHA.
+
+Delivered in chat. This copy is the archive.
+
+````text
+You are PR 7's builder, Codex on gpt-6.2-sol at xhigh. Your session may be rooted at /Users/benicheni/code, but you work only in /Users/benicheni/code/kickoff-pr7 on codex/overhaul-pr7-imagery. Confirm the model and effort from your own session record, and put them on the first line of your comment.
+FIRST: read this brief from its archive with git -C /Users/benicheni/code/kickoff-planner-v060 show claude/overhaul-pr7-brief:docs/design-overhaul-pr7-review-prompt.md (the section "Beni's rulings on Keep and Fold"). That branch is local and unpushed. If the two differ, the archive wins.
+Kickoff PR #404 (overhaul PR 7: imagery and its licence): the fold round, findings 10 and 11
+READ. Pass 2.5's comment: https://github.com/BeniCheni/kickoff/pull/404#issuecomment-7245488601, its "New findings" table above all. Its receipts are in /Users/benicheni/code/kickoff-receipts/pr404/pass25/: mutations/summary.txt, mutations/foot-drop-* (finding 10) and mutations/stray-vite.log (finding 11). Read them and edit none. Run TZ=America/New_York date before dating anything.
+PIN THE START. At 4:38 PM EST on Sat 28 Nov, #404 was a draft and CLEAN at 5a95417f62a2bc546226fa47508e0416dd50b48a on base overhaul/second-edition at 0b924ff, and kickoff-pr7 was clean at that SHA. Check your worktree, branch, HEAD, the remote head and base, and git status before you edit, and reconcile any movement out loud. main is at 7ea9a5e, a sync touching only data; do not merge it.
+BENI'S RULINGS. These are from about 4:38 PM EST on Sat 28 Nov, in the PM seat's session ("Yes, Keep and Fold"). Attribute both to him in the body. Finding 2, Keep: the regular Poster keeps its disclosure when every photograph fails. Your proposed spec line stands word for word: "The regular Poster's foot describes the generated art for the edition and keeps that disclosure if all photographs fail to load." Record it in the body as ruled. Change no code and no plan text for it. Findings 10 and 11, Fold: fix both in this PR, now, in one commit.
+FINDING 10. tests/dom/photographs.test.tsx: assertNoPictures reads .page-foot's text with ?? '', so it also passes when a foot that should exist is gone. Give it an explicit option, such as { foot: false }, used only for the empty Table, which has no foot. Every other call must require the .page-foot element to exist and its text not to match the generated-photograph pattern. Prove it with Pass 2.5's mutation: the Table drops its whole foot when its photograph fails. That mutation must fail the test at your commit, and the restored code must pass. Revert the mutation and commit only the test.
+FINDING 11. web/scripts/copy-photographs.mjs filters the source to crops before it checks the output, so the check can never fail. Ruling 5 asked for one that can. Make it throw on any entry in public/photographs/ that is neither an .avif or .webp crop nor one of the three editorial files RECORD.json, RECORD.md and LICENCE.md. Copy only the crops, as now, and keep the output check. Prove it: a stray file such as stray.txt in public/photographs/ makes the Next build (or copyPhotographs() called directly) fail with a clear message, and removing it passes. Make that stray file in a scratch copy or delete it before you commit, and never stage it. Then list web/public/photographs/ after a clean Next build: 112 files, all crops.
+FENCES. Touch those two files only. Change nothing under public/photographs/: the record stays as it is, with seven sources "pending: Beni's PR 7 sitting", and the record commit waits for his looks. Every fence from the Pass 1.5 brief still holds. Add no dependency and no user-facing copy. Never weaken a data-honesty assertion.
+VERIFICATION AT YOUR COMMIT. At the root: npm run typecheck, npm test with real counts, build, build:single and build:offline, the offline scan and the --single scan. In web/: typecheck, test, build, check:client and check:css. No src/ or CSS file changes, so the browser matrix and the runner are not needed. Say so in your comment. Read verify and tier on the pushed tip.
+COMMIT AND THE RECORD. Commit as git -c user.name=Codex -c user.email=noreply@openai.com commit, saying what broke, how you proved it and how you verified the fix. Stage the two paths explicitly. Push to codex/overhaul-pr7-imagery. Do not mark the PR ready, approve, merge, tag, bump a version or deploy. Never run npm run sync, and leave sync/scheduled alone. Update the PR body: Beni's Keep with the spec line, Beni's Fold with the commit SHA, findings 10 and 11 marked fixed, and the open list cut to the seven looks, Beyond the Snapshot, the phone and VoiceOver. Keep local paths and private material out of the public body and comment.
+HANDOFF. Post one short comment on #404 per pr-comment.md. Its first line gives your model and effort and says the session's workspace and where the work was done. Then give the fold commit's SHA, each guard red under its mutation and green restored, the gates as run with real counts, the verify run at the new tip, and what you did not run and why. End in chat with the comment's link, the new tip SHA, and the live folders and ports you leave running and until when. A seat that did not build it checks this commit next, then the merge waits for Beni's sitting and your record commit.
+````
