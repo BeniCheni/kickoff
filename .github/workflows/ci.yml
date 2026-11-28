@@ -32,6 +32,9 @@ jobs:
       - run: npm run build:offline
       - name: Offline bundle contains no Next, Studio, catalog, database, or Moments player
         run: node node_modules/tsx/dist/cli.mjs scripts/scan-offline-bundle.ts
+      - run: npm run build:single
+      - name: Single-file bundle contains no photographs
+        run: node node_modules/tsx/dist/cli.mjs scripts/scan-offline-bundle.ts --single
       - run: npm ci --no-audit --no-fund
         working-directory: web
       - run: npm run typecheck

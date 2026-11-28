@@ -471,13 +471,12 @@ really), is still in the tunnel; its second edition's record is already on the p
 
 ## ⚖️ License and the small print
 
-[MIT](LICENSE). The design boards and photographs under `docs/design/` are generated or contain
-generated images and carry [their own notice](docs/design/LICENCE.md).
-The generated app photographs in `public/photographs/` are excluded from MIT and carry [their own notice](public/photographs/LICENCE.md).
-
-Not betting advice: the only edge this repo guarantees is a correct kickoff time. If you
-do bet, be of legal age, in a legal market, with money you can afford to lose. The variance is
-undefeated.
+[MIT](LICENSE), with one exception: the design boards and photographs under `docs/design/` are
+generated or contain generated images, and carry [their own notice](docs/design/LICENCE.md)
+instead. The generated app photographs in `public/photographs/` are excluded from MIT and carry
+[their own notice](public/photographs/LICENCE.md). Not betting advice: the only edge this repo
+guarantees is a correct kickoff time. If you do bet, be of legal age, in a legal market, with money
+you can afford to lose. The variance is undefeated.
 
 The generated video is AI-made and labelled as such; so are the reactions and comments beside
 it. The stack choices (Next.js, Drizzle, Supabase, pgvector, CLIP, Cloudflare, Vercel) follow the
