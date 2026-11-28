@@ -24,6 +24,7 @@ import { NextFixtureCell } from './NextFixtureCell'
 import { ZoneMark, ZonesKey } from './ZonesKey'
 import { PageFoot } from './PageFoot'
 import { RegisterCover } from './RegisterCover'
+import { getPhotograph } from '../lib/photographs'
 
 /**
  * The league table, built to the standings design reference (docs/Kickoff Standings.html):
@@ -51,6 +52,7 @@ const DESKTOP_COLS =
  * set here as approved on 21 Nov 2026 (question 11 of that review), word for word.
  * tests/dom/tableFoot.test.tsx holds every dot the snapshot draws to it. The photograph's
  * sentence joins this list ahead of it when the cover has a photograph. */
+const PHOTOGRAPH_FOOT = 'The cover is a generated photograph. The title and tagline are ILLUSTRATIVE.'
 const FOOT_MORE = [
   'Zones & key, opened, reads: form runs oldest to newest. A dot is an empty slot: the snapshot holds fewer than five finished results for that club in this competition.',
 ] as const
@@ -130,6 +132,7 @@ export function TablePage() {
   )
   const [openRow, setOpenRow] = useState<string | null>(null)
   const [legendOpen, setLegendOpen] = useState(false)
+  const [photographFailed, setPhotographFailed] = useState(false)
   const [sort, setSort] = useState<SortKey>('pts')
   const { today, nowUtcIso } = useNow()
 
@@ -169,6 +172,8 @@ export function TablePage() {
     <div className="register">
       <RegisterCover
         league={comp.name}
+        showPhotograph={!photographFailed}
+        onPhotographError={() => setPhotographFailed(true)}
         asOf={progress ? `As of matchday ${progress.played} of ${progress.of}${meta.phase ? ` · ${meta.phase}` : ''}` : null}
       />
       {picker}
@@ -340,7 +345,8 @@ export function TablePage() {
       {/* The burnt foot of the page: an empty strip under the last row. No text is on it. */}
       <div className="register-scorch" aria-hidden="true" />
 
-      <PageFoot kind="table" more={FOOT_MORE}>
+      <PageFoot kind="table" more={getPhotograph('registerShort') && !photographFailed
+        ? [PHOTOGRAPH_FOOT, ...FOOT_MORE] : FOOT_MORE}>
         Table read from ESPN's standings feed by npm run sync, never recomputed locally. Form and next fixture join to the fixtures snapshot.
       </PageFoot>
     </div>

@@ -1634,7 +1634,19 @@ body:has(.poster-rack) { container-type: inline-size; }
 :is(.book-cover, .register-cover-art, .quiet-art):has(> .photograph-picture) { position: relative; }
 .photograph-picture { position: absolute; inset: 0; display: block; overflow: hidden; pointer-events: none; }
 .photograph-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.book-cover:has(> .photograph-picture) .book-scrim { position: relative; }
+.photograph-caption {
+  position: absolute; inset: 12px auto auto 12px; padding: 4px 7px; pointer-events: none;
+  background: var(--fb-scrim); color: var(--fb-cover-muted);
+  font: 600 10px/1.4 var(--fb-mono); letter-spacing: .1em;
+}
+.book-cover:has(> .photograph-picture) .book-scrim { position: relative; background: none; }
+.book-cover:has(> .photograph-picture) .book-title-block,
+.part-plate:has(> .photograph-picture) .part-plate-text { position: relative; isolation: isolate; }
+.book-cover:has(> .photograph-picture) .book-title-block::before,
+.part-plate:has(> .photograph-picture) .part-plate-text::before {
+  content: ''; position: absolute; z-index: -1; inset: -7px -16px -12px;
+  background: var(--fb-scrim); box-shadow: 0 -8px 14px var(--fb-scrim);
+}
 .book-scrim { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; padding: 16px; background: var(--fb-scrim); }
 .book-title { font: 400 36px/1.02 var(--fb-display); margin: 0 0 5px; }
 .book-tagline { font: italic 400 13.5px/1.3 var(--fb-book); margin: 7px 0; }
@@ -1664,6 +1676,7 @@ body:has(.poster-rack) { container-type: inline-size; }
 @media (max-width: 360px) { .book-title { font-size: 33px; } }
 @container poster-rack (width < 900px) {
   .rack-slide:not([data-position='center']) .book-scrim { clip-path: inset(50%); }
+  .rack-slide:not([data-position='center']) .photograph-caption { visibility: hidden; }
 }
 @container poster-rack (min-width: 900px) {
   /* Leave room for half of the projected 270px neighbour at the desktop threshold. */
@@ -1683,7 +1696,6 @@ body:has(.poster-rack) { container-type: inline-size; }
 .part-plate { height: 156px; padding: 16px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; background: linear-gradient(var(--fb-scrim),var(--fb-scrim)), var(--fb-cover-black); color: var(--fb-cover-ink); }
 .part-plate:has(> .photograph-picture) { position: relative; }
 .part-plate .photograph-picture img { object-position: center 25%; }
-.part-plate:has(> .photograph-picture) .part-plate-text { position: relative; background: var(--fb-scrim); }
 .part-plate-text span { font: 700 11px/1.5 var(--fb-neon); letter-spacing: .32em; color: var(--fb-rift); }
 .part-plate h2 { font: 700 36px/1 var(--fb-neon); letter-spacing: .04em; text-transform: uppercase; }
 .part-date { position: relative; padding: 9px 0 9px 10px; border-bottom: 1px solid var(--fb-rule); }

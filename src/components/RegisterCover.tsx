@@ -10,14 +10,14 @@ import { Photograph } from './Photograph'
  * is the band's provenance line, directly above, and the foot's: the standings and the
  * fixtures are written by one sync run, so one stamp serves both (tests/tableProvenance.test.ts).
  */
-export function RegisterCover({ league, asOf, showPhotograph = true }: {
-  league: string; asOf: string | null; showPhotograph?: boolean
+export function RegisterCover({ league, asOf, showPhotograph = true, onPhotographError }: {
+  league: string; asOf: string | null; showPhotograph?: boolean; onPhotographError?: () => void
 }) {
   const photograph = showPhotograph ? getPhotograph('registerShort') : undefined
   return (
     <div className="register-cover" data-stock="black">
       <div className="register-cover-art" aria-hidden={!photograph || undefined}>
-        {photograph && <Photograph files={photograph} />}
+        {photograph && <Photograph files={photograph} caption="ART · ILLUSTRATIVE" onError={onPhotographError} />}
       </div>
       <div className="register-cover-block">
         <p className="register-cover-label" data-voice="muted">A Fergie Time Book · The Register</p>

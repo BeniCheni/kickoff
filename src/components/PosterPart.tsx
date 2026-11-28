@@ -23,7 +23,7 @@ export function PosterPart({ date, shown, hidden, closed, part, next, nowUtcIso,
   return <section className="poster-part" data-week-date={date}>
     <header>
       <div className="part-plate" data-stock="black">
-        {photograph && <Photograph files={photograph} />}
+        {photograph && <Photograph files={photograph} caption="ILLUSTRATIVE" />}
         <div className="part-plate-text">
           <span>{volumeHeading ? '— THIS VOLUME' : 'PART ' + parts[part! - 1]}</span>
           <h2 ref={volumeHeading} tabIndex={volumeHeading ? -1 : undefined}>{bookCalendar(date).weekday}</h2>
