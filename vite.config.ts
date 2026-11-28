@@ -1,5 +1,7 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
+import { existsSync, readdirSync, rmSync } from 'node:fs'
+import path from 'node:path'
 import { configDefaults } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -29,17 +31,57 @@ function kickoffHarnessSpecimen() {
   }
 }
 
+function kickoffPhotographAssets(bundled: boolean): Plugin {
+  return {
+    name: 'kickoff-photograph-assets',
+    writeBundle({ dir }) {
+      if (!dir) return
+      const directory = path.join(dir, 'photographs')
+      if (bundled) {
+        rmSync(directory, { recursive: true, force: true })
+        return
+      }
+      // Vite copies public assets before emitting the bundle. The editorial files live in Git.
+      for (const name of ['RECORD.json', 'RECORD.md', 'LICENCE.md']) {
+        rmSync(path.join(directory, name), { force: true })
+      }
+      const output = readdirSync(directory, { withFileTypes: true })
+      if (!output.length || output.some(entry => !entry.isFile() || !/\.(avif|webp)$/.test(entry.name))) {
+        throw new Error('Vite photographs output must contain only AVIF and WebP crops')
+      }
+    },
+    configurePreviewServer(server) {
+      const out = path.resolve(server.config.root, server.config.build.outDir)
+      // Treat a missing static asset as a 404 in preview, too. The SPA fallback serves HTML.
+      server.middlewares.use('/photographs', (request, response, next) => {
+        const crop = request.url?.split('?')[0] ?? ''
+        if (/^\/[a-z-]+-\d+\.(avif|webp)$/.test(crop) && existsSync(path.join(out, 'photographs', crop))) {
+          return next()
+        }
+        response.statusCode = 404
+        response.end()
+      })
+    },
+  }
+}
+
 // `--mode single` inlines every asset into one self-contained dist-single/index.html that opens
 // straight from the filesystem by double-click, the way the original prototype did.
 // `--mode offline` is the separate Fixtures-and-Table file (N0-Q2 Keep). It does not replace single.
 // The default build emits a normal static bundle for hosting.
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, command }) => ({
   base: './',
   // The header's version string comes from package.json — one source of truth.
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __KICKOFF_PHOTOGRAPH_DIRECTORY__: JSON.stringify(
+      mode === 'single' || mode === 'offline' ? null : command === 'serve' ? '/photographs/' : './photographs/',
+    ),
+  },
   plugins: [
     themeBootstrap(),
     kickoffHarnessSpecimen(),
+    kickoffPhotographAssets(mode === 'single' || mode === 'offline'),
     react(),
     tailwindcss(),
     ...(mode === 'single' || mode === 'offline' ? [{

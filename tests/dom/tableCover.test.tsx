@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { COMPETITIONS, LEAGUE_TABLES, type CompetitionKey } from '../../src/lib/competitions'
 import { META, SYNC_STAMP } from '../../src/lib/fixtures'
 import { matchdayProgress, STANDINGS, tableFor } from '../../src/lib/standings'
 import { todayIso } from '../../src/lib/time'
 import { TablePage } from '../../src/components/TablePage'
+import * as photographs from '../../src/lib/photographs'
 import { primeClock } from './rig'
 
 /**
@@ -13,7 +14,7 @@ import { primeClock } from './rig'
  * read here from the same snapshot; the cover computes nothing.
  */
 let release: (() => void) | undefined
-afterEach(() => { cleanup(); release?.(); release = undefined })
+afterEach(() => { cleanup(); release?.(); release = undefined; vi.restoreAllMocks() })
 
 function mount(league: CompetitionKey) {
   window.history.replaceState(null, '', `/?league=${league}`)
@@ -54,7 +55,8 @@ describe('The Register’s cover', () => {
     expect(COMPETITIONS.bundesliga.name).toBe('Bundesliga')
   })
 
-  it('has no photograph, no caption, no tagline and no control: the art window is empty stock', () => {
+  it('keeps the empty art window when photographs are unavailable', () => {
+    vi.spyOn(photographs, 'getPhotograph').mockReturnValue(undefined)
     const { container } = mount('pl')
     const art = cover(container).querySelector('.register-cover-art')!
     expect(art.getAttribute('aria-hidden')).toBe('true')

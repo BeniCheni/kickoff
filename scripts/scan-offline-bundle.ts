@@ -26,18 +26,27 @@ const MARKERS = [
   'fonts.gstatic.com',
 ]
 
+const PHOTOGRAPH_MARKERS = ['data:image/avif', 'data:image/webp', 'photographs/']
+
+export function photographBundleViolations(html: string): string[] {
+  const lower = html.toLowerCase()
+  return PHOTOGRAPH_MARKERS.filter(marker => lower.includes(marker))
+}
+
 export function offlineBundleViolations(html: string): string[] {
-  return MARKERS.filter(marker => html.includes(marker))
+  return [...MARKERS.filter(marker => html.includes(marker)), ...photographBundleViolations(html)]
 }
 
 const isCli = process.argv[1]?.endsWith('scan-offline-bundle.ts')
 if (isCli) {
-  const file = process.argv[2] ?? 'dist-offline/index.html'
+  const single = process.argv[2] === '--single'
+  const file = single ? (process.argv[3] ?? 'dist-single/index.html') : (process.argv[2] ?? 'dist-offline/index.html')
   const html = readFileSync(file, 'utf8')
-  const hits = offlineBundleViolations(html)
+  const hits = single ? photographBundleViolations(html) : offlineBundleViolations(html)
+  const label = single ? 'Single-file photograph' : 'Offline bundle'
   if (hits.length) {
-    console.error(`Offline bundle failed the scan (${file}): ${hits.join(', ')}`)
+    console.error(`${label} scan failed (${file}): ${hits.join(', ')}`)
     process.exit(1)
   }
-  console.log(`Offline bundle scan passed: ${file}, ${MARKERS.length} markers`)
+  console.log(`${label} scan passed: ${file}`)
 }

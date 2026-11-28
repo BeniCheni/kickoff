@@ -5,6 +5,8 @@ import type { Fixture } from '../lib/schema'
 import { BookDateLine } from './BookDateLine'
 import { FixtureRows } from './FixtureRow'
 import { MatchdayLines } from './MatchdayLines'
+import { getPhotograph } from '../lib/photographs'
+import { Photograph } from './Photograph'
 
 const parts = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN']
 
@@ -17,11 +19,15 @@ export function PosterPart({ date, shown, hidden, closed, part, next, nowUtcIso,
   const extra = !volumeHeading && shown.length >= 6 ? shown.length - 4 : 0
   const first = extra ? shown.slice(0, 4) : shown
   const rowProps = { lens: 'poster' as const, next, nowUtcIso, stale }
+  const photograph = getPhotograph('part')
   return <section className="poster-part" data-week-date={date}>
     <header>
       <div className="part-plate" data-stock="black">
-        <span>{volumeHeading ? '— THIS VOLUME' : 'PART ' + parts[part! - 1]}</span>
-        <h2 ref={volumeHeading} tabIndex={volumeHeading ? -1 : undefined}>{bookCalendar(date).weekday}</h2>
+        {photograph && <Photograph files={photograph} caption="ILLUSTRATIVE" />}
+        <div className="part-plate-text">
+          <span>{volumeHeading ? '— THIS VOLUME' : 'PART ' + parts[part! - 1]}</span>
+          <h2 ref={volumeHeading} tabIndex={volumeHeading ? -1 : undefined}>{bookCalendar(date).weekday}</h2>
+        </div>
       </div>
       <div className="part-date">
         <BookDateLine date={date} shown={shown} closed={closed} showMixedUnset />

@@ -8,6 +8,7 @@ import type { Lens } from '../lib/lens'
 import { bookWeek, nextMatchdaySelection, posterBooks, restingBook, shelfGaps, weekCoverage } from '../lib/lensSelectors'
 import { useNow } from '../lib/useNow'
 import { BY_DATE, FIXTURES, META, SYNC_STAMP } from '../lib/fixtures'
+import { getPhotograph } from '../lib/photographs'
 import { PageFoot } from './PageFoot'
 import { NextUpStrip } from './NextUpStrip'
 import { QuietWeek } from './QuietWeek'
@@ -19,6 +20,7 @@ import { FilterBar } from './FilterBar'
 import { WeekView } from './WeekView'
 
 const ALL = new Set(COMPETITION_KEYS)
+const FICTION_FOOT = 'Titles and taglines are ILLUSTRATIVE.'
 
 /**
  * The fixtures calendar — everything below the persistent header/tabs when the Fixtures
@@ -82,7 +84,15 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister }: 
   const books = useMemo(() => lens === 'poster' ? posterBooks(week, active) : [], [week, active, lens])
   const nextBook = useMemo(() => lens === 'poster' ? posterBooks(bookWeek(addDays(weekStart, 7), BY_DATE, META.window), active)[0]
     : undefined, [weekStart, active, lens])
+  const [quietPhotographFailed, setQuietPhotographFailed] = useState(false)
   const quiet = lens === 'poster' && week.every(day => day.total === 0)
+  const coverage = quiet ? weekCoverage(week) : undefined
+  let posterFoot = [FICTION_FOOT]
+  if (!quiet && getPhotograph('register')) {
+    posterFoot = ['The cover and plates are generated photographs. ' + FICTION_FOOT]
+  } else if (coverage === 'full' && getPhotograph('quiet') && !quietPhotographFailed) {
+    posterFoot = ['The photograph is generated.', FICTION_FOOT]
+  }
   const nothingAhead = useMemo(() => lens === 'poster' && !nextMatchdaySelection(FIXTURES, today, nowUtcIso).date,
     [lens, today, nowUtcIso])
   const rackNote = !quiet && !books.length ? 'Filters hide every matchday book this week.'
@@ -127,7 +137,7 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister }: 
       {/* The hero is the one lens axis that changes the tree: Ledger's Next-up strip,
           and the Poster's anchored week of books. */}
       {quiet ? <QuietWeek start={weekStart} today={today} active={active} now={nowUtcIso}
-        coverage={weekCoverage(week)} /> : lens === 'poster' ? (
+        coverage={coverage} showPhotograph={!quietPhotographFailed} onPhotographError={() => setQuietPhotographFailed(true)} /> : lens === 'poster' ? (
         <PosterRack key={weekStart + ':' + books.map(book => book.date).join(',')}
           books={books} resting={resting} now={nowUtcIso} motion={motion} toggleMotion={toggleMotion}
           opening={reading?.opening} locked={!!opened} onOpen={open} onRegister={onRegister} />
@@ -153,7 +163,7 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister }: 
         <BookShelf books={books} resting={opened?.date ?? resting} next={nextBook} gaps={opened ? [] : shelfGaps(week)} onOpen={open} onNext={navigate} />}
 
       <PageFoot kind={lens === 'ledger' ? 'ledger' : 'poster'}
-        more={lens === 'poster' ? ['Titles and taglines are ILLUSTRATIVE.'] : []}>
+        more={lens === 'poster' ? posterFoot : []}>
         {lens === 'ledger'
           ? 'Always verify in the book before staking.'
           : `Fixtures from the snapshot synced ${SYNC_STAMP}. Times are Brooklyn unless marked local. Always verify in the book before staking.`}

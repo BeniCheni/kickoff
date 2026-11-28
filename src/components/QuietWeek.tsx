@@ -6,6 +6,8 @@ import type { CompetitionKey } from '../lib/competitions'
 import { addDays, bookCalendar, niceDate, weekRange } from '../lib/time'
 import { COVER_LIBRARY, type Coverage } from '../lib/lensSelectors'
 import { CoverBand } from './CoverBand'
+import { getPhotograph } from '../lib/photographs'
+import { Photograph } from './Photograph'
 
 type QuietCopy = { title: string; tagline: string | null; suffix: string; body: string }
 
@@ -29,8 +31,9 @@ export function quietCopy(coverage: 'full' | 'partial' | 'none', snapshot: Cover
   return { title, tagline, suffix: 'NO FIXTURES', body: 'Nothing on the rack this week' }
 }
 
-export function QuietWeek({ start, today, active, now, coverage = 'full' }: {
+export function QuietWeek({ start, today, active, now, coverage = 'full', showPhotograph = true, onPhotographError }: {
   start: string; today: string; active: ReadonlySet<CompetitionKey>; now: string; coverage?: 'full' | 'partial' | 'none'
+  showPhotograph?: boolean; onPhotographError?: () => void
 }) {
   const search = useContext(SearchContext)
   const end = addDays(start, 6)
@@ -47,8 +50,11 @@ export function QuietWeek({ start, today, active, now, coverage = 'full' }: {
   // "Nothing to stake until" rules out every day before the next known fixture. Only a fully
   // fetched week can say that: an unfetched day may have held matches (PR #387, Pass 2.5).
   const stakeCaption = upcoming && coverage === 'full'
+  const photograph = coverage === 'full' && showPhotograph ? getPhotograph('quiet') : undefined
   return <section className="quiet-week" data-stock="black">
-    <div className="quiet-art" aria-hidden="true" />
+    <div className="quiet-art" aria-hidden={!photograph || undefined}>
+      {photograph && <Photograph files={photograph} caption="ART & TITLE · ILLUSTRATIVE" onError={onPhotographError} />}
+    </div>
     <div className="quiet-block">
       <h2 className="book-title">{title}</h2>
       <p className="book-date">{range.toUpperCase().replace('–', ' – ')}{year} · {suffix}</p>

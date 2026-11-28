@@ -14,7 +14,9 @@ import { TablePage as SpecimenTable } from '../../src/components/TablePage?kicko
 import { BookCover } from '../../src/components/BookCover'
 import { BookShelf } from '../../src/components/BookShelf'
 import { PosterWeek } from '../../src/components/PosterWeek'
-import { posterBooks } from '../../src/lib/lensSelectors'
+import { RegisterCover } from '../../src/components/RegisterCover'
+import { QuietWeek } from '../../src/components/QuietWeek'
+import { posterBooks, type MatchdayBook } from '../../src/lib/lensSelectors'
 import { PosterRack } from '../../src/components/PosterRack'
 import { clockSnapshotAt, type Clock } from '../../src/lib/clock'
 import { BY_DATE, hoursSinceSync, META } from '../../src/lib/fixtures'
@@ -282,5 +284,33 @@ function WatchFrame() {
   </div>
 }
 
-const watch = new URLSearchParams(location.search).get('watch')
-createRoot(document.getElementById('root')!).render(watch === 'frame' ? <WatchFrame /> : watch === '1' ? <Watch /> : <Harness />)
+// These cover specimens keep settled snapshot results from hiding the original day slots.
+function PhotographSpecimens() {
+  const slots: MatchdayBook['slot'][] = ['fri', 'sat', 'sun', 'mon', 'midweek', 'firstNight', 'secondNight', 'europa']
+  const date = '2026-11-20'
+  const instant = '2026-11-20T15:00:00Z'
+  const fixture = row('photograph', { status: 'scheduled' })
+  const noCompetitions = new Set<CompetitionKey>()
+  return <div data-photograph-specimens>
+    {slots.map(slot => <div key={slot} data-book-case={slot} data-photograph-specimen={slot}>
+      <BookCover book={{ date, slot, closed: false, shown: [fixture] }} now={instant} league="La Liga" />
+    </div>)}
+    <div data-book-case="closed" data-photograph-specimen="closed">
+      <BookCover book={{ date, slot: 'fri', closed: true, shown: [row('closed-photograph', { status: 'full_time', result: { home: 1, away: 0 } })] }}
+        now={instant} league="La Liga" />
+    </div>
+    <div data-book-case="register" data-photograph-specimen="register"><BookCover book={null} now={instant} league="La Liga" /></div>
+    <div data-photograph-specimen="registerShort"><RegisterCover league="La Liga" asOf="As of matchday 10 of 38" /></div>
+    <div data-photograph-specimen="quiet"><QuietWeek start={date} today={date} active={noCompetitions} now={instant} /></div>
+    <div data-photograph-specimen="part">
+      <PosterWeek days={[{ date, total: 1, shown: [fixture], isToday: false }]} nowUtcIso={instant} />
+    </div>
+    <div data-photograph-specimen="none"><QuietWeek start={date} today={date} active={noCompetitions} now={instant} coverage="none" /></div>
+  </div>
+}
+
+const params = new URLSearchParams(location.search)
+const watch = params.get('watch')
+createRoot(document.getElementById('root')!).render(
+  params.has('photographs') ? <PhotographSpecimens /> : watch === 'frame' ? <WatchFrame /> : watch === '1' ? <Watch /> : <Harness />,
+)

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { COMPETITIONS, TABLE_LEAGUES, type CompetitionKey } from '../../src/lib/competitions'
 import { FIXTURES, META, SYNC_STAMP } from '../../src/lib/fixtures'
@@ -7,6 +7,7 @@ import { STANDINGS, tableFor } from '../../src/lib/standings'
 import { todayIso } from '../../src/lib/time'
 import { PageFoot } from '../../src/components/PageFoot'
 import { TablePage } from '../../src/components/TablePage'
+import * as photographs from '../../src/lib/photographs'
 import { primeClock } from './rig'
 import { finishedFor, holdSnapshot, specimenId, specimenTable, withFiveFinishedRoundsEach, withoutUclTable } from './tableSnapshots'
 
@@ -27,7 +28,8 @@ import { finishedFor, holdSnapshot, specimenId, specimenTable, withFiveFinishedR
 let release: (() => void) | undefined
 let restore: (() => void) | undefined
 const unmount = () => { cleanup(); release?.(); release = undefined }
-afterEach(() => { unmount(); restore?.(); restore = undefined })
+beforeEach(() => { vi.spyOn(photographs, 'getPhotograph').mockReturnValue(undefined) })
+afterEach(() => { unmount(); restore?.(); restore = undefined; vi.restoreAllMocks() })
 
 function mount(league: CompetitionKey) {
   window.history.replaceState(null, '', `/?league=${league}`)

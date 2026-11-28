@@ -81,8 +81,9 @@ test('the Table’s foot ends on the dot sentence as approved, in the server mar
   for (const league of held) {
     const markup = html(`?tab=table&league=${league}`)
     const paragraphs = [...markup.matchAll(/<p class="page-foot-copy">([\s\S]*?)<\/p>/g)].map((match) => match[1]!.replaceAll('&#x27;', '\'').replaceAll('&amp;', '&'))
-    expect(paragraphs, league).toHaveLength(2)
-    expect(paragraphs[1], league).toBe(`Zones & key, opened, reads: form runs oldest to newest. ${DOT}`)
+    expect(paragraphs, league).toHaveLength(3)
+    expect(paragraphs[1], league).toBe('The cover is a generated photograph. The title and tagline are ILLUSTRATIVE.')
+    expect(paragraphs.at(-1), league).toBe(`Zones & key, opened, reads: form runs oldest to newest. ${DOT}`)
     // Said once in what the server sends, and in no other words.
     expect(markup.split(/a dot is/i).length - 1, league).toBe(1)
   }
