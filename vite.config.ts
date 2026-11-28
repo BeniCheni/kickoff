@@ -1,5 +1,7 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite'
+import { rmSync } from 'node:fs'
+import path from 'node:path'
 import { configDefaults } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -56,7 +58,14 @@ export default defineConfig(({ mode, command }) => ({
           return inlineBundledFaces(html)
         },
       },
-    }, viteSingleFile()] : []),
+    }, viteSingleFile(), {
+      name: 'kickoff-strip-photograph-copies',
+      apply: 'build' as const,
+      writeBundle({ dir }: { dir?: string }) {
+        // Vite copies public assets separately. Keep the same support files as before without the photographs.
+        if (dir) rmSync(path.join(dir, 'photographs'), { recursive: true, force: true })
+      },
+    }] : []),
     ...(mode === 'offline' ? [{
       name: 'kickoff-offline-index',
       apply: 'build' as const,
