@@ -157,3 +157,11 @@ VERIFICATION, GREEN AT EVERY COMMIT. At the root, run npm run typecheck, npm tes
 COMMITS AND THE RECORD. Commit each one as git -c user.name=Codex -c user.email=noreply@openai.com commit, with small commits that say what broke, how you proved it and how you verified the fix. Stage explicit paths only. Push the fix commits to codex/overhaul-pr7-imagery. Do not mark the PR ready, approve, merge, tag, bump a version or deploy. Never run npm run sync, and leave sync/scheduled alone. Update the PR body with: Beni's nine rulings attributed to him; .github/workflows/ci.yml added to the Tier 3 paths; the corrected counts (eight merge conflicts, counting the three src/data files; 88/96 masked matches by Pass 1's mask); and the open list as above. Keep local paths and private material out of the public body and comments.
 HANDOFF. Post one Pass 2 comment on #404 per pr-comment.md. Its first line gives your model and effort. Then give: a disposition for each of the nine findings with its fix SHA; how each of Beni's nine rulings landed; the red-then-green evidence; the matrix as run; what you could not verify; and the open questions for Beni as one-word answers. End in chat with the comment's link, your tip SHA, and the live folders and ports you leave running and until when. The PM seat writes the Pass 2.5 opener from your comment.
 ````
+
+**Seat check, 1:43 PM EST.** Codex stopped at the brief's first line. Its session record shows
+`gpt-6.2-sol` at `xhigh`, but the session's workspace is `/Users/benicheni/code`, not
+`kickoff-pr7`. The PM seat clarified: the seat rule names the vendor, model and effort, and
+`kickoff-pr7` is where the work happens, not where the session has to start. A Codex session on
+that model and effort, rooted at `~/code`, holds the seat if it works only in `kickoff-pr7`. At
+that time, `git -C /Users/benicheni/code/kickoff-pr7` showed `codex/overhaul-pr7-imagery` clean
+at `01ca2cc`.
