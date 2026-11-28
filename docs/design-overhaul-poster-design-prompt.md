@@ -9,6 +9,12 @@ pass, before PR 5". Beni ruled that morning that the order is "Leak, then Design
 build brief waits for what this pass produces. The delivery was the fenced block in chat; this
 copy is the archive.
 
+> **Dated note, Sat 28 Nov 2026** (Claude Code, `claude-opus-5-5`, on #379's Tier 1 read). Where
+> this record and the brief list the seven titles that spell a count, "The Five and Twenty Rooms"
+> names two titles, "The Five" and "Twenty Rooms", as the plan's string 13 lists them
+> (`docs/design-overhaul-plan.md`, section 10.4). Seven is the right total. The brief below
+> stays as delivered.
+
 Read fresh for it:
 - the handoff's sections 5 ("The books", "Rows and states", "Page controls"), 6, 7, 9 and 11
   ([`second-edition-handoff.md`](design/5-handoff/second-edition-handoff.md)), and the whole of

@@ -102,11 +102,10 @@ reviewed its own work. With `tests/setupGitEnv.ts` on `main`, later briefs drop 
 > 360 ran and #377 landed (above). #358 was squashed onto `main` as `13f1f01` and closed #361 on
 > 27 Nov at 11:37 PM EST. #328 was merged as `48f1cc5` on 25 Nov at 10:04 PM EST. #360 and #372 to
 > #375 are still open (`gh pr view 358 --json state,mergedAt,mergeCommit`; `gh issue view 361`,
-> and likewise for the others). Of the live folders, Beni's main checkout `~/code/kickoff` no
-> longer exists, so `.claude/worktrees/track-a-archive` went with it. `~/code/kickoff-pr5`,
+> and likewise for the others). Of the live folders, Beni's main checkout no longer exists, so
+> `.claude/worktrees/track-a-archive` went with it. `~/code/kickoff-pr5`,
 > `~/code/kickoff-pr5-base`, `~/code/kickoff-pr370-changelog`, `~/code/kickoff-pr370-read` and
-> `/private/tmp/kickoff-test-git-env` are gone too (`ls -d` on each). This refresh works in
-> `~/code/kickoff-pr379-refresh` until #379 merges.
+> `/private/tmp/kickoff-test-git-env` are gone too (`ls -d` on each).
 
 ## Lessons worth keeping
 
