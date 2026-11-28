@@ -167,12 +167,17 @@ async function collectText(page, scope = null) {
         const clips = []
         for (let el = parent; el && el !== document.documentElement; el = el.parentElement) {
           const own = getComputedStyle(el)
+          // The narrow Rack clips neighbour type to zero area. checkVisibility still sees its boxes.
+          if (own.clipPath === 'inset(50%)') {
+            opacity = 0
+            break
+          }
           opacity *= Number(own.opacity)
           if (el !== document.body && (own.overflowX !== 'visible' || own.overflowY !== 'visible')) {
             clips.push({ box: el.getBoundingClientRect(), x: own.overflowX !== 'visible', y: own.overflowY !== 'visible' })
           }
         }
-        const rects = [...range.getClientRects()].map((rect) => {
+        const rects = (opacity > 0 ? [...range.getClientRects()] : []).map((rect) => {
           let { left, top, right, bottom } = rect
           for (const clip of clips) {
             if (clip.x) { left = Math.max(left, clip.box.left); right = Math.min(right, clip.box.right) }
