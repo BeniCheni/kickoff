@@ -336,3 +336,26 @@ VERIFICATION AT YOUR COMMIT. At the root: npm run typecheck, npm test with real 
 COMMIT AND THE BODY. Commit as git -c user.name=Codex -c user.email=noreply@openai.com commit, with a message that quotes Beni's sitting answer and the date. Stage the three paths explicitly. Push to codex/overhaul-pr7-imagery. Update the PR body: under "Beni's sitting", record each of the eleven answers as Beni's with the date, the record commit's SHA, and an empty open list. Leave the PR a draft. Do not mark it ready, approve, merge, tag, bump a version or deploy; those wait for Beni's word. Never run npm run sync, and leave sync/scheduled alone. Keep local paths and private material out of the public body and comment.
 HANDOFF. Post one short comment on #404 per pr-comment.md. Its first line gives your model and effort and says the session's workspace and where the work was done. Then give the record commit's SHA, the diff stat against 69043e5, the pending grep, the crop check, the gates as run with real counts, the verify run at the new tip, and what you did not run and why. End in chat with the comment's link, the new tip SHA, and the live folders and ports you leave running and until when. The PM seat checks the commit, then puts the merge to Beni.
 ````
+
+## The record commit, checked, and the merge put to Beni (Sat 28 Nov 2026, TZ=America/New_York)
+
+Codex posted its [record comment](https://github.com/BeniCheni/kickoff/pull/404#issuecomment-7246591181).
+The new tip is `73c6b4c`, "Record Beni's PR 7 imagery sitting", authored by Codex. At 5:24 PM EST
+the PM seat checked it:
+
+- `git diff --stat 69043e5 73c6b4c` lists only `scripts/crop-photographs.mjs` (+7, `looked: passed`
+  on seven sources), `RECORD.json` and `RECORD.md` (7 lines out and 7 in, each).
+- Every removed line is the pending string, and every added line is
+  "Beni, Sat 28 Nov 2026, full size, Pass". All nine sources in `RECORD.json` now read that.
+  `git grep -i pending` under `public/photographs/` finds nothing.
+- No `.avif` or `.webp` file changed.
+- `gh pr view 404`: a draft and CLEAN on base `0b924ff`, unmoved. Verify, tier, Vercel,
+  vercel-smoke and Vercel Preview Comments all pass. The hosted verify log (run 46195388399)
+  shows 1,667 root tests in 126 files and 174 web tests in 28.
+- `git merge-tree --write-tree 0b924ff 73c6b4c` gives `81d8320`, the head's own tree.
+
+The merge block is in the receipts as `14-pr7-merge-block.sh`. It re-checks the base, the head and
+the expected tree, then marks the PR ready and runs the head-pinned squash with both trailers. It
+then checks the squash's tree and runs typecheck, test and build in a new detached worktree,
+`kickoff-pr404-landed`. Everything up to `gh pr checks` was dry-run at about 5:27 PM EST and passed.
+Nothing was marked ready or merged.
