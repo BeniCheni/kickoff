@@ -1681,7 +1681,10 @@ body:has(.poster-rack) { container-type: inline-size; }
 .opened-book .part-plate h2:focus-visible { outline-offset: -2px; }
 .poster-part { margin-block: 16px; }
 .part-plate { height: 156px; padding: 16px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; background: linear-gradient(var(--fb-scrim),var(--fb-scrim)), var(--fb-cover-black); color: var(--fb-cover-ink); }
-.part-plate span { font: 700 11px/1.5 var(--fb-neon); letter-spacing: .32em; color: var(--fb-rift); }
+.part-plate:has(> .photograph-picture) { position: relative; }
+.part-plate .photograph-picture img { object-position: center 25%; }
+.part-plate:has(> .photograph-picture) .part-plate-text { position: relative; background: var(--fb-scrim); }
+.part-plate-text span { font: 700 11px/1.5 var(--fb-neon); letter-spacing: .32em; color: var(--fb-rift); }
 .part-plate h2 { font: 700 36px/1 var(--fb-neon); letter-spacing: .04em; text-transform: uppercase; }
 .part-date { position: relative; padding: 9px 0 9px 10px; border-bottom: 1px solid var(--fb-rule); }
 .part-date .band-unset { font: 400 11px/1.5 var(--fb-mono); }
