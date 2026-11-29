@@ -347,8 +347,8 @@ in the PR body. Any reviewer can raise the tier. Only Beni can lower it.
 | 2 · Code | App or tooling code, and anything no other tier covers | One report-only cold read by the other vendor. The builder fixes findings. |
 | 3 · Sensitive | Data honesty, sync, workflows, schema, clocks, standing agent instructions, releases and numbering | The six-pass 360, with the merge on Beni's word. |
 
-The Tier 2 reviewer runs `/kickoff-pr-review`, re-reads each round, and merges only on
-“Mergeable now” with `verify` green at the tip.
+The Tier 2 reviewer runs `/kickoff-pr-review`, re-reads each round (at most two, as below), and
+merges only on “Mergeable now” with `verify` green at the tip.
 
 [AGENTS.md](AGENTS.md#review-tiers) lists the Tier 3 paths. Beni merges and tags every release.
 
@@ -368,18 +368,42 @@ a live technical claim: the reviewer said a malformed team id "can only miss the
 builder reproduced the opposite, one team borrowing another's league position, and fixed it. One
 reviewer would have merged that.
 
-**Codex is the default builder as of 22 November 2026.** Claude builds when Beni routes a PR to
-it. In both columns below, Pass 1 reports findings and the builder commits the fixes.
+**Claude is the default builder as of 29 November 2026.** Codex builds when Beni routes a PR to
+it. In both columns below, Pass 1 reports findings and the builder commits the fixes. The design
+overhaul's PRs 8 and 9 keep the seats in [its plan](docs/design-overhaul-plan.md).
 
-| Seat | When Codex builds (default) | When Claude builds |
+| Seat | When Claude builds (default) | When Codex builds |
 |---|---|---|
 | Product manager / scoping / build brief | Claude (Cowork, then Claude Code) | Claude (Cowork, then Claude Code) |
-| Passes 0 and 1.5 | The PM seat | Codex (GPT-6.2 Astra) |
-| Build, Pass 2 and fix rounds | Codex (GPT-6.2 Sol or Astra, as briefed) | Claude Code (Opus 5.5) |
-| Pass 1 · Cold review | Fresh Claude Code session (Fable 5.2), report-only | Fresh Codex session (GPT-6.2 Astra), report-only |
-| Pass 2.5 · Synthesis | Fresh Claude Code session (Opus 5.5), writes nothing | Fresh Codex session (GPT-6.2 Sol), read-only |
+| Build, Pass 2 and fix rounds | Claude Code: Sonnet 5.5 `high` on Tier 1, Opus 5.5 `xhigh` on Tier 2, Fable 5.2 `high` on Tier 3 | Codex (GPT-6.2 Sol, `high`) |
+| Pre-read, Tier 3 only, not a pass | Fresh Claude Code session (Opus 5.5, `xhigh`) | None |
+| Passes 0 and 1.5 | Codex (GPT-6.2 Sol, `high`) | The PM seat |
+| Pass 1 · Cold review | Fresh Codex session, report-only: GPT-6.2 Astra `xhigh` on Tier 3, GPT-6.2 Sol `high` on Tiers 1 and 2 | Fresh Claude Code session, report-only: Fable 5.2 `xhigh` on Tier 3, Opus 5.5 `high` on Tiers 1 and 2 |
+| Pass 2.5 · Synthesis | Fresh Codex session (GPT-6.2 Sol, `high`), read-only | Fresh Claude Code session (Opus 5.5, `xhigh`), writes nothing |
 | Designer | Claude Design against *Fergie Time*, using pen.dev | Claude Design against *Fergie Time*, using pen.dev |
 | CEO / Pass 3 | Beni adjudicates and gives the word to merge | Beni adjudicates and gives the word to merge |
+
+`xhigh` is the cap: no seat runs deeper. Codex's quota is the scarcer, so Codex spends it on the
+cold reads and briefs that independence needs, and GPT-6.2 Astra only on a Tier 3 cold review.
+
+**The pre-read.** On a Tier 3 PR that Claude builds, a fresh Claude Code session on a different
+model from the builder's reads the build before Pass 0 is written, and the builder fixes what it
+accepts. It is part of the build: it posts nothing on the PR, its findings reach only the builder,
+never a brief or a reviewer, and it does not count as a cold review.
+
+**Rounds.** A Tier 2 or Tier 3 PR gets at most two fix rounds. The Tier 2 reviewer, or Pass 2.5
+on Tier 3, re-reads each one. After the second, whatever is still open goes to Beni's ruling, and
+he may order another round. Tier 1 keeps its one cold read with no re-read.
+
+**Usage limits.** No seat has a fallback model. A seat that a usage limit stops pushes what is
+green, waits for the reset and resumes on the same model and effort, unless Beni re-routes the PR.
+If a pinned model is unavailable, the seat stops and asks Beni.
+
+**The Fable share.** Fable 5.2 draws on a share of Claude's quota that Fable cold reviews in this
+repo, keel and elenchus also use, and a Fable cold review outranks a Fable build. Check the share
+in Claude Code's `/status` before a Fable build starts. If it is short, Beni may start the PR on
+Opus 5.5 at `xhigh` instead. The PR keeps that model, and a Tier 3 PR then skips the pre-read,
+which would share the builder's model.
 
 **Verification is measured, never admired.** A review is not "it looks fine". It's 96 browser
 cells across two apps, three tabs, two lenses, two themes and four widths, each checked for

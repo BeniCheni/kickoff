@@ -37,8 +37,9 @@ Beni can lower a tier. Cite his ruling if he has lowered it.
 - **Tier 1:** One report-only cold read by the other vendor, then Beni merges. There is no
   re-read round.
 - **Tier 2:** One report-only cold review by the other vendor. The builder fixes findings and
-  the reviewer re-reads each round. The reviewer may squash a non-release on **Mergeable now**
-  with `verify` green at the tip and the landing checks in §7 satisfied.
+  the reviewer re-reads each round, for at most two rounds; after the second, what is still
+  open goes to Beni. The reviewer may squash a non-release on **Mergeable now** with `verify`
+  green at the tip and the landing checks in §7 satisfied.
 - **Tier 3:** Run the six-pass 360 below. Pass 2.5 scores the gate and escalates. Beni gives
   the word to merge every Tier 3 PR, including every release.
 
@@ -48,20 +49,26 @@ A Tier 3 PR moves through six passes. PR #23 (v0.2.5) ran three of them. Pass 2 
 Pass 1 claim in code. PR #26 (v0.3.0) ran all six and added the synthesis pass so Beni could
 adjudicate on evidence re-run at the tip.
 
-| Pass | When Codex builds | When Claude builds | Leaves behind |
+| Pass | When Claude builds (default) | When Codex builds | Leaves behind |
 |---|---|---|---|
-| **0 — brief the cold review** | PM seat | Codex | Pass 1 prompt from a fresh read of the PR and repo, with tailored context, `/kickoff-pr-review <N> --pass 1` and the sealed appendix (§8) |
-| **1 — cold review** | Fresh Claude Code session | Fresh Codex session | One report-only PR comment with reproduced findings and the smallest change for each (§5) |
-| **1.5 — rebuttal brief** | PM seat | Codex | Pass 2 prompt with each finding and its reproduction for the builder to accept, contest, or accept but contest the characterisation. Attribute Beni's rulings to him |
-| **2 — rebuttal** | Codex builder | Claude Code builder | A disposition for each finding in one PR comment with any fix SHA. This seat owns every fix round and prepares a release only with Beni's ruling on the number |
-| **2.5 — synthesis** | Fresh Claude Code seat | Fresh Codex seat | One PR comment and the Executive Summary Brief in chat. The seat independently re-runs the tip, scores every clause of the gate and escalates with the handoff block (§7 step 8) |
+| **0 — brief the cold review** | Codex | PM seat | Pass 1 prompt from a fresh read of the PR and repo, with tailored context, `/kickoff-pr-review <N> --pass 1` and the sealed appendix (§8) |
+| **1 — cold review** | Fresh Codex session | Fresh Claude Code session | One report-only PR comment with reproduced findings and the smallest change for each (§5) |
+| **1.5 — rebuttal brief** | Codex | PM seat | Pass 2 prompt with each finding and its reproduction for the builder to accept, contest, or accept but contest the characterisation. Attribute Beni's rulings to him |
+| **2 — rebuttal** | Claude Code builder | Codex builder | A disposition for each finding in one PR comment with any fix SHA. This seat owns every fix round and prepares a release only with Beni's ruling on the number |
+| **2.5 — synthesis** | Fresh Codex seat | Fresh Claude Code seat | One PR comment and the Executive Summary Brief in chat. The seat independently re-runs the tip, scores every clause of the gate and escalates with the handoff block (§7 step 8) |
 | **3 — adjudication** | Beni | Beni | Rules on remaining disputes and gives the word to merge. Beni merges and tags every release |
 
 Rules the cycle runs on:
 
-- **Keep the seats independent.** The other vendor runs Pass 1 and Pass 2.5. The builder's
-  vendor holds Pass 2 and its fix rounds. The fresh Pass 2.5 seat wrote neither the build nor
-  any fix. Its only written deliverables are one PR comment and the Executive Summary Brief.
+- **Keep the seats independent.** The other vendor runs Pass 1 and Pass 2.5, on different
+  models. The builder's vendor holds Pass 2 and its fix rounds. The fresh Pass 2.5 seat wrote
+  neither the build nor any fix. Its only written deliverables are one PR comment and the
+  Executive Summary Brief.
+- **The pre-read is not a pass.** On a Tier 3 PR that Claude builds, a fresh Claude Code
+  session on a different model reads the build before Pass 0 (README seats table). It posts
+  nothing, its findings reach only the builder, and no brief cites it.
+- **At most two fix rounds.** Pass 2.5 re-reads each round. After the second, whatever is
+  still open goes to Beni at Pass 3, and he may order another round.
 - **Pass 2.5 re-runs the evidence.** Every number in the brief comes from a command run in
   that session. Run typecheck, the suite and both builds at the head. Read `verify` and `tier`
   for the tip (§7 step 1). Run the browser matrix cell for cell on every surface the rebuttal
@@ -323,9 +330,9 @@ parentheses. Rows are renumbered, so cite the file with the row. See §9 for pro
 4. **Apply the tier's merge authority.**
    - **Tier 0:** Leave the merge to the sync workflow.
    - **Tier 1:** The cold reviewer stops at the report. Beni merges.
-   - **Tier 2:** The reviewer re-reads each builder fix round. Merge only on **Mergeable now**,
-     every gate clause met, `verify` green at the reviewed tip, and no `--no-merge` flag. Re-read
-     if the tip moved. Every release goes to Tier 3.
+   - **Tier 2:** The reviewer re-reads each builder fix round, at most two ("Choose the tier").
+     Merge only on **Mergeable now**, every gate clause met, `verify` green at the reviewed tip,
+     and no `--no-merge` flag. Re-read if the tip moved. Every release goes to Tier 3.
    - **Tier 3:** Pass 2.5 always hands off the scored gate and block in step 8. Beni adjudicates
      and gives the word to merge. Beni merges and tags releases.
 
