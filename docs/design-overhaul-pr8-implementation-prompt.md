@@ -87,3 +87,30 @@ THE MARKS, unchanged except for how red is counted. (1) No third-of-a-second win
 PROVE IT. Re-run the five swipes in the enforcing runner with the gate measuring from release, on the base and on your head, and give the per-window figures. Keep the five drags' per-pixel counts in the receipt as evidence, labelled as unmeasured reader motion. Re-run the 16 automatic cases and the harsh variant under the area rule: the cases pass and the variant fails. Say in the body, in one line, that the gate's scope follows Beni's ruling and why.
 UNCHANGED. Every other must, fence and proof in the build brief. The desktop timing misses (the automatic crossing at both speeds, scroll and shelf at 4×) stay open for Beni's iPhone sitting. Under plan 5.3, a scenario that fails on the phone ships as its still. Then finish the first-nine-seconds proof, the full enforcing pass and the sitting sheet, commit, push and open the draft PR as the brief says.
 ````
+
+## Between build and PR: the half-face rule (Sun 29 Nov 2026, TZ=America/New_York)
+
+**Codex's stop.** After Scope, Codex asked whether to keep the half-face rule's per-window
+calculation, offering **Retain pre-window coverage** or **Use common frame pairs**. On the PR 7b
+base after lift, 58.96–65.28% of the centre face's screen pixels changed by 0.10 or more somewhere
+within one window, but no single pair of frames differed by more than 37.15%.
+
+**The PM seat's reading,** at about 11:37 AM EST. The handoff's rule is about how fast a face
+changes as a whole, so the test takes any two frames less than a third of a second apart. The
+union of pixels that changed anywhere in the window counts a sliding edge as the whole face
+changing: that is motion, not flashing, the per-pixel red count's mistake on a smaller scale.
+Keeping the union would fail PR 6's merged swipe again, which Scope had just kept as merged. The
+guard is that the gate must still be able to fail.
+
+**Beni's ruling,** Sun 29 Nov: **Use common frame pairs**. The word was given outside the PM
+seat's session. #412's body records it with that date, and Codex's commit `43dc7e1` (12:09 PM)
+implements it.
+
+Delivered in chat by the PM seat. This copy is the archive.
+
+````text
+Beni rules "Use common frame pairs" for the half-face rule (Sun 29 Nov 2026, in the PM seat's session). The handoff's rule is that a change of 10% or more in relative luminance across most of a face takes at least a third of a second. Measure it as: for every pair of frames less than a third of a second apart (every pair in the window, not only neighbouring frames), the share of the face's screen pixels whose relative luminance differs by 10% or more between those two frames. Fail when that share exceeds half the face. Do not take the union of pixels that changed anywhere in the window: that counts a sliding edge as the whole face changing, which is motion, not flashing. Keep the per-window union as evidence in the receipt beside the new figure, labelled as such. Prove the gate still bites: under the new calculation the harsh variant fails, the 16 automatic cases pass, and the five swipes from release give their maximum pair share on base and head. Record this ruling in the body with its date, next to Scope.
+````
+
+The block says "in the PM seat's session" because it was drafted before Beni's word. Per the
+#407 and #410 precedent the block stays verbatim, and this note is the correction.
