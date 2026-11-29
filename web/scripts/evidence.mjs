@@ -2720,7 +2720,7 @@ function bundledTextIndex(snapshot) {
   return { entries: [...facesByText], pattern }
 }
 
-async function assertBundledDrawnText(page, id, index) {
+export async function assertBundledDrawnText(page, id, index) {
   if (!index.pattern) return 0
   const drawn = await page.evaluate(({ entries, pattern }) => {
     const scanned = new Map(entries)
@@ -2730,29 +2730,57 @@ async function assertBundledDrawnText(page, id, index) {
     const weekday = '(?:MON|TUE|WED|THU|FRI|SAT|SUN)'
     const weekdaySummary = new RegExp(`^${weekday}(?: \\d+(?: · ${weekday} \\d+)*)?$`)
     const matches = []
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    function inspect(node, text, values) {
       const parent = node.parentElement
-      const text = node.data.replace(/\s+/g, ' ').trim()
-      if (!text || !parent || parent.closest('script, style')) continue
+      if (!parent || !values) return
       // Weekday labels in fixture summaries can spell Table codes (SUN, MON).
-      if (weekdaySummary.test(text) && parent.closest('.more-stories, .week-count, .week-gap')) continue
-      const values = scanned.has(text) ? [text] : text.match(contained)
-      if (!values) continue
+      if (weekdaySummary.test(text) && parent.closest('.more-stories, .week-count, .week-gap')) return
       const css = getComputedStyle(parent)
       let box = parent
       // display:contents parents set the text style without having their own box.
       while (box && getComputedStyle(box).display === 'contents') box = box.parentElement
       if (css.visibility !== 'visible' || !box?.checkVisibility({
         opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true,
-      })) continue
+      })) return
       range.selectNodeContents(node)
-      if (![...range.getClientRects()].some(rect => rect.width > 0 && rect.height > 0)) continue
+      if (![...range.getClientRects()].some(rect => rect.width > 0 && rect.height > 0)) return
       const family = css.fontFamily.split(',')[0].trim().replace(/["']/g, '')
       for (const value of new Set(values)) {
         const transformed = css.textTransform === 'uppercase' ? value.toUpperCase() : value
         const transformedFaces = scanned.get(transformed) ?? []
         const faces = scanned.get(value).filter(face => transformedFaces.includes(face))
         matches.push({ value, text, faces, family, weight: Number(css.fontWeight), transform: css.textTransform, site: parent.closest('[class]')?.className })
+      }
+    }
+    // A styled inline run can split a scanned field at any character. Attribute the
+    // match to every text node it spans, so a fallback in just one span also fails.
+    const runs = new Map()
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const parent = node.parentElement
+      if (!parent || parent.closest('script, style')) continue
+      const text = node.data.replace(/\s+/g, ' ').trim()
+      if (text) inspect(node, text, scanned.has(text) ? [text] : text.match(contained))
+      for (let scope = parent; scope; scope = scope.parentElement) {
+        let list = runs.get(scope)
+        if (!list) runs.set(scope, list = [])
+        list.push(node)
+        if (!['contents', 'inline'].includes(getComputedStyle(scope).display)) break
+      }
+    }
+    for (const nodes of runs.values()) {
+      if (nodes.length < 2) continue
+      let joined = ''
+      const spans = []
+      for (const node of nodes) {
+        range.selectNodeContents(node)
+        if (!range.getClientRects().length) continue
+        const start = joined.length
+        joined += node.data
+        spans.push({ node, start, end: joined.length })
+      }
+      for (const match of joined.matchAll(contained)) {
+        const parts = spans.filter(span => span.end > match.index && span.start < match.index + match[0].length)
+        if (parts.length > 1) for (const { node } of parts) inspect(node, joined, [match[0]])
       }
     }
     return matches
