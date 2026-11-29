@@ -50,7 +50,6 @@ export type BundledSnapshot = {
   moments?: readonly BundledMoment[]
 }
 
-const EMPTY_SNAPSHOT: BundledSnapshot = { fixtures: [], standings: {} }
 const fontPath = (face: typeof bundledFaces[BundledFace], extended = false) =>
   `./fonts/${face.file}${extended ? '-ext' : ''}.woff2`
 const RENDERED = Object.values(bundledFaces).flatMap(face => [fontPath(face), fontPath(face, true)])
@@ -181,7 +180,7 @@ function neededExtendedFiles(snapshot: BundledSnapshot, rules: ReadonlyMap<strin
 // files. A local() fallback is not copied: the one that was measured drew U+2192,
 // which Oswald does not contain, and changed the loaded page (e34e032). A later
 // fallback has to carry its unicode-range into this function before it can ship.
-export function inlineFaceCss(css: string, read: (src: string) => Buffer, snapshot = EMPTY_SNAPSHOT): string {
+export function inlineFaceCss(css: string, read: (src: string) => Buffer, snapshot: BundledSnapshot): string {
   // Scan uncommented CSS so a second src or a src without a trailing
   // semicolon also fails the check.
   const uncommented = stripFaceCssComments(css)

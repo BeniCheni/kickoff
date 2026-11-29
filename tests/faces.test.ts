@@ -82,6 +82,7 @@ const declared = FACES.flatMap(([family, style, weight, file]) => {
 })
 
 const vite = readFileSync('public/faces.css', 'utf8')
+const emptySnapshot = { fixtures: [], standings: {} }
 
 const syntheticSnapshot = {
   fixtures: [{
@@ -263,22 +264,22 @@ it.each([
 
 it('refuses to inline a local() face', () => {
   const css = '@font-face { font-family: "Oswald Fallback"; font-style: normal; font-weight: 500; font-display: swap; src: local("Arial"); }'
-  expect(() => inlineFaceCss(css, () => Buffer.from(''))).toThrow(/unicode-range/)
+  expect(() => inlineFaceCss(css, () => Buffer.from(''), emptySnapshot)).toThrow(/unicode-range/)
 })
 
 it('refuses to inline LOCAL() and a source that mixes local() with a url', () => {
   const upper = `${vite}\n@font-face { font-family: "Oswald Fallback"; font-style: normal; font-weight: 500; font-display: swap; src: LOCAL("Arial"); }`
   const mixed = `${vite}\n@font-face { font-family: "Oswald"; font-style: normal; font-weight: 500; font-display: swap; src: local("Arial"), url("./fonts/oswald/Oswald.woff2"); }`
-  expect(() => inlineFaceCss(upper, () => Buffer.from(''))).toThrow(/local\(/i)
-  expect(() => inlineFaceCss(mixed, () => Buffer.from('x'))).toThrow(/local\(/i)
+  expect(() => inlineFaceCss(upper, () => Buffer.from(''), emptySnapshot)).toThrow(/local\(/i)
+  expect(() => inlineFaceCss(mixed, () => Buffer.from('x'), emptySnapshot)).toThrow(/local\(/i)
 })
 
 it('refuses a second src declaration and a local() source with no semicolon', () => {
   const second = '@font-face { font-family: "Oswald"; font-style: normal; font-weight: 500; font-display: swap; unicode-range: U+0000-00FF; src: url("./fonts/oswald/Oswald.woff2") format("woff2"); src: local("Arial"); }'
   const bare = '@font-face { font-family: "Oswald"; font-style: normal; font-weight: 500; font-display: swap; unicode-range: U+0000-00FF; src: local("Arial") }'
-  expect(() => inlineFaceCss(second, () => Buffer.from('x'))).toThrow(/local\(/i)
+  expect(() => inlineFaceCss(second, () => Buffer.from('x'), emptySnapshot)).toThrow(/local\(/i)
   expect(() => nextFacesCss(second)).toThrow(/local\(/i)
-  expect(() => inlineFaceCss(bare, () => Buffer.from(''))).toThrow(/local\(/i)
+  expect(() => inlineFaceCss(bare, () => Buffer.from(''), emptySnapshot)).toThrow(/local\(/i)
   expect(() => nextFacesCss(bare)).toThrow(/local\(/i)
 })
 
@@ -292,7 +293,7 @@ it('the Next copy refuses local(), LOCAL(), and a mixed source', () => {
 it('a comment can mention local() without adding a face on either build path', () => {
   const css = `/* Old example: @font-face { src: local("Arial"); } */\n${vite}`
   const read = () => Buffer.from('face')
-  expect(inlineFaceCss(css, read)).toBe(inlineFaceCss(vite, read))
+  expect(inlineFaceCss(css, read, emptySnapshot)).toBe(inlineFaceCss(vite, read, emptySnapshot))
   expect(nextFacesCss(css)).toBe(`/* Old example: @font-face { src: local("Arial"); } */\n${nextFacesCss(vite)}`)
 })
 
@@ -322,7 +323,7 @@ it.each([
   unicode-range: U+0000-00FF;
   font-feature-settings: "*/";
 }`
-  expect.soft(() => inlineFaceCss(css, () => Buffer.from('face'))).toThrow(/A local\(\) face is not inlined/)
+  expect.soft(() => inlineFaceCss(css, () => Buffer.from('face'), emptySnapshot)).toThrow(/A local\(\) face is not inlined/)
   expect.soft(() => nextFacesCss(css)).toThrow(/A local\(\) face is not copied/)
 })
 
@@ -334,7 +335,7 @@ it.each([
   ['a form feed in a string', "'line\fbreak'", /Unescaped newline in CSS string/],
 ] as const)('both build paths refuse %s', (_name, suffix, error) => {
   const css = `${vite}\n${suffix}`
-  expect.soft(() => inlineFaceCss(css, () => Buffer.from('face'))).toThrow(error)
+  expect.soft(() => inlineFaceCss(css, () => Buffer.from('face'), emptySnapshot)).toThrow(error)
   expect.soft(() => nextFacesCss(css)).toThrow(error)
 })
 
