@@ -1,0 +1,17 @@
+import { frameClock, strongScheduler } from './decorativeTime'
+
+declare const __KICKOFF_DECORATION__: boolean
+export const onlineDecoration = typeof __KICKOFF_DECORATION__ === 'undefined' || __KICKOFF_DECORATION__
+declare const __KICKOFF_BENCH_CANDIDATES__: boolean
+declare const __KICKOFF_HARNESS__: boolean
+export const benchCandidates = typeof __KICKOFF_BENCH_CANDIDATES__ !== 'undefined' && __KICKOFF_BENCH_CANDIDATES__
+  || typeof __KICKOFF_HARNESS__ !== 'undefined' && __KICKOFF_HARNESS__
+    && location.pathname.startsWith('/tests/harness/') && new URLSearchParams(location.search).has('candidates')
+export const frames = /* @__PURE__ */ frameClock(callback => window.requestAnimationFrame(callback), id => window.cancelAnimationFrame(id))
+export const strong = /* @__PURE__ */ strongScheduler()
+
+/** PR 6 sleeps on a timer during holds. During crossings it samples the page's frame. */
+export function nextFrame(callback: () => void) {
+  const stop = frames.subscribe(() => { stop(); callback() })
+  return stop
+}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Bench, BenchFrame, FlashRack } from './Bench'
 import { createRoot } from 'react-dom/client'
 import { FixturesPage } from '../../src/components/FixturesPage'
 import { useMotionController } from '../../src/lib/useMotionController'
@@ -312,5 +313,5 @@ function PhotographSpecimens() {
 const params = new URLSearchParams(location.search)
 const watch = params.get('watch')
 createRoot(document.getElementById('root')!).render(
-  params.has('photographs') ? <PhotographSpecimens /> : watch === 'frame' ? <WatchFrame /> : watch === '1' ? <Watch /> : <Harness />,
+  params.has('flash') ? <FlashRack /> : params.get('bench') === 'frame' ? <BenchFrame /> : params.has('bench') ? <Bench /> : params.has('photographs') ? <PhotographSpecimens /> : watch === 'frame' ? <WatchFrame /> : watch === '1' ? <Watch /> : <Harness />,
 )
