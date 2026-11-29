@@ -35,17 +35,22 @@ Fixtures and Moments read the same that day as on the 19th.
 
 Both lenses fetch the same files, at 390 and at 1000.
 
-The offline and single files inline both halves of the same six faces:
-Oswald, Inter, Kickoff Mono 400, 500 and 600, and Caslon 400. Fixtures and
-Table select all six in either file, and the browser decodes the latin half
-of each. Neither file carries Kickoff Display. In both, the Table's cover
-title is drawn in Georgia, the fallback its stack names
-(`'Kickoff Display', Georgia, serif`), as measured on macOS, and in the
-system's serif where Georgia is absent. That is a decision and not an
-omission: no face is inlined for the one title (PR #352, question 4, 21 Nov
-2026). The week of Mon 19 Oct 2026 decodes Inter's latin-ext half as well.
-The single file's Moments selects Oswald, Inter and Mono 400. The other five
-latin-ext halves are carried, and no page measured decodes one.
+As of 29 Nov 2026, PR #408 keeps the latin halves of Oswald, Inter, Kickoff
+Mono at 400, 500 and 600, and Caslon 400 in the offline and single files.
+In this snapshot both files also carry Kickoff Mono Text 400's latin-ext half.
+It draws Ş and ğ in Şükrü Saracoğlu Stadium and the uppercase Ş and Ğ in
+Ledger. Beni chose the mapped rule on 29 Nov 2026. The build scans the data
+inlined into each edition for the faces mapped to each field, including
+curated Moments in the single file. A face keeps its latin-ext half for a
+code point in that range that is outside its latin range, or for a combining
+mark the ranges share. The evidence runner checks the map on rendered text.
+The `verify` workflow does not run the evidence runner.
+
+Fixtures and Table select all six faces in either file, and the single
+file's Moments selects Oswald, Inter and Mono 400. The Table's cover title
+uses Georgia, the fallback named in its stack (`'Kickoff Display', Georgia,
+serif`), as measured on macOS, and the system's serif where Georgia is absent
+(PR #352, question 4, 21 Nov 2026).
 
 The tool is `scripts/split-font-ranges.py`. It runs outside the build.
 `package.json` and the lockfile are unchanged. fontTools is 4.60.2 and brotli,
