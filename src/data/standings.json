@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-11-29T19:29:14.552Z",
+  "fetchedAt": "2026-11-29T21:23:22.453Z",
   "provider": "espn",
   "season": 2026,
   "leagues": {
@@ -682,11 +682,26 @@
         "pts": 19
       },
       {
+        "teamId": "102",
+        "name": "Villarreal",
+        "shortName": "Villarreal",
+        "abbrev": "VIL",
+        "rank": 10,
+        "rankChange": 0,
+        "played": 14,
+        "w": 5,
+        "d": 3,
+        "l": 6,
+        "gf": 21,
+        "ga": 19,
+        "pts": 18
+      },
+      {
         "teamId": "97",
         "name": "Osasuna",
         "shortName": "Osasuna",
         "abbrev": "OSA",
-        "rank": 10,
+        "rank": 11,
         "rankChange": 0,
         "played": 14,
         "w": 4,
@@ -695,21 +710,6 @@
         "gf": 14,
         "ga": 24,
         "pts": 16
-      },
-      {
-        "teamId": "102",
-        "name": "Villarreal",
-        "shortName": "Villarreal",
-        "abbrev": "VIL",
-        "rank": 11,
-        "rankChange": 0,
-        "played": 13,
-        "w": 4,
-        "d": 3,
-        "l": 6,
-        "gf": 19,
-        "ga": 18,
-        "pts": 15
       },
       {
         "teamId": "88",
@@ -763,12 +763,12 @@
         "abbrev": "CEL",
         "rank": 15,
         "rankChange": 0,
-        "played": 13,
+        "played": 14,
         "w": 2,
         "d": 7,
-        "l": 4,
-        "gf": 11,
-        "ga": 12,
+        "l": 5,
+        "gf": 12,
+        "ga": 14,
         "pts": 13
       },
       {
@@ -1731,12 +1731,12 @@
         "abbrev": "DOR",
         "rank": 1,
         "rankChange": 0,
-        "played": 10,
+        "played": 11,
         "w": 7,
         "d": 3,
-        "l": 0,
-        "gf": 17,
-        "ga": 7,
+        "l": 1,
+        "gf": 18,
+        "ga": 9,
         "pts": 24
       },
       {
@@ -1791,13 +1791,13 @@
         "abbrev": "B04",
         "rank": 5,
         "rankChange": 0,
-        "played": 10,
-        "w": 6,
+        "played": 11,
+        "w": 7,
         "d": 1,
         "l": 3,
-        "gf": 24,
-        "ga": 17,
-        "pts": 19
+        "gf": 26,
+        "ga": 18,
+        "pts": 22
       },
       {
         "teamId": "137",
