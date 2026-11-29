@@ -133,16 +133,20 @@ function neededExtendedFiles(snapshot: BundledSnapshot, rules: ReadonlyMap<strin
   const subsets = new Map(Object.values(bundledFaces).map(face => {
     const latin = unicodeRange(rules.get(fontPath(face))!.face.range)
     const extended = unicodeRange(rules.get(fontPath(face, true))!.face.range)
-    return [face.file, (point: number) => extended(point) && !latin(point)]
+    return [face.file, (char: string) => {
+      const point = char.codePointAt(0)!
+      // A shared combining mark can shape into a glyph available only in the extended half.
+      return extended(point) && (!latin(point) || /\p{Mark}/u.test(char))
+    }]
   }))
   const needed = new Set<string>()
   function include(field: keyof typeof bundledFieldFaces, ...texts: (string | undefined)[]) {
     const face = bundledFaces[bundledFieldFaces[field]]
     const extended = fontPath(face, true)
     if (needed.has(extended)) return
-    const needsPoint = subsets.get(face.file)!
+    const needsChar = subsets.get(face.file)!
     for (const text of texts) {
-      if (text && Array.from(text).some(char => needsPoint(char.codePointAt(0)!))) {
+      if (text && Array.from(text).some(needsChar)) {
         needed.add(extended)
         return
       }

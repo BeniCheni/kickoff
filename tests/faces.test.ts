@@ -119,7 +119,10 @@ it.each([
   }, ['KickoffMono-Medium-ext.woff2', 'KickoffMono-SemiBold-ext.woff2']],
   ['an opponent code derived from its name', s => { s.fixtures[0]!.away.name = 'ğway' },
     ['KickoffMono-Medium-ext.woff2', 'KickoffMono-Regular-ext.woff2', 'LibreCaslonText-Regular-ext.woff2']],
-  ['overlap already covered by Latin', s => { s.fixtures[0]!.venue += 'Œ\u0304' }, []],
+  ['overlapping spacing characters already covered by Latin', s => { s.fixtures[0]!.note += 'ıŒœ†' }, []],
+  ['an overlapping combining macron', s => { s.fixtures[0]!.note += 'e\u0304' }, ['LibreCaslonText-Regular-ext.woff2']],
+  ['an overlapping combining diaeresis', s => { s.fixtures[0]!.note += 'W\u0308' }, ['LibreCaslonText-Regular-ext.woff2']],
+  ['an overlapping combining vertical line below', s => { s.fixtures[0]!.note += 'a\u0329' }, ['LibreCaslonText-Regular-ext.woff2']],
   ['a character outside both halves', s => { s.fixtures[0]!.venue += '⭐' }, []],
   ['a Latin character whose uppercase needs the extended half', s => { s.fixtures[0]!.venue += 'ÿ' }, ['KickoffMono-Regular-ext.woff2']],
 ] satisfies [string, (snapshot: typeof syntheticSnapshot) => void, string[]][])('selects extended halves for %s', (_name, add, want) => {
