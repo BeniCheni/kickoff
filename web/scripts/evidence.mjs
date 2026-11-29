@@ -34,7 +34,8 @@ import { BITMAP_GLYPH, contrastRatio, createColdLoad, isLargeText, paintedColor,
 const root = fileURLToPath(new URL('../..', import.meta.url))
 const chrome = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 // This Node runner reads the Vite build map at runtime. It is outside the Next TypeScript graph.
-const { bundledFaces, bundledFieldFaces } = await import(new URL('../../scripts/inline-faces.ts', import.meta.url).href)
+const { bundledFaces, bundledFaceTexts, bundledFieldFaces, readBundledSnapshot } =
+  await import(new URL('../../scripts/inline-faces.ts', import.meta.url).href)
 
 export function originsFromEnv() {
   return {
@@ -2645,8 +2646,8 @@ export async function captureOffline(browser, out, result = { sizes: {}, cells: 
   return result
 }
 
-// The build maps snapshot text to these faces. Read the computed styles on
-// disk so a face change in either edition has to update the build's map.
+// Keep site checks for field presence, slot-specific assignments and app-formatted copy.
+// The drawn-text check below also finds scanned values placed outside these sites.
 const BUNDLED_FIXTURE_SITES = [
   ['Poster team names', '.fixture-poster .fixture-names, .band-names', bundledFieldFaces.posterTeams, 'none'],
   ['Ledger team names', '.fixture-ledger .fixture-names', bundledFieldFaces.ledgerTeams, 'none'],
@@ -2701,6 +2702,74 @@ async function assertBundledFaceSites(page, id, sites) {
   return rendered.filter(row => row.count)
 }
 
+function bundledTextIndex(snapshot) {
+  const facesByText = new Map()
+  for (const [face, texts] of bundledFaceTexts(snapshot)) {
+    for (const raw of texts) {
+      const text = raw.replace(/\s+/g, ' ').trim()
+      if (!text) continue
+      if (!facesByText.has(text)) facesByText.set(text, [])
+      facesByText.get(text).push(face)
+    }
+  }
+  // Prefer a full value to a shorter overlapping one (e.g. a club name in a
+  // longer source name). Bound matches so a code cannot match inside a word.
+  const terms = [...facesByText.keys()].sort((a, b) => b.length - a.length)
+    .map(text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  const pattern = terms.length ? `(?<![\\p{L}\\p{M}\\p{N}])(?:${terms.join('|')})(?![\\p{L}\\p{M}\\p{N}])` : ''
+  return { entries: [...facesByText], pattern }
+}
+
+async function assertBundledDrawnText(page, id, index) {
+  if (!index.pattern) return 0
+  const drawn = await page.evaluate(({ entries, pattern }) => {
+    const scanned = new Map(entries)
+    const contained = new RegExp(pattern, 'gu')
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    const range = document.createRange()
+    const weekday = '(?:MON|TUE|WED|THU|FRI|SAT|SUN)'
+    const weekdaySummary = new RegExp(`^${weekday}(?: \\d+(?: · ${weekday} \\d+)*)?$`)
+    const matches = []
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const parent = node.parentElement
+      const text = node.data.replace(/\s+/g, ' ').trim()
+      if (!text || !parent || parent.closest('script, style')) continue
+      // Weekday labels in fixture summaries can spell Table codes (SUN, MON).
+      if (weekdaySummary.test(text) && parent.closest('.more-stories, .week-count, .week-gap')) continue
+      const values = scanned.has(text) ? [text] : text.match(contained)
+      if (!values) continue
+      const css = getComputedStyle(parent)
+      let box = parent
+      // display:contents parents set the text style without having their own box.
+      while (box && getComputedStyle(box).display === 'contents') box = box.parentElement
+      if (css.visibility !== 'visible' || !box?.checkVisibility({
+        opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true,
+      })) continue
+      range.selectNodeContents(node)
+      if (![...range.getClientRects()].some(rect => rect.width > 0 && rect.height > 0)) continue
+      const family = css.fontFamily.split(',')[0].trim().replace(/["']/g, '')
+      for (const value of new Set(values)) {
+        const transformed = css.textTransform === 'uppercase' ? value.toUpperCase() : value
+        const transformedFaces = scanned.get(transformed) ?? []
+        const faces = scanned.get(value).filter(face => transformedFaces.includes(face))
+        matches.push({ value, text, faces, family, weight: Number(css.fontWeight), transform: css.textTransform, site: parent.closest('[class]')?.className })
+      }
+    }
+    return matches
+  }, index)
+  for (const { value, text, faces, family, weight, transform, site } of drawn) {
+    // Kickoff Mono has no 400 rule. At 400 the browser selects its 500 file.
+    const bundledWeight = family === 'Kickoff Mono' && weight === 400 ? 500 : weight
+    const matching = faces.some(face => {
+      const { family: expected, weights: [low, high] } = bundledFaces[face]
+      return family === expected && low <= bundledWeight && bundledWeight <= high
+    })
+    assert.ok(matching && (transform === 'none' || transform === 'uppercase'),
+      `${id}: drawn snapshot text ${JSON.stringify(value)} in ${JSON.stringify(text)} at ${site || '(no class)'} uses ${family} ${weight} (${transform}); scanned for ${faces.join(', ') || 'no matching transformed value'}`)
+  }
+  return drawn.length
+}
+
 export async function captureBundledFaceMap(browser, result = []) {
   const { window, fixtures } = readSnapshot(root)
   const weeks = chooseWeeks(fixtures, window)
@@ -2710,8 +2779,13 @@ export async function captureBundledFaceMap(browser, result = []) {
   const standings = committedStandings()
   const league = TABLE_LEAGUE_KEYS.find(key => standings[key]?.length) ?? TABLE_LEAGUE_KEYS[0]
   const fixturesWithVenue = new Set(fixtures.filter(fixture => fixture.venue).map(fixture => fixture.id))
+  const indexes = {
+    offline: bundledTextIndex(readBundledSnapshot('offline')),
+    single: bundledTextIndex(readBundledSnapshot('single')),
+  }
   for (const edition of ['offline', 'single']) for (const lens of ['poster', 'ledger']) for (const theme of ['light', 'dark']) {
-    for (const tab of ['fixtures', 'table']) for (const width of [390, 1000]) {
+    const tabs = edition === 'single' ? ['fixtures', 'table', 'moments'] : ['fixtures', 'table']
+    for (const tab of tabs) for (const width of [390, 1000]) {
       const id = [edition, lens, theme, tab, width].join('-')
       const url = pathToFileURL(path.join(root, `dist-${edition}/index.html`))
       url.search = new URLSearchParams({ date, lens, tab, league }).toString()
@@ -2719,24 +2793,25 @@ export async function captureBundledFaceMap(browser, result = []) {
         waitUntil: 'domcontentloaded', offline: true, clock,
       })
       try {
-        await page.waitForSelector(tab === 'table' ? '[data-table-picker]' : '.week-row')
-        const sites = tab === 'table' ? BUNDLED_TABLE_SITES : BUNDLED_FIXTURE_SITES
+        await page.waitForSelector({ table: '[data-table-picker]', fixtures: '.week-row', moments: 'main[aria-label="Moments"]' }[tab])
+        const scannedTextMatches = await assertBundledDrawnText(page, id, indexes[edition])
+        const sites = tab === 'table' ? BUNDLED_TABLE_SITES : tab === 'fixtures' ? BUNDLED_FIXTURE_SITES : []
         const fields = await assertBundledFaceSites(page, id, [...sites, ...BUNDLED_CHROME_SITES])
         const requireField = name => assert.ok(fields.some(field => field.field === name), `${id}: missing ${name}`)
         requireField('band and foot provenance')
-        requireField('staleness')
+        if (tab !== 'moments') requireField('staleness')
         if (tab === 'fixtures') {
           const rows = await page.$$eval('[data-fixture-id]', nodes => nodes.map(node => node.dataset.fixtureId))
           const lensName = lens === 'poster' ? 'Poster' : 'Ledger'
           if (rows.length) requireField(`${lensName} team names`)
           if (rows.some(fixture => fixturesWithVenue.has(fixture))) requireField(`${lensName} venue`)
-        } else if (standings[league]?.length) {
+        } else if (tab === 'table' && standings[league]?.length) {
           requireField('standings name')
           requireField('club code')
         }
         assert.deepEqual(escaped, [], id)
         assert.deepEqual(errors, [], id)
-        result.push({ id, fields })
+        result.push({ id, fields, scannedTextMatches })
       } finally { await context.close() }
     }
   }
@@ -2751,6 +2826,36 @@ export async function captureBundledFaceMap(browser, result = []) {
     assert.equal(fields.length, 1, 'harness fixture note')
     result.push({ id: 'harness fixture note', fields })
   } finally { await context.close() }
+
+  // The harness supplies an edition even when the committed single-file edition
+  // is empty. Use the exact fixture it imports to drive the same text check.
+  const moments = await openPage(browser, `${harness}/tests/harness/moments.html?tab=moments&theme=light`, 'light', 390, { waitUntil: 'load' })
+  try {
+    const { page } = moments
+    await page.waitForSelector('[data-moment-card] [data-facts]')
+    const edition = await page.evaluate(async () => (await import('/tests/fixtures/moments/gallery.ts')).archivalEdition)
+    const index = bundledTextIndex({ fixtures: [], standings: {}, moments: edition })
+    const capture = async state => {
+      const id = `harness moments ${state}`
+      const scannedTextMatches = await assertBundledDrawnText(page, id, index)
+      assert.ok(scannedTextMatches, `${id}: no scanned Moments text drawn`)
+      assert.deepEqual(moments.errors, [], id)
+      result.push({ id, scannedTextMatches })
+    }
+    await capture('gallery')
+    await page.click('[data-moment-card] [data-primary-action]')
+    await page.waitForSelector('.moments-selected-heading [data-source-line]')
+    await page.$eval('.moments-provenance', el => { el.open = true })
+    await capture('selected')
+    await page.$eval('.moments-filters', el => {
+      el.open = true
+      const spoiler = [...el.querySelectorAll('input')].find(input => input.closest('label')?.textContent.trim() === 'Spoiler-light')
+      spoiler.click()
+    })
+    await page.waitForFunction(title =>
+      document.querySelector('.moments-selected-heading h1')?.textContent === title, {}, edition[0].editorial.neutralTitle)
+    await capture('spoiler-light')
+  } finally { await moments.context.close() }
   return result
 }
 

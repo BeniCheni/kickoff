@@ -20,8 +20,8 @@ export const bundledFaces = {
 
 // Only fields that can supply arbitrary text need a character scan. Competition
 // keys, matchday evidence, clocks, counts and sync timestamps select app labels
-// or format numbers and dates in en-US. The evidence runner checks the face map
-// at the rendered sites, including the uppercase Ledger venue.
+// or format numbers and dates in en-US. The evidence runner uses the same
+// field-to-face map when it checks the rendered text.
 export const bundledFieldFaces = {
   posterTeams: 'caslon',
   ledgerTeams: 'monoText',
@@ -37,6 +37,7 @@ export const bundledFieldFaces = {
 
 type BundledFixture = Pick<Fixture, 'competition' | 'status' | 'home' | 'away' | 'venue' | 'note'>
 type BundledStanding = Pick<StandingRow, 'teamId' | 'name' | 'shortName' | 'abbrev'>
+type BundledFace = keyof typeof bundledFaces
 type BundledMoment = {
   title: string
   fixture: { home: Team, away: Team }
@@ -50,7 +51,7 @@ export type BundledSnapshot = {
 }
 
 const EMPTY_SNAPSHOT: BundledSnapshot = { fixtures: [], standings: {} }
-const fontPath = (face: typeof bundledFaces[keyof typeof bundledFaces], extended = false) =>
+const fontPath = (face: typeof bundledFaces[BundledFace], extended = false) =>
   `./fonts/${face.file}${extended ? '-ext' : ''}.woff2`
 const RENDERED = Object.values(bundledFaces).flatMap(face => [fontPath(face), fontPath(face, true)])
 const FAMILIES = new Set(['"Oswald"', '"Inter"', '"Kickoff Mono"', '"Libre Caslon Text"'])
@@ -129,28 +130,13 @@ function opponentCodes(snapshot: BundledSnapshot) {
   return codes
 }
 
-function neededExtendedFiles(snapshot: BundledSnapshot, rules: ReadonlyMap<string, { face: Face }>) {
-  const subsets = new Map(Object.values(bundledFaces).map(face => {
-    const latin = unicodeRange(rules.get(fontPath(face))!.face.range)
-    const extended = unicodeRange(rules.get(fontPath(face, true))!.face.range)
-    return [face.file, (char: string) => {
-      const point = char.codePointAt(0)!
-      // A shared combining mark can shape into a glyph available only in the extended half.
-      return extended(point) && (!latin(point) || /\p{Mark}/u.test(char))
-    }]
-  }))
-  const needed = new Set<string>()
+/** The strings eligible to request each extended half, including text with only Latin characters. */
+export function bundledFaceTexts(snapshot: BundledSnapshot): ReadonlyMap<BundledFace, ReadonlySet<string>> {
+  const keys = Object.keys(bundledFaces) as BundledFace[]
+  const byFace = new Map(keys.map(face => [face, new Set<string>()] as const))
   function include(field: keyof typeof bundledFieldFaces, ...texts: (string | undefined)[]) {
-    const face = bundledFaces[bundledFieldFaces[field]]
-    const extended = fontPath(face, true)
-    if (needed.has(extended)) return
-    const needsChar = subsets.get(face.file)!
-    for (const text of texts) {
-      if (text && Array.from(text).some(needsChar)) {
-        needed.add(extended)
-        return
-      }
-    }
+    const scanned = byFace.get(bundledFieldFaces[field])!
+    for (const text of texts) if (text) scanned.add(text)
   }
   for (const fixture of snapshot.fixtures) {
     include('posterTeams', fixture.home.name, fixture.away.name)
@@ -170,6 +156,23 @@ function neededExtendedFiles(snapshot: BundledSnapshot, rules: ReadonlyMap<strin
     include('momentBody', title, editorial?.neutralTitle, editorial?.note, editorial?.neutralNote,
       fixture.home.name, fixture.away.name, source.name, ...source.availability?.map(item => item.note) ?? [])
     include('momentSourceLine', source.name, source.content?.description)
+  }
+  return byFace
+}
+
+function neededExtendedFiles(snapshot: BundledSnapshot, rules: ReadonlyMap<string, { face: Face }>) {
+  const needed = new Set<string>()
+  for (const [key, texts] of bundledFaceTexts(snapshot)) {
+    const face = bundledFaces[key]
+    const extFile = fontPath(face, true)
+    const latin = unicodeRange(rules.get(fontPath(face))!.face.range)
+    const extended = unicodeRange(rules.get(extFile)!.face.range)
+    const needsChar = (char: string) => {
+      const point = char.codePointAt(0)!
+      // A shared combining mark can shape into a glyph available only in the extended half.
+      return extended(point) && (!latin(point) || /\p{Mark}/u.test(char))
+    }
+    if ([...texts].some(text => Array.from(text).some(needsChar))) needed.add(extFile)
   }
   return needed
 }
@@ -208,7 +211,7 @@ export function inlineFaceCss(css: string, read: (src: string) => Buffer, snapsh
     .join('\n')
 }
 
-function readSnapshot(mode: 'single' | 'offline'): BundledSnapshot {
+export function readBundledSnapshot(mode: 'single' | 'offline'): BundledSnapshot {
   const json = (file: string) => JSON.parse(readFileSync(path.join(root, 'src', file), 'utf8'))
   return {
     fixtures: json('data/fixtures.json'),
@@ -221,7 +224,7 @@ export function inlineBundledFaces(html: string, mode: 'single' | 'offline', sna
   if (html.includes('data-kickoff-faces')) return html
   if (!html.includes('href="./faces.css"')) throw new Error('The bundled page does not link ./faces.css')
   const css = readFileSync(path.join(root, 'public/faces.css'), 'utf8')
-  const blocks = inlineFaceCss(css, src => readFileSync(path.join(root, 'public', src.slice(2))), snapshot ?? readSnapshot(mode))
+  const blocks = inlineFaceCss(css, src => readFileSync(path.join(root, 'public', src.slice(2))), snapshot ?? readBundledSnapshot(mode))
   const style = `<style data-kickoff-faces="">\n${blocks}\n</style>`
   return html
     .replace(/^[ \t]*<link rel="preload" href="\.\/fonts\/[^"]+" as="font"[^>]*>\n?/gm, '')
