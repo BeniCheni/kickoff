@@ -180,3 +180,55 @@ THE LANDING. This is not a release: no version bump, CHANGELOG section or tag, a
 DELIVERABLES. Two only. One short PR comment on #408 per pr-comment.md, recording the corroboration and the escalation, first line your model and effort. Then the Executive Summary Brief in chat per executive-brief.md, with the scored gate, what you could not verify (Safari, WebKit and Firefox, a real phone, the Node 22 engines floor, and the signed-in Vercel preview, at least), the one-word questions for Beni, and the handoff block last as one fenced, paste-ready block. Push nothing and edit nothing in the PR or its body. Keep local paths and private material out of the public comment. End with the folders and ports you leave running and until when.
 SEALED APPENDIX. These are the PM seat's observations from reading the fix range at 8:05 to 8:07 AM EST, not conclusions. Verify each independently, and say so where one does not hold. (1) git log b678a4b..7dcb9fd shows five commits, all authored Codex: c18e05b "Keep the extended font half for shared combining marks", ca61f05 "Record the mapped extended-font trim for PR 7b", b524968 "Check the shared disk font map against drawn snapshot text", 270bbc5 "Pin the inliner against the Table opponent lanes" and 7dcb9fd "Require a snapshot for inlineFaceCss". git diff --stat over the range gives 4 files, +206/−54: public/fonts/RECORD.md, scripts/inline-faces.ts, tests/faces.test.ts and web/scripts/evidence.mjs. Against the base the PR is 5 files, +498/−56. (2) The finding 1 rule is extended(point) && (!latin(point) || /\p{Mark}/u.test(char)), a general form of Pass 1's four-point exclusion. The only marks in both ranges of public/faces.css are U+0304, U+0308 and U+0329, so the two forms agree today. Say whether they could diverge if a range changes. (3) The drawn-text check (assertBundledDrawnText) matches a whole text node against the scanned strings, or bounded substrings of it, and skips weekday summaries in .more-stories, .week-count and .week-gap. It maps a Kickoff Mono weight of 400 to the 500 file, and treats only none and uppercase as allowed transforms. Its Moments cases run on the Vite dev harness (tests/harness/moments.html, the hosted CSS) with the gallery fixture, not on the single file. Say whether that proves the single file's Moments faces. (4) tests/faces.test.ts now imports tableFor from src/lib/standings and the edge fixtures, and replaces the "overlap already covered by Latin" case with four cases. The root count rose from 1,689 to 1,693. Account for the four. (5) The RECORD.md change is one hunk at lines 38 onward. It drops three sentences: "Neither file carries Kickoff Display", "That is a decision and not an omission" and the 19 Oct Inter sentence. It keeps the Georgia fallback with its PR #352 reference. Judge whether any dropped sentence held a fact the record still needs. Also note "In this snapshot both files also carry Kickoff Mono Text 400's latin-ext half": a sync can change which half ships, and the paragraph is dated "As of 29 Nov 2026". (6) Pass 2 lists one sha256, 3f29053e…, for the source and four copies: dist/, dist-offline/, dist-single/ and web/public/. It says the Next production output has no second copy. (7) Pass 2 says Codex moved untracked Finder metadata out of its worktrees, then restored it, for clean Vite builds. So a local Vite build copies stray untracked files from public/ into dist/. A CI checkout has none. Say whether that touches any claim of byte identity. (8) The body at 8:06 AM EST holds the five 29 Nov rulings, the Conservative column headed "historical estimate, evidence only" with the build brief's conservative figures (1,318,978 offline, 1,514,216 single), the line "The `verify` workflow does not run the evidence runner", and one open choice, "Landing after review — Merge / Hold".
 ````
+
+## Pass 2.5's result, Beni's ruling and the merge (Sun 29 Nov 2026, TZ=America/New_York)
+
+**Pass 2.5.** A fresh Claude Code session on `claude-opus-5-5` posted the
+[Pass 2.5 comment](https://github.com/BeniCheni/kickoff/pull/408#issuecomment-7256865271) at
+8:52 AM EST: "Mergeable now". Its first line says it could not read its own effort setting, so it
+does not claim `high`. It re-ran all five fixes at `7dcb9fd` the way Pass 1 framed them and found:
+
+- every clause of the merge gate met;
+- the build brief's four musts met;
+- all five of Beni's 29 Nov rulings met, including the Markdown-only exception.
+
+Its pixel comparison captured 96 disk cells twice per build, and every cell had a tip capture
+identical to a base capture.
+
+It raised one new low finding: the split-text gap. The runner's drawn-text check misses a scanned
+string drawn as two adjacent text nodes. Its mutation M3c split the venue that way in an Oswald
+span, every check still passed, and Ş and ğ were drawn by Helvetica. Nothing shipped today draws a
+value split that way. It asked two questions: Merge or Hold, and the gap Later or Now. Its
+Executive Summary Brief went to Beni in its own session and is not copied here.
+
+**The PM seat's check.** The posted comment has no leftover placeholder and no local paths. The
+squash body names the change, the seats and Beni's rulings, and ends with both trailers. At
+9:13 AM EST, `git merge-tree --write-tree ae2f985 7dcb9fd` gave `07212b8`, the tree Pass 2.5's
+handoff expected.
+
+**Beni's ruling.** At about 9:15 AM EST, in the PM seat's session: "Merge, gap later". The
+split-text gap goes to PR 8's brief.
+
+**The merge.** The PM seat ran Pass 2.5's handoff from its own clone:
+
+| Time (EST) | Step | Result |
+|---|---|---|
+| 9:16:03 | Re-pin | Head `7dcb9fd`, base `ae2f985`, draft, CLEAN; `verify` at the head succeeded |
+| 9:16:13 | `gh pr ready 408` | Marked ready |
+| 9:16:17 | `gh pr merge 408 --squash --match-head-commit 7dcb9fd…` | Merged as `60a772d`, "Overhaul PR 7b: the offline trim (#408)" |
+| 9:16:27 | Tree check in a fresh clone | Tree `07212b8` as predicted; parent `ae2f985` |
+
+The landed gates on `overhaul/second-edition` at `60a772d`, in that fresh clone, were all green:
+
+- root typecheck, 1,693 tests in 126 files, the hosted, offline and single builds, and both
+  bundle scans;
+- offline 1,263,185 bytes and single 1,313,684 bytes, as predicted;
+- in `web/`, typecheck, 174 tests in 28 files, build, `check:client` and `check:css`.
+
+**What moved to later PRs.**
+
+- PR 8's brief: the split-text gap (fix by also matching each element's joined inline text), and
+  the stale comment at `public/faces.css:21`, which says nothing renders italic or Chakra Petch.
+  Pass 1 measured both on the disk pages.
+- This record PR fixes the plan's two "Inter" sentences (section 3's PR 7b row and section 4.2),
+  as Beni's "Later" ruled.

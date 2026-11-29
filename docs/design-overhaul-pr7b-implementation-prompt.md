@@ -29,7 +29,8 @@ section 4.2, amended Wed 18 Nov).
   five extended halves that no snapshot character needed. Only Inter's was used, for Şükrü
   Saracoğlu (`docs/design-overhaul-pr1b-review-prompt.md`).
 
-Delivered in chat. This copy is the archive.
+Delivered in chat. This copy is the archive. Codex built it as #408, which squash-merged into
+`overhaul/second-edition` as `60a772d` on Sun 29 Nov 2026.
 
 ````text
 You are PR 7b's builder, Codex on gpt-6.2-sol at xhigh. Confirm the model and effort from your own session record and put them on the first line of every PR comment. Your session may be rooted at /Users/benicheni/code. Work only in the folders this brief names.
