@@ -3,8 +3,8 @@
 //
 // The band's contract (H1 to H4), the Table's pinned rows, focus under everything that
 // is pinned, the server-rendered shell's first frame, the motion control's first frame, the chrome's reduced-motion and hover
-// paths and the banner's two planes are measured here. The flash gate, the title-swap watch and the phone bench stay for the
-// PRs that need them.
+// paths and the banner's two planes are measured here. The decorative gate measures the actual
+// Rack fields and individual covers. The unshipped phone bench remains in tests/harness/.
 //
 //   node web/scripts/evidence.mjs [outDir] [--enforce]
 //
@@ -12,6 +12,7 @@
 // KICKOFF_VITE_ORIGIN     built Vite preview  (default http://127.0.0.1:5173)
 // KICKOFF_NEXT_ORIGIN     Next production     (default http://127.0.0.1:5174)
 // KICKOFF_HARNESS_ORIGIN  Vite dev server     (default http://127.0.0.1:5175)
+// KICKOFF_BASE_VITE_ORIGIN  optional PR base for paired swipe evidence
 // CHROME_PATH             Chrome executable
 // The harness is a dev-server page. A preview server answers its path with index.html,
 // so the harness cannot share the preview's port.
@@ -26,6 +27,9 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import puppeteer from 'puppeteer-core'
+import { flashWindowsCsv } from './flash-gate.mjs'
+import { inspectArtColours, inspectEffectColours } from './decoration-colour.mjs'
+import { effectWindows, harshControl, proveDecorationContrast, proveRegionStops, steppedCrossings, steppedSwipes } from './decoration-evidence.mjs'
 import { decodePng } from '../../scripts/decode-png.mjs'
 import { COMPETITIONS, COMPETITION_KEYS } from '../../src/lib/competitions.ts'
 import { addDays, brooklynDate, chooseWeeks, matrixAnchor, readSnapshot, startOfWeek } from '../../scripts/evidence-weeks.mjs'
@@ -135,10 +139,10 @@ function assertCell(state, errors, { id, lens, theme, tab }) {
 // on both axes. Not sampled: pseudo-element text, form values, SVG text, images of text.
 // A text node of colour-bitmap glyphs alone (a flag, an emoji star) is counted and set
 // aside. isBitmapGlyph is that rule; the page uses the same expression.
-async function collectText(page, scope = null) {
-  return page.evaluate((pattern, flags, within) => {
+async function collectText(page, scope = null, keepScroll = false) {
+  return page.evaluate((pattern, flags, within, keepScroll) => {
     const pictographsOnly = new RegExp(pattern, flags)
-    window.scrollTo(0, 0)
+    if (!keepScroll) window.scrollTo(0, 0)
     const samples = []
     // Computed colours are rgb() or rgba() unless the author used a wider space. One
     // canvas pixel gives those back in sRGB, so the sampler reads every ink.
@@ -206,7 +210,7 @@ async function collectText(page, scope = null) {
       scrollHeight: document.documentElement.scrollHeight,
       innerWidth: window.innerWidth,
     }
-  }, BITMAP_GLYPH.source, BITMAP_GLYPH.flags, scope)
+  }, BITMAP_GLYPH.source, BITMAP_GLYPH.flags, scope, keepScroll)
 }
 
 export async function proveContrastClips(browser, rows = []) {
@@ -243,17 +247,17 @@ export async function proveContrastClips(browser, rows = []) {
 // `shown` is the capture just taken of this page with its text drawn. Transitions and
 // animations stop with the text, so the second capture never catches an ink mid-fade.
 // `scope` holds the sample to the text inside one element.
-async function measureContrast(page, id, width, shown, scope = null) {
-  const [result] = await measureContrastScopes(page, width, shown, [{ id, scope }])
+export async function measureContrast(page, id, width, shown, scope = null, keepScroll = false) {
+  const [result] = await measureContrastScopes(page, width, shown, [{ id, scope }], keepScroll)
   return result
 }
 
-async function measureContrastScopes(page, width, shown, scopes) {
-  const readings = await Promise.all(scopes.map(async ({ id, scope }) => ({ id, ...await collectText(page, scope) })))
+async function measureContrastScopes(page, width, shown, scopes, keepScroll = false) {
+  const readings = await Promise.all(scopes.map(async ({ id, scope }) => ({ id, ...await collectText(page, scope, keepScroll) })))
   await page.evaluate(() => {
     const style = document.createElement('style')
     style.setAttribute('data-contrast-hide', '')
-    style.textContent = '*{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;transition:none!important;animation:none!important}'
+    style.textContent = '*{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;transition:none!important;animation:none!important}.book-title[data-foil]{background:none!important}'
     document.documentElement.appendChild(style)
   })
   await page.setViewport({ width, height: 844, deviceScaleFactor: 1 })
@@ -4053,6 +4057,23 @@ async function main() {
     }
   }
   try {
+    const harness = process.env.KICKOFF_HARNESS_ORIGIN ?? 'http://127.0.0.1:5175'
+    const base = process.env.KICKOFF_BASE_VITE_ORIGIN
+    steps.swipeFlash = {}
+    if (base) steps.swipeFlash.base = await steppedSwipes(browser,base+'/?lens=poster&date='+anchor)
+    steps.swipeFlash.head = await steppedSwipes(browser,origins.vite+'/?lens=poster&date='+anchor)
+    steps.colour = { photographs: await inspectArtColours(), shaders: await inspectEffectColours(browser,harness) }
+    steps.effectWindows = await effectWindows(browser,harness)
+    steps.regionStops = await proveRegionStops(browser, origins.vite, anchor)
+    steps.decorationContrast = await proveDecorationContrast(browser,harness,measureContrast)
+    const control = harshControl()
+    steps.harshFlash = control
+    steps.flash = []
+    for (const width of [390,1000]) {
+      const run = await steppedCrossings(browser,harness+'/tests/harness/states.html?flash=1&lens=poster',{width})
+      steps.flash.push({width,...run})
+    }
+    writeFileSync(path.join(out,'flash-windows.csv'),flashWindowsCsv(steps))
     steps.bundledFaceMap = []
     await captureBundledFaceMap(browser, steps.bundledFaceMap)
     steps.photographFallback = []
@@ -4092,6 +4113,16 @@ async function main() {
     await captureHarness(browser, out, steps.harness, weekRun.contrast)
     steps.tableStates = []
     await captureTableStates(browser, out, steps.tableStates, tableRun.contrast)
+    const flashFailures = [
+      ...Object.entries(steps.swipeFlash).flatMap(([build,rows])=>rows.filter(row=>!row.pass).map(row=>build+' release '+row.from+' to '+row.to+' face '+row.maxFaceShare)),
+      ...steps.flash.flatMap(run=>run.results.filter(row=>!row.pass).map(row=>run.width+' auto '+row.from+' to '+row.to)),
+      ...steps.effectWindows.filter(row=>!row.pass || row.redChanges).map(row=>row.surface+' effect, '+row.redChanges+' changed saturated pixels'),
+    ]
+    steps.flashFailures = flashFailures
+    if (enforce && flashFailures.length) {
+      console.error('Flash gate failures',flashFailures)
+      process.exitCode = 1
+    }
     const done = receipt()
     writeFileSync(path.join(out, 'receipt.json'), JSON.stringify(done, null, 2))
     const failing = belowFloor(done.contrast.cells)
