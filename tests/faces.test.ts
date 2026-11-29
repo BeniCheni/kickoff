@@ -3,7 +3,9 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { expect, it } from 'vitest'
-import { inlineBundledFaces, inlineFaceCss } from '../scripts/inline-faces.ts'
+import { bundledFaceTexts, bundledFieldFaces, inlineBundledFaces, inlineFaceCss } from '../scripts/inline-faces.ts'
+import { tableFor } from '../src/lib/standings'
+import { edgeFixture, edgeStandingRows } from './fixtures/edgeFixtures'
 
 const { copyFaces, nextFacesCss } = createRequire(import.meta.url)('../web/scripts/copy-faces.mjs') as {
   copyFaces: (targetDir?: string) => void
@@ -129,6 +131,36 @@ it.each([
   const snapshot = structuredClone(syntheticSnapshot)
   add(snapshot)
   expect(extendedFiles(snapshot)).toEqual(want)
+})
+
+it('scans every opponent code the Table can show as the clock advances', () => {
+  const first = edgeFixture()
+  const fixtures = [
+    first,
+    edgeFixture({
+      id: 'synthetic:outside-table',
+      kickoffUtc: '2026-11-22T21:00:00Z',
+      home: { name: 'Łódź United', sourceId: 'outside-table' },
+      away: first.home,
+    }),
+    edgeFixture({
+      id: 'synthetic:missing-source-id',
+      kickoffUtc: '2026-11-22T22:00:00Z',
+      away: { name: 'Ğhost AFC' },
+    }),
+  ]
+  const codes = new Set<string>()
+  for (const hour of [19, 20, 21, 22]) {
+    const now = `2026-11-22T${hour}:30:00Z`
+    for (const row of tableFor('laliga', '2026-11-22', now, edgeStandingRows, fixtures)) {
+      if (row.next) codes.add(row.next.opponentAbbrev)
+      if (row.underway) codes.add(row.underway.opponentAbbrev)
+    }
+  }
+  expect([...codes].sort()).toEqual(['LEV', 'SEV', 'ĞHO', 'ŁÓD'])
+  const scanned = bundledFaceTexts({ fixtures, standings: { laliga: edgeStandingRows } })
+    .get(bundledFieldFaces.opponentCode)
+  expect([...scanned ?? []]).toEqual(expect.arrayContaining([...codes]))
 })
 
 it.each([
