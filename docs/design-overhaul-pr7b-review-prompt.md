@@ -97,15 +97,21 @@ the findings cite. Each cited line reads as Pass 1 says it does:
 The seat re-ran none of Pass 1's browser probes. It confirmed the precedence note's history:
 `1e09592` (#349, 21 Nov) adds `.fixture-meta` and its Ledger `text-transform: uppercase`.
 
-**Beni's rulings on Pass 1's calls.** At about 7:20 AM EST, in the PM seat's session, Beni
-answered "Yes, all four" to the seat's recommendations:
+**Beni's rulings on the PM seat's four recommendations after Pass 1.** At about 7:20 AM EST, in
+the PM seat's session, Beni answered "Yes, all four" to the seat's recommendations:
 
-| Call | Ruling |
+| Recommendation | Ruling |
 |---|---|
 | 1, the trim rule | Mapped |
 | 2, findings 1 and 3 (and the lows 4 and 5) | Yes, fixed in this PR |
 | 3, how the map stays true | Runner: the runner walks the drawn text; `verify` does not run it, and the body says so |
 | 4, the stale lines outside the fences | Later: the plan's "Inter" sentences go to #408's record PR; the `public/faces.css:21` comment goes to PR 8's brief |
+
+The four regroup Pass 1's calls. Pass 1's calls were the trim rule, the combining-mark fix
+(finding 1), whether the runner is enough (finding 2) and the font record (finding 3). The
+seat's second recommendation covers Pass 1's second and fourth, and its fourth is the two stale
+lines that Pass 1 listed apart from its calls. The delivered brief below calls them "Pass 1's four
+calls"; it is kept as delivered.
 
 This follows the #388, #393 and #404 precedent: Beni rules Pass 1's calls before Pass 1.5 is
 written.
@@ -180,6 +186,12 @@ THE LANDING. This is not a release: no version bump, CHANGELOG section or tag, a
 DELIVERABLES. Two only. One short PR comment on #408 per pr-comment.md, recording the corroboration and the escalation, first line your model and effort. Then the Executive Summary Brief in chat per executive-brief.md, with the scored gate, what you could not verify (Safari, WebKit and Firefox, a real phone, the Node 22 engines floor, and the signed-in Vercel preview, at least), the one-word questions for Beni, and the handoff block last as one fenced, paste-ready block. Push nothing and edit nothing in the PR or its body. Keep local paths and private material out of the public comment. End with the folders and ports you leave running and until when.
 SEALED APPENDIX. These are the PM seat's observations from reading the fix range at 8:05 to 8:07 AM EST, not conclusions. Verify each independently, and say so where one does not hold. (1) git log b678a4b..7dcb9fd shows five commits, all authored Codex: c18e05b "Keep the extended font half for shared combining marks", ca61f05 "Record the mapped extended-font trim for PR 7b", b524968 "Check the shared disk font map against drawn snapshot text", 270bbc5 "Pin the inliner against the Table opponent lanes" and 7dcb9fd "Require a snapshot for inlineFaceCss". git diff --stat over the range gives 4 files, +206/−54: public/fonts/RECORD.md, scripts/inline-faces.ts, tests/faces.test.ts and web/scripts/evidence.mjs. Against the base the PR is 5 files, +498/−56. (2) The finding 1 rule is extended(point) && (!latin(point) || /\p{Mark}/u.test(char)), a general form of Pass 1's four-point exclusion. The only marks in both ranges of public/faces.css are U+0304, U+0308 and U+0329, so the two forms agree today. Say whether they could diverge if a range changes. (3) The drawn-text check (assertBundledDrawnText) matches a whole text node against the scanned strings, or bounded substrings of it, and skips weekday summaries in .more-stories, .week-count and .week-gap. It maps a Kickoff Mono weight of 400 to the 500 file, and treats only none and uppercase as allowed transforms. Its Moments cases run on the Vite dev harness (tests/harness/moments.html, the hosted CSS) with the gallery fixture, not on the single file. Say whether that proves the single file's Moments faces. (4) tests/faces.test.ts now imports tableFor from src/lib/standings and the edge fixtures, and replaces the "overlap already covered by Latin" case with four cases. The root count rose from 1,689 to 1,693. Account for the four. (5) The RECORD.md change is one hunk at lines 38 onward. It drops three sentences: "Neither file carries Kickoff Display", "That is a decision and not an omission" and the 19 Oct Inter sentence. It keeps the Georgia fallback with its PR #352 reference. Judge whether any dropped sentence held a fact the record still needs. Also note "In this snapshot both files also carry Kickoff Mono Text 400's latin-ext half": a sync can change which half ships, and the paragraph is dated "As of 29 Nov 2026". (6) Pass 2 lists one sha256, 3f29053e…, for the source and four copies: dist/, dist-offline/, dist-single/ and web/public/. It says the Next production output has no second copy. (7) Pass 2 says Codex moved untracked Finder metadata out of its worktrees, then restored it, for clean Vite builds. So a local Vite build copies stray untracked files from public/ into dist/. A CI checkout has none. Say whether that touches any claim of byte identity. (8) The body at 8:06 AM EST holds the five 29 Nov rulings, the Conservative column headed "historical estimate, evidence only" with the build brief's conservative figures (1,318,978 offline, 1,514,216 single), the line "The `verify` workflow does not run the evidence runner", and one open choice, "Landing after review — Merge / Hold".
 ````
+
+**A correction, from #410's cold read.** Item (8) of the appendix above says the body's
+Conservative column gives the build brief's conservative figures. It does not. The column holds
+the historical estimate, 1,351,844 bytes offline and 1,402,343 single. The figures 1,318,978 and
+1,514,216 are the build brief's conservative rule, which the body gives in the paragraph under the
+table. The opener is kept as delivered.
 
 ## Pass 2.5's result, Beni's ruling and the merge (Sun 29 Nov 2026, TZ=America/New_York)
 

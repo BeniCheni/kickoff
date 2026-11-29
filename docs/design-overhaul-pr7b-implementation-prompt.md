@@ -25,9 +25,10 @@ section 4.2, amended Wed 18 Nov).
 - No `.ts`, `.tsx`, `.css` or `.html` file under `src/` (excluding `src/data/`), and neither
   `index.html` nor `offline.html`, holds a character in the extended range. The arrows and emoji
   the app's own copy uses fall outside both halves.
-- #341's Pass 2.5 measured the six-face set at 148,593 bytes a file, and found 106,864 of them in
-  five extended halves that no snapshot character needed. Only Inter's was used, for Şükrü
-  Saracoğlu (`docs/design-overhaul-pr1b-review-prompt.md`).
+- At #341, each file grew by 148,593 bytes for the six-face set (#341's Pass 2), and 106,864
+  bytes of base64 were five extended halves that no snapshot character needed (#341's Pass 1).
+  Only Inter's was used, for Şükrü Saracoğlu (`docs/design-overhaul-pr1b-review-prompt.md`).
+  (Attribution corrected Sun 29 Nov 2026, from #410's cold read.)
 
 Delivered in chat. This copy is the archive. Codex built it as #408, which squash-merged into
 `overhaul/second-edition` as `60a772d` on Sun 29 Nov 2026.
