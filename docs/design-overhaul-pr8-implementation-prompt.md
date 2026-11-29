@@ -59,3 +59,31 @@ VERIFICATION, GREEN AT EVERY COMMIT. At the root: npm run typecheck, npm test wi
 COMMITS AND THE PR. Commit as git -c user.name=Codex -c user.email=noreply@openai.com commit, in small commits that each say what changed, how you proved it and how you verified it. Stage explicit paths only. Push codex/overhaul-pr8-decorative and open a draft PR into overhaul/second-edition titled "Overhaul PR 8: the decorative layer". The body gives: the tier and the files that set it; the five tables you settled; the bench's desk numbers and the sitting sheet's link; the flash gate's report; the stills comparison; the weight; Beni's rulings with their dates; every new string proposed; what you could not verify; and the open questions as one-word choices. Do not mark it ready, approve, merge, tag, bump a version or deploy. Keep local paths and private material out of the public body.
 HANDOFF. End in chat with the PR link, the head SHA, the tier, the sitting sheet's link, and the live folders and ports you leave running and until when. The PM seat writes the Pass 0 brief from the PR. A fresh Claude Code session on claude-fable-5-2 at xhigh sits Pass 1, report-only. You own Pass 2 and every fix round. A fresh Claude Code session on claude-opus-5-5 sits Pass 2.5. Beni's phone sitting and his word merge.
 ````
+
+## Between build and PR: the swipe gate's scope (Sun 29 Nov 2026, TZ=America/New_York)
+
+**Codex's stop.** Before pushing, Codex stopped at the PR 6 fence and asked for **Redesign** or
+**Hold**. Its enforcing runner failed all five reader-driven swipes on must (e)'s "no opposing pair
+involving saturated red", and so did the unchanged PR 7b base at `60a772d`, with zero canvases.
+Dragging a cover carries its red publisher foot and its light letters through the same pixels: one
+pixel at 390 × 844 went from RGB (235, 215, 203) to (178, 18, 27) to (230, 198, 188) over 14 px of
+travel. Each gesture counted 10,558 to 14,076 saturated-red pixel pairs. All 16 automatic-crossing
+cases passed with zero red pairs, and the deliberately harsh variant failed.
+
+**The PM seat's reading.** The fault is in the gate as this brief worded it, not in PR 6's swipe.
+Plan 5.2 measures the gate by stepping the clock through a crossing, which is motion the page
+drives. WCAG 2.3.1 counts a red flash over an area (about 341 × 256 px) and more than three times a
+second. Content that follows the reader's finger is the reader's own motion, as in a scroll, and a
+per-pixel rule fails any page that moves red past light.
+
+**Beni's ruling.** At about 11:07 AM EST, in the PM seat's session: **Scope**.
+
+Delivered in chat. This copy is the archive.
+
+````text
+Beni rules Scope on PR 8's swipe gate (Sun 29 Nov 2026, about 11:07 AM EST, in the PM seat's session). It replaces must (e) of the build brief for this PR. Record it in the body with that date and word.
+WHAT THE GATE MEASURES. Every motion the page drives: each automatic crossing, each decorative effect, and a swiped crossing from the moment the finger lifts until the Rack settles. Content that follows the reader's finger during a drag is the reader's own motion, like a scroll, and is not measured. PR 6's swipe, its drag, the cover's live ink and its red publisher foot stay as merged. Do not redesign them.
+THE MARKS, unchanged except for how red is counted. (1) No third-of-a-second window with more than three opposing pairs over a 341 × 256 px area. (2) A red flash is counted the same way, over that area, and the mark for red is zero: no window in which saturated-red opposing transitions cover a 341 × 256 px area. A single pixel's red transition is not counted on its own. (3) The handoff's rule for every face: a change of 10% or more across most of a face takes at least a third of a second. (4) The handoff's stricter rule stays for the decorative layer: no effect you add animates saturated red's luminance at all, so saturated red never flickers. Show that with a test or the harness, effect by effect. (5) The Friday cover is never animated.
+PROVE IT. Re-run the five swipes in the enforcing runner with the gate measuring from release, on the base and on your head, and give the per-window figures. Keep the five drags' per-pixel counts in the receipt as evidence, labelled as unmeasured reader motion. Re-run the 16 automatic cases and the harsh variant under the area rule: the cases pass and the variant fails. Say in the body, in one line, that the gate's scope follows Beni's ruling and why.
+UNCHANGED. Every other must, fence and proof in the build brief. The desktop timing misses (the automatic crossing at both speeds, scroll and shelf at 4×) stay open for Beni's iPhone sitting. Under plan 5.3, a scenario that fails on the phone ships as its still. Then finish the first-nine-seconds proof, the full enforcing pass and the sitting sheet, commit, push and open the draft PR as the brief says.
+````
