@@ -1,8 +1,8 @@
 # PR 8 · iPhone sitting
 
-Use the private bench URL in the builder’s handoff. Join the same Wi-Fi as the builder’s Mac and open the link in current Safari. The path ends in `/tests/harness/bench.html`. The bench uses the same Poster components and fixed snapshot week for two paths. Shipping uses the effects enabled in the online apps. Candidates also enables the richer crossings, part skies, opener burst and shelf effects. Record the iPhone model, iOS and Safari versions, and the Low Power Mode setting. Safari does not expose that setting to this page.
+Use the private bench URL in the builder’s handoff. Join the same Wi-Fi as the builder’s Mac and open the link in current Safari. The path ends in `/tests/harness/bench.html`. The bench uses the same Poster components and fixed snapshot week for three paths. Layer off runs the Rack with the decorative layer absent. Shipping uses the effects enabled in the online apps. Candidates also enables the richer crossings, part skies, opener burst and shelf effects. Record the iPhone model, iOS and Safari versions, and the Low Power Mode setting. Safari does not expose that setting to this page.
 
-With Low Power Mode off and motion enabled, leave Shipping selected and run all five buttons. Then select Candidates and repeat all five scenarios. Keep Safari in front. A new button press starts a fresh Poster. Leave the phone untouched except for the five swipes.
+For the original sitting, with Low Power Mode off and motion enabled, leave Shipping selected and run all five buttons. Then select Candidates and repeat all five scenarios. Keep Safari in front. A new button press starts a fresh Poster. Leave the phone untouched except for the five swipes.
 
 | Button | What to do | Timing pass |
 |---|---|---|
@@ -14,4 +14,14 @@ With Low Power Mode off and motion enabled, leave Shipping selected and run all 
 
 If Safari went into the background, repeat the run. For a cold-connection reading, enable the phone’s network conditioner if available, record its profile, and open the bench in a fresh private tab. Read back font and image transfer bytes and the first frame at which the centre cover was decoded. A cached response can report zero transfer bytes.
 
-After each run, copy or screenshot the result. Record the path, median, p95, worst, counts over 16.7, 17.5 and 33.4 ms, and frames with a canvas out of frames sampled. The shipping shelf is intentionally still. Keep all five individual results for each crossing run. If the governor chose the still, record that too. Repeat Hold with Low Power Mode on and record whether the still appeared. Report **Pass** or **Still** for each scenario. Record a governor fallback separately from a timing pass. A shipping Miss keeps that scenario at its designed still. A candidate Miss changes nothing that ships.
+After each run, save the result. Keep the path, median, p95, worst, counts over 16.7, 17.5 and 33.4 ms, canvas-frame count and all five crossing or swipe results. Each `longFrames` entry gives the one-based frame index, duration and time at the end of the frame in milliseconds from the observed start of the crossing. For Swipes, the time starts at lift. A negative time places the frame during the drag. `frameFromLift` is 1 for the first sample after lift.
+
+Read `pass` for timing and `decoration` for what drew. The governor can still a region only from its first second. When it does, `decoration` reads “stilled by the governor” and `governorStills` gives the region and milliseconds from the run’s first sample. “Live” means the bench sampled decoration during the run. “Absent” means no decoration was sampled, as on Layer off or the shipping shelf. A later timing Miss keeps the decoration until Beni rules a Still. A candidate Miss changes nothing that ships.
+
+## Re-sit
+
+Keep motion enabled and Safari in front. Start with Low Power Mode off. Take a screenshot of **each of the nine results**, including the crossing details. Record the iPhone model and iOS version from Settings → General → About.
+
+1. Run **Automatic** four times, in order — Layer off, Shipping, Layer off, Shipping. Let all five crossings finish each time.
+2. Run **Swipes** four times in the same order — Layer off, Shipping, Layer off, Shipping. Make five horizontal swipes per run, letting the Rack settle after each lift.
+3. Turn **Low Power Mode on**. Run **Hold** once on Shipping for 30 seconds. Record the power setting with the result.
