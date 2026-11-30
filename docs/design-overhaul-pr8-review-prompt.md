@@ -195,3 +195,36 @@ THE LANDING. This is not a release: no version bump, CHANGELOG section or tag, a
 DELIVERABLES. Two only. One short PR comment on #412 per pr-comment.md, recording the corroboration and the escalation, first line your model and effort. Then the Executive Summary Brief in chat per executive-brief.md, with the scored gate, what you could not verify (physical iPhone Safari, Low Power Mode, a 120 Hz screen, WebKit and Firefox, assistive technology, the Node 22 engines floor, and the signed-in Vercel preview, at least), the one-word questions for Beni, and the handoff block last as one fenced, paste-ready block. Push nothing and edit nothing in the PR or its body. Keep local paths, the private bench address and private material out of the public comment. End with the folders and ports you leave running and until when.
 SEALED APPENDIX. These are the PM seat's observations from reading the fix range at 11:20 to 11:28 AM EST, not conclusions. Verify each independently, and say so where one does not hold. (1) git log 43dc7e1..2a147ff shows seven commits, all authored Codex, at 9:33 to 9:52 AM EST: e477209 "Apply the quarter-field red threshold to the flash gate", 807e818 "Time both Poster bench paths against the whole-millisecond budget", 6dc035a "Recognise minified canvas calls and decorative stock in disk scans", e1a7c32 "Describe the Poster typefaces drawn by each reader", 8a3a237 "Preserve the outgoing Poster and time each cover's hold", 11cef04 "Exercise the Poster mounting rules and certify the committed crops" and 2a147ff "Keep the crossing ticket on repeated visible samples". git diff --stat over the range gives 19 files, +352/−55. Against the base the PR is 33 files, +7,460/−37. (2) git diff --stat from 60a772d to the tip over src/lib/lensSelectors.ts, urlCodecs.ts, useUrlState.ts, time.ts, schema.ts, clock.ts, useMotionController.ts, motion.ts, src/components/MotionControl.tsx, src/themeBoot.ts, src/data, src/curated, public/fonts and the four package files printed nothing. (3) src/lib/decorativeTime.ts:75 exports FRAME_BUDGET_MS = 17.5, and frameStats still counts over16 at 16.700001 beside overBudget. web/scripts/flash-gate.mjs:142 fails both the general and the red area at quarterField. (4) DECORATIVE_MARKERS in scripts/scan-offline-bundle.ts now lists 15 strings, adding `canvas` and getcontext(`webgl with backticks, and rack-still-stock, data-art-capable and data-foil. Pass 2 calls finding 6 "accept, contest the characterisation": the old markers could match literal markup and single- or double-quoted JavaScript. (5) The public/faces.css diff from the base is the one comment, which now says what the online and disk readers each draw. (6) In src/lib/useRackRotation.ts, sync() used to call stop() and then, if active, pass.start() and tick(). It now returns through stop() only when inactive, otherwise cancels the pending wakeup, calls pass.start() only when no crossing is waiting, then tick(). tests/dom/rack.test.tsx gains two cases (the ticket and quiet-interval wait; the ticket kept on repeated visibilitychange) and no line of it is removed. (7) src/lib/decorationFrames.ts now gates benchCandidates on __KICKOFF_BENCH_CANDIDATES__ (bench mode) and a ?candidates parameter under /tests/harness/; the __KICKOFF_HARNESS__ term is gone. (8) Pass 2's stills table gives 96 online motion-on cells at one capture per build, with no base comparison, and the others at two to four. (9) Pass 2 says all 20 desktop bench runs passed (both paths, five scenarios, 1× and 4×), and that the shipping shelf sampled zero canvas frames at both speeds. (10) At 11:21 AM EST curl to 127.0.0.1 on 7579 to 7581 and 7679 to 7681 returned 200, and nothing answered on 7594 to 7596 or 7694 to 7696.
 ````
+
+## Pass 2.5's result and Beni's rulings before the sitting (Mon 30 Nov 2026, TZ=America/New_York)
+
+Pass 2.5 posted its
+[comment](https://github.com/BeniCheni/kickoff/pull/412#issuecomment-7288571908) at 1:55 PM EST:
+**Mergeable now** at `2a147ff`. All ten fixes reproduce red at `43dc7e1` and green at the tip, the
+seven root gates pass on each fix commit's own SHA, and with the layer absent the Rack equals the
+base state for state. It found two things:
+
+- **Medium, the sitting sheet.** Line 17 of `docs/design-overhaul-pr8-phone-sitting.md` says "A
+  shipping Miss keeps that scenario at its designed still". Nothing in the code does that. The
+  only runtime stills are the governor's first-second test and a refused or lost context
+  (`src/lib/posterScene.ts:210`, `:216`, `:228`), and the bench reports `pass` without requiring a
+  canvas. Its per-scenario reading: Shelf is already still on the shipping path; for Hold,
+  Automatic, Swipes and Scroll a Still ships with no change only where the governor stilled the
+  region at one second, and otherwise needs fix round two.
+- **Low, a moving gate figure.** One automatic case read 16.11% in one runner pass and 42.78% in
+  the next, both under the 50% mark. It is for the ideas list.
+
+It also corrected the PM seat's appendix item (7): the `__KICKOFF_HARNESS__` term is still in
+`src/lib/decorationFrames.ts`. What changed is that the harness also needs `?candidates` under
+`/tests/harness/`. The seat re-read lines 1 to 9 at 3:00 PM EST and agrees.
+
+**Beni's rulings.** At about 3:00 PM EST, in the PM seat's session, on an AskUserQuestion card,
+each with the seat's recommendation first:
+
+| Question | Ruling |
+|---|---|
+| Sit the bench now, or have the sheet fixed first | Sit first: the sheet's correction and whatever any Still needs go into one fix round two, the last before Beni rules |
+| Depth maps | Still |
+| The remaining crossing pairs, wire and smoke details and the spine dim | Still |
+
+Each phone scenario's Pass or Still, and the landing, wait for the sitting.
