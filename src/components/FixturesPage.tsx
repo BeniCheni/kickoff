@@ -16,7 +16,7 @@ import { OpenedBook, OpeningShell } from './OpenedBook'
 import { BookShelf } from './BookShelf'
 import { PosterRack } from './PosterRack'
 import { WeekRow } from './WeekRow'
-import { onlineDecoration } from '../lib/decorationFrames'
+import { posterDecoration } from '../lib/decorationFrames'
 import { FilterBar } from './FilterBar'
 import { WeekView } from './WeekView'
 
@@ -151,7 +151,7 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister }: 
 
   return (
     <>
-      {onlineDecoration && lens === 'poster' && motion === 'on' && <PosterDecoration />}
+      {posterDecoration && lens === 'poster' && motion === 'on' && <PosterDecoration />}
       {/* The hero is the one lens axis that changes the tree: Ledger's Next-up strip,
           and the Poster's anchored week of books. */}
       {quiet ? <QuietWeek start={weekStart} today={today} active={active} now={nowUtcIso}

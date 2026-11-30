@@ -4,6 +4,9 @@ declare const __KICKOFF_DECORATION__: boolean
 export const onlineDecoration = typeof __KICKOFF_DECORATION__ === 'undefined' || __KICKOFF_DECORATION__
 declare const __KICKOFF_BENCH_CANDIDATES__: boolean
 declare const __KICKOFF_HARNESS__: boolean
+export const inBench = typeof __KICKOFF_BENCH_CANDIDATES__ !== 'undefined' && __KICKOFF_BENCH_CANDIDATES__
+  && location.pathname.startsWith('/tests/harness/')
+export const posterDecoration = onlineDecoration && !(inBench && new URLSearchParams(location.search).has('layerOff'))
 const harnessBuild = typeof __KICKOFF_BENCH_CANDIDATES__ !== 'undefined' && __KICKOFF_BENCH_CANDIDATES__
   || typeof __KICKOFF_HARNESS__ !== 'undefined' && __KICKOFF_HARNESS__
 export const benchCandidates = harnessBuild && location.pathname.startsWith('/tests/harness/') && new URLSearchParams(location.search).has('candidates')

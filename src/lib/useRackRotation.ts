@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { FIRST_HOLD, HOLD, passFrame, rackPass } from './rackRotation'
-import { nextFrame, onlineDecoration, strong } from './decorationFrames'
+import { nextFrame, onlineDecoration, posterDecoration, strong } from './decorationFrames'
 import type { Motion } from './motion'
 
 /** Global motion starts a new pass. Reader and visibility pauses suspend the same clock. */
@@ -35,7 +35,7 @@ export function useRackRotation(root: RefObject<HTMLDivElement | null>, count: n
     }
     function tick() {
       const frame = pass.frame(latestRest.current)
-      if (frame.crossing && (ticket || root.current?.querySelector('.poster-ornament'))) {
+      if (posterDecoration && frame.crossing && (ticket || root.current?.querySelector('.poster-ornament'))) {
         const at = performance.now()
         ticket ??= strong.request('auto', (1-frame.crossing.progress)*1800)
         strong.advance(at)

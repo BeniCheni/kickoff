@@ -5,6 +5,7 @@ import { PosterRack } from '../../src/components/PosterRack'
 import type { MatchdayBook } from '../../src/lib/lensSelectors'
 import { FixturesPage } from '../../src/components/FixturesPage'
 import { FRAME_BUDGET_MS, frameStats } from '../../src/lib/decorativeTime'
+import { inBench } from '../../src/lib/decorationFrames'
 import { useMotionController } from '../../src/lib/useMotionController'
 import { clockSnapshotAt } from '../../src/lib/clock'
 import { ClockContext } from '../../src/lib/useNow'
@@ -12,7 +13,8 @@ import { BY_DATE, META } from '../../src/lib/fixtures'
 import { addDays, startOfWeek } from '../../src/lib/time'
 
 const choices = ['Hold','Automatic','Swipes','Scroll','Shelf'] as const
-type BenchPath = 'shipping' | 'candidates'
+const pathQuery = { 'layer-off': '&layerOff=1', shipping: '', candidates: '&candidates=1' }
+type BenchPath = keyof typeof pathQuery
 type Scenario = typeof choices[number]
 const params = new URLSearchParams(location.search)
 // Five occupied days guarantee at least five natural crossings before the PR 6 pass ends.
@@ -130,12 +132,13 @@ export function Bench() {
       setRun(undefined)
       setResult(undefined)
     }}>
+      {inBench && <option value="layer-off">Layer off</option>}
       <option value="shipping">Shipping</option>
       <option value="candidates">Candidates</option>
     </select></label>
     {choices.map(s=><button key={s} type="button" style={{minHeight:44,marginRight:5}} onClick={()=>{setResult(undefined);setRun({scenario:s,path,serial:performance.now()})}}>{s}</button>)}
     {result && <pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify(result,null,2)}</pre>}
-    {run && <iframe ref={iframe} key={run.serial} title="Poster under measurement" src={'?bench=frame'+(run.path==='candidates'?'&candidates=1':'')+'&lens=poster&theme='+ (params.get('theme')??'light')+'&date='+day} style={{display:'block',width:'100%',height:'75vh',border:0}}/>}
+    {run && <iframe ref={iframe} key={run.serial} title="Poster under measurement" src={'?bench=frame'+pathQuery[run.path]+'&lens=poster&theme='+ (params.get('theme')??'light')+'&date='+day} style={{display:'block',width:'100%',height:'75vh',border:0}}/>}
   </main>
 }
 
