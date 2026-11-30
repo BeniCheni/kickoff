@@ -6,6 +6,7 @@ import type { MatchdayBook } from '../../src/lib/lensSelectors'
 import { FixturesPage } from '../../src/components/FixturesPage'
 import { FRAME_BUDGET_MS, frameStats } from '../../src/lib/decorativeTime'
 import { inBench } from '../../src/lib/decorationFrames'
+import { decorationResult } from './benchScene'
 import { useMotionController } from '../../src/lib/useMotionController'
 import { clockSnapshotAt } from '../../src/lib/clock'
 import { ClockContext } from '../../src/lib/useNow'
@@ -45,6 +46,11 @@ function measure(frame: Window, scenario: Scenario, path: BenchPath, report: (va
   if (scenario === 'Scroll' && endScroll <= startScroll) throw Error('Bench requires two part openers')
   let id = 0, previous = 0, start = 0, current: number[] = [], priorMarker = '', swiping = false
   let settling = 0, wasAuto = false, live = 0, seen = false
+  let crossingStart = 0, framesBeforeLift = 0
+  const crossingObserver = new MutationObserver(() => {
+    if (rack.hasAttribute('data-crossing')) crossingStart = frame.performance.now()
+  })
+  if (scenario === 'Automatic') crossingObserver.observe(rack, { attributes: true, attributeFilter: ['data-crossing'] })
   let samplesWithCanvas = 0, samplesTaken = 0
   let coverDecoded = false
   let firstDecodedCover: number | undefined
@@ -53,12 +59,34 @@ function measure(frame: Window, scenario: Scenario, path: BenchPath, report: (va
   let interrupted = false
   function checkVisibility() { interrupted ||= doc.hidden }
   doc.addEventListener('visibilitychange',checkVisibility)
-  const crossings: ReturnType<typeof frameStats>[] = []
+  const crossings: ReturnType<typeof crossingResult>[] = []
   const frames: number[] = []
   const canvasSelector = 'canvas.poster-ornament'
   function marker() { return doc.querySelector('.rack-marker[aria-current]')?.getAttribute('aria-label') ?? '' }
   function down() { if (!swiping && !settling) { priorMarker = marker(); swiping = true; current = [] } }
-  function up() { if (swiping) { swiping = false; settling = 220 } }
+  function up(event: PointerEvent) {
+    if (!swiping) return
+    swiping = false
+    settling = 220
+    crossingStart = event.timeStamp
+    framesBeforeLift = current.length
+  }
+  function crossingResult(end: number) {
+    const stats = frameStats(current)
+    const longFrames = []
+    // Work backwards from the last rAF timestamp so collecting a normal
+    // frame costs exactly the same push as it did at the first sitting.
+    for (let i = current.length - 1; i >= 0 && longFrames.length < stats.over33; i--) {
+      const durationMs = current[i]!
+      if (durationMs > 33.4 && frameStats([durationMs]).over33) {
+        longFrames.push({ frameIndex: i + 1, fromStartMs: Number((end - crossingStart).toFixed(3)),
+          durationMs: Number(durationMs.toFixed(3)),
+          ...(scenario === 'Swipes' && { frameFromLift: i + 1 - framesBeforeLift }) })
+      }
+      end -= durationMs
+    }
+    return { ...stats, longFrames: longFrames.reverse() }
+  }
   function finish() {
     const stats = frameStats(frames)
     const meetsTiming = crossings.length ? crossings.every(row=>row.over33===0 && row.overBudget<=3) : stats.p95<=FRAME_BUDGET_MS
@@ -66,6 +94,7 @@ function measure(frame: Window, scenario: Scenario, path: BenchPath, report: (va
     const transferred = (path: string) => resources.filter(entry => new URL(entry.name).pathname.includes(path))
       .reduce((sum,entry) => sum + entry.transferSize,0)
     report({ scenario, path, ...stats, crossings, pass:!interrupted && meetsTiming,
+      ...decorationResult(frame.performance, start, seen),
       interrupted, sampledDecoration:seen, samplesWithCanvas,samplesTaken, liveCanvasesAtEnd:live,
       firstSampleAfterCoverDecodeMs:firstDecodedCover, imageTransferBytes:transferred('/photographs/'), fontTransferBytes:transferred('/fonts/'),
       device:navigator.platform, browser:navigator.userAgent, lowPowerMode:'Read from Settings' })
@@ -83,25 +112,30 @@ function measure(frame: Window, scenario: Scenario, path: BenchPath, report: (va
     if (scenario === 'Automatic') {
       const auto = rack.hasAttribute('data-crossing')
       if ((auto || wasAuto) && delta) current.push(delta)
-      if (wasAuto && !auto) { crossings.push(frameStats(current)); frames.push(...current); current = [] }
+      if (wasAuto && !auto) { crossings.push(crossingResult(at)); frames.push(...current); current = [] }
       wasAuto = auto
     } else if (scenario === 'Swipes') {
       if (swiping || settling>0) current.push(delta)
       if (settling>0 && (settling -= delta) <= 0) {
         settling=0
-        if (marker() !== priorMarker) { crossings.push(frameStats(current)); frames.push(...current) }
+        if (marker() !== priorMarker) { crossings.push(crossingResult(at)); frames.push(...current) }
       }
     } else {
       if (delta) frames.push(delta)
       if (scenario === 'Scroll') frame.scrollTo(0,startScroll+(endScroll-startScroll)*Math.min(1,elapsed/6000))
     }
     if (crossings.length===5 || (scenario==='Hold' && elapsed>=30000) || (scenario==='Scroll' && elapsed>=6000) || (scenario==='Shelf' && elapsed>=15000)) { finish(); return }
-    if (elapsed>95000 && scenario==='Automatic') { report({scenario,path,error:'Five automatic crossings did not complete',crossings}); return }
+    if (elapsed>95000 && scenario==='Automatic') {
+      report({scenario,path,error:'Five automatic crossings did not complete',crossings,
+        ...decorationResult(frame.performance, start, seen)})
+      return
+    }
     id = frame.requestAnimationFrame(tick)
   }
   rack.addEventListener('pointerdown',down); rack.addEventListener('pointerup',up); rack.addEventListener('pointercancel',up)
   id = frame.requestAnimationFrame(tick)
   return () => {
+    crossingObserver.disconnect()
     doc.removeEventListener('visibilitychange',checkVisibility)
     frame.cancelAnimationFrame(id)
     rack.removeEventListener('pointerdown',down); rack.removeEventListener('pointerup',up); rack.removeEventListener('pointercancel',up)

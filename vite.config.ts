@@ -2,6 +2,7 @@
 import { defineConfig, type Plugin } from 'vite'
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { configDefaults } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -71,6 +72,13 @@ function kickoffPhotographAssets(bundled: boolean): Plugin {
 // The default build emits a normal static bundle for hosting.
 export default defineConfig(({ mode, command }) => ({
   base: './',
+  // The private bench records decisions through startPoster's existing stills Set.
+  // Production entries keep their ordinary scene import.
+  resolve: {
+    alias: mode === 'bench' || (command === 'serve' && mode !== 'test')
+      ? [{ find: /^\.\.\/lib\/posterScene$/, replacement: fileURLToPath(new URL('./tests/harness/benchScene.ts', import.meta.url)) }]
+      : [],
+  },
   // The header's version string comes from package.json — one source of truth.
   define: {
     __KICKOFF_HARNESS__: command === 'serve' && mode !== 'test',
