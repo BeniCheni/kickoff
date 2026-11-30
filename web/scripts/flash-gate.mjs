@@ -37,7 +37,7 @@ export function flashGate(width,height,faces) {
   const firstRed=[], windows=[], brightHistory=[], pairHistory=[]
   const rollingPairs=new Uint8Array(n), redHistory=[], redWindow=new Uint8Array(n)
   const recentPairs=new Uint8Array(n), frameBounds=[]
-  const field=341*256
+  const quarterField=341*256/4
   let maxRedArea=0, maxFourPairArea=0
   let commonPairs=[]
   let maxWindowUnion=0
@@ -105,7 +105,7 @@ export function flashGate(width,height,faces) {
       }
       // One full-field completion in one frame counts once. Bound asynchronous
       // completions by both spatial coverage and the number of distinct times.
-      frameBounds.push(Math.min(1,largestArea(pairs,width,height).pixels/(field/4)))
+      frameBounds.push(Math.min(1,largestArea(pairs,width,height).pixels/quarterField))
       if(frameBounds.length>60) frameBounds.shift()
       if(brightHistory.length===20) {
         const unionShares=faces.map(face=>{
@@ -131,7 +131,7 @@ export function flashGate(width,height,faces) {
         // Count all completions as well as repeated pixels: four different
         // quarter-field groups can flash in the same rectangle in one second.
         const total=largestArea(rollingPairs,width,height)
-        const bound=(area,span)=>Math.floor(Math.min(area.pixels/(field/4),
+        const bound=(area,span)=>Math.floor(Math.min(area.pixels/quarterField,
           frameBounds.slice(-span).reduce((sum,value)=>sum+value,0))+1e-9)
         const upperBound=bound(total,60)
         const thirdArea=largestArea(recentPairs,width,height)
@@ -139,7 +139,7 @@ export function flashGate(width,height,faces) {
         const redArea=hasRed?largestArea(redUnion,width,height):{pixels:0,left:0,top:0}
         maxRedArea=Math.max(maxRedArea,redArea.pixels)
         maxFourPairArea=Math.max(maxFourPairArea,area.pixels)
-        if(upperBound>3 || thirdBound>3 || area.pixels>=field/4 || redArea.pixels>=field) areaPass=false
+        if(upperBound>3 || thirdBound>3 || area.pixels>=quarterField || redArea.pixels>=quarterField) areaPass=false
         if(!areaPass || worstPairs.some(pair=>pair.share>.5)) pass=false
         windows.push({from:frame-19,to:frame,worstPairs,unionShares,fourPairArea:area,highestArea:total,pairUpperBound:upperBound,thirdArea,thirdBound,redArea,redPairs})
       }
