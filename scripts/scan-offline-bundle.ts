@@ -26,7 +26,12 @@ const MARKERS = [
   'fonts.gstatic.com',
 ]
 
-const DECORATIVE_MARKERS = ['<canvas', '"canvas"', "'canvas'", 'getcontext("webgl', "getcontext('webgl", 'webglcontextlost', 'webgl_lose_context', 'gl_fragcolor', 'gl_position', 'poster-ornament']
+const DECORATIVE_MARKERS = [
+  '<canvas', '"canvas"', "'canvas'", '`canvas`',
+  'getcontext("webgl', "getcontext('webgl", 'getcontext(`webgl',
+  'webglcontextlost', 'webgl_lose_context', 'gl_fragcolor', 'gl_position',
+  'poster-ornament', 'rack-still-stock', 'data-art-capable', 'data-foil',
+]
 export function decorativeBundleViolations(html: string): string[] {
   const lower = html.toLowerCase()
   return DECORATIVE_MARKERS.filter(marker => lower.includes(marker))
