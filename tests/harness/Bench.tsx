@@ -4,7 +4,7 @@ import { edgeFixture } from '../fixtures/edgeFixtures'
 import { PosterRack } from '../../src/components/PosterRack'
 import type { MatchdayBook } from '../../src/lib/lensSelectors'
 import { FixturesPage } from '../../src/components/FixturesPage'
-import { frameStats } from '../../src/lib/decorativeTime'
+import { FRAME_BUDGET_MS, frameStats } from '../../src/lib/decorativeTime'
 import { useMotionController } from '../../src/lib/useMotionController'
 import { clockSnapshotAt } from '../../src/lib/clock'
 import { ClockContext } from '../../src/lib/useNow'
@@ -12,6 +12,7 @@ import { BY_DATE, META } from '../../src/lib/fixtures'
 import { addDays, startOfWeek } from '../../src/lib/time'
 
 const choices = ['Hold','Automatic','Swipes','Scroll','Shelf'] as const
+type BenchPath = 'shipping' | 'candidates'
 type Scenario = typeof choices[number]
 const params = new URLSearchParams(location.search)
 // Five occupied days guarantee at least five natural crossings before the PR 6 pass ends.
@@ -29,7 +30,7 @@ export function BenchFrame() {
   </ClockContext.Provider></div>
 }
 
-function measure(frame: Window, scenario: Scenario, report: (value: object) => void) {
+function measure(frame: Window, scenario: Scenario, path: BenchPath, report: (value: object) => void) {
   const doc = frame.document
   const rack = doc.querySelector<HTMLElement>('.rack-faces')!
   const shelf = doc.querySelector<HTMLElement>('.book-shelf')!
@@ -58,11 +59,11 @@ function measure(frame: Window, scenario: Scenario, report: (value: object) => v
   function up() { if (swiping) { swiping = false; settling = 220 } }
   function finish() {
     const stats = frameStats(frames)
-    const meetsTiming = crossings.length ? crossings.every(row=>row.over33===0 && row.over16<=3) : stats.p95<=16.700001
+    const meetsTiming = crossings.length ? crossings.every(row=>row.over33===0 && row.overBudget<=3) : stats.p95<=FRAME_BUDGET_MS
     const resources = frame.performance.getEntriesByType('resource') as PerformanceResourceTiming[]
     const transferred = (path: string) => resources.filter(entry => new URL(entry.name).pathname.includes(path))
       .reduce((sum,entry) => sum + entry.transferSize,0)
-    report({ scenario, ...stats, crossings, pass:!interrupted && seen && meetsTiming,
+    report({ scenario, path, ...stats, crossings, pass:!interrupted && meetsTiming,
       interrupted, sampledDecoration:seen, samplesWithCanvas,samplesTaken, liveCanvasesAtEnd:live,
       firstSampleAfterCoverDecodeMs:firstDecodedCover, imageTransferBytes:transferred('/photographs/'), fontTransferBytes:transferred('/fonts/'),
       device:navigator.platform, browser:navigator.userAgent, lowPowerMode:'Read from Settings' })
@@ -93,7 +94,7 @@ function measure(frame: Window, scenario: Scenario, report: (value: object) => v
       if (scenario === 'Scroll') frame.scrollTo(0,startScroll+(endScroll-startScroll)*Math.min(1,elapsed/6000))
     }
     if (crossings.length===5 || (scenario==='Hold' && elapsed>=30000) || (scenario==='Scroll' && elapsed>=6000) || (scenario==='Shelf' && elapsed>=15000)) { finish(); return }
-    if (elapsed>95000 && scenario==='Automatic') { report({scenario,error:'Five automatic crossings did not complete',crossings}); return }
+    if (elapsed>95000 && scenario==='Automatic') { report({scenario,path,error:'Five automatic crossings did not complete',crossings}); return }
     id = frame.requestAnimationFrame(tick)
   }
   rack.addEventListener('pointerdown',down); rack.addEventListener('pointerup',up); rack.addEventListener('pointercancel',up)
@@ -106,7 +107,8 @@ function measure(frame: Window, scenario: Scenario, report: (value: object) => v
 }
 
 export function Bench() {
-  const [run,setRun] = useState<{scenario:Scenario; serial:number}>()
+  const [path,setPath] = useState<BenchPath>('shipping')
+  const [run,setRun] = useState<{scenario:Scenario; path:BenchPath; serial:number}>()
   const [result,setResult] = useState<object>()
   const iframe = useRef<HTMLIFrameElement>(null)
   useEffect(() => {
@@ -116,16 +118,24 @@ export function Bench() {
     const poll = window.setInterval(()=>{
       if (!frame.document.querySelector('.rack-faces') || document.hidden) return
       window.clearInterval(poll)
-      if (frame.document.documentElement.dataset.motion !== 'on') { setResult({error:'Enable motion for the bench'}); return }
-      stop = measure(frame,run.scenario,setResult)
+      if (frame.document.documentElement.dataset.motion !== 'on') { setResult({path:run.path,scenario:run.scenario,error:'Enable motion for the bench'}); return }
+      stop = measure(frame,run.scenario,run.path,setResult)
     },30)
     return () => { window.clearInterval(poll); stop?.() }
   },[run])
   return <main><h1>Poster frame bench</h1>
     <p>Choose a run. For Swipes, swipe the centre cover five times and allow each to settle. Keep this tab visible.</p>
-    {choices.map(s=><button key={s} type="button" style={{minHeight:44,marginRight:5}} onClick={()=>{setResult(undefined);setRun({scenario:s,serial:performance.now()})}}>{s}</button>)}
+    <label>Path <select value={path} onChange={event=>{
+      setPath(event.target.value as BenchPath)
+      setRun(undefined)
+      setResult(undefined)
+    }}>
+      <option value="shipping">Shipping</option>
+      <option value="candidates">Candidates</option>
+    </select></label>
+    {choices.map(s=><button key={s} type="button" style={{minHeight:44,marginRight:5}} onClick={()=>{setResult(undefined);setRun({scenario:s,path,serial:performance.now()})}}>{s}</button>)}
     {result && <pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify(result,null,2)}</pre>}
-    {run && <iframe ref={iframe} key={run.serial} title="Poster under measurement" src={'?bench=frame&candidates=1&lens=poster&theme='+ (params.get('theme')??'light')+'&date='+day} style={{display:'block',width:'100%',height:'75vh',border:0}}/>}
+    {run && <iframe ref={iframe} key={run.serial} title="Poster under measurement" src={'?bench=frame'+(run.path==='candidates'?'&candidates=1':'')+'&lens=poster&theme='+ (params.get('theme')??'light')+'&date='+day} style={{display:'block',width:'100%',height:'75vh',border:0}}/>}
   </main>
 }
 

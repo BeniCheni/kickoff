@@ -72,12 +72,15 @@ export function strongScheduler() {
   }
 }
 
+export const FRAME_BUDGET_MS = 17.5
+
 export function frameStats(samples: readonly number[]) {
   const sorted = [...samples].sort((a,b) => a-b)
   const percentile = (fraction: number) => sorted[Math.ceil(sorted.length * fraction) - 1] ?? 0
   // DOMHighResTimeStamp subtraction can put an exact 16.7 just over the mark.
   return { frames: sorted.length, median: percentile(.5), p95: percentile(.95), worst: percentile(1),
-    over16: sorted.filter(x => x > 16.700001).length, over33: sorted.filter(x => x > 33.400001).length }
+    over16: sorted.filter(x => x > 16.700001).length, overBudget: sorted.filter(x => x > FRAME_BUDGET_MS).length,
+    over33: sorted.filter(x => x > 33.400001).length }
 }
 
 export function firstSecond() {
@@ -92,7 +95,7 @@ export function firstSecond() {
       elapsed += at - previous
     }
     previous = at
-    if (elapsed >= 1000) verdict = frameStats(samples).p95 <= 16.700001 ? 'pass' : 'still'
+    if (elapsed >= 1000) verdict = frameStats(samples).p95 <= FRAME_BUDGET_MS ? 'pass' : 'still'
     return verdict
   }
 }

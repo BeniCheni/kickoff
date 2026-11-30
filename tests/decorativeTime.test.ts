@@ -40,3 +40,15 @@ it.each([[16.7,'pass'],[33.4,'still']] as const)('measures a full first second a
   expect(sample(Math.ceil(1000/interval)*interval)).toBe(expected)
   expect(sample(90000)).toBe(expected)
 })
+
+it.each([
+  ['whole milliseconds', (n: number) => Math.floor(n * 1000 / 60), 'pass'],
+  ['tenths of a millisecond', (n: number) => Math.round(n * 10000 / 60) / 10, 'pass'],
+  ['three dropped frames', (n: number) => (n + Math.min(n, 3)) * 1000 / 60, 'still'],
+  ['30 Hz', (n: number) => n * 1000 / 30, 'still'],
+] as const)('judges the first second on %s stamps', (_, stamp, expected) => {
+  const sample = firstSecond()
+  let frame = 0
+  while (stamp(frame) < 1000) expect(sample(stamp(frame++))).toBe('running')
+  expect(sample(stamp(frame))).toBe(expected)
+})
