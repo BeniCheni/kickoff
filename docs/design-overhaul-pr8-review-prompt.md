@@ -228,3 +228,28 @@ each with the seat's recommendation first:
 | The remaining crossing pairs, wire and smoke details and the spine dim | Still |
 
 Each phone scenario's Pass or Still, and the landing, wait for the sitting.
+
+## Beni's iPhone sitting (Mon 30 Nov 2026, TZ=America/New_York)
+
+Beni sat the bench at `2a147ff` on his iPhone in Safari 27.2 (the frozen user agent reads "iPhone
+OS 18_7"), on the shipping path from 3:38 to 3:41 PM EST and on the candidate path from 3:43 to
+3:46 PM EST. The PM seat read the figures from his screenshots, which stay outside the repo. The
+model was not recorded, and the Low Power Mode run of Hold was not taken.
+
+Every stamp is a whole millisecond (medians of 17), as Pass 1 read from WebKit's source. The
+governor kept the layer in every run that mounts one: frames with a canvas were 1,789 of 1,791
+(Hold), 2,758 of 2,761 (Automatic) and 464 of 539 (Swipes) on the shipping path.
+
+| Scenario | Shipping | Candidates |
+|---|---|---|
+| Hold | Pass: p95 17 ms; 2 frames over 33.4 ms, worst 167 ms | Pass: p95 17 ms; none over 33.4 ms, worst 32 ms |
+| Automatic | Miss: frames over 33.4 ms per crossing 2, 0, 0, 1, 1 (worst 43, 26, 27, 41, 36 ms); over 17.5 ms 3, 1, 1, 1, 1 | Miss: 0, 1, 1, 0, 0 over 33.4 ms (worst 33, 35, 34, 33, 32 ms); over 17.5 ms 2, 1, 1, 1, 1 |
+| Swipes | Miss: one frame over 33.4 ms in each of the five swipes (worst 38 to 46 ms); over 17.5 ms 2 to 3 | Miss: the same, one per swipe (worst 39 to 41 ms); over 17.5 ms 2 to 4 |
+| Scroll | Pass: p95 17 ms; none over 33.4 ms; canvas in 139 of 362 frames | Pass: p95 17 ms; none over 33.4 ms; two live canvases at the end |
+| Shelf | Pass: no canvas (0 of 902), as designed | Pass: canvas in 900 of 902 frames |
+
+Both misses fail only the rule of zero frames over 33.4 ms per crossing. No crossing exceeded
+three frames over 17.5 ms. On a whole-millisecond clock one dropped 60 Hz frame reads 33 or 34
+ms, so the candidates' 34 and 35 ms frames are single drops, and the shipping path's 36 to 46 ms
+frames are longer. The bench has no run with the layer absent, so the sitting does not say
+whether PR 6's own crossing and swipe drop the same frames on this phone.
