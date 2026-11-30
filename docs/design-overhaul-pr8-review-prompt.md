@@ -290,3 +290,37 @@ VERIFICATION, GREEN AT EVERY COMMIT. At the root: npm run typecheck, npm test wi
 COMMITS, THE BODY AND THE COMMENT. Commit as git -c user.name=Codex -c user.email=noreply@openai.com commit, one commit per change, each saying what changed, how you proved it and how you verified it. Stage explicit paths only. Push to codex/overhaul-pr8-decorative. Update the body: the rulings above with their times, the sitting table, Pass 2.5's two findings and their dispositions (finding 1 fixed here; the moving gate figure to the PM seat's ideas list), the three changes, and the open questions: Automatic and Swipes, each Pass or Still after the re-sit, and landing, Merge or Hold. Post one comment on #412 headed "Fix round two": the model and effort on the first line, the start pin, the three changes with their SHAs and proofs, the verification with real counts, what you could not verify, and the new tip. Keep the PR a draft. Do not approve, merge, tag, bump a version or deploy. Keep local paths, the private address and private material out of the body and the comment.
 SERVERS AND HANDOFF. Rebuild and restart the head's bench on 7581 from kickoff-pr8 at your new tip so the re-sit runs it, and keep 7579, 7580 and the base's 7679 to 7681 up. Check each listener and its cwd with lsof. Leave every other session's folders and ports alone. End in chat with the comment's link, the new head SHA, the bench's private address, that the bench serves the new tip, and the live folders and ports you leave running and until when.
 ````
+
+## Round two: the PM seat's check (Mon 30 Nov 2026, TZ=America/New_York)
+
+Codex posted "Fix round two" on #412 at 4:54 PM EST. The draft tip is `dc5f4f0` on base `60a772d`,
+three Codex commits on `2a147ff`, with `verify` green. The PM seat read the whole diff
+(`git diff 2a147ff dc5f4f0`, 8 files, +104 / −17) between 4:57 and 5:00 PM EST.
+
+| Change | What the code does | Check |
+|---|---|---|
+| Layer off, `62d4769` | `posterDecoration` in decorationFrames.ts is `onlineDecoration` unless the build defines `__KICKOFF_BENCH_CANDIDATES__` (bench mode only), the path is under `/tests/harness/` and `layerOff` is in the query. It gates `<PosterDecoration />`, `stillCrossing`, the crossing CSS variables and the strong-ticket lookup. | Holds. Every decorative attribute the CSS keys on (`data-foil`, `data-glitch`, `--push`, `data-torch-ready`, `data-art-capable`, `data-still-crossing`, `data-art-crossing`) is set only by posterScene.ts or stillCrossing.ts, and neither runs on Layer off, so the online CSS section is inert. |
+| Long frames, `062f93c` | Each crossing row gains `longFrames`: one-based index, duration and the frame's end in ms from the crossing's start (a MutationObserver on `data-crossing`) or from lift (`pointerup` timestamp), with `frameFromLift` on Swipes. `decoration` reads "stilled by the governor" with `governorStills`, "live" or "absent". | Holds. The governor's marks come from a bench-only wrapper (`tests/harness/benchScene.ts`) that a Vite alias swaps in only in bench mode and the dev server; production builds keep the ordinary import. `pass` is unchanged. |
+| Sheet, `dc5f4f0` | Line 17's false sentence is gone. The sheet says the governor stills a region only from its first second and a later Miss keeps the decoration until Beni rules. It adds a Re-sit section with the nine runs in the brief's order and asks for the model and iOS version. | Holds. |
+
+The PR body records the 3:00 and 3:50 PM rulings with times, the sitting table, both Pass 2.5
+findings with dispositions, the three changes and the three open questions. Neither the body nor
+the comment carries the private address, a local path or a device detail beyond "iPhone, Safari
+27.2". The bench on 7581 serves the round-two build: its HTML, JavaScript and CSS hash the same as
+the build in Codex's acceptance folder named for `dc5f4f0` (a docs-only commit over `062f93c`).
+Listeners 7579 to 7581 run from kickoff-pr8 and 7679 to 7681 from kickoff-pr8-base.
+
+Notes, none blocking the re-sit:
+
+1. Layer off is PR 8's Rack with the switch off, not PR 6's file. Its rotation still runs through
+   `nextFrame` (the shared frame clock) and the reworked `sync()`. Codex's stepped-clock check
+   (1,261 states per width, plus five swipes) shows the same states as the base. The remaining
+   difference is one frame-clock subscription in place of a bare `requestAnimationFrame`.
+2. Next's client chunk carries the `layerOff` string, as it already carried `candidates`. Both sit
+   behind `typeof __KICKOFF_BENCH_CANDIDATES__`, which Next never defines, and a harness path Next
+   does not serve. The brief asked only that the defines be undefined in Next, which holds.
+3. Correction to "Beni's iPhone sitting" above. "No crossing exceeded three frames over 17.5 ms" is
+   true of every automatic crossing and of every shipping swipe (2 to 3), but not of Candidates:
+   its second swipe had 4 (Beni's screenshot, 3:44 PM). The same sentence in the round-two brief
+   stays as delivered. Candidates ships nothing, so no ruling changes. The PR body words it
+   correctly ("Every automatic crossing").
