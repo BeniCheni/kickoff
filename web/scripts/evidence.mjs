@@ -2757,7 +2757,8 @@ export async function assertBundledDrawnText(page, id, index) {
       }
     }
     // A styled inline run can split a scanned field at any character. Attribute the
-    // match to every text node it spans, so a fallback in just one span also fails.
+    // match to every text node it spans. This joins inline runs only. A venue split
+    // across separate inline-block boxes or flex items can escape this check.
     const runs = new Map()
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const parent = node.parentElement
