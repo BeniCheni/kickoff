@@ -309,3 +309,22 @@ it('waits for the strong ticket and the quiet interval before starting an automa
   advance(32)
   expect(rack.getAttribute('data-crossing')).toBe('auto')
 })
+
+it('keeps the granted crossing ticket on repeated visible samples', () => {
+  vi.useFakeTimers()
+  const view = render(<Rack />)
+  const rack = view.container.querySelector('.rack-faces')!
+  const ornament = document.createElement('canvas')
+  ornament.className = 'poster-ornament'
+  rack.append(ornament)
+  const marker = view.container.querySelector('.rack-marker[aria-current]')!
+  advance(FIRST_HOLD)
+  expect(rack.getAttribute('data-crossing')).toBe('auto')
+  for (let i = 0; i < 15; i++) {
+    advance(100)
+    act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+  }
+  expect(marker.hasAttribute('aria-current')).toBe(false)
+  advance(320)
+  expect(rack.hasAttribute('data-crossing')).toBe(false)
+})

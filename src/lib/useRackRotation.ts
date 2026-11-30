@@ -19,9 +19,12 @@ export function useRackRotation(root: RefObject<HTMLDivElement | null>, count: n
     let ticket: ReturnType<typeof strong.request> | undefined
     let waiting = false
     let visible = typeof IntersectionObserver === 'undefined'
-    function stop() {
+    function cancelWakeup() {
       window.clearTimeout(timer)
       cancelFrame?.()
+    }
+    function stop() {
+      cancelWakeup()
       ticket?.cancel(performance.now())
       ticket = undefined
       waiting = false
@@ -53,10 +56,13 @@ export function useRackRotation(root: RefObject<HTMLDivElement | null>, count: n
       else later()
     }
     function sync() {
-      stop()
       const active = visible && !document.hidden
       setRunning(active)
-      if (active) { pass.start(); tick() }
+      if (!active) { stop(); return }
+      // A fresh visible sample can wake a hold without revoking its crossing ticket.
+      cancelWakeup()
+      if (!waiting) pass.start()
+      tick()
     }
     const observer = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(entries => {
       visible = entries[entries.length - 1]!.isIntersecting
