@@ -5,8 +5,10 @@ import { benchCandidates, frames, strong } from './decorationFrames'
 import { createPipeline } from './decorativeCanvas'
 
 const regionSelector = '.rack-faces, .part-plate, .quiet-art, .book-shelf'
+const sweptCovers = new WeakSet<HTMLElement>()
 const visitStills = new Set<string>()
 type Ticket = ReturnType<typeof strong.request>
+type Hold = { picture?: HTMLElement; elapsed: number }
 type Kind = 'rack' | 'part' | 'quiet' | 'shelf'
 
 function kindOf(el: Element): Kind {
@@ -17,8 +19,9 @@ function kindOf(el: Element): Kind {
 }
 
 /** Own the overlay only. Removing it restores the original DOM and CSS cascade. */
-function paintRegion(region: HTMLElement, kind: Kind, canvas: HTMLCanvasElement, pipeline: NonNullable<ReturnType<typeof createPipeline>>, candidates: boolean) {
-  let previous = 0, sky = 0, hold = 0, nextGlitch = 0, spine = 0
+function paintRegion(region: HTMLElement, kind: Kind, canvas: HTMLCanvasElement, pipeline: NonNullable<ReturnType<typeof createPipeline>>, candidates: boolean, hold: Hold) {
+  let previous: number | undefined
+  let sky = 0, nextGlitch = 0, spine = 0
   let picture: HTMLElement | null = null
   let title: HTMLElement | null = null
   let event: Ticket | undefined
@@ -26,7 +29,6 @@ function paintRegion(region: HTMLElement, kind: Kind, canvas: HTMLCanvasElement,
   let foilDue = 1400
   let burstDue = kind === 'part'
   let warmed: Element | null = null
-  let crossing = false
   const art = candidates && kind === 'rack' ? crossingArt(region) : null
   function clearInk() {
     title?.style.removeProperty('--foil-at')
@@ -47,8 +49,12 @@ function paintRegion(region: HTMLElement, kind: Kind, canvas: HTMLCanvasElement,
   }
   return {
     end,
+    pause() {
+      previous = undefined
+      hold.elapsed = 0
+    },
     draw(ms: number, at: number) {
-      const delta = ms - previous
+      let delta = ms - (previous ?? ms)
       previous = ms
       strong.advance(at)
       if (event?.done()) end(at)
@@ -60,7 +66,11 @@ function paintRegion(region: HTMLElement, kind: Kind, canvas: HTMLCanvasElement,
         end(at)
         picture = photo
         title = target?.querySelector('.book-title') ?? null
-        hold = 0
+        if (photo !== hold.picture) {
+          hold.picture = photo ?? undefined
+          hold.elapsed = 0
+          delta = 0
+        }
         foilDue = ms + 1400
       }
       if (!target || (kind !== 'shelf' && (!photo || photo.dataset.photograph === 'fri'))) {
@@ -85,16 +95,15 @@ function paintRegion(region: HTMLElement, kind: Kind, canvas: HTMLCanvasElement,
           const next = slides[(centre+2)%slides.length]?.querySelector('img')
           if (next && (!next.complete || !next.naturalWidth)) next.loading = 'eager'
         }
-        if (!auto && !region.hasAttribute('data-dragging')) hold += delta
-        if (auto && !crossing) hold = 0
-        crossing = auto
+        if (auto) hold.elapsed = 0
+        else if (!region.hasAttribute('data-dragging')) hold.elapsed += delta
         if (!event) {
           if (region.closest('.poster-rack')?.parentElement?.querySelector('.book-growth')) ask('opening',220)
           else if (region.hasAttribute('data-dragging')) ask('swipe',180)
-          else if (ms >= foilDue && !auto) { foilDue = Infinity; ask('foil',1400) }
+          else if (photo && !sweptCovers.has(photo) && ms >= foilDue && !auto) { foilDue = Infinity; ask('foil',1400) }
         }
-        if (photo && safeFraction(photo.dataset.photograph) === 1) {
-          photo.style.setProperty('--push', String(1 + .05*Math.min(1,hold/7000)))
+        if (!auto && photo && safeFraction(photo.dataset.photograph) === 1) {
+          photo.style.setProperty('--push', String(1 + .05*Math.min(1,hold.elapsed/7000)))
         }
       } else if (kind === 'part' && burstDue) {
         burstDue = false
@@ -107,7 +116,8 @@ function paintRegion(region: HTMLElement, kind: Kind, canvas: HTMLCanvasElement,
       }
       strong.advance(at)
       const phase = event?.progress(at)
-      if (effect === 'foil' && phase !== undefined && title) {
+      if (effect === 'foil' && phase !== undefined && title && photo) {
+        sweptCovers.add(photo)
         title.dataset.foil = ''
         title.style.setProperty('--foil-at',(phase*200-50)+'%')
       }
@@ -140,7 +150,7 @@ function paintRegion(region: HTMLElement, kind: Kind, canvas: HTMLCanvasElement,
 export function startPoster(root: HTMLElement, makePipeline = createPipeline, stills = visitStills, candidates = benchCandidates) {
   if (!window.IntersectionObserver) return () => {}
   const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const regions = new Map<HTMLElement,{ visible: boolean; kind: Kind; stop?: () => void; redraw?: () => void; elapsed: number }>()
+  const regions = new Map<HTMLElement,{ visible: boolean; kind: Kind; stop?: () => void; redraw?: () => void; elapsed: number; hold: Hold }>()
   let disposed = false
   let tested = false
   let torch: HTMLElement | null = null
@@ -181,7 +191,7 @@ export function startPoster(root: HTMLElement, makePipeline = createPipeline, st
       if (state.kind === 'rack') node.toggleAttribute('data-art-capable',
         enabled && state.visible && tested && !stills.has('all') && !stills.has('rack'))
       const friday = state.kind === 'rack' && !!node.querySelector('.rack-slide[data-position="center"] picture[data-photograph="fri"]')
-      if (friday || staticCrossing(node) || !enabled || !state.visible || stills.has(state.kind) || stills.has('all')) state.stop?.()
+      if (friday || !enabled || !state.visible || stills.has(state.kind) || stills.has('all')) state.stop?.()
     }
     root.toggleAttribute('data-torch-ready',enabled && tested && !stills.has('all') && !stills.has('part'))
     if (!enabled) { clearTorch(); return }
@@ -200,14 +210,20 @@ export function startPoster(root: HTMLElement, makePipeline = createPipeline, st
       if (!pipeline) { stills.add('all'); reconcile(); return }
       live++
       const measure = firstSecond()
-      const painter = paintRegion(region,state.kind,canvas,pipeline,candidates)
+      const painter = paintRegion(region,state.kind,canvas,pipeline,candidates,state.hold)
       const offset = state.elapsed
       const failed = () => {
         stills.add('all')
         reconcile()
       }
       canvas.addEventListener('webglcontextlost',failed)
-      state.redraw = () => painter.draw(state.elapsed,performance.now())
+      function draw(at: number) {
+        // Retain the last Rack texture during a flat-stock crossing. The CSS
+        // fades it with the outgoing stock; its playhead resumes on the next hold.
+        if (state.kind === 'rack' && staticCrossing(region)) painter.pause()
+        else painter.draw(state.elapsed,at)
+      }
+      state.redraw = () => draw(performance.now())
       const unsubscribe = frames.subscribe((elapsed,at) => {
         if (measure(at) === 'still') { stills.add(state.kind); reconcile(); return }
         if (!tested && elapsed >= 1000) {
@@ -216,7 +232,7 @@ export function startPoster(root: HTMLElement, makePipeline = createPipeline, st
           root.toggleAttribute('data-torch-ready',!stills.has('part'))
         }
         state.elapsed = offset + elapsed
-        painter.draw(state.elapsed,at)
+        draw(at)
       })
       state.stop = () => {
         state.stop = undefined
@@ -243,7 +259,7 @@ export function startPoster(root: HTMLElement, makePipeline = createPipeline, st
     }
     for (const el of root.querySelectorAll<HTMLElement>(regionSelector)) {
       if (regions.has(el)) continue
-      regions.set(el,{visible:false,kind:kindOf(el),elapsed:0})
+      regions.set(el,{visible:false,kind:kindOf(el),elapsed:0,hold:{elapsed:0}})
       io.observe(el)
     }
     reconcile()

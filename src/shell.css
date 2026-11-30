@@ -1782,6 +1782,10 @@ body:has(.poster-rack) { container-type: inline-size; }
 .crossing-neighbour { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .crossing-neighbour img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
 .rack-slide:has(.crossing-neighbour) { opacity: 1 !important; }
+.rack-faces[data-crossing]:not([data-art-crossing]) .poster-ornament { visibility:hidden; }
+.rack-faces[data-still-crossing]:not([data-art-crossing]) .rack-slide[data-position='center'] .poster-ornament {
+  visibility:visible; opacity:clamp(0, 1 - 6 * var(--cross-progress), 1);
+}
 .rack-still-stock { position:absolute; overflow:hidden; transform-origin:top left; pointer-events:none; background:var(--fb-cover-black); }
 .rack-still-stock img { position:absolute; width:100%; height:100%; object-fit:cover; }
 .rack-faces[data-still-crossing] .photograph-picture { visibility:hidden; }

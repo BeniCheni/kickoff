@@ -32,7 +32,9 @@ function mountStocks(rack: HTMLElement, from: number, to: number) {
       layer.append(image)
       return image
     }
-    plate(a)
+    const outgoing = plate(a)
+    const scale = a.parentElement?.style.getPropertyValue('--push')
+    if (scale) outgoing.style.transform = 'scale(' + scale + ')'
     const safe = Math.min(safeArtHeight(a,width,height), safeArtHeight(b,width,height))
     if (safe > 0) {
       const blend = plate(b)
@@ -56,18 +58,31 @@ function mountStocks(rack: HTMLElement, from: number, to: number) {
 
 export function stillCrossing(rack: HTMLElement, from: number, to: number) {
   let clear: (() => void) | undefined
+  const initialWidth = rack.clientWidth
+  let resized = false
   const sync = () => {
-    if (rack.hasAttribute('data-art-capable')) clear ??= mountStocks(rack, from, to)
+    if (!resized && rack.hasAttribute('data-art-capable')) clear ??= mountStocks(rack, from, to)
     else {
       clear?.()
       clear = undefined
     }
   }
+  function checkWidth() {
+    if (rack.clientWidth !== initialWidth) {
+      resized = true
+      sync()
+    }
+  }
+  const size = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(checkWidth)
+  size?.observe(rack)
+  window.addEventListener('resize', checkWidth)
   sync()
   const eligibility = new MutationObserver(sync)
   eligibility.observe(rack, {attributes:true, attributeFilter:['data-art-capable']})
   return () => {
     eligibility.disconnect()
+    size?.disconnect()
+    window.removeEventListener('resize', checkWidth)
     clear?.()
   }
 }
