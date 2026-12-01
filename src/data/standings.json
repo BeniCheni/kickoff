@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-11-30T02:06:42.473Z",
+  "fetchedAt": "2026-12-01T00:12:20.546Z",
   "provider": "espn",
   "season": 2026,
   "leagues": {
@@ -697,11 +697,26 @@
         "pts": 18
       },
       {
+        "teamId": "88",
+        "name": "Espanyol",
+        "shortName": "Espanyol",
+        "abbrev": "ESP",
+        "rank": 11,
+        "rankChange": 0,
+        "played": 14,
+        "w": 4,
+        "d": 4,
+        "l": 6,
+        "gf": 14,
+        "ga": 14,
+        "pts": 16
+      },
+      {
         "teamId": "97",
         "name": "Osasuna",
         "shortName": "Osasuna",
         "abbrev": "OSA",
-        "rank": 11,
+        "rank": 12,
         "rankChange": 0,
         "played": 14,
         "w": 4,
@@ -710,21 +725,6 @@
         "gf": 14,
         "ga": 24,
         "pts": 16
-      },
-      {
-        "teamId": "88",
-        "name": "Espanyol",
-        "shortName": "Espanyol",
-        "abbrev": "ESP",
-        "rank": 12,
-        "rankChange": 0,
-        "played": 13,
-        "w": 4,
-        "d": 3,
-        "l": 6,
-        "gf": 14,
-        "ga": 14,
-        "pts": 15
       },
       {
         "teamId": "90",
@@ -787,11 +787,26 @@
         "pts": 13
       },
       {
+        "teamId": "2922",
+        "name": "Getafe",
+        "shortName": "Getafe",
+        "abbrev": "GET",
+        "rank": 17,
+        "rankChange": 0,
+        "played": 14,
+        "w": 3,
+        "d": 4,
+        "l": 7,
+        "gf": 8,
+        "ga": 21,
+        "pts": 13
+      },
+      {
         "teamId": "1538",
         "name": "Levante",
         "shortName": "Levante",
         "abbrev": "LEV",
-        "rank": 17,
+        "rank": 18,
         "rankChange": 0,
         "played": 14,
         "w": 2,
@@ -799,21 +814,6 @@
         "l": 6,
         "gf": 18,
         "ga": 25,
-        "pts": 12
-      },
-      {
-        "teamId": "2922",
-        "name": "Getafe",
-        "shortName": "Getafe",
-        "abbrev": "GET",
-        "rank": 18,
-        "rankChange": 0,
-        "played": 13,
-        "w": 3,
-        "d": 3,
-        "l": 7,
-        "gf": 8,
-        "ga": 21,
         "pts": 12
       },
       {
@@ -1196,11 +1196,26 @@
         "pts": 32
       },
       {
+        "teamId": "103",
+        "name": "AC Milan",
+        "shortName": "Milan",
+        "abbrev": "MIL",
+        "rank": 4,
+        "rankChange": 0,
+        "played": 13,
+        "w": 9,
+        "d": 3,
+        "l": 1,
+        "gf": 29,
+        "ga": 14,
+        "pts": 30
+      },
+      {
         "teamId": "2572",
         "name": "Como",
         "shortName": "Como",
         "abbrev": "COMO",
-        "rank": 4,
+        "rank": 5,
         "rankChange": 0,
         "played": 13,
         "w": 9,
@@ -1209,21 +1224,6 @@
         "gf": 23,
         "ga": 10,
         "pts": 29
-      },
-      {
-        "teamId": "103",
-        "name": "AC Milan",
-        "shortName": "Milan",
-        "abbrev": "MIL",
-        "rank": 5,
-        "rankChange": 0,
-        "played": 12,
-        "w": 8,
-        "d": 3,
-        "l": 1,
-        "gf": 28,
-        "ga": 14,
-        "pts": 27
       },
       {
         "teamId": "4057",
@@ -1286,19 +1286,19 @@
         "pts": 19
       },
       {
-        "teamId": "2925",
-        "name": "Cagliari",
-        "shortName": "Cagliari",
-        "abbrev": "CAG",
+        "teamId": "105",
+        "name": "Atalanta",
+        "shortName": "Atalanta",
+        "abbrev": "ATA",
         "rank": 10,
         "rankChange": 0,
-        "played": 12,
+        "played": 13,
         "w": 5,
-        "d": 1,
-        "l": 6,
-        "gf": 10,
-        "ga": 17,
-        "pts": 16
+        "d": 3,
+        "l": 5,
+        "gf": 23,
+        "ga": 25,
+        "pts": 18
       },
       {
         "teamId": "3263",
@@ -1316,19 +1316,19 @@
         "pts": 16
       },
       {
-        "teamId": "105",
-        "name": "Atalanta",
-        "shortName": "Atalanta",
-        "abbrev": "ATA",
+        "teamId": "2925",
+        "name": "Cagliari",
+        "shortName": "Cagliari",
+        "abbrev": "CAG",
         "rank": 12,
         "rankChange": 0,
-        "played": 12,
-        "w": 4,
-        "d": 3,
-        "l": 5,
-        "gf": 21,
-        "ga": 24,
-        "pts": 15
+        "played": 13,
+        "w": 5,
+        "d": 1,
+        "l": 7,
+        "gf": 10,
+        "ga": 18,
+        "pts": 16
       },
       {
         "teamId": "239",
@@ -1346,26 +1346,11 @@
         "pts": 14
       },
       {
-        "teamId": "113",
-        "name": "Lecce",
-        "shortName": "Lecce",
-        "abbrev": "LEC",
-        "rank": 14,
-        "rankChange": 0,
-        "played": 12,
-        "w": 3,
-        "d": 1,
-        "l": 8,
-        "gf": 12,
-        "ga": 25,
-        "pts": 10
-      },
-      {
         "teamId": "4007",
         "name": "Monza",
         "shortName": "Monza",
         "abbrev": "MON",
-        "rank": 15,
+        "rank": 14,
         "rankChange": 0,
         "played": 13,
         "w": 3,
@@ -1373,6 +1358,21 @@
         "l": 9,
         "gf": 20,
         "ga": 29,
+        "pts": 10
+      },
+      {
+        "teamId": "113",
+        "name": "Lecce",
+        "shortName": "Lecce",
+        "abbrev": "LEC",
+        "rank": 15,
+        "rankChange": 0,
+        "played": 13,
+        "w": 3,
+        "d": 1,
+        "l": 9,
+        "gf": 13,
+        "ga": 27,
         "pts": 10
       },
       {
