@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import App from '../../src/App'
 import { FixturesPage } from '../../src/components/FixturesPage'
 import { PosterRack } from '../../src/components/PosterRack'
+import { strong } from '../../src/lib/decorationFrames'
 import { FIRST_HOLD, CROSS, HOLD } from '../../src/lib/rackRotation'
 import { useMotionController } from '../../src/lib/useMotionController'
 import { bookWeek, posterBooks } from '../../src/lib/lensSelectors'
@@ -289,4 +290,41 @@ it('honours a marker chosen during the final crossing, after the pass settles', 
   fireEvent.blur(target)
   advance(30000)
   expect(target.getAttribute('aria-current')).toBe('true')
+})
+
+it('waits for the strong ticket and the quiet interval before starting an automatic crossing', () => {
+  vi.useFakeTimers()
+  const view = render(<Rack />)
+  const rack = view.container.querySelector('.rack-faces')!
+  const ornament = document.createElement('canvas')
+  ornament.className = 'poster-ornament'
+  rack.append(ornament)
+  advance(FIRST_HOLD - 100)
+  const start = performance.now()
+  const foil = strong.request('foil', 1400)
+  strong.advance(start)
+  expect(foil.progress(start)).toBe(0)
+  advance(1799)
+  expect(rack.hasAttribute('data-crossing')).toBe(false)
+  advance(32)
+  expect(rack.getAttribute('data-crossing')).toBe('auto')
+})
+
+it('keeps the granted crossing ticket on repeated visible samples', () => {
+  vi.useFakeTimers()
+  const view = render(<Rack />)
+  const rack = view.container.querySelector('.rack-faces')!
+  const ornament = document.createElement('canvas')
+  ornament.className = 'poster-ornament'
+  rack.append(ornament)
+  const marker = view.container.querySelector('.rack-marker[aria-current]')!
+  advance(FIRST_HOLD)
+  expect(rack.getAttribute('data-crossing')).toBe('auto')
+  for (let i = 0; i < 15; i++) {
+    advance(100)
+    act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+  }
+  expect(marker.hasAttribute('aria-current')).toBe(false)
+  advance(320)
+  expect(rack.hasAttribute('data-crossing')).toBe(false)
 })

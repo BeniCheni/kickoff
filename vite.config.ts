@@ -1,7 +1,8 @@
 /// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from 'vite'
-import { existsSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { configDefaults } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -71,14 +72,35 @@ function kickoffPhotographAssets(bundled: boolean): Plugin {
 // The default build emits a normal static bundle for hosting.
 export default defineConfig(({ mode, command }) => ({
   base: './',
+  // The private bench records decisions through startPoster's existing stills Set.
+  // Production entries keep their ordinary scene import.
+  resolve: {
+    alias: mode === 'bench' || (command === 'serve' && mode !== 'test')
+      ? [{ find: /^\.\.\/lib\/posterScene$/, replacement: fileURLToPath(new URL('./tests/harness/benchScene.ts', import.meta.url)) }]
+      : [],
+  },
   // The header's version string comes from package.json — one source of truth.
   define: {
+    __KICKOFF_HARNESS__: command === 'serve' && mode !== 'test',
+    __KICKOFF_BENCH_CANDIDATES__: mode === 'bench',
+    __KICKOFF_DECORATION__: mode !== 'offline' && mode !== 'single',
     __APP_VERSION__: JSON.stringify(pkg.version),
     __KICKOFF_PHOTOGRAPH_DIRECTORY__: JSON.stringify(
-      mode === 'single' || mode === 'offline' ? null : command === 'serve' ? '/photographs/' : './photographs/',
+      mode === 'single' || mode === 'offline' ? null : command === 'serve' || mode === 'bench' ? '/photographs/' : './photographs/',
     ),
   },
   plugins: [
+    ...(mode === 'single' || mode === 'offline' ? [{
+      name: 'kickoff-disk-still-styles',
+      enforce: 'pre' as const,
+      transform(code: string, id: string) {
+        if (!id.endsWith('/src/index.css')) return
+        const shell = readFileSync(new URL('./src/shell.css', import.meta.url), 'utf8')
+        const still = shell.replace(/\/\* Online Poster decoration begins\. \*\/[\s\S]*?\/\* Online Poster decoration ends\. \*\//, '')
+        if (still === shell) throw Error('Missing online decoration section')
+        return code.replace("@import './shell.css';", () => still)
+      },
+    }] : []),
     themeBootstrap(),
     kickoffHarnessSpecimen(),
     kickoffPhotographAssets(mode === 'single' || mode === 'offline'),
@@ -106,6 +128,7 @@ export default defineConfig(({ mode, command }) => ({
   ],
   build: {
     outDir: mode === 'offline' ? 'dist-offline' : mode === 'single' ? 'dist-single' : 'dist',
+    ...(mode === 'bench' ? { rollupOptions: { input: 'tests/harness/bench.html' } } : {}),
     ...(mode === 'offline' ? { rollupOptions: { input: 'offline.html' } } : {}),
   },
   // Dev only. The default scan was resolving react-dom/client from a nested checkout

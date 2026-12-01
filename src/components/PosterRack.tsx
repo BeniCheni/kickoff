@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState, type PointerEvent, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type CSSProperties } from 'react'
 import { HOLD, stockLane } from '../lib/rackRotation'
+import { stillCrossing } from '../lib/stillCrossing'
+import { posterDecoration } from '../lib/decorationFrames'
 import { useRackRotation } from '../lib/useRackRotation'
 import { useUrlState } from '../lib/useUrlState'
 import { COMPETITIONS, type CompetitionKey } from '../lib/competitions'
@@ -54,6 +56,12 @@ export function PosterRack({
   const rotation = useRackRotation(root, slides.length, rest, motion, paused || locked || opening)
   const index = locked ? rest : rotation.index
   const crossing = rotation.crossing
+  const from = crossing?.from, to = crossing?.to
+  useLayoutEffect(() => {
+    if (!posterDecoration || from === undefined || to === undefined) return
+    const rack = root.current?.querySelector<HTMLElement>('.rack-faces')
+    if (rack) return stillCrossing(rack, from, to)
+  }, [from, to])
   const drag = useRef<{ id: number; x: number; y: number; start: number; horizontal: boolean } | null>(null)
   const suppressTap = useRef(false)
   const [travel, setTravel] = useState(0)
@@ -121,7 +129,7 @@ export function PosterRack({
     </div>
     <div className="rack-faces" onPointerDown={down} onPointerMove={move} onPointerUp={release} onPointerCancel={release}
       onClickCapture={event => { if (suppressTap.current && event.detail) { event.stopPropagation(); suppressTap.current = false } }}
-      style={{ '--drag': travel + 'px' } as CSSProperties} data-reader={rotation.reader || undefined} data-dragging={travel !== 0 || undefined}
+      style={{ '--drag': travel + 'px', ...(posterDecoration && crossing && { '--cross-progress': crossing.progress, '--cross-from': crossing.from, '--cross-to': crossing.to, '--ink-alpha': crossing.opacity, '--stock-cut': Number(crossing.text === crossing.to) }) } as CSSProperties} data-reader={rotation.reader || undefined} data-dragging={travel !== 0 || undefined}
       aria-live={rotation.reader ? 'polite' : 'off'} data-crossing={crossing ? 'auto' : undefined}>
       <span className="sr-only">{rotation.reader ? names[index] : ''}</span>
       {crossing && slides.map((book, i) => {

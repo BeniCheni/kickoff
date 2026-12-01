@@ -155,6 +155,7 @@ export function intersectionRig() {
   class Observer {
     constructor(fn: IntersectionObserverCallback) { callbacks.set(this as unknown as IntersectionObserver, fn) }
     observe(target: Element) { targets.set(target, this as unknown as IntersectionObserver) }
+    unobserve(target: Element) { targets.delete(target) }
     disconnect() { for (const [el, owner] of targets) if (owner === this as unknown as IntersectionObserver) targets.delete(el) }
   }
   vi.stubGlobal('IntersectionObserver', Observer)

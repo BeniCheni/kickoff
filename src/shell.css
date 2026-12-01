@@ -1749,3 +1749,48 @@ body:has(.poster-rack) { container-type: inline-size; }
 .quiet-next { margin-top: 16px; }
 .quiet-next h3, .quiet-next a { font: 600 12px/1.4 var(--fb-label); letter-spacing: .1em; }
 .quiet-next a { min-height: 44px; display: inline-flex; align-items: center; color: var(--fb-pitch); text-decoration: underline; }
+
+/* Online Poster decoration begins. */
+.poster-ornament { position: absolute; inset: 0 0 auto; width: 100%; pointer-events: none; }
+.book-shelf:has(> .poster-ornament) { position: relative; }
+.poster-ornament[data-surface='shelf'] { top: auto; bottom: 0; }
+.photograph-picture[style*='--push'] img { transform: scale(var(--push)); }
+@supports (background-clip: text) {
+  .book-title[data-foil] {
+    color: var(--fb-cover-ink);
+    background-color: var(--fb-cover-ink);
+    background-image: linear-gradient(108deg, transparent calc(var(--foil-at) - 16%), white var(--foil-at), transparent calc(var(--foil-at) + 16%));
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}
+.spine-title[data-glitch='left'] { text-shadow: -1px 0 var(--fb-rift); }
+.spine-title[data-glitch='right'] { text-shadow: 1px 0 var(--fb-rift); }
+:root[data-theme='dark'] [data-torch-ready] .fixture-poster[data-torch],
+:root[data-theme='dark'] [data-torch-ready]:not(:has([data-torch])) .fixture-poster:has(.fixture-status-poster[data-voice='pitch']) {
+  background-image: radial-gradient(ellipse 110px 75px at var(--torch-x, 50%) var(--torch-y, 50%), var(--fb-torch), transparent);
+}
+/* A gap between PR 6's travelling stocks can expose light pulp during the
+   220 ms fade. Keep black stock behind the ink for the whole crossing. */
+.rack-faces[data-art-capable][data-crossing='auto'] { background-color: var(--fb-cover-black); }
+.crossing-art { position: absolute; inset: 0; background: var(--fb-cover-black); overflow: hidden; pointer-events: none; }
+.crossing-art img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.rack-faces[data-art-crossing] .rack-slide[data-position='center'] { opacity: 1 !important; }
+.rack-faces[data-art-crossing] .rack-slide[data-position='center'] :is(.book-scrim,.photograph-caption) { opacity: var(--ink-alpha); }
+.rack-faces[data-art-crossing] .rack-slide[data-position='center'] .photograph-picture { visibility: hidden; }
+.crossing-neighbour { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.crossing-neighbour img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.rack-slide:has(.crossing-neighbour) { opacity: 1 !important; }
+.rack-faces[data-crossing]:not([data-art-crossing]) .poster-ornament { visibility:hidden; }
+.rack-faces[data-still-crossing]:not([data-art-crossing]) .rack-slide[data-position='center'] .poster-ornament {
+  visibility:visible; opacity:clamp(0, 1 - 6 * var(--cross-progress), 1);
+}
+.rack-still-stock { position:absolute; overflow:hidden; transform-origin:top left; pointer-events:none; background:var(--fb-cover-black); }
+.rack-still-stock img { position:absolute; width:100%; height:100%; object-fit:cover; }
+.rack-faces[data-still-crossing] .photograph-picture { visibility:hidden; }
+.rack-faces[data-still-crossing] .book-cover { background:transparent; }
+/* The imprint is 13 px of line height and 5 px padding on each side. */
+.rack-still-stock { clip-path:inset(0 0 23px); }
+.rack-faces[data-still-crossing] .rack-slide:is([data-position='left'],[data-position='right']) { opacity:1 !important; }
+/* Online Poster decoration ends. */

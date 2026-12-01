@@ -18,8 +18,10 @@
  * The Table's cover title renders Kickoff Display at 400, in the Vite app and
  * in the Next app, so the Table fetches its latin half. The offline and single
  * files do not carry that face: there the title is drawn in Georgia, the
- * fallback its stack names. Nothing renders either italic or Chakra Petch yet,
- * so the browser does not fetch them.
+ * fallback its stack names. Online, the Poster draws its taglines in Libre Caslon Text Italic
+ * and its part headings and spine titles in Chakra Petch Bold. The disk readers
+ * synthesise the slant from Libre Caslon Text Regular and use the system sans
+ * serif in bold for those headings and titles (Helvetica Bold on macOS).
  *
  * A size-adjusted Arial was measured as a stand-in for Oswald and not shipped.
  * Oswald has no U+2192, so the stand-in drew the table's "Form →" arrow, and

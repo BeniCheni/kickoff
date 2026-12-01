@@ -16,8 +16,25 @@ import { OpenedBook, OpeningShell } from './OpenedBook'
 import { BookShelf } from './BookShelf'
 import { PosterRack } from './PosterRack'
 import { WeekRow } from './WeekRow'
+import { posterDecoration } from '../lib/decorationFrames'
 import { FilterBar } from './FilterBar'
 import { WeekView } from './WeekView'
+
+// Kept out of both disk entry graphs. Wait through a paint before even loading WebGL.
+function PosterDecoration() {
+  useEffect(() => {
+    let live = true
+    let stop: (() => void) | undefined
+    const root = document.querySelector('.poster-rack, .quiet-week')?.parentElement
+    if (!root || !window.IntersectionObserver) return
+    // IO is delivered after layout. A visible region first draws on the following frame.
+    void import('../lib/posterScene').then(({ startPoster }) => {
+      if (live) stop = startPoster(root)
+    }).catch(() => { /* The designed page is already drawn if the chunk is unavailable. */ })
+    return () => { live = false; stop?.() }
+  }, [])
+  return null
+}
 
 const ALL = new Set(COMPETITION_KEYS)
 const FICTION_FOOT = 'Titles and taglines are ILLUSTRATIVE.'
@@ -134,6 +151,7 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister }: 
 
   return (
     <>
+      {posterDecoration && lens === 'poster' && motion === 'on' && <PosterDecoration />}
       {/* The hero is the one lens axis that changes the tree: Ledger's Next-up strip,
           and the Poster's anchored week of books. */}
       {quiet ? <QuietWeek start={weekStart} today={today} active={active} now={nowUtcIso}

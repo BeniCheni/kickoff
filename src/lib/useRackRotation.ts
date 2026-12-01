@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { FIRST_HOLD, HOLD, passFrame, rackPass } from './rackRotation'
+import { nextFrame, onlineDecoration, posterDecoration, strong } from './decorationFrames'
 import type { Motion } from './motion'
 
 /** Global motion starts a new pass. Reader and visibility pauses suspend the same clock. */
@@ -12,27 +13,56 @@ export function useRackRotation(root: RefObject<HTMLDivElement | null>, count: n
   useEffect(() => { latestRest.current = rest }, [rest])
 
   useEffect(() => {
-    if (motion === 'off' || count < 2 || paused) return
+    if (!onlineDecoration || motion === 'off' || count < 2 || paused) return
     let timer = 0
-    let raf = 0
+    let cancelFrame: (() => void) | undefined
+    let ticket: ReturnType<typeof strong.request> | undefined
+    let waiting = false
     let visible = typeof IntersectionObserver === 'undefined'
-    function stop() {
+    function cancelWakeup() {
       window.clearTimeout(timer)
-      window.cancelAnimationFrame(raf)
+      cancelFrame?.()
+    }
+    function stop() {
+      cancelWakeup()
+      ticket?.cancel(performance.now())
+      ticket = undefined
+      waiting = false
       pass.suspend()
+    }
+    function later() {
+      cancelFrame = nextFrame(tick)
     }
     function tick() {
       const frame = pass.frame(latestRest.current)
+      if (posterDecoration && frame.crossing && (ticket || root.current?.querySelector('.poster-ornament'))) {
+        const at = performance.now()
+        ticket ??= strong.request('auto', (1-frame.crossing.progress)*1800)
+        strong.advance(at)
+        if (ticket.progress(at) === undefined && !ticket.done()) {
+          pass.suspend()
+          waiting = true
+          later()
+          return
+        }
+        if (waiting) { pass.start(); waiting = false }
+      } else if (ticket) {
+        ticket.cancel(performance.now())
+        ticket = undefined
+      }
       setSample({ pass, frame })
       if (frame.done) { pass.suspend(); return }
       if (frame.wait > 0) timer = window.setTimeout(tick, frame.wait)
-      else raf = window.requestAnimationFrame(tick)
+      else later()
     }
     function sync() {
-      stop()
       const active = visible && !document.hidden
       setRunning(active)
-      if (active) { pass.start(); tick() }
+      if (!active) { stop(); return }
+      // A fresh visible sample can wake a hold without revoking its crossing ticket.
+      cancelWakeup()
+      if (!waiting) pass.start()
+      tick()
     }
     const observer = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(entries => {
       visible = entries[entries.length - 1]!.isIntersecting
