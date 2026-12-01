@@ -4,7 +4,7 @@ import { benchSpan, inBench } from './decorationFrames'
 const positions = [[-1, 'left'], [0, 'center'], [1, 'right']] as const
 type Position = typeof positions[number][1]
 type Stock = { position: Position; a: HTMLImageElement; b: HTMLImageElement; source: string; target: string }
-type Built = Stock & { layer: HTMLDivElement; outgoing: HTMLImageElement }
+type Built = Stock & { layer: HTMLDivElement; outgoing: HTMLImageElement; frame: HTMLElement; size: [number, number] }
 type Prepared = { from: number; to: number; width: number; stocks: Built[]; valid: boolean }
 
 /** Stocks built during the hold, keyed by Rack. A crossing takes them once. */
@@ -84,7 +84,7 @@ function buildStocks(rack: HTMLElement, stocks: Stock[]): Built[] {
       cut.style.opacity = 'var(--stock-cut)'
       if (safe > 0) cut.style.clipPath = 'inset(' + safe + 'px 0 0)'
     }
-    return { ...stock, layer, outgoing }
+    return { ...stock, layer, outgoing, frame, size: [width, height] as [number, number] }
   })
 }
 
@@ -101,11 +101,11 @@ function takePrepared(rack: HTMLElement, from: number, to: number, stocks: Stock
   return same ? ready : undefined
 }
 
-function mountStocks(rack: HTMLElement, from: number, to: number) {
+/** Mounts the hold's stocks when given them, and otherwise measures the Rack now. */
+function mountStocks(rack: HTMLElement, from: number, to: number, usable?: Prepared) {
   const start = inBench ? performance.now() : 0
   if (inBench) Object.assign(benchLap, { at: start, layout: 0, insert: 0 })
   const { slides, stocks } = eligibleStocks(rack, from, to)
-  const usable = takePrepared(rack, from, to, stocks)
   if (inBench && usable) benchSpan('prepared', start, start)
   const built = usable ? usable.stocks : buildStocks(rack, stocks)
   const layers: HTMLDivElement[] = []
@@ -199,35 +199,73 @@ export function prepareCrossing(rack: HTMLElement, from: number, to: number, del
 
 export function stillCrossing(rack: HTMLElement, from: number, to: number) {
   let clear: (() => void) | undefined
-  const ready = prepared.get(rack)
-  const read = inBench ? performance.now() : 0
-  // The hold measured the width with its boxes; a later resize discarded them.
-  const initialWidth = ready?.valid && ready.from === from && ready.to === to ? ready.width : rack.clientWidth
-  if (inBench) benchSpan('width', read)
+  const observable = typeof ResizeObserver !== 'undefined'
+  // The hold's stocks, if they still describe this crossing. Taking them reads no layout.
+  let usable = rack.hasAttribute('data-art-capable') ? takePrepared(rack, from, to, eligibleStocks(rack, from, to).stocks) : undefined
+  // The width a later resize is judged against. With the hold's stocks it is
+  // settled at the crossing's first layout, which the Rack's ResizeObserver
+  // reports before that frame paints, so the start forces no layout.
+  let baseline: number | undefined
+  if (!usable || !observable) {
+    const read = inBench ? performance.now() : 0
+    baseline = usable ? usable.width : rack.clientWidth
+    if (inBench) benchSpan('width', read)
+  }
+  let confirming: Prepared | undefined
   let resized = false
   const sync = () => {
-    if (!resized && rack.hasAttribute('data-art-capable')) clear ??= mountStocks(rack, from, to)
-    else {
+    if (!resized && rack.hasAttribute('data-art-capable')) {
+      if (!clear) {
+        clear = mountStocks(rack, from, to, usable)
+        if (observable) confirming = usable
+        usable = undefined
+      }
+    } else {
       clear?.()
       clear = undefined
+      confirming = undefined
     }
   }
-  function checkWidth() {
-    if (rack.clientWidth !== initialWidth) {
+  /** The hold measured these stocks at its width and frame sizes; the first layout shows whether they still hold. */
+  function stillFits(ready: Prepared, width: number, entries: readonly ResizeObserverEntry[]) {
+    if (width !== ready.width) return false
+    return ready.stocks.every(({ frame, size }) => {
+      const box = entries.find(entry => entry.target === frame)?.borderBoxSize?.[0]
+      return !box || (Math.round(box.inlineSize) === size[0] && Math.round(box.blockSize) === size[1])
+    })
+  }
+  function checkWidth(entries: readonly ResizeObserverEntry[] = []) {
+    const width = rack.clientWidth
+    if (baseline === undefined) {
+      // A resize in the same task as the start, before any observer ran, left
+      // the hold's stocks stale: measure them now, before the first paint, and
+      // judge later resizes against this width, as a measured start would.
+      baseline = width
+      if (confirming && !stillFits(confirming, width, entries) && clear) {
+        clear()
+        clear = mountStocks(rack, from, to)
+      }
+      confirming = undefined
+      return
+    }
+    if (width !== baseline) {
       resized = true
       sync()
     }
   }
-  const size = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(checkWidth)
+  const size = observable ? new ResizeObserver(entries => checkWidth(entries)) : null
   size?.observe(rack)
-  window.addEventListener('resize', checkWidth)
+  const onResize = () => checkWidth()
+  window.addEventListener('resize', onResize)
   sync()
+  // The frames the hold measured report their size with the Rack's first layout.
+  if (confirming) for (const { frame } of confirming.stocks) size?.observe(frame)
   const eligibility = new MutationObserver(sync)
   eligibility.observe(rack, {attributes:true, attributeFilter:['data-art-capable']})
   return () => {
     eligibility.disconnect()
     size?.disconnect()
-    window.removeEventListener('resize', checkWidth)
+    window.removeEventListener('resize', onResize)
     clear?.()
   }
 }
