@@ -324,3 +324,62 @@ Notes, none blocking the re-sit:
    its second swipe had 4 (Beni's screenshot, 3:44 PM). The same sentence in the round-two brief
    stays as delivered. Candidates ships nothing, so no ruling changes. The PR body words it
    correctly ("Every automatic crossing").
+
+## Beni's re-sit (Mon 30 Nov 2026, TZ=America/New_York)
+
+Beni re-sat the bench at `dc5f4f0` on his iPhone in Safari 27.2 (the UA's frozen "iPhone OS 18_7";
+Beni gives the OS as 27.2.1; no model recorded), from 6:44 to 7:01 PM EST, and shared 36
+screenshots at 7:04 PM. The PM seat read them at 7:05 to 7:08 PM, with macOS text recognition
+for every figure and the images themselves for the shipping Automatic run, the shipping swipe
+run's footer and the Hold run. The battery icon is green in every run before Hold and yellow in
+Hold, which shows Low Power Mode on only there. Two screenshots dated 6:55 PM sit in the first
+layer-off swipe folder but are the footer of the first shipping swipe run: their last swipe
+(22 frames, worst 46 ms, frame 1 at −83 ms) matches that run's last swipe, and they read "stilled
+by the governor", which Layer off cannot.
+
+**Automatic**, four runs in order. Every long frame on Shipping is frame 1 of a crossing, 3 or 4 ms
+after it starts, in crossings 1 to 3. Layer off has none.
+
+| Run | Time | Over 33.4 ms by crossing | Long frames | Worst | Result | Decoration |
+|---|---|---|---|---|---|---|
+| Layer off | 6:44 PM | 0, 0, 0, 0, 0 | none | 28 ms | pass | absent (0 of 2,763 samples with a canvas) |
+| Shipping | 6:45 PM | 1, 1, 1, 0, 0 | frame 1 at +3, +3, +4 ms: 40, 39, 34 ms | 40 ms | miss | live (2,757 of 2,760) |
+| Layer off | 6:47 PM | 0, 0, 0, 0, 0 | none | 30 ms | pass | absent (0 of 2,763) |
+| Shipping | 6:49 PM | 1, 1, 1, 0, 0 | frame 1 at +3 ms each: 40, 40, 38 ms | 40 ms | miss | live (2,760 of 2,762) |
+
+**Swipes**, four runs of five. The bench's swipe window opens at finger-down. On both paths almost
+every swipe drops its first frame, the one that spans finger-down, 50 to 133 ms before lift
+(`frameFromLift` −5 to −9). After lift, Shipping has no long frame and Layer off has two.
+
+| Run | Time | Over 33.4 ms by swipe | Before lift (frame 1) | After lift | Most over 17.5 ms | Decoration |
+|---|---|---|---|---|---|---|
+| Layer off | 6:52 PM | 1, 2, 1, 2, 1 | all five: 44–46 ms | 35 ms at +31 ms and 34 ms at +38 ms (`frameFromLift` 1) | 4 | absent |
+| Shipping | 6:54 PM | 1, 1, 1, 1, 1 | all five: 40–47 ms | none | 4 | stilled by the governor, rack at 1,024 ms (61 of 248 samples with a canvas) |
+| Layer off | 6:56 PM | 1, 1, 1, 1, 1 | all five: 45–46 ms | none | 4 | absent |
+| Shipping | 6:58 PM | 1, 1, 0, 1, 1 | four: 42–45 ms | none | 5 | stilled by the governor, rack at 1,054 ms (61 of 270) |
+
+**Hold on Shipping, Low Power Mode on**, 7:01 PM: the governor stilled the Rack at 1,090 ms
+(canvas in 26 of 619 samples). The median and p95 read 42 ms, so the phone ran at about 24 frames a
+second. The run reads interrupted, with one 28,625 ms gap where Safari left the front, so its
+timing verdict is void. The still came well before the gap.
+
+**The PM seat's reading.**
+
+1. Automatic: the miss is PR 8's. With the layer absent, PR 6's crossing drops no frame in ten
+   crossings. With it live, crossings 1 to 3 drop one frame each (34 to 40 ms) at their first
+   frame, the same in both runs. The likeliest source is work done as a crossing starts:
+   `stillCrossing` mounting the still stocks, the strong-effect ticket and the canvas. The bench
+   locates the frame but does not name the work in it, so that cause is unproven. Under the rule,
+   a Still for Automatic needs a code change, and both fix rounds are spent, so Beni rules.
+2. Swipes: the miss is not PR 8's. The dropped frame is the one that spans finger-down, and it
+   comes at the same size with the layer absent. Beni's Scope ruling of 29 Nov measures a swipe
+   from lift, not the reader's drag. From lift, Shipping drops nothing in ten swipes and Layer
+   off drops two frames. In both shipping swipe runs the governor stilled the Rack at about one
+   second, so this re-sit did not measure swipes with the layer live after that point. The first
+   sitting did (464 of 539 samples with a canvas), and its worst frames (38 to 46 ms) match the
+   finger-down frame here.
+3. Hold with Low Power Mode: the designed still appeared at 1,090 ms.
+4. For the ideas list: (a) the bench counts the drag in a swipe's window, against the Scope ruling;
+   (b) on this iPhone, a swipe within the first second puts PR 6's finger-down frame into the
+   governor's first second, and the governor then stills the Rack for the visit. That is the
+   designed rule working on a frame the layer did not cause.
