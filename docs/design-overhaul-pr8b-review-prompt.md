@@ -156,3 +156,28 @@ WHAT TO CHECK. (1) Each of your seven findings: fixed, accepted per Beni, or sti
 FIX SCOPE. None. Push nothing, edit nothing in the PR or its body, approve nothing, change no label, and do not mark it ready. Write each fix as a finding with file and line, how you verified it, and the smallest change.
 THE COMMENT. Post one comment on #420, verdict first: "Mergeable now", "Mergeable after fixes" or "Not mergeable", noting that the phone sitting is still owed. Then the head you read, the seven findings' status, a table of any new findings (severity, finding with file and line, how verified, smallest change), what you corroborated, and your verification limits. Keep local paths, the LAN address and private material out of it. Then stop, and reply in chat with the comment's link and the verdict.
 ````
+
+## The re-read, and fix round two
+
+Codex re-read `9861044` and posted
+[its verdict](https://github.com/BeniCheni/kickoff/pull/420#issuecomment-7329901421) at about
+6:54 PM EST: **Mergeable after fixes**. Findings 2, 3 and 7 are fixed, and 6 is accepted. Still
+open:
+
+- finding 1 on two fallback paths: no ResizeObserver, and a window resize that arrives with no
+  frame entries;
+- finding 4 for the mount's own laps;
+- finding 5 across remounts;
+- an empty preparation that reports decoded stocks;
+- two low items in the evidence text, and a pre-existing ordering dependence in
+  `tests/dom/rack.test.tsx:295–322` that fails on both SHAs.
+
+It also put one behaviour to Beni: a width change after the start but before the first paint
+keeps the stocks, remeasured, where the base drops them.
+
+**Beni's ruling, about 7:00 PM EST: accept the exception.** Matching the base there would need a
+layout read at the start, which is the cost PR 8b removes. A resize after the first paint still
+drops the stocks, as Pass 2 ruled.
+
+Fix round two, the last under the seat rulings, went to the builder at about 7:00 PM EST. The
+rack test's isolation is a test-only idea for the PM seat to file.
