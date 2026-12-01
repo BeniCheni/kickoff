@@ -210,6 +210,9 @@ export function startPoster(root: HTMLElement, makePipeline = createPipeline, st
       if (!pipeline) { stills.add('all'); reconcile(); return }
       live++
       const measure = firstSecond()
+      // Bench build only: one name per governor, so the bench can say what lifted a still.
+      const governor = inBench ? state.kind + '-' + performance.now() : ''
+      let decided = false
       const painter = paintRegion(region,state.kind,canvas,pipeline,candidates,state.hold)
       const offset = state.elapsed
       const failed = () => {
@@ -228,6 +231,11 @@ export function startPoster(root: HTMLElement, makePipeline = createPipeline, st
       }
       state.redraw = () => draw(performance.now())
       const unsubscribe = frames.subscribe((elapsed,at) => {
+        // The governor's samples through its first second, as the bench reads them back.
+        if (inBench && !decided) {
+          performance.mark('kickoff-bench-governor', { startTime: at, detail: governor })
+          decided = elapsed >= 1000
+        }
         if (measure(at) === 'still') { stills.add(state.kind); reconcile(); return }
         if (!tested && elapsed >= 1000) {
           tested = true

@@ -60,7 +60,11 @@ function measure(frame: Window, scenario: Scenario, path: BenchPath, report: (va
   function checkVisibility() { interrupted ||= doc.hidden }
   doc.addEventListener('visibilitychange',checkVisibility)
   const crossings: ReturnType<typeof crossingResult>[] = []
-  const frames: number[] = []
+  const frames: number[] = [], dragFrames: number[] = []
+  // Every pointer-down interval in the frame, for the governor's report.
+  const pointers: [number, number][] = []
+  function pressed(event: PointerEvent) { pointers.push([event.timeStamp, Infinity]) }
+  function released(event: PointerEvent) { const open = pointers.filter(([, up]) => up === Infinity).at(-1); if (open) open[1] = event.timeStamp }
   const canvasSelector = 'canvas.poster-ornament'
   function marker() { return doc.querySelector('.rack-marker[aria-current]')?.getAttribute('aria-label') ?? '' }
   function down() { if (!swiping && !settling) { priorMarker = marker(); swiping = true; current = [] } }
@@ -71,21 +75,33 @@ function measure(frame: Window, scenario: Scenario, path: BenchPath, report: (va
     crossingStart = event.timeStamp
     framesBeforeLift = current.length
   }
-  function crossingResult(end: number) {
-    const stats = frameStats(current)
+  // Frames over 33.4 ms, newest first, ending at `end`. Collecting a normal
+  // frame costs exactly the same push as it did at the first sitting.
+  function longOf(samples: number[], end: number, over33: number, fromLift: number) {
     const longFrames = []
-    // Work backwards from the last rAF timestamp so collecting a normal
-    // frame costs exactly the same push as it did at the first sitting.
-    for (let i = current.length - 1; i >= 0 && longFrames.length < stats.over33; i--) {
-      const durationMs = current[i]!
+    for (let i = samples.length - 1; i >= 0 && longFrames.length < over33; i--) {
+      const durationMs = samples[i]!
       if (durationMs > 33.4 && frameStats([durationMs]).over33) {
         longFrames.push({ frameIndex: i + 1, fromStartMs: Number((end - crossingStart).toFixed(3)),
           durationMs: Number(durationMs.toFixed(3)),
-          ...(scenario === 'Swipes' && { frameFromLift: i + 1 - framesBeforeLift }) })
+          ...(scenario === 'Swipes' && { frameFromLift: i + 1 + fromLift }) })
       }
       end -= durationMs
     }
-    return { ...stats, longFrames: longFrames.reverse(), ...(scenario === 'Automatic' && { firstFrame: firstFrame() }) }
+    return longFrames.reverse()
+  }
+  function crossingResult(end: number) {
+    if (scenario !== 'Swipes') {
+      const stats = frameStats(current)
+      return { ...stats, longFrames: longOf(current, end, stats.over33, 0), ...(scenario === 'Automatic' && { firstFrame: firstFrame() }) }
+    }
+    // Beni's Scope ruling (29 Nov): a swipe is judged from lift until the Rack
+    // settles, as the flash gate does. The reader's drag is reported, unjudged.
+    const drag = current.slice(0, framesBeforeLift), released = current.slice(framesBeforeLift)
+    const stats = frameStats(released), dragStats = frameStats(drag)
+    const lifted = end - released.reduce((sum, ms) => sum + ms, 0)
+    return { ...stats, longFrames: longOf(released, end, stats.over33, 0),
+      beforeLift: { ...dragStats, longFrames: longOf(drag, lifted, dragStats.over33, -framesBeforeLift) } }
   }
   // Bench build only: what ran from the last resting frame to the end of the
   // frame that committed the crossing, from the spans the Rack and scene record
@@ -130,8 +146,8 @@ function measure(frame: Window, scenario: Scenario, path: BenchPath, report: (va
     const resources = frame.performance.getEntriesByType('resource') as PerformanceResourceTiming[]
     const transferred = (path: string) => resources.filter(entry => new URL(entry.name).pathname.includes(path))
       .reduce((sum,entry) => sum + entry.transferSize,0)
-    report({ scenario, path, ...stats, crossings, pass:!interrupted && meetsTiming,
-      ...decorationResult(frame.performance, start, seen),
+    report({ scenario, path, ...stats, ...(scenario === 'Swipes' && { beforeLift: frameStats(dragFrames) }), crossings, pass:!interrupted && meetsTiming,
+      ...decorationResult(frame.performance, start, seen, pointers),
       interrupted, sampledDecoration:seen, samplesWithCanvas,samplesTaken, liveCanvasesAtEnd:live,
       firstSampleAfterCoverDecodeMs:firstDecodedCover, imageTransferBytes:transferred('/photographs/'), fontTransferBytes:transferred('/fonts/'),
       device:navigator.platform, browser:navigator.userAgent, lowPowerMode:'Read from Settings' })
@@ -157,7 +173,7 @@ function measure(frame: Window, scenario: Scenario, path: BenchPath, report: (va
       if (swiping || settling>0) current.push(delta)
       if (settling>0 && (settling -= delta) <= 0) {
         settling=0
-        if (marker() !== priorMarker) { crossings.push(crossingResult(at)); frames.push(...current) }
+        if (marker() !== priorMarker) { crossings.push(crossingResult(at)); frames.push(...current.slice(framesBeforeLift)); dragFrames.push(...current.slice(0, framesBeforeLift)) }
       }
     } else {
       if (delta) frames.push(delta)
@@ -166,18 +182,20 @@ function measure(frame: Window, scenario: Scenario, path: BenchPath, report: (va
     if (crossings.length===5 || (scenario==='Hold' && elapsed>=30000) || (scenario==='Scroll' && elapsed>=6000) || (scenario==='Shelf' && elapsed>=15000)) { finish(); return }
     if (elapsed>95000 && scenario==='Automatic') {
       report({scenario,path,error:'Five automatic crossings did not complete',crossings,
-        ...decorationResult(frame.performance, start, seen)})
+        ...decorationResult(frame.performance, start, seen, pointers)})
       return
     }
     id = frame.requestAnimationFrame(tick)
   }
   rack.addEventListener('pointerdown',down); rack.addEventListener('pointerup',up); rack.addEventListener('pointercancel',up)
+  doc.addEventListener('pointerdown',pressed,true); doc.addEventListener('pointerup',released,true); doc.addEventListener('pointercancel',released,true)
   id = frame.requestAnimationFrame(tick)
   return () => {
     crossingObserver.disconnect()
     doc.removeEventListener('visibilitychange',checkVisibility)
     frame.cancelAnimationFrame(id)
     rack.removeEventListener('pointerdown',down); rack.removeEventListener('pointerup',up); rack.removeEventListener('pointercancel',up)
+    doc.removeEventListener('pointerdown',pressed,true); doc.removeEventListener('pointerup',released,true); doc.removeEventListener('pointercancel',released,true)
   }
 }
 
