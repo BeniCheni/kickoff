@@ -1,7 +1,7 @@
 import { safeArtHeight, safeFraction } from './photographicMotion'
 import { crossingArt } from './crossingArt'
 import { firstSecond, type StrongEffect } from './decorativeTime'
-import { benchCandidates, frames, strong } from './decorationFrames'
+import { benchCandidates, frames, inBench, strong } from './decorationFrames'
 import { createPipeline } from './decorativeCanvas'
 
 const regionSelector = '.rack-faces, .part-plate, .quiet-art, .book-shelf'
@@ -218,10 +218,13 @@ export function startPoster(root: HTMLElement, makePipeline = createPipeline, st
       }
       canvas.addEventListener('webglcontextlost',failed)
       function draw(at: number) {
+        const start = inBench ? performance.now() : 0
         // Retain the last Rack texture during a flat-stock crossing. The CSS
         // fades it with the outgoing stock; its playhead resumes on the next hold.
         if (state.kind === 'rack' && staticCrossing(region)) painter.pause()
         else painter.draw(state.elapsed,at)
+        // Inline, not benchSpan: this lazy chunk's import would keep the helper in the main one.
+        if (inBench && state.kind === 'rack') performance.measure('kickoff-bench-span', { start, detail: 'rack-draw' })
       }
       state.redraw = () => draw(performance.now())
       const unsubscribe = frames.subscribe((elapsed,at) => {
@@ -265,6 +268,7 @@ export function startPoster(root: HTMLElement, makePipeline = createPipeline, st
     reconcile()
   }
   const observer = new MutationObserver(records => {
+    const start = inBench ? performance.now() : 0
     // React swaps the marker and live title together. Move the photographic
     // plates in the same paint, even when the shared frame sampled first.
     for (const record of records) if (record.type === 'attributes') {
@@ -273,6 +277,7 @@ export function startPoster(root: HTMLElement, makePipeline = createPipeline, st
     }
     if (records.some(record => record.type === 'attributes' || [...record.addedNodes,...record.removedNodes]
       .some(node => node instanceof Element && (node.matches(regionSelector+', picture') || node.querySelector(regionSelector+', picture'))))) discover()
+    if (inBench) performance.measure('kickoff-bench-span', { start, detail: 'scene-observer' })
   })
   discover()
   observer.observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['data-position','data-crossing']})

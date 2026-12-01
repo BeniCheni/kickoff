@@ -18,3 +18,12 @@ export function nextFrame(callback: () => void) {
   const stop = frames.subscribe(() => { stop(); callback() })
   return stop
 }
+
+/**
+ * Bench build only: the phone bench reads these spans to say what ran in a
+ * crossing's first frame. Every caller guards with `if (inBench)`, so no other
+ * build keeps the call or its names.
+ */
+export function benchSpan(step: string, start: number, end = performance.now()) {
+  performance.measure('kickoff-bench-span', { start, end, detail: step })
+}

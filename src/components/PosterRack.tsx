@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type CSSProperties } from 'react'
 import { HOLD, stockLane } from '../lib/rackRotation'
 import { stillCrossing } from '../lib/stillCrossing'
-import { posterDecoration } from '../lib/decorationFrames'
+import { benchSpan, inBench, posterDecoration } from '../lib/decorationFrames'
 import { useRackRotation } from '../lib/useRackRotation'
 import { useUrlState } from '../lib/useUrlState'
 import { COMPETITIONS, type CompetitionKey } from '../lib/competitions'
@@ -59,6 +59,10 @@ export function PosterRack({
   const from = crossing?.from, to = crossing?.to
   useLayoutEffect(() => {
     if (!posterDecoration || from === undefined || to === undefined) return
+    if (inBench) {
+      const sampled = performance.getEntriesByName('kickoff-bench-sampled', 'mark').at(-1)
+      if (sampled) benchSpan('render', sampled.startTime)
+    }
     const rack = root.current?.querySelector<HTMLElement>('.rack-faces')
     if (rack) return stillCrossing(rack, from, to)
   }, [from, to])

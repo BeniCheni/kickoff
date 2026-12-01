@@ -46,7 +46,7 @@ function measure(frame: Window, scenario: Scenario, path: BenchPath, report: (va
   if (scenario === 'Scroll' && endScroll <= startScroll) throw Error('Bench requires two part openers')
   let id = 0, previous = 0, start = 0, current: number[] = [], priorMarker = '', swiping = false
   let settling = 0, wasAuto = false, live = 0, seen = false
-  let crossingStart = 0, framesBeforeLift = 0
+  let crossingStart = 0, framesBeforeLift = 0, crossingTicks: number[] = []
   const crossingObserver = new MutationObserver(() => {
     if (rack.hasAttribute('data-crossing')) crossingStart = frame.performance.now()
   })
@@ -85,7 +85,32 @@ function measure(frame: Window, scenario: Scenario, path: BenchPath, report: (va
       }
       end -= durationMs
     }
-    return { ...stats, longFrames: longFrames.reverse() }
+    return { ...stats, longFrames: longFrames.reverse(), ...(scenario === 'Automatic' && { firstFrame: firstFrame() }) }
+  }
+  // Bench build only: what ran from the last resting frame to the end of the
+  // frame that committed the crossing, from the spans the Rack and scene record
+  // under /tests/harness/. The commit usually lands in frame 1; on a slow
+  // machine it can land in frame 2's callbacks.
+  function firstFrame() {
+    const ticks = crossingTicks
+    let at = 0
+    while (at + 2 < ticks.length && ticks[at + 1]! <= crossingStart) at++
+    const firstFrameStart = ticks[at]!, firstFrameEnd = ticks[at + 1]!
+    const spans = frame.performance.getEntriesByName('kickoff-bench-span', 'measure')
+      .filter(entry => entry.startTime >= ticks[0]! && entry.startTime < firstFrameEnd)
+    const total = (step: string) => Number(spans.filter(entry => (entry as PerformanceMeasure).detail === step)
+      .reduce((sum, entry) => sum + entry.duration, 0).toFixed(3))
+    // A plate's decode is asked two frames after it is inserted, so it starts after this frame.
+    const decodes = frame.performance.getEntriesByName('kickoff-bench-span', 'measure')
+      .filter(entry => (entry as PerformanceMeasure).detail === 'decode' && entry.startTime >= ticks[0]! && entry.startTime < ticks[0]! + 500)
+      .map(entry => entry.duration)
+    return { frameIndex: at + 1, frameMs: Number((firstFrameEnd - firstFrameStart).toFixed(3)),
+      committedAtMs: Number((crossingStart - firstFrameStart).toFixed(3)),
+      renderMs: total('render'), widthReadMs: total('width'), mountLayoutMs: total('mount-layout'),
+      mountInsertMs: total('mount-insert'), ticketMs: total('ticket'), rackDrawMs: total('rack-draw'),
+      sceneObserverMs: total('scene-observer'), stockImages: decodes.length,
+      // From a decode() asked after the first paint that carried the plates: 0 means decoded by then.
+      decodeWaitMs: decodes.length ? Number(Math.max(...decodes).toFixed(3)) : null }
   }
   function finish() {
     const stats = frameStats(frames)
@@ -111,6 +136,8 @@ function measure(frame: Window, scenario: Scenario, path: BenchPath, report: (va
     if (firstDecodedCover === undefined && coverDecoded) firstDecodedCover = at
     if (scenario === 'Automatic') {
       const auto = rack.hasAttribute('data-crossing')
+      if (auto && !wasAuto) crossingTicks = [at - delta]
+      if (auto) crossingTicks.push(at)
       if ((auto || wasAuto) && delta) current.push(delta)
       if (wasAuto && !auto) { crossings.push(crossingResult(at)); frames.push(...current); current = [] }
       wasAuto = auto

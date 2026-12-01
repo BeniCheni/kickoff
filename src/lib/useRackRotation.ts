@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { FIRST_HOLD, HOLD, passFrame, rackPass } from './rackRotation'
-import { nextFrame, onlineDecoration, posterDecoration, strong } from './decorationFrames'
+import { benchSpan, inBench, nextFrame, onlineDecoration, posterDecoration, strong } from './decorationFrames'
 import type { Motion } from './motion'
 
 /** Global motion starts a new pass. Reader and visibility pauses suspend the same clock. */
@@ -39,6 +39,7 @@ export function useRackRotation(root: RefObject<HTMLDivElement | null>, count: n
         const at = performance.now()
         ticket ??= strong.request('auto', (1-frame.crossing.progress)*1800)
         strong.advance(at)
+        if (inBench) benchSpan('ticket', at)
         if (ticket.progress(at) === undefined && !ticket.done()) {
           pass.suspend()
           waiting = true
@@ -50,6 +51,7 @@ export function useRackRotation(root: RefObject<HTMLDivElement | null>, count: n
         ticket.cancel(performance.now())
         ticket = undefined
       }
+      if (inBench && frame.crossing) performance.mark('kickoff-bench-sampled')
       setSample({ pass, frame })
       if (frame.done) { pass.suspend(); return }
       if (frame.wait > 0) timer = window.setTimeout(tick, frame.wait)
