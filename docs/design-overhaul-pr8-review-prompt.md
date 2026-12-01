@@ -383,3 +383,10 @@ timing verdict is void. The still came well before the gap.
    (b) on this iPhone, a swipe within the first second puts PR 6's finger-down frame into the
    governor's first second, and the governor then stills the Rack for the visit. That is the
    designed rule working on a frame the layer did not cause.
+
+**Beni's rulings.** At about 7:09 PM EST, in the PM seat's session, on an AskUserQuestion card,
+each with the seat's recommendation first: Automatic **Pass, file a fix** (the dropped frame at
+the start of crossings 1 to 3 is waived in #412, and a follow-up PR finds and fixes the work done
+as a crossing starts, proven on the bench); Swipes **Pass** (the bench's counting of the drag goes
+to the ideas list); landing **Merge** (squash into overhaul/second-edition after re-pinning the
+head).
