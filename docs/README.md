@@ -4,8 +4,9 @@ Every version of Kickoff moves through a ladder of up to four documents, and wha
 wrote is archived here — receipts and all, and honestly incomplete where a cycle skipped a
 rung. This is the back office: the front door is [README.md](../README.md), the house rules
 are [HONESTY.md](HONESTY.md), and what follows is the paper trail from a hand-typed dashboard
-to here, filed by release. Two things a cold reader needs first:
+to here, filed by release. Three things a cold reader needs first:
 
+- **The words.** [GLOSSARY.md](GLOSSARY.md) defines them and maps the review's words to elenchus's.
 - **Doc-cycle names and release numbers diverge on purpose.** The v0.1.0 release shipped
   from the v0.0.3 design cycle and kept its working name; v0.2.1's proposal plans v0.2.2
   through v0.3.1. Never infer one from the other — the table says which release each file
