@@ -390,3 +390,25 @@ the start of crossings 1 to 3 is waived in #412, and a follow-up PR finds and fi
 as a crossing starts, proven on the bench); Swipes **Pass** (the bench's counting of the drag goes
 to the ideas list); landing **Merge** (squash into overhaul/second-edition after re-pinning the
 head).
+
+## The landing (Mon 30 Nov 2026, TZ=America/New_York)
+
+At 7:10 PM EST the PM seat re-pinned #412: head `dc5f4f0` on base `60a772d`, both unchanged
+since round two; `verify`, `tier`, `vercel-smoke` and both Vercel checks green; GitHub "clean". It
+marked the PR ready and squash-merged it with `--match-head-commit dc5f4f0` as `237f148`
+("Overhaul PR 8: the decorative layer (#412)"), with the squash body Pass 2.5 drafted and the
+sitting outcome filled in. The squash's parent is `60a772d` and its tree, `0d93aed`, is the
+head's tree. In a fresh folder at `237f148`, from 7:12 to 7:13 PM EST, these checks passed:
+
+- root typecheck, 1,731 tests in 130 files, the hosted, single and offline builds, and both
+  bundle scans;
+- in `web/`, typecheck, 177 tests in 29 files, build, `check:client` (19 client files, 17
+  markers) and `check:css`.
+
+**What moved to later PRs.**
+
+- A follow-up PR: the work done as an automatic crossing starts, which drops one frame on the
+  iPhone in crossings 1 to 3 with the layer live (waived here by Beni's ruling).
+- The follow-up Beni ruled Later: the two base motions over half a face (Pass 1's finding 4).
+- The ideas list: the bench counts a swipe's drag, against the Scope ruling; a swipe in the first
+  second lets PR 6's finger-down frame trip the governor; Pass 2.5's moving gate figure.
