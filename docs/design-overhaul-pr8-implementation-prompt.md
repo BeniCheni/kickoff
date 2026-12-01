@@ -37,7 +37,7 @@ at `60a772d` (PR 7b's squash) and `main` at `d7f7e6b` (#410).
   puts them under the repository's MIT licence. `docs/design/README.md` says "The build will make
   its own shaders."
 - `public/faces.css:21` says "Nothing renders either italic or Chakra Petch yet". #408's Pass 1
-  measured both on the disk pages.
+  measured both in the disk pages' computed styles.
 - The version is `0.5.5`. PR 8 changes no version.
 
 Delivered in chat. This copy is the archive.

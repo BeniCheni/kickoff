@@ -200,8 +200,9 @@ SEALED APPENDIX. These are the PM seat's observations from reading the fix range
 
 Pass 2.5 posted its
 [comment](https://github.com/BeniCheni/kickoff/pull/412#issuecomment-7288571908) at 1:55 PM EST:
-**Mergeable now** at `2a147ff`. All ten fixes reproduce red at `43dc7e1` and green at the tip, the
-seven root gates pass on each fix commit's own SHA, and with the layer absent the Rack equals the
+**Mergeable now** at `2a147ff`. It corroborated all ten fixes at the tip and reproduced seven of
+them red at `43dc7e1` (findings 5, 8 and 11 have tip checks only), the seven root gates pass on
+each fix commit's own SHA, and with the layer absent the Rack equals the
 base state for state. It found two things:
 
 - **Medium, the sitting sheet.** Line 17 of `docs/design-overhaul-pr8-phone-sitting.md` says "A
@@ -248,8 +249,9 @@ governor kept the layer in every run that mounts one: frames with a canvas were 
 | Scroll | Pass: p95 17 ms; none over 33.4 ms; canvas in 139 of 362 frames | Pass: p95 17 ms; none over 33.4 ms; two live canvases at the end |
 | Shelf | Pass: no canvas (0 of 902), as designed | Pass: canvas in 900 of 902 frames |
 
-Both misses fail only the rule of zero frames over 33.4 ms per crossing. No crossing exceeded
-three frames over 17.5 ms. On a whole-millisecond clock one dropped 60 Hz frame reads 33 or 34
+On Shipping, both misses fail only the rule of zero frames over 33.4 ms per crossing: every
+automatic crossing and every shipping swipe stayed within three frames over 17.5 ms. On
+Candidates, the second swipe had four, so it also missed that allowance. On a whole-millisecond clock one dropped 60 Hz frame reads 33 or 34
 ms, so the candidates' 34 and 35 ms frames are single drops, and the shipping path's 36 to 46 ms
 frames are longer. The bench has no run with the layer absent, so the sitting does not say
 whether PR 6's own crossing and swipe drop the same frames on this phone.
@@ -299,7 +301,7 @@ three Codex commits on `2a147ff`, with `verify` green. The PM seat read the whol
 
 | Change | What the code does | Check |
 |---|---|---|
-| Layer off, `62d4769` | `posterDecoration` in decorationFrames.ts is `onlineDecoration` unless the build defines `__KICKOFF_BENCH_CANDIDATES__` (bench mode only), the path is under `/tests/harness/` and `layerOff` is in the query. It gates `<PosterDecoration />`, `stillCrossing`, the crossing CSS variables and the strong-ticket lookup. | Holds. Every decorative attribute the CSS keys on (`data-foil`, `data-glitch`, `--push`, `data-torch-ready`, `data-art-capable`, `data-still-crossing`, `data-art-crossing`) is set only by posterScene.ts or stillCrossing.ts, and neither runs on Layer off, so the online CSS section is inert. |
+| Layer off, `62d4769` | `posterDecoration` in decorationFrames.ts is `onlineDecoration` unless the build defines `__KICKOFF_BENCH_CANDIDATES__` as true (bench mode only; Vite's other modes define it false), the path is under `/tests/harness/` and `layerOff` is in the query. It gates `<PosterDecoration />`, `stillCrossing`, the crossing CSS variables and the strong-ticket lookup. | Holds. Every decorative attribute the CSS keys on (`data-foil`, `data-glitch`, `--push`, `data-torch-ready`, `data-art-capable`, `data-still-crossing`, `data-art-crossing`) is set only by posterScene.ts, stillCrossing.ts or crossingArt.ts (`data-art-crossing`, a helper posterScene.ts creates only for a candidate Rack), and none runs on Layer off, so the online CSS section is inert. |
 | Long frames, `062f93c` | Each crossing row gains `longFrames`: one-based index, duration and the frame's end in ms from the crossing's start (a MutationObserver on `data-crossing`) or from lift (`pointerup` timestamp), with `frameFromLift` on Swipes. `decoration` reads "stilled by the governor" with `governorStills`, "live" or "absent". | Holds. The governor's marks come from a bench-only wrapper (`tests/harness/benchScene.ts`) that a Vite alias swaps in only in bench mode and the dev server; production builds keep the ordinary import. `pass` is unchanged. |
 | Sheet, `dc5f4f0` | Line 17's false sentence is gone. The sheet says the governor stills a region only from its first second and a later Miss keeps the decoration until Beni rules. It adds a Re-sit section with the nine runs in the brief's order and asks for the model and iOS version. | Holds. |
 
@@ -316,14 +318,16 @@ Notes, none blocking the re-sit:
    `nextFrame` (the shared frame clock) and the reworked `sync()`. Codex's stepped-clock check
    (1,261 states per width, plus five swipes) shows the same states as the base. The remaining
    difference is one frame-clock subscription in place of a bare `requestAnimationFrame`.
-2. Next's client chunk carries the `layerOff` string, as it already carried `candidates`. Both sit
-   behind `typeof __KICKOFF_BENCH_CANDIDATES__`, which Next never defines, and a harness path Next
-   does not serve. The brief asked only that the defines be undefined in Next, which holds.
-3. Correction to "Beni's iPhone sitting" above. "No crossing exceeded three frames over 17.5 ms" is
-   true of every automatic crossing and of every shipping swipe (2 to 3), but not of Candidates:
-   its second swipe had 4 (Beni's screenshot, 3:44 PM). The same sentence in the round-two brief
-   stays as delivered. Candidates ships nothing, so no ruling changes. The PR body words it
-   correctly ("Every automatic crossing").
+2. Next's client chunk carries the `layerOff` string, as it already carried `candidates`. The
+   `layerOff` switch needs `__KICKOFF_BENCH_CANDIDATES__` true; the `candidates` switch needs it or
+   `__KICKOFF_HARNESS__` true. Both also need a `/tests/harness/` path. Next defines neither flag
+   and serves no such path. The brief asked only that the defines be undefined in Next, which holds.
+3. Correction to "Beni's iPhone sitting" above. Its summary first said "No crossing exceeded three
+   frames over 17.5 ms". That is true of every automatic crossing and of every shipping swipe (2 to
+   3), but not of Candidates: its second swipe had 4 (Beni's screenshot, 3:44 PM). After #417's
+   cold read the summary itself says so. The same sentence in the round-two brief stays as
+   delivered. Candidates ships nothing, so no ruling changes. The PR body words it correctly
+   ("Every automatic crossing").
 
 ## Beni's re-sit (Mon 30 Nov 2026, TZ=America/New_York)
 
@@ -376,13 +380,15 @@ timing verdict is void. The still came well before the gap.
    from lift, not the reader's drag. From lift, Shipping drops nothing in ten swipes and Layer
    off drops two frames. In both shipping swipe runs the governor stilled the Rack at about one
    second, so this re-sit did not measure swipes with the layer live after that point. The first
-   sitting did (464 of 539 samples with a canvas), and its worst frames (38 to 46 ms) match the
-   finger-down frame here.
+   sitting did (464 of 539 samples with a canvas), but it recorded no frame positions, so where its
+   38 to 46 ms frames fell is unknown.
 3. Hold with Low Power Mode: the designed still appeared at 1,090 ms.
 4. For the ideas list: (a) the bench counts the drag in a swipe's window, against the Scope ruling;
-   (b) on this iPhone, a swipe within the first second puts PR 6's finger-down frame into the
-   governor's first second, and the governor then stills the Rack for the visit. That is the
-   designed rule working on a frame the layer did not cause.
+   (b) in both shipping swipe runs the governor stilled the Rack at about one second. The bench
+   gives the region and time but not which intervals lifted the first second's p95 over 17.5 ms.
+   One 46 ms frame among 17 ms frames does not (#417's cold read fed it to `firstSecond()`); a
+   swipe begun within the first second, with its several frames over 17.5 ms, may. That wants
+   measuring before the crossing-start follow-up.
 
 **Beni's rulings.** At about 7:09 PM EST, in the PM seat's session, on an AskUserQuestion card,
 each with the seat's recommendation first: Automatic **Pass, file a fix** (the dropped frame at
@@ -410,5 +416,6 @@ head's tree. In a fresh folder at `237f148`, from 7:12 to 7:13 PM EST, these che
 - A follow-up PR: the work done as an automatic crossing starts, which drops one frame on the
   iPhone in crossings 1 to 3 with the layer live (waived here by Beni's ruling).
 - The follow-up Beni ruled Later: the two base motions over half a face (Pass 1's finding 4).
-- The ideas list: the bench counts a swipe's drag, against the Scope ruling; a swipe in the first
-  second lets PR 6's finger-down frame trip the governor; Pass 2.5's moving gate figure.
+- The ideas list: the bench counts a swipe's drag, against the Scope ruling; why the governor
+  stilled the Rack at about one second in both shipping swipe runs, which the bench does not yet
+  show; Pass 2.5's moving gate figure.
