@@ -127,3 +127,32 @@ the same frame in 2 of 12 runs and the head in 0 of 12. The cause is unproven.
 alternating base and head, with the machine to itself, and records the face share every time. If
 the base trips, the frame is capture noise that both builds draw (ideas row 149). If only the head
 trips, the PM seat puts fix round two to Beni.
+
+## The probe, and Beni's flash ruling
+
+The builder's probe (six full runner runs, alternating base and head, 3:31 to 5:34 PM) fit neither
+outcome. Sat to sun passed in all six. The head tripped once, on Monday to the first night at
+1000 (53.09%), and the base never did. A frame-recording repeat of the runner's own capture step
+gave 48 passing crossings on both builds, with near misses of 47 to 48% on each. Across both days,
+inside the runner the head tripped in 5 of 8 runs and the base in 0 of 5; standalone the base
+tripped in 2 of 12 and the head in 0 of 12.
+
+**Beni's ruling, about 6:40 PM EST: Accept.** The flash gate is waived for #420 as ideas row 149's
+capture noise, because the base's code draws the same jumps. A runner fix goes on the ideas list:
+keep the failing frame and re-capture a tripped crossing. Codex re-reads round one next, and the
+phone sitting still decides.
+
+## The re-read brief
+
+The brief as delivered in chat:
+
+````text
+You are the re-reader of Kickoff PR #420, Codex on gpt-6.2-astra at xhigh, in a fresh session that wrote none of it. Confirm the model and effort from your own session record and put them on the first line of your comment. This is a Tier 2 PR in its second read: report only, and Beni's word merges.
+Kickoff PR #420 (Overhaul PR 8b: the crossing's first frame), into overhaul/second-edition, fix round one
+WHAT IT IS. Codex's cold read of ba0d800 (https://github.com/BeniCheni/kickoff/pull/420#issuecomment-7315394308) said "Mergeable after fixes" with seven findings. Beni ruled on 1 Dec 2026: the phone sitting comes after the fix; finding 6 (inert bench code in Next) is accepted, with the body corrected. The Claude builder pushed fix round one as 29ba57b (finding 1), 6add9ce (findings 2 to 5, bench only) and 9861044 (finding 7 and the sitting sheet), and mapped each finding to its commit in https://github.com/BeniCheni/kickoff/pull/420#issuecomment-7320782736. Head 9861044, base 237f148; round one is ba0d800..9861044, eight files, +448 -85. Run TZ=America/New_York date before dating anything.
+THE FLASH GATE IS RULED; DO NOT RE-RUN IT TO DECIDE IT. Inside the full evidence runner the head tripped single-crossing flash jumps in 5 of 8 runs and the base in 0 of 5; run standalone, the base tripped in 2 of 12 and the head in 0 of 12; the jumps hit different crossings on both builds (the probe: https://github.com/BeniCheni/kickoff/pull/420#issuecomment-7328432059). On 1 Dec 2026 at about 6:40 PM EST Beni ruled Accept: the gate is waived for #420 as ideas row 149's capture noise, and a runner fix is filed as an idea. Report anything you see that contradicts that reading, but spend no runner time on it.
+WHERE TO WORK. Reuse /Users/benicheni/code/kickoff-pr420-cold if it is still there (fetch and check out 9861044 detached), or clone https://github.com/BeniCheni/kickoff.git there; keep or remake the base checkout at /Users/benicheni/code/kickoff-pr420-cold-base on 237f148. Confirm both full SHAs. If you serve anything, use 7779 to 7781 and 7879 to 7881 on 127.0.0.1 only. Leave every other folder alone, above all kickoff-pr8b and kickoff-pr8b-base, whose servers on 7579 to 7581 and 7679 to 7681 Beni's phone uses; never stop them. gh, clone and fetch need the Bash sandbox off.
+WHAT TO CHECK. (1) Each of your seven findings: fixed, accepted per Beni, or still open, with the evidence. Rerun your own probes for findings 1 to 5 against 9861044. (2) Finding 1's fix in src/lib/stillCrossing.ts: the start reads no layout on the normal path; the ResizeObserver check at the first layout remeasures before paint when the width or a frame's size changed; no path mounts stale stocks; and the no-ResizeObserver fallback is sound. The builder names one behaviour change against the base: a resize in a crossing's first frames now keeps the stocks, remeasured at the new size, where the base drops them. Say whether that keeps what draws right, and whether it meets the brief's requirement that a resize during a crossing drops the stocks as Pass 2's fix for Pass 1's finding 7 made it, or should go to Beni. (3) The bench (tests/harness/Bench.tsx, tests/harness/benchCrossing.ts, src/lib/decorationFrames.ts): the lift split, firstFrame's bounds and leadIn, the per-batch hold decode states, the per-mount post-paint decodes, and that every new bench path stays behind the bench gate. (4) The new tests (tests/dom/stillCrossing.test.ts, tests/dom/benchSwipe.test.ts, tests/benchCrossing.test.ts): each fails on ba0d800 where the body says it does, and passes at the head. (5) Gates at the head: root typecheck and tests with real counts, build, build:single, build:offline, the offline scan and the --single scan; in web/, typecheck, tests, build, check:client and check:css. Grep the outputs: no bench string in the three Vite builds, and the Next outputs the body names. (6) Reproduce the stepped-clock comparison at 390 light at least, and the resize-mid-crossing drop, against the base. (7) The body and the sitting sheet match the code; no private address, local path, screenshot or private-project material in the body, comments, commits or docs. (8) git diff --check 237f148...9861044.
+FIX SCOPE. None. Push nothing, edit nothing in the PR or its body, approve nothing, change no label, and do not mark it ready. Write each fix as a finding with file and line, how you verified it, and the smallest change.
+THE COMMENT. Post one comment on #420, verdict first: "Mergeable now", "Mergeable after fixes" or "Not mergeable", noting that the phone sitting is still owed. Then the head you read, the seven findings' status, a table of any new findings (severity, finding with file and line, how verified, smallest change), what you corroborated, and your verification limits. Keep local paths, the LAN address and private material out of it. Then stop, and reply in chat with the comment's link and the verdict.
+````
