@@ -1,0 +1,400 @@
+# kickoff glossary
+
+The words kickoff uses for its football data, its two apps, its design and the way it is built.
+Each entry says what a word means in this repository and adds no rule of its own.
+[`CLAUDE.md`](../CLAUDE.md), [`AGENTS.md`](../AGENTS.md), the files in
+[`.claude/rules/`](../.claude/rules/), the [house rules](HONESTY.md) and the
+[review skill](../.claude/skills/kickoff-pr-review/SKILL.md) own the rules, so where this file
+disagrees with any of them, they win and this file is wrong.
+
+## Fixtures and competitions
+
+**Fixture**:
+A scheduled match. The **snapshot** stores one row for each, identified by the provider's event id
+under its **competition**, with a status that records whether it is still scheduled, in play,
+finished or off ([`schema.ts`](../src/lib/schema.ts)).
+_Avoid_: game
+
+**Kickoff time**:
+The time a **fixture** starts, stored as one UTC instant, `kickoffUtc`, from which the Brooklyn
+clock is derived, and the stadium clock where the venue has a mapped time zone; it is not the
+app's name, Kickoff. When the time is unsettled it is "not yet set" and the app never prints the
+filler instant: `round_placeholder` confirms only the day, and `tbd` confirms neither day nor time
+([house rules](HONESTY.md), sections 2 and 3; [`schema.ts`](../src/lib/schema.ts)).
+
+**Competition**:
+Any of the fourteen the app covers, each with its own key in
+[`competitions.ts`](../src/lib/competitions.ts): five **leagues**, three **cups** and six
+**super cups** ([README](../README.md)).
+
+**League**:
+One of the five big domestic leagues: La Liga, the Premier League, Serie A, Ligue 1 and the
+Bundesliga.
+
+**Cup**:
+One of the three European club cups: the Champions League, the Europa League and the Conference
+League. The code's `europe` group also holds the UEFA Super Cup, which is a **super cup**.
+
+**Super cup**:
+One of the six one-off trophies: the UEFA Super Cup, FA Community Shield, Trophée des Champions,
+DFL-Supercup, Supercoppa Italiana and Supercopa de España. In code, the first has the group
+`europe` and the other five have `supercup`.
+
+**Matchday**:
+A day with **fixtures**, as in the "next matchday", or a numbered round of a **competition**, as in
+"matchday 12 of 38". For the Champions League's league phase in the season that
+`MATCHDAY_WINDOWS_SEASON` names, where no provider round exists, the **sync** derives a number from
+UEFA's published windows when it first sees a fixture and keeps it, labelled computed, or
+rescheduled once the date leaves that window; a fixture first seen outside every window gets none
+([house rules](HONESTY.md), section 3; [`matchdays.ts`](../src/lib/matchdays.ts)).
+
+**League table**:
+A **competition**'s standings, which the app shows on its Table tab for the five **leagues** and the
+Champions League's league phase. Position, points and the win, draw and loss record come from the
+provider's official table, never recomputed; form, next **fixture**, **points per game** and each
+**game in hand** are derived ([`standings.ts`](../src/lib/standings.ts)).
+
+**Points per game**:
+A club's points divided by the games it has played, to two decimals (PPG). The **league table**
+offers it to compare clubs while some have a **game in hand**.
+
+**Game in hand**:
+A game a club has played fewer than the most-played club in its **league table**.
+
+## Lenses and the URL
+
+**Lens**:
+One of two presentations of the same **fixture** facts, **Poster** or **Ledger**, chosen by
+`?lens=`. A lens may change the atmosphere, day-header scale, row density and the top of the
+Fixtures tab, and nothing else ([architecture](ARCHITECTURE.md#one-skeleton-two-lenses)).
+_Avoid_: view, for a lens
+
+**Poster**:
+The default **lens**, big and loud. Its Fixtures hero is Tonight's slate: today's **fixtures**
+still to kick off, or else those of the next **matchday**.
+
+**Ledger**:
+The dense, fast **lens**. Its Fixtures hero is the Next-up strip.
+
+**URL contract**:
+The meaning and behaviour of `?only=`, a comma-separated list of **competition** keys that filters
+the app, and `&date=`, the date that anchors the week shown; both decoders are total, so junk falls
+back to a default. Changing either one's meaning or behaviour breaks the contract, and
+[`AGENTS.md`](../AGENTS.md#tier-3-paths) lists the files that hold it as **Tier** 3 paths
+([`urlCodecs.ts`](../src/lib/urlCodecs.ts)).
+
+## Sync and the snapshot
+
+**Sync**:
+`npm run sync`, which fetches **fixtures** and standings from ESPN's public endpoints, validates
+them, diffs them against the committed **snapshot** and writes the new one or refuses. The
+scheduled sync, the workflow that runs it, opens or updates one rolling pull request only when the
+diff reports a change or the snapshot committed on `main` is at least 20 hours old, and that
+request merges once `verify` is green; a quiet run inside that window stays green and opens none
+([sync rules](../.claude/rules/sync.md)).
+
+**Snapshot**:
+The committed `src/data/*.json`: **fixtures**, standings and their metadata, generated by the
+**sync** and never typed. Fixtures and standings publish together or not at all, and the curated
+Moments file is outside it ([house rules](HONESTY.md), sections 1 and 5).
+
+**Sync digest**:
+[`sync-digest.md`](sync-digest.md), a generated record of the latest 30 **sync** reports that
+carried a change. It is something to read, never evidence that anyone read a change.
+
+**Staleness**:
+The age of the **snapshot**, which the app treats as a state: the header shows the **sync** time,
+and a banner says "Data may have moved." from 24 hours and "Data is stale." from 72. It does not
+say whether a later check failed ([sync rules](../.claude/rules/sync.md);
+[`StalenessBanner.tsx`](../src/components/StalenessBanner.tsx)).
+
+## Moments and the Studio
+
+**Moments**:
+The third tab, and its gallery of Kickoff's own generated videos in the **reader**, built but not
+released ([README](../README.md)). The public app on `main` also has a Moments tab, which still
+reads the pre-pivot curated file that the **Moment** entry describes.
+
+**Moment**:
+One generated video in the **catalog**: a row of `catalog.video` (`CatalogDetailRow`), listed in
+`catalog.videos` (`CatalogListRow`), both typed in
+[`@kickoff/catalog`](../packages/kickoff-catalog/src/index.ts). The code's name does not match:
+`Moment` in [`moments.ts`](../src/lib/moments.ts) is the pre-pivot curated-link record about a real
+**fixture**, whose file, [`moments.json`](../src/curated/moments.json), was empty at the
+[12 Oct pivot](moments-pivot-record.md) ("YouTube: Drop") and still is.
+_Avoid_: clip
+
+**Catalog**:
+The published videos that the **reader** reads through the database views `catalog.videos` and
+`catalog.video`, with two similarity functions over them.
+[`@kickoff/catalog`](../packages/kickoff-catalog/) is the strict public contract for its rows.
+
+**Studio**:
+The local admin and command line in [`studio/`](../studio/README.md), which runs on one Mac and
+through which every video reaches the **catalog**. It imports or generates a video and holds
+it behind the **publish gate**.
+
+**Reader**:
+The Next.js app in [`web/`](../web/README.md), with Fixtures, Table and **Moments**, which reads
+the **catalog** through a read-only database role. It is unreleased and runs as a login-protected
+preview; "reader" can also mean a person using an app.
+
+**Generated badge**:
+The `Generated` label that every **Moments** card carries and no filter can hide
+([README](../README.md)).
+
+**Synthetic**:
+Said of the sample data beside a **Moment**: view and reaction counts generated per video, and
+comments attributed to fictional viewers, flagged `synthetic` on each database row
+([migration](../studio/db/migrations/0004_demo_social.sql)) and once on the whole
+[committed sample file](../web/fixtures/demo/social.json). Where it shows, the page says "Sample
+reactions and comments · made-up viewers, not real ones"
+([`@kickoff/demo`](../packages/kickoff-demo/src/index.ts);
+[`region.tsx`](../web/app/moments/region.tsx)).
+
+**Publish gate**:
+What the **Studio** requires before it publishes a video, including five review answers that all
+come back Clear and a recorded **Article 50 answer**; the database enforces those two as well
+([Studio commands](../studio/README.md#commands)). It is not `scripts/publish-gate.ts`, which
+decides whether a **sync** run publishes.
+
+**Article 50 answer**:
+The written answer under Article 50 of the EU AI Act, the transparency duty for AI-generated
+content, that must be on record before a video publishes. A blank answer is refused
+([Studio commands](../studio/README.md#commands)).
+
+## Design
+
+The **second edition** is planned for v0.6.0, and the app on `main` still wears the v0.5.5 look
+([README](../README.md#%EF%B8%8F-the-look-a-horror-paperback-that-never-existed)). Where an entry
+here describes a part of the second edition, it describes the design in the
+[plan](design-overhaul-plan.md) and the [handoff](design/5-handoff/second-edition-handoff.md),
+which is not in the app on `main` unless the entry says so.
+
+**Fergie Time**:
+Kickoff's design system, named after football slang for added time. For the app, its **tokens**
+live in [`index.css`](../src/index.css), with what it imports, and
+[`competitions.ts`](../src/lib/competitions.ts), and the design system mirrors them, not the
+reverse ([design rules](../.claude/rules/design-system.md)).
+
+**Second edition**:
+The next version of **Fergie Time**, which Claude Design wrote from the design **boards**. It
+gives the app the look of Fergie Time Books, a 1980s horror paperback imprint that never existed
+([design record](design/README.md); [handoff](design/5-handoff/second-edition-handoff.md),
+section 1).
+
+**Token**:
+A named design value, such as a colour, a typeface or a measure. Today's palette is in
+[`shell.css`](../src/shell.css), which `index.css` imports
+([plan](design-overhaul-plan.md), "Seven things to know", item 1); the **second edition** adds
+`fb-` tokens beside the first edition's, and `main` has none of them yet.
+
+**Board**:
+One drawn frame of a design, made before the build; the [design record](design/README.md) keeps
+WebP previews of many. A board is a design, never the live app.
+
+**Handoff**:
+Claude Design's written account of the **second edition**,
+[`second-edition-handoff.md`](design/5-handoff/second-edition-handoff.md), with the later addenda
+the [design record](design/README.md) names. It is the input for a **build spec**, not the spec
+itself; it is not the review's **handoff block**.
+
+**Book**:
+One **matchday** as the **second edition** presents it, with a cover and contents. Its title and
+tagline are fiction; the date line under them never is
+([README](../README.md#%EF%B8%8F-the-look-a-horror-paperback-that-never-existed);
+[plan](design-overhaul-plan.md), section 1.2).
+
+**The Rack**:
+The carousel of covers holding the anchored week's **matchday** **books** in date order, then
+**The Register** ([plan](design-overhaul-plan.md), section 1.2;
+[handoff](design/5-handoff/second-edition-handoff.md), section 5).
+
+**Spine**:
+A **book**'s upright strip on the shelf below the contents: a control, with the title running up
+it ([plan](design-overhaul-plan.md), section 1.2;
+[handoff](design/5-handoff/second-edition-handoff.md), section 5).
+
+**Cover face**:
+A **book**'s cover: a photograph under live text, including a title block and a date line. It
+replaces **Poster**'s hero ([plan](design-overhaul-plan.md), section 1.2).
+
+**Part opener**:
+The photographic plate and date line that open one day's contents rows on **Poster**; it
+replaces that **lens**'s day headers ([plan](design-overhaul-plan.md), section 1.2;
+[handoff](design/5-handoff/second-edition-handoff.md), section 5).
+
+**The Register**:
+The **second edition**'s name for the **league table**, under a short cover. The Table's
+structure, sort and data do not change ([plan](design-overhaul-plan.md), section 1.5).
+
+**Imprint band**:
+The **second edition**'s page header: a control row, a tab row and the **provenance line** in one
+band ([plan](design-overhaul-plan.md), section 1.1).
+
+**Provenance line**:
+The header line that gives the app's version, the **snapshot**'s **fixture** count and the **sync**
+time. It is on `main` today ([`AppHeader.tsx`](../src/components/AppHeader.tsx)), and the
+**second edition** restyles it inside the **imprint band** ([plan](design-overhaul-plan.md),
+section 1.1).
+
+## Building kickoff
+
+kickoff runs no elenchus: it has no elenchus configuration or workflow, and its review skill posts
+no seat records. This section only translates words: each entry gives a word's meaning in kickoff,
+then the term the [elenchus glossary][elenchus] uses for it, or says that none fits.
+[`CLAUDE.md`](../CLAUDE.md), [`AGENTS.md`](../AGENTS.md#review-tiers) and the
+[review skill](../.claude/skills/kickoff-pr-review/SKILL.md) own what each step does, and the
+[README seats table](../README.md#-how-it-gets-built) says who holds each **seat**.
+
+**Prompt ladder**:
+The up to four documents a version moves through, archived in `docs/`: **proposal**, **design
+brief**, **build spec** and **review prompt**, each generated from a fresh read of the repo. A
+document's version name need not match the release number
+([`CLAUDE.md`](../CLAUDE.md)). Elenchus has no equivalent term.
+
+**Proposal**:
+The first rung of the **prompt ladder**: an audit of the repo and possible directions,
+`docs/vX.Y.Z-proposal.md`. Elenchus has no equivalent term.
+
+**Design brief**:
+The **prompt ladder**'s brief for the design work, built on real **tokens** and data,
+`docs/vX.Y.Z-design-prompt.md`. Elenchus has no equivalent term: its [**Brief**][elenchus] is a
+review pass.
+
+**Build spec**:
+The **prompt ladder**'s instructions to the **builder**, `docs/vX.Y.Z-implementation-prompt.md`.
+Where sources disagree, the design template outranks the **design brief**, which outranks the
+build spec. Elenchus has no equivalent term.
+
+**Review prompt**:
+The **prompt ladder**'s adversarial review brief, `docs/vX.Y.Z-review-prompt.md`. The method
+lives in the `/kickoff-pr-review` skill and the prompt is the part for one pull request; in **the
+360**, **Pass 0** writes it. Elenchus: [**Brief**][elenchus].
+
+**Tier**:
+A pull request's review depth: 0 Generated, 1 Docs, 2 Code or 3 Sensitive.
+[`AGENTS.md`](../AGENTS.md#review-tiers) defines each, how a change sets it and who may change
+it. Elenchus has no equivalent term.
+
+**Seat**:
+A role in building or reviewing a change, such as **builder**, **reviewer** or **CEO**. Elenchus:
+[**Seat**][elenchus].
+
+**PM**:
+The product manager's **seat**, which scopes work and writes build briefs, files review
+candidates into the ideas list and archives the **executive brief** with the record of
+**the 360**; the seats table says when it also writes **Pass 0** and **Pass 1.5**. Elenchus: no
+exact term. The nearest is [**Lead**][elenchus], but a lead also writes the synthesis, and kickoff
+gives **Pass 2.5** to a fresh **seat**.
+
+**CEO**:
+The human **seat** that decides numbering forks, rules at **Pass 3** and gives the word to merge
+a **Tier** 3 pull request, and merges and tags every release. Elenchus:
+[**Maintainer**][elenchus].
+
+**Builder**:
+The **seat** that builds a change and commits the fixes that review sends back, including the
+**Pass 2** rebuttal. Elenchus: [**Builder**][elenchus].
+
+**Reviewer**:
+The **seat** that gives a **cold read**: it reports **findings** and commits no fix to the change
+it reviews. Elenchus: [**Reviewer**][elenchus].
+
+**Cold read**:
+A review of a pull request by the vendor that did not build it, which reports and leaves the fixes
+to the **builder**. **Tier** 1 gets one with no re-read round, **Tier** 2's **reviewer** re-reads
+each fix round, and in **the 360** it is the cold review of **Pass 1**. Elenchus:
+[**Cold review**][elenchus], which sees none of the earlier conclusions, while a kickoff re-read
+follows them.
+
+**The 360**:
+The six-pass cycle a **Tier** 3 pull request takes across two vendors and one human: **Pass 0**,
+**Pass 1**, **Pass 1.5**, **Pass 2**, **Pass 2.5** and **Pass 3**. Elenchus: the nearest is
+[**Review**][elenchus], the ordered list of passes a repository configures; kickoff sets its list
+out in prose, not in elenchus configuration.
+
+**Pass 0 (brief)**:
+The **review prompt** for **Pass 1**, written from a fresh read of the pull request and the repo,
+with the **builder**'s claims sealed in an appendix marked "verify independently". Elenchus:
+[**Brief**][elenchus]; elenchus's brief for a cold review leaves out earlier conclusions.
+
+**Pass 1 (cold review)**:
+The other vendor's report-only **cold read** of the build, posted as one pull-request comment of
+reproduced **findings**, each with its smallest change. Elenchus: [**Cold review**][elenchus],
+and its findings make it the [**Opener**][elenchus].
+
+**Pass 1.5 (rebuttal brief)**:
+The prompt for **Pass 2**, which packages each **Pass 1** **finding** and its reproduction for the
+**builder** to accept, contest, or accept but contest the characterisation. Elenchus:
+[**Brief**][elenchus].
+
+**Pass 2 (rebuttal)**:
+The **builder**'s answer: a disposition for each **finding** in one pull-request comment, and the
+fixes in code. Elenchus: [**Rebuttal**][elenchus], with a [**Disposition**][elenchus] for each
+finding.
+
+**Pass 2.5 (synthesis)**:
+A fresh **seat**, which wrote neither the build nor a fix, re-runs the evidence at the tip, scores
+the **merge gate**, delivers the **executive brief** and one pull-request comment, and escalates.
+Elenchus: [**Synthesis**][elenchus], which elenchus's [**Lead**][elenchus] gives.
+
+**Pass 3 (adjudication)**:
+The **CEO** rules on what is still contested and gives the word to merge. Elenchus:
+[**Ruling**][elenchus]. kickoff has no pass for elenchus's [**Execution**][elenchus] and no
+[**Executor**][elenchus] seat.
+
+**Executive brief**:
+The Executive Summary Brief that **Pass 2.5** writes for the **CEO**, decision first, with every
+number from a command run in that session; one lifted from a pull-request body or comment is
+labelled as that vendor's claim
+([shape](../.claude/skills/kickoff-pr-review/executive-brief.md)). Elenchus has no equivalent
+term.
+
+**Handoff block**:
+The paste-ready block that ends each **Tier** 3 **Pass 2.5** brief: the squash command pinned to
+the head, its message, the tree check and the checks to run after, with tag commands for a
+release. Elenchus: [**Release block**][elenchus], which lists "handoff block" as a name to avoid;
+kickoff keeps it.
+
+**Merge gate**:
+The checklist in the review skill's
+[merge gate](../.claude/skills/kickoff-pr-review/SKILL.md#score-the-merge-gate), which
+**Pass 2.5** scores as met, unmet or not verified; **Tier** 2 requires every clause, and
+**Tier** 3 always escalates. Elenchus: [**Gate**][elenchus], whose conditions the repository
+configures.
+
+**Verdict**:
+A review's conclusion in its pull-request comment: **Mergeable now**, "Mergeable after fixes",
+with the required fixes named, or "Not mergeable", with the blocker. Elenchus:
+[**Verdict**][elenchus].
+
+**Mergeable now**:
+The **verdict** that **Tier** 2's **reviewer** needs before it merges, with `verify` green at the
+reviewed tip; the [review skill](../.claude/skills/kickoff-pr-review/SKILL.md) adds its other
+conditions. Elenchus: a [**Verdict**][elenchus]; it has no term for this wording.
+
+**Finding**:
+One problem a review reports, with its **severity**, how it was verified and the smallest change
+that addresses it ([comment shape](../.claude/skills/kickoff-pr-review/pr-comment.md)). Elenchus:
+[**Finding**][elenchus].
+
+**Severity**:
+How much a **finding** matters: **High**, **Medium** or **Low**, as the
+[comment shape](../.claude/skills/kickoff-pr-review/pr-comment.md) defines them. Elenchus:
+[**Severity**][elenchus].
+
+**High**:
+The top **severity**, for failures such as a confident lie to the reader, a red build or
+`verify`, a crash, or an AA accessibility failure on a new surface; an unfixed one blocks a
+merge. Elenchus: blocking, a value of [**Severity**][elenchus].
+
+**Medium**:
+The middle **severity**: a wrong or stale claim, a missed edge or a layout defect. Elenchus:
+should-fix, a value of [**Severity**][elenchus].
+
+**Low**:
+The lowest **severity**: tidiness, wording or a comment that overclaims. Elenchus: note, a value
+of [**Severity**][elenchus].
+
+[elenchus]: https://github.com/BeniCheni/elenchus/blob/fcf7e74/GLOSSARY.md
