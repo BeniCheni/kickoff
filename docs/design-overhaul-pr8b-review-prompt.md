@@ -110,3 +110,20 @@ Fix round one (of at most two) went to the builder session the same morning, cov
 to 5 and 7. The fix must not bring back a forced layout read on the normal path. The builder
 reruns the stepped clock, the flash gate, the cell sets and the desk bench, and serves the fixed
 head on 7581 for the sitting.
+
+## Fix round one, and the flash probe
+
+The builder pushed round one on Tue 1 Dec 2026 as `29ba57b` (finding 1: the crossing checks the
+hold's stocks at its first layout, when the Rack's ResizeObserver reports, and remeasures before
+paint if they no longer fit), `6add9ce` (findings 2 to 5, bench only) and `9861044` (finding 7 and
+the sheet). The body's Gating section now names the Next outputs that carry bench strings.
+
+Every gate and proof passed again except the flash gate. Inside the full evidence runner, the
+first automatic crossing (sat to sun) tripped on the head's harness in 4 of 5 runs, at 53.0 to
+53.2% at 1000 and 61.2 to 61.8% at 390, against 0 of 2 on the base's. Run standalone, the base drew
+the same frame in 2 of 12 runs and the head in 0 of 12. The cause is unproven.
+
+**Beni's ruling, about 3:30 PM EST: Probe.** The builder runs the full runner six more times,
+alternating base and head, with the machine to itself, and records the face share every time. If
+the base trips, the frame is capture noise that both builds draw (ideas row 149). If only the head
+trips, the PM seat puts fix round two to Beni.
