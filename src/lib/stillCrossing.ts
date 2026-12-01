@@ -13,16 +13,20 @@ const prepared = new WeakMap<HTMLElement, Prepared>()
 // Bench build only: add each step's time since the last lap to the layout reads
 // or to the image insertion, and record both once the mount ends.
 const benchLap = { at: 0, layout: 0, insert: 0 }
+// Bench build only: number each hold's preparation and each mount, so the bench
+// ties every decode to the batch and the mount it belongs to.
+const benchSerial = { batch: 0, mount: 0 }
+const benchBatch = new WeakMap<Prepared, number>()
 function lap(step: 'layout' | 'insert') {
   const now = performance.now()
   benchLap[step] += now - benchLap.at
   benchLap.at = now
 }
-function benchDecode(image: HTMLImageElement) {
+function benchDecode(image: HTMLImageElement, mount: number) {
   // After the first paint that carries the plate, so the bench does not change that paint.
   requestAnimationFrame(() => requestAnimationFrame(() => {
     const asked = performance.now()
-    image.decode().catch(() => {}).then(() => benchSpan('decode', asked))
+    image.decode().then(() => true, () => false).then(ok => benchSpan({ step: 'decode', mount, ok }, asked))
   }))
 }
 
@@ -102,11 +106,10 @@ function takePrepared(rack: HTMLElement, from: number, to: number, stocks: Stock
 }
 
 /** Mounts the hold's stocks when given them, and otherwise measures the Rack now. */
-function mountStocks(rack: HTMLElement, from: number, to: number, usable?: Prepared) {
+function mountStocks(rack: HTMLElement, from: number, to: number, usable?: Prepared, remeasure = false) {
   const start = inBench ? performance.now() : 0
   if (inBench) Object.assign(benchLap, { at: start, layout: 0, insert: 0 })
   const { slides, stocks } = eligibleStocks(rack, from, to)
-  if (inBench && usable) benchSpan('prepared', start, start)
   const built = usable ? usable.stocks : buildStocks(rack, stocks)
   const layers: HTMLDivElement[] = []
   for (const { a, layer, outgoing } of built) {
@@ -120,9 +123,12 @@ function mountStocks(rack: HTMLElement, from: number, to: number, usable?: Prepa
   rack.toggleAttribute('data-still-crossing', layers.length > 0)
   if (inBench) {
     lap('insert')
+    const mount = ++benchSerial.mount
+    const plates = layers.flatMap(layer => [...layer.querySelectorAll('img')])
+    benchSpan({ step: remeasure ? 'remeasure' : 'mount', mount, batch: usable ? benchBatch.get(usable) ?? 0 : 0, from, to, images: plates.length }, start, start)
     benchSpan('mount-layout', start, start + benchLap.layout)
     benchSpan('mount-insert', start, start + benchLap.insert)
-    layers.forEach(layer => [...layer.querySelectorAll('img')].forEach(benchDecode))
+    plates.forEach(image => benchDecode(image, mount))
   }
   return () => {
     for (const layer of layers) layer.remove()
@@ -165,10 +171,15 @@ export function prepareCrossing(rack: HTMLElement, from: number, to: number, del
     ready = { from, to, width, stocks: buildStocks(rack, stocks), valid: true }
     prepared.set(rack, ready)
     const plates = ready.stocks.flatMap(stock => [...stock.layer.querySelectorAll('img')])
-    const decoded = Promise.all(plates.map(image => image.decode().catch(() => {})))
+    const decoding = plates.map(image => image.decode())
+    // A plate that fails to decode still mounts, as an undecoded one did before.
+    for (const decode of decoding) decode.catch(() => {})
     if (inBench) {
-      benchSpan('prepare', started)
-      void decoded.then(() => benchSpan('prepare-decode', started))
+      const batch = ++benchSerial.batch
+      benchBatch.set(ready, batch)
+      benchSpan({ step: 'prepare', batch, from, to }, started)
+      void Promise.allSettled(decoding).then(results => benchSpan({ step: 'prepare-decode', batch,
+        images: results.length, failed: results.filter(result => result.status === 'rejected').length }, started))
     }
   }
   // A resize or a slide that changes place moves the boxes. Every observed
@@ -243,7 +254,7 @@ export function stillCrossing(rack: HTMLElement, from: number, to: number) {
       baseline = width
       if (confirming && !stillFits(confirming, width, entries) && clear) {
         clear()
-        clear = mountStocks(rack, from, to)
+        clear = mountStocks(rack, from, to, undefined, true)
       }
       confirming = undefined
       return

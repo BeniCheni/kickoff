@@ -24,6 +24,6 @@ export function nextFrame(callback: () => void) {
  * crossing's first frame. Every caller guards with `if (inBench)`, so no other
  * build keeps the call or its names.
  */
-export function benchSpan(step: string, start: number, end = performance.now()) {
-  performance.measure('kickoff-bench-span', { start, end, detail: step })
+export function benchSpan(detail: string | { step: string } & Record<string, unknown>, start: number, end = performance.now()) {
+  performance.measure('kickoff-bench-span', { start, end, detail })
 }
