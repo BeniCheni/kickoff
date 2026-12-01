@@ -114,3 +114,11 @@ Beni rules "Use common frame pairs" for the half-face rule (Sun 29 Nov 2026, in 
 
 The block says "in the PM seat's session" because it was drafted before Beni's word. Per the
 #407 and #410 precedent the block stays verbatim, and this note is the correction.
+
+## The merge (Mon 30 Nov 2026, TZ=America/New_York)
+
+Codex built this brief as #412, "Overhaul PR 8: the decorative layer". After Pass 1, Pass 2, Pass
+2.5, a second fix round and two iPhone sittings, Beni ruled Merge at about 7:09 PM EST, and the PM
+seat squash-merged it into `overhaul/second-edition` at 7:10 PM EST as `237f148`, head-pinned to
+`dc5f4f0`. The review record, the rulings and the landing's checks are in
+`design-overhaul-pr8-review-prompt.md`.
