@@ -46,7 +46,7 @@ function measure(frame: Window, scenario: Scenario, path: BenchPath, report: (va
   if (scenario === 'Scroll' && endScroll <= startScroll) throw Error('Bench requires two part openers')
   let id = 0, previous = 0, start = 0, current: number[] = [], priorMarker = '', swiping = false
   let settling = 0, wasAuto = false, live = 0, seen = false
-  let crossingStart = 0, framesBeforeLift = 0, crossingTicks: number[] = []
+  let crossingStart = 0, framesBeforeLift = 0, crossingTicks: number[] = [], lastCrossingEnd = 0
   const crossingObserver = new MutationObserver(() => {
     if (rack.hasAttribute('data-crossing')) crossingStart = frame.performance.now()
   })
@@ -91,6 +91,17 @@ function measure(frame: Window, scenario: Scenario, path: BenchPath, report: (va
   // frame that committed the crossing, from the spans the Rack and scene record
   // under /tests/harness/. The commit usually lands in frame 1; on a slow
   // machine it can land in frame 2's callbacks.
+  // The hold before this crossing built and decoded its stocks: how long that
+  // took on the main thread, and whether every image decoded before the start.
+  function holdPreparation(rested: number) {
+    const spans = frame.performance.getEntriesByName('kickoff-bench-span', 'measure')
+      .filter(entry => entry.startTime >= lastCrossingEnd && entry.startTime < rested)
+    const builds = spans.filter(entry => (entry as PerformanceMeasure).detail === 'prepare')
+    const decoded = spans.filter(entry => (entry as PerformanceMeasure).detail === 'prepare-decode').at(-1)
+    return { holdPrepareMs: Number(builds.reduce((sum, entry) => sum + entry.duration, 0).toFixed(3)),
+      holdPrepares: builds.length,
+      decodedBeforeStart: decoded ? decoded.startTime + decoded.duration <= crossingStart : null }
+  }
   function firstFrame() {
     const ticks = crossingTicks
     let at = 0
@@ -108,7 +119,8 @@ function measure(frame: Window, scenario: Scenario, path: BenchPath, report: (va
       committedAtMs: Number((crossingStart - firstFrameStart).toFixed(3)),
       renderMs: total('render'), widthReadMs: total('width'), mountLayoutMs: total('mount-layout'),
       mountInsertMs: total('mount-insert'), ticketMs: total('ticket'), rackDrawMs: total('rack-draw'),
-      sceneObserverMs: total('scene-observer'), stockImages: decodes.length,
+      sceneObserverMs: total('scene-observer'), preparedStocks: spans.some(entry => (entry as PerformanceMeasure).detail === 'prepared'),
+      ...holdPreparation(ticks[0]!), stockImages: decodes.length,
       // From a decode() asked after the first paint that carried the plates: 0 means decoded by then.
       decodeWaitMs: decodes.length ? Number(Math.max(...decodes).toFixed(3)) : null }
   }
@@ -139,7 +151,7 @@ function measure(frame: Window, scenario: Scenario, path: BenchPath, report: (va
       if (auto && !wasAuto) crossingTicks = [at - delta]
       if (auto) crossingTicks.push(at)
       if ((auto || wasAuto) && delta) current.push(delta)
-      if (wasAuto && !auto) { crossings.push(crossingResult(at)); frames.push(...current); current = [] }
+      if (wasAuto && !auto) { crossings.push(crossingResult(at)); frames.push(...current); current = []; lastCrossingEnd = at }
       wasAuto = auto
     } else if (scenario === 'Swipes') {
       if (swiping || settling>0) current.push(delta)

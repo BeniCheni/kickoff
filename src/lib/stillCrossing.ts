@@ -1,6 +1,15 @@
 import { safeArtHeight } from './photographicMotion'
 import { benchSpan, inBench } from './decorationFrames'
 
+const positions = [[-1, 'left'], [0, 'center'], [1, 'right']] as const
+type Position = typeof positions[number][1]
+type Stock = { position: Position; a: HTMLImageElement; b: HTMLImageElement; source: string; target: string }
+type Built = Stock & { layer: HTMLDivElement; outgoing: HTMLImageElement }
+type Prepared = { from: number; to: number; width: number; stocks: Built[]; valid: boolean }
+
+/** Stocks built during the hold, keyed by Rack. A crossing takes them once. */
+const prepared = new WeakMap<HTMLElement, Prepared>()
+
 // Bench build only: add each step's time since the last lap to the layout reads
 // or to the image insertion, and record both once the mount ends.
 const benchLap = { at: 0, layout: 0, insert: 0 }
@@ -17,25 +26,33 @@ function benchDecode(image: HTMLImageElement) {
   }))
 }
 
-// Keep both stocks independent of PR 6's sequential ink fade. The existing
-// Rack clock supplies opacity. No extra clock, animation or texture is needed.
-function mountStocks(rack: HTMLElement, from: number, to: number) {
-  const start = inBench ? performance.now() : 0
-  if (inBench) Object.assign(benchLap, { at: start, layout: 0, insert: 0 })
+/** The stocks a crossing from `from` to `to` mounts, read without layout. */
+function eligibleStocks(rack: HTMLElement, from: number, to: number) {
   const slides = [...rack.querySelectorAll<HTMLElement>('.rack-slide')]
-  const layers: HTMLDivElement[] = []
-  const plates: HTMLImageElement[] = []
-  const bounds = rack.getBoundingClientRect()
-  if (inBench) lap('layout')
-  for (const [offset, position] of [[-1, 'left'], [0, 'center'], [1, 'right']] as const) {
+  const stocks: Stock[] = []
+  for (const [offset, position] of positions) {
     const stock = (center: number) => slides[(center + offset + slides.length) % slides.length]?.querySelector('picture img')
     const a = stock(from)
     const b = stock(to)
     const frame = rack.querySelector<HTMLElement>('.rack-slide[data-position="' + position + '"]')
     if (!(a instanceof HTMLImageElement) || !(b instanceof HTMLImageElement) || !frame) continue
     if (!a.naturalWidth || !b.naturalWidth) continue
+    stocks.push({ position, a, b, source: a.currentSrc, target: b.currentSrc })
+  }
+  return { slides, stocks }
+}
 
+// Keep both stocks independent of PR 6's sequential ink fade. The existing
+// Rack clock supplies opacity. No extra clock, animation or texture is needed.
+// Reads every box, so it runs during the hold, or at a crossing's start only
+// when the hold could not prepare the same stocks.
+function buildStocks(rack: HTMLElement, stocks: Stock[]): Built[] {
+  const bounds = rack.getBoundingClientRect()
+  if (inBench) lap('layout')
+  return stocks.map(stock => {
+    const { a, b, position } = stock
     if (inBench) lap('insert')
+    const frame = rack.querySelector<HTMLElement>('.rack-slide[data-position="' + position + '"]')!
     const layer = document.createElement('div')
     layer.className = 'rack-still-stock'
     layer.setAttribute('aria-hidden', 'true')
@@ -53,12 +70,9 @@ function mountStocks(rack: HTMLElement, from: number, to: number) {
       image.alt = ''
       image.src = source.currentSrc
       layer.append(image)
-      if (inBench) plates.push(image)
       return image
     }
     const outgoing = plate(a)
-    const scale = a.parentElement?.style.getPropertyValue('--push')
-    if (scale) outgoing.style.transform = 'scale(' + scale + ')'
     const safe = Math.min(safeArtHeight(a,width,height), safeArtHeight(b,width,height))
     if (safe > 0) {
       const blend = plate(b)
@@ -70,6 +84,36 @@ function mountStocks(rack: HTMLElement, from: number, to: number) {
       cut.style.opacity = 'var(--stock-cut)'
       if (safe > 0) cut.style.clipPath = 'inset(' + safe + 'px 0 0)'
     }
+    return { ...stock, layer, outgoing }
+  })
+}
+
+/** The hold's stocks still describe this crossing: same pair, boxes and sources. */
+function takePrepared(rack: HTMLElement, from: number, to: number, stocks: Stock[]) {
+  const ready = prepared.get(rack)
+  prepared.delete(rack)
+  if (!ready?.valid || ready.from !== from || ready.to !== to || ready.stocks.length !== stocks.length) return
+  const same = stocks.every((stock, i) => {
+    const built = ready.stocks[i]!
+    return built.position === stock.position && built.a === stock.a && built.b === stock.b
+      && built.source === stock.source && built.target === stock.target
+  })
+  return same ? ready : undefined
+}
+
+function mountStocks(rack: HTMLElement, from: number, to: number) {
+  const start = inBench ? performance.now() : 0
+  if (inBench) Object.assign(benchLap, { at: start, layout: 0, insert: 0 })
+  const { slides, stocks } = eligibleStocks(rack, from, to)
+  const usable = takePrepared(rack, from, to, stocks)
+  if (inBench && usable) benchSpan('prepared', start, start)
+  const built = usable ? usable.stocks : buildStocks(rack, stocks)
+  const layers: HTMLDivElement[] = []
+  for (const { a, layer, outgoing } of built) {
+    // The push-in keeps moving through the hold, so its scale is read now.
+    const scale = a.parentElement?.style.getPropertyValue('--push')
+    if (scale) outgoing.style.transform = 'scale(' + scale + ')'
+    else outgoing.style.removeProperty('transform')
     rack.insertBefore(layer, slides[0]!)
     layers.push(layer)
   }
@@ -78,7 +122,7 @@ function mountStocks(rack: HTMLElement, from: number, to: number) {
     lap('insert')
     benchSpan('mount-layout', start, start + benchLap.layout)
     benchSpan('mount-insert', start, start + benchLap.insert)
-    plates.forEach(benchDecode)
+    layers.forEach(layer => [...layer.querySelectorAll('img')].forEach(benchDecode))
   }
   return () => {
     for (const layer of layers) layer.remove()
@@ -86,10 +130,79 @@ function mountStocks(rack: HTMLElement, from: number, to: number) {
   }
 }
 
+/**
+ * During the hold before an automatic crossing, measure and build its stocks and
+ * decode their images, so that the crossing's first frame only inserts them.
+ * Nothing is drawn here. Any resize or slide move discards the work, and the
+ * crossing then measures as it always did.
+ */
+export function prepareCrossing(rack: HTMLElement, from: number, to: number, delay = 1000) {
+  let ready: Prepared | undefined
+  let timer = 0
+  const waiting = new Set<HTMLImageElement>()
+  const seen = new Set<Element>()
+  function discard() {
+    if (ready) ready.valid = false
+    if (prepared.get(rack) === ready) prepared.delete(rack)
+    ready = undefined
+  }
+  function retry() {
+    discard()
+    window.clearTimeout(timer)
+    timer = window.setTimeout(prepare, 0)
+  }
+  function prepare() {
+    if (!rack.isConnected || !rack.hasAttribute('data-art-capable')) return
+    const started = inBench ? performance.now() : 0
+    for (const image of waiting) image.removeEventListener('load', retry)
+    waiting.clear()
+    // Wait for any stock still loading, as the crossing would skip it today.
+    for (const image of rack.querySelectorAll<HTMLImageElement>('.rack-slide picture img')) {
+      if (!image.complete) { waiting.add(image); image.addEventListener('load', retry, { once: true }) }
+    }
+    const { stocks } = eligibleStocks(rack, from, to)
+    const width = rack.clientWidth
+    ready = { from, to, width, stocks: buildStocks(rack, stocks), valid: true }
+    prepared.set(rack, ready)
+    const plates = ready.stocks.flatMap(stock => [...stock.layer.querySelectorAll('img')])
+    const decoded = Promise.all(plates.map(image => image.decode().catch(() => {})))
+    if (inBench) {
+      benchSpan('prepare', started)
+      void decoded.then(() => benchSpan('prepare-decode', started))
+    }
+  }
+  // A resize or a slide that changes place moves the boxes. Every observed
+  // element reports once on observe; only a later report means a change.
+  const size = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(entries => {
+    let changed = false
+    for (const entry of entries) {
+      if (seen.has(entry.target)) changed = true
+      seen.add(entry.target)
+    }
+    if (changed) retry()
+  })
+  size?.observe(rack)
+  for (const slide of rack.querySelectorAll('.rack-slide')) size?.observe(slide)
+  const moves = new MutationObserver(retry)
+  moves.observe(rack, { subtree: true, attributes: true, attributeFilter: ['data-position', 'data-art-capable', 'src', 'srcset'] })
+  window.addEventListener('resize', retry)
+  timer = window.setTimeout(prepare, delay)
+  return () => {
+    window.clearTimeout(timer)
+    size?.disconnect()
+    moves.disconnect()
+    window.removeEventListener('resize', retry)
+    for (const image of waiting) image.removeEventListener('load', retry)
+    discard()
+  }
+}
+
 export function stillCrossing(rack: HTMLElement, from: number, to: number) {
   let clear: (() => void) | undefined
+  const ready = prepared.get(rack)
   const read = inBench ? performance.now() : 0
-  const initialWidth = rack.clientWidth
+  // The hold measured the width with its boxes; a later resize discarded them.
+  const initialWidth = ready?.valid && ready.from === from && ready.to === to ? ready.width : rack.clientWidth
   if (inBench) benchSpan('width', read)
   let resized = false
   const sync = () => {
