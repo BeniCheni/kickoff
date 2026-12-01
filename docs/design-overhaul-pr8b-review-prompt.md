@@ -74,3 +74,39 @@ FIX SCOPE. None. Push nothing, edit nothing in the PR or its body, approve nothi
 THE COMMENT. Post one comment on #420, verdict first: "Mergeable now", "Mergeable after fixes" or "Not mergeable", noting that the phone sitting is still owed. Then the head you read, a findings table (severity, finding with file and line, how verified, smallest change), what you corroborated, and your verification limits. Keep local paths, the LAN address and private material out of it. Then stop, and reply in chat with the comment's link and the verdict.
 SEALED APPENDIX: the PM seat's check, to verify independently and never to cite as a finding. (a) Tier 2 holds: no Tier 3 path changed. (b) The builder's Vite outputs carry no bench string; Next's client chunks at the head carry kickoff-bench-span, kickoff-bench-governor, kickoff-bench-sampled and prepare-decode behind the undefined __KICKOFF_BENCH_CANDIDATES__ guard, the base's carry none, and the PR body's gating section does not say so. (c) stillCrossing.test.ts holds six tests and benchGovernor.test.ts two. (d) CI passed at ba0d800. (e) Not re-run by the PM seat: the stepped clock, the 96-cell sets, the flash gate and the desk bench.
 ````
+
+## The cold read
+
+Codex (`gpt-6.2-astra` at `xhigh`) read `ba0d800` cold and posted
+[its verdict](https://github.com/BeniCheni/kickoff/pull/420#issuecomment-7315394308) on Tue 1 Dec
+2026: **Mergeable after fixes**, with the phone sitting still owed. It had six medium findings and
+one low:
+
+1. A resize in the same task as the crossing's start can mount stale stocks and then drop them
+   for the whole crossing (`stillCrossing.ts`).
+2. A swipe can fail on drag time when lift falls inside a frame interval (`Bench.tsx`).
+3. `decodedBeforeStart` can report success for a failed or discarded preparation.
+4. `firstFrame` can charge work from two frames to one.
+5. The post-paint decode summary can omit the slowest plate.
+6. Next ships the new bench strings, inert, and the PR body overstates what the builds erase.
+7. A blank line at the end of the sitting sheet.
+
+It corroborated the stepped clock (1,207 of 1,207 frames at 390 and 1000 in both themes), the
+flash gate (48 of 48 crossings; the report-mode entry is consistent with ideas row 149's capture
+variability), the cell sets and the gates (1,739 root tests in 132 files, 177 web).
+
+The PM seat checked findings 1, 3 and 6 against the code and agrees with them.
+
+## Beni's rulings, Tue 1 Dec 2026, about 10:44 AM EST
+
+- **Sitting: after the fix.** Finding 1 changes the crossing start, so the phone judges the fixed
+  head once. The PM seat stopped the 7581 bench that served `ba0d800`.
+- **Finding 6: accept, and correct the body.** The inert bench code stays in Next, as the Layer
+  off flag already does. No config changes. The body names the outputs that carry the strings, and
+  the commit pair behind its Vite equivalence claim. An ideas row will cover folding bench code
+  out of Next.
+
+Fix round one (of at most two) went to the builder session the same morning, covering findings 1
+to 5 and 7. The fix must not bring back a forced layout read on the normal path. The builder
+reruns the stepped clock, the flash gate, the cell sets and the desk bench, and serves the fixed
+head on 7581 for the sitting.
