@@ -181,3 +181,24 @@ drops the stocks, as Pass 2 ruled.
 
 Fix round two, the last under the seat rulings, went to the builder at about 7:00 PM EST. The
 rack test's isolation is a test-only idea for the PM seat to file.
+
+## Fix round two, and its read
+
+The builder re-created round two after its checkout was deleted at 7:12 PM on 1 Dec, and pushed
+`1e2b824` and `05ed667` that night. On Wed 2 Dec at about 10 AM EST the PM seat checked the
+round-two diff, found the head servers down, and served the head bench from a scratch build on 7581
+(lsof; the served script carries `decodeMounts` and `leadIn`; a photograph returns 200). CI passed at
+`05ed667`. Round two was the last fix round, so Codex reads it report-only and Beni rules any
+finding with the landing.
+
+The brief as delivered in chat:
+
+````text
+You are the reader of Kickoff PR #420's fix round two, Codex on gpt-6.2-astra at xhigh, in a fresh session that wrote none of it. Confirm the model and effort from your own session record and put them on the first line of your comment. Tier 2, report only. Round two was the last fix round the seat rulings allow, so your findings go straight to Beni, who rules the landing.
+Kickoff PR #420 (Overhaul PR 8b: the crossing's first frame), into overhaul/second-edition, fix round two
+WHAT IT IS. Your re-read of 9861044 (https://github.com/BeniCheni/kickoff/pull/420#issuecomment-7329901421) said "Mergeable after fixes". Beni ruled on 1 Dec 2026: the flash gate is waived for #420 as ideas row 149's capture noise, and the pre-paint exception is accepted (a width change after the start but before the first paint keeps the stocks, remeasured; a resize after the first paint still drops them). The Claude builder pushed round two as 1e2b824 (the no-observer path and the frame-size check) and 05ed667 (bench laps, empty preparations, decodes across mounts, the low items), and mapped each finding in https://github.com/BeniCheni/kickoff/pull/420#issuecomment-7331478749. Both commits were re-created from saved copies after the builder's checkout was deleted; the body says so. Head 05ed667, base 237f148; round two is 9861044..05ed667, eight files, +195 -27. Run TZ=America/New_York date before dating anything.
+WHERE TO WORK. Reuse /Users/benicheni/code/kickoff-pr420-cold (fetch, check out 05ed667 detached) and /Users/benicheni/code/kickoff-pr420-cold-base on 237f148, or re-clone them. Confirm both full SHAs. If you serve anything, use 7779 to 7781 and 7879 to 7881 on 127.0.0.1 only. Leave every other folder alone, above all kickoff-pr8b and kickoff-pr8b-base, and never stop the server on 7581: Beni's phone uses it. Don't run the flash runner. gh, clone and fetch need the Bash sandbox off.
+WHAT TO CHECK. (1) Each still-open item from your re-read: fixed, accepted by Beni, or still open, with evidence. Rerun your own probes against 05ed667: the no-observer narrowing, the slide-only window resize, the empty preparation, the mount laps across a frame boundary, and the remount that lost mount 1's failures. (2) src/lib/stillCrossing.ts: the normal prepared start still reads no layout; the frame-size reads in stillFits happen only after layout or on the rare paths; nothing mounts stale stocks; the accepted pre-paint exception is the only behaviour difference from the base. (3) The new tests (tests/dom/stillCrossing.test.ts, tests/dom/benchMountLaps.test.ts, tests/benchCrossing.test.ts) fail on 9861044 where the body says so and pass at the head. (4) Gates at the head: root typecheck and tests with real counts, the three builds, the offline and --single scans; web/ typecheck, tests, build, check:client, check:css; no bench string in the Vite builds. (5) The stepped-clock comparison at 390 light at least, and the resize at +483 ms, against the base. (6) The body records Beni's rulings correctly and holds no private address, local path, screenshot or private-project material. (7) git diff --check 237f148...05ed667.
+FIX SCOPE. None. Push nothing, edit nothing, approve nothing, change no label, and do not mark it ready. Write each issue as a finding with file and line, how you verified it, and the smallest change, so Beni can rule on it.
+THE COMMENT. Post one comment on #420, verdict first: "Mergeable now", "Mergeable after fixes" or "Not mergeable", noting whether Beni's phone sitting is still owed. Then the head you read, each prior item's status, a table of any new findings, what you corroborated, and your limits. Keep local paths, the LAN address and private material out of it. Then stop, and reply in chat with the comment's link and the verdict.
+````
