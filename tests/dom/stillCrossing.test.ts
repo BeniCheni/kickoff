@@ -55,8 +55,8 @@ function layout() {
       ? boxes[(this as HTMLElement).dataset.position!]! : [0, 0, 390, 420]
     return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON() {} } as DOMRect
   })
-  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function () { return boxes.center![2] })
-  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function () { return boxes.center![3] })
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function () { reads(); return boxes.center![2] })
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function () { reads(); return boxes.center![3] })
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function () { reads(); return rackWidth })
   HTMLImageElement.prototype.decode = vi.fn(() => Promise.resolve())
 }
@@ -145,12 +145,16 @@ it('mounts the hold’s decoded stocks without reading a box, identical to measu
 it('reads the push-in scale when the crossing starts, not when the hold prepared', () => {
   vi.useFakeTimers()
   layout()
+  const deliver = observers()
   const faces = rack()
-  const stop = prepareCrossing(faces, 1, 2)
-  vi.advanceTimersByTime(1000)
+  const stop = hold(faces, deliver)
   faces.querySelectorAll<HTMLElement>('.photograph-picture')[1]!.style.setProperty('--push', '1.042')
+  reads.mockClear()
   const end = stillCrossing(faces, 1, 2)
   stop()
+  // The hold's stocks, not a measured start.
+  expect(reads).not.toHaveBeenCalled()
+  deliver()
   const centre = faces.querySelectorAll('.rack-still-stock')[1]!
   expect((centre.querySelector('img') as HTMLImageElement).style.transform).toBe('scale(1.042)')
   end()
@@ -163,9 +167,18 @@ it.each([
 ] as const)('measures at the start as before after %s', async (_, change, [from, to]) => {
   vi.useFakeTimers()
   layout()
+  const deliver = observers()
+  // The same hold without the change is usable: its start reads nothing.
+  const control = rack()
+  const stopControl = hold(control, deliver)
+  reads.mockClear()
+  const endControl = stillCrossing(control, 1, 2)
+  stopControl()
+  expect(reads).not.toHaveBeenCalled()
+  endControl()
+  control.remove()
   const faces = rack()
-  const stop = prepareCrossing(faces, 1, 2)
-  vi.advanceTimersByTime(1000)
+  const stop = hold(faces, deliver)
   change(faces)
   await Promise.resolve()
   // The retry after a change waits one task; the crossing starts before it.
