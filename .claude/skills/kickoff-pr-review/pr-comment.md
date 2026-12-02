@@ -13,9 +13,17 @@ Hosted checks: `verify` <result>, `tier` <summary link and computed tier>, previ
 
 ### Findings
 
+#### Against the spec
+
+| # | Severity | Kind | Finding | Spec line | How verified | Smallest change |
+|---|---|---|---|---|---|---|
+| 1 | high / medium / low | missing or partial / scope creep / built wrong | one sentence, file:line | the line, quoted, with its source | command or probe, expected and observed | smallest change that addresses it |
+
+#### Against the standards
+
 | # | Severity | Finding | How verified | Smallest change |
 |---|---|---|---|---|
-| 1 | high / medium / low | one sentence, file:line | command or probe, expected and observed | smallest change that addresses it |
+| 2 | high / medium / low | one sentence, file:line | command or probe, expected and observed | smallest change that addresses it |
 
 ### Killed as unreproducible
 - <lead> — <what was tried, what was observed instead>. A rejected finding is information.
@@ -36,12 +44,43 @@ Hosted checks: `verify` <result>, `tier` <summary link and computed tier>, previ
 - Not verified: <what, and why>.
 
 ### Retro
-- <What the method got right or wrong, with evidence.>
+- <What the method got right or wrong, with evidence.> (*check* | *standard*)
 ```
 
-The builder's rebuttal comment records one disposition per finding: accept, contest, or accept
-but contest the characterisation. Give the reproduction or counter-evidence, any fix SHA, and
-verification at the new tip. Pass 2.5's comment records the corroboration and escalation.
+**Findings come in two groups, the spec group first.** Neither group outranks the other:
+severity stays per finding. One numbering runs through both groups, and every later comment on
+the PR keeps it. A pass that adds findings, such as Pass 2.5 or a Tier 2 re-read, numbers them
+from the next unused number, each in the group its evidence supports. Write "none" under a
+group with no findings.
+
+"The spec" means the requirement lines a seat can quote: the PR's spec lineage as `SKILL.md` §1
+step 2 reads it (the design template, the design brief, the build spec and the proposal of its
+release or workstream, as far as each exists), and Beni's rulings on the PR. Quote a line from
+its source: the spec file itself, a tracked record, or the invoking prompt (in the 360, the
+Pass 0 or Pass 1.5 brief) where it quotes the line word for word. A ruling quoted second-hand
+is still confirmed with Beni before the merge (`SKILL.md`, "A ruling recorded second-hand"). A
+summary of scope in a prompt, a brief or a PR body is not a spec line. On a PR that writes or
+amends a spec, the draft under review is not one either; the approved text still in force is.
+Where two spec lines disagree, quote the one that §1 step 2's precedence picks and record it
+under "Precedence resolutions"; a disagreement that precedence does not rank goes to Beni.
+
+A finding that rests on a spec line goes under "Against the spec". Name its kind (missing or
+partial, scope creep, or built wrong) and quote the line; for scope creep, that is the scope
+line or non-goal the change goes beyond. Every other finding goes under "Against the
+standards", which are the repo's standing rules: `CLAUDE.md`, `AGENTS.md`, the README's tier
+and seat rules, the files in `.claude/rules/`, the house rules (`docs/HONESTY.md`) and
+`SKILL.md`'s checks. On a PR with no spec line to quote, as on a records PR, that is every
+finding.
+
+The builder's rebuttal comment records one disposition per finding, under the finding's number:
+accept, contest, or accept but contest the characterisation. Give the reproduction or
+counter-evidence, any fix SHA, and verification at the new tip. Pass 2.5's comment records the
+corroboration and escalation.
+
+Mark each Retro lesson *check* or *standard*. A lesson a machine can enforce is a check: it
+becomes a test, a lint rule or a workflow step. A lesson that takes judgement is a standard: it
+becomes written text. When in doubt, it is a check. The mark says what the lesson becomes when
+it is taken up; it does not take it up (`SKILL.md` §9).
 
 Severity means: **high** — a confident lie to the reader, a write of data the sync does not
 understand, a red build or `verify`, a crash or an emptied `#root`, an AA failure on a new
