@@ -22,7 +22,7 @@ export function splitAtLift(lift: number, at: number, delta: number) {
 
 // Work the first frame reports, by the step each span names.
 const steps = { renderMs: 'render', widthReadMs: 'width', mountLayoutMs: 'mount-layout', mountInsertMs: 'mount-insert',
-  ticketMs: 'ticket', rackDrawMs: 'rack-draw', sceneObserverMs: 'scene-observer' } as const
+  ticketMs: 'ticket', rackDrawMs: 'rack-draw', sceneObserverMs: 'scene-observer', placeCheckMs: 'place-check' } as const
 
 /** How much of each span falls inside [from, to). */
 function within(entries: BenchEntry[], from: number, to: number) {

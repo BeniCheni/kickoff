@@ -4,7 +4,9 @@ import { benchSpan, inBench } from './decorationFrames'
 const positions = [[-1, 'left'], [0, 'center'], [1, 'right']] as const
 type Position = typeof positions[number][1]
 type Stock = { position: Position; a: HTMLImageElement; b: HTMLImageElement; source: string; target: string }
-type Built = Stock & { layer: HTMLDivElement; outgoing: HTMLImageElement; frame: HTMLElement; size: [number, number] }
+type Built = Stock & { layer: HTMLDivElement; outgoing: HTMLImageElement; frame: HTMLElement; size: [number, number]; place: Place }
+/** A frame's box relative to the Rack: where its layer sits, and at what scale. */
+type Place = [left: number, top: number, width: number, height: number]
 type Prepared = { from: number; to: number; width: number; stocks: Built[]; valid: boolean }
 
 /** Stocks built during the hold, keyed by Rack. A crossing takes them once. */
@@ -63,6 +65,7 @@ function buildStocks(rack: HTMLElement, stocks: Stock[]): Built[] {
     const rect = frame.getBoundingClientRect()
     const width = frame.offsetWidth
     const height = frame.offsetHeight
+    const place = placeOf(rect, bounds)
     if (inBench) lap('layout')
     Object.assign(layer.style, {
       left: rect.left - bounds.left + 'px', top: rect.top - bounds.top + 'px',
@@ -88,8 +91,12 @@ function buildStocks(rack: HTMLElement, stocks: Stock[]): Built[] {
       cut.style.opacity = 'var(--stock-cut)'
       if (safe > 0) cut.style.clipPath = 'inset(' + safe + 'px 0 0)'
     }
-    return { ...stock, layer, outgoing, frame, size: [width, height] as [number, number] }
+    return { ...stock, layer, outgoing, frame, size: [width, height] as [number, number], place }
   })
+}
+
+function placeOf(rect: DOMRect, bounds: DOMRect): Place {
+  return [rect.left - bounds.left, rect.top - bounds.top, rect.width, rect.height]
 }
 
 /** The hold's stocks still describe this crossing: same pair, boxes and sources. */
@@ -240,17 +247,27 @@ export function stillCrossing(rack: HTMLElement, from: number, to: number) {
     }
   }
   /**
-   * The hold measured these stocks at its width and frame sizes; the first
-   * layout shows whether they still hold. A frame the entries do not size (a
-   * window resize before the observer ran, or no borderBoxSize) is read here.
+   * The hold measured these stocks at its width, frame sizes and places; the
+   * first layout shows whether they still hold. A frame the entries do not
+   * size (a window resize before the observer ran, or no borderBoxSize) is
+   * read here. Each frame's place relative to the Rack is read here too: a
+   * neighbour can move, or land on another fraction of a pixel, at the same
+   * size. In the observer these reads come after layout and force none.
    */
   function stillFits(ready: Prepared, width: number, entries: readonly ResizeObserverEntry[]) {
     if (width !== ready.width) return false
-    return ready.stocks.every(({ frame, size }) => {
+    const fits = ready.stocks.every(({ frame, size }) => {
       const box = entries.find(entry => entry.target === frame)?.borderBoxSize?.[0]
       const [inline, block] = box ? [Math.round(box.inlineSize), Math.round(box.blockSize)] : [frame.offsetWidth, frame.offsetHeight]
       return inline === size[0] && block === size[1]
     })
+    if (!fits) return false
+    const read = inBench ? performance.now() : 0
+    const bounds = rack.getBoundingClientRect()
+    const placed = ready.stocks.every(({ frame, place }) =>
+      placeOf(frame.getBoundingClientRect(), bounds).every((value, i) => Math.abs(value - place[i]!) < .01))
+    if (inBench) benchSpan('place-check', read)
+    return placed
   }
   function checkWidth(entries: readonly ResizeObserverEntry[] = []) {
     const width = rack.clientWidth

@@ -39,6 +39,7 @@ PR 8b builds each automatic crossing's still stocks during the hold before it an
 - the stocks' layout reads (`widthReadMs`, `mountLayoutMs`) and insertion (`mountInsertMs`);
 - the strong-effect ticket (`ticketMs`);
 - the scene's rack draw and observer (`rackDrawMs`, `sceneObserverMs`).
+- the first-layout check of the hold's stock places, after layout (`placeCheckMs`, from the PR 8b follow-up).
 
 When the commit landed in a later frame, the frames before it are its `leadIn`.
 
