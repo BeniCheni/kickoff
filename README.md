@@ -321,6 +321,7 @@ in [`web/README.md`](web/README.md) and [`studio/README.md`](studio/README.md).
 ## 🤖 How it gets built
 
 This is the part I'd read first if I weren't a football person.
+The words it uses, from *fixture* to *synthesis*, are in the [glossary](docs/GLOSSARY.md).
 
 **Nobody types the code.** As of 14 November 2026 the repo has merged 316 pull requests: 226
 opened by the scheduled data sync, which merges its own once CI is green, and 90 features, fixes
