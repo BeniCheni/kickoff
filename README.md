@@ -374,8 +374,9 @@ it. In both columns below, Pass 1 reports findings and the builder commits the f
 overhaul's PRs 8 and 9 keep the seats in [its plan](docs/design-overhaul-plan.md), not this
 table, by Beni's word of 29 November. Codex built PR 8 on GPT-6.2 Astra at `xhigh`, as he ruled on
 28 November, so its reviews took the plan's "When Codex builds" column: a fresh Fable 5.2 `xhigh`
-Pass 1 and a fresh Opus 5.5 `xhigh` Pass 2.5. Claude builds PR 9, the release, as he ruled on
-30 November, so it takes the plan's "When Claude builds" column, which has no pre-read.
+Pass 1 and a fresh Opus 5.5 Pass 2.5 at `high`, as its opener set it. Claude builds PR 9, the
+release, as he ruled on 30 November, so it takes the plan's "When Claude builds" column, which has
+no pre-read.
 
 | Seat | When Claude builds (default) | When Codex builds |
 |---|---|---|
