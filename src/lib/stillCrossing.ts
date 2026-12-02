@@ -10,16 +10,16 @@ type Prepared = { from: number; to: number; width: number; stocks: Built[]; vali
 /** Stocks built during the hold, keyed by Rack. A crossing takes them once. */
 const prepared = new WeakMap<HTMLElement, Prepared>()
 
-// Bench build only: add each step's time since the last lap to the layout reads
-// or to the image insertion, and record both once the mount ends.
-const benchLap = { at: 0, layout: 0, insert: 0 }
+// Bench build only: inside a crossing's mount, record each step since the last
+// lap as a layout read or an image insertion, with its own start and end.
+const benchLap = { at: 0, mounting: false }
 // Bench build only: number each hold's preparation and each mount, so the bench
 // ties every decode to the batch and the mount it belongs to.
 const benchSerial = { batch: 0, mount: 0 }
 const benchBatch = new WeakMap<Prepared, number>()
 function lap(step: 'layout' | 'insert') {
   const now = performance.now()
-  benchLap[step] += now - benchLap.at
+  if (benchLap.mounting) benchSpan('mount-' + step, benchLap.at, now)
   benchLap.at = now
 }
 function benchDecode(image: HTMLImageElement, mount: number) {
@@ -108,7 +108,7 @@ function takePrepared(rack: HTMLElement, from: number, to: number, stocks: Stock
 /** Mounts the hold's stocks when given them, and otherwise measures the Rack now. */
 function mountStocks(rack: HTMLElement, from: number, to: number, usable?: Prepared, remeasure = false) {
   const start = inBench ? performance.now() : 0
-  if (inBench) Object.assign(benchLap, { at: start, layout: 0, insert: 0 })
+  if (inBench) Object.assign(benchLap, { at: start, mounting: true })
   const { slides, stocks } = eligibleStocks(rack, from, to)
   const built = usable ? usable.stocks : buildStocks(rack, stocks)
   const layers: HTMLDivElement[] = []
@@ -123,11 +123,10 @@ function mountStocks(rack: HTMLElement, from: number, to: number, usable?: Prepa
   rack.toggleAttribute('data-still-crossing', layers.length > 0)
   if (inBench) {
     lap('insert')
+    benchLap.mounting = false
     const mount = ++benchSerial.mount
     const plates = layers.flatMap(layer => [...layer.querySelectorAll('img')])
     benchSpan({ step: remeasure ? 'remeasure' : 'mount', mount, batch: usable ? benchBatch.get(usable) ?? 0 : 0, from, to, images: plates.length }, start, start)
-    benchSpan('mount-layout', start, start + benchLap.layout)
-    benchSpan('mount-insert', start, start + benchLap.insert)
     plates.forEach(image => benchDecode(image, mount))
   }
   return () => {

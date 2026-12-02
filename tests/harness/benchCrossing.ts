@@ -69,7 +69,8 @@ export function holdOf(entries: BenchEntry[], mount: Detail | undefined, since: 
       && (!mount || (detail.from === mount.from && detail.to === mount.to))
   })
   const hold = { holdPrepareMs: round(prepares.reduce((sum, entry) => sum + entry.duration, 0)), holdPrepares: prepares.length }
-  if (!mount) return { stocks: 'none' as const, preparedStocks: false, ...hold, holdDecode: null, holdDecodeFailures: null, decodedBeforeStart: null }
+  // A mount that inserted no image drew no stocks, whatever the hold prepared.
+  if (!mount || !mount.images) return { stocks: 'none' as const, preparedStocks: false, ...hold, holdDecode: null, holdDecodeFailures: null, decodedBeforeStart: null }
   if (!mount.batch) return { stocks: 'measured' as const, preparedStocks: false, ...hold, holdDecode: null, holdDecodeFailures: null, decodedBeforeStart: null }
   const decoded = entries.find(entry => { const detail = detailOf(entry); return detail.step === 'prepare-decode' && detail.batch === mount.batch })
   const done = decoded && decoded.startTime + decoded.duration <= commit
@@ -92,4 +93,14 @@ export function postPaintDecodes(entries: BenchEntry[], mounts: Detail[]) {
     decodePending: mounted - done.length,
     // 0 means the plate had decoded by the time it was asked.
     decodeWaitMs: completed.length ? round(Math.max(...completed.map(entry => entry.duration))) : null }
+}
+
+/**
+ * A crossing can mount more than once: a remeasure at its first layout, or art
+ * that goes and comes back. The crossing's total covers every mount, and each
+ * mount keeps its own counts.
+ */
+export function crossingDecodes(entries: BenchEntry[], mounts: Detail[]) {
+  return { ...postPaintDecodes(entries, mounts),
+    decodeMounts: mounts.map(mount => ({ mount: mount.mount, step: mount.step, ...postPaintDecodes(entries, [mount]) })) }
 }

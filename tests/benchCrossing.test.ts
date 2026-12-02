@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { firstFrameWork, holdOf, mountOf, postPaintDecodes, splitAtLift, type BenchEntry } from './harness/benchCrossing'
+import { crossingDecodes, firstFrameWork, holdOf, mountOf, postPaintDecodes, splitAtLift, type BenchEntry } from './harness/benchCrossing'
 
 const span = (startTime: number, duration: number, detail: unknown): BenchEntry => ({ startTime, duration, detail })
 
@@ -37,7 +37,7 @@ it('reads the mounted batch’s own decode against the start: decoded, failed or
   expect(holdOf([...entries, span(1300, 5, { step: 'prepare', batch: 3, from: 2, to: 3 })], mount, 1100, 2000)).toMatchObject({ holdPrepares: 1 })
   // A preparation between the last resting frame and the commit still counts.
   expect(holdOf([...entries, prepare(5, 1990)], mount, 0, 2000)).toMatchObject({ holdPrepares: 3 })
-  expect(holdOf(entries, { step: 'mount', mount: 5, batch: 0, from: 1, to: 2 }, 0, 2000)).toMatchObject({ stocks: 'measured', holdDecode: null, decodedBeforeStart: null })
+  expect(holdOf(entries, { step: 'mount', mount: 5, batch: 0, from: 1, to: 2, images: 8 }, 0, 2000)).toMatchObject({ stocks: 'measured', holdDecode: null, decodedBeforeStart: null })
   expect(mountOf(entries, 1900, 2016)).toEqual(mount)
 })
 
@@ -49,4 +49,25 @@ it('reports every plate the mount inserted when the bench reports: completed wai
   expect(postPaintDecodes(entries, [mount])).toEqual({ stockImages: 4, decodeCompleted: 3, decodeFailed: 0, decodePending: 1, decodeWaitMs: 2000 })
   expect(postPaintDecodes([...entries, decode(40, 5, false)], [mount])).toMatchObject({ decodeFailed: 1, decodePending: 0, decodeWaitMs: 2000 })
   expect(postPaintDecodes([], [])).toEqual({ stockImages: 0, decodeCompleted: 0, decodeFailed: 0, decodePending: 0, decodeWaitMs: null })
+})
+
+it('reports an empty preparation as no stocks, keeping the hold’s work', () => {
+  // No loaded image was eligible: the batch decoded nothing and the mount inserted no layer.
+  const mount = { step: 'mount', mount: 3, batch: 4, from: 1, to: 2, images: 0 }
+  const entries = [span(1000, 2, { step: 'prepare', batch: 4, from: 1, to: 2 }), span(1000, 3, { step: 'prepare-decode', batch: 4, images: 0, failed: 0 }), span(2000, 0, mount)]
+  expect(holdOf(entries, mount, 0, 2000)).toEqual({ stocks: 'none', preparedStocks: false, holdPrepareMs: 2, holdPrepares: 1,
+    holdDecode: null, holdDecodeFailures: null, decodedBeforeStart: null })
+})
+
+it('counts every mount of a crossing, with each mount’s own decodes', () => {
+  // Mount 1's eight plates fail after paint; art goes and comes back, and mount 2's eight complete.
+  const first = { step: 'mount', mount: 1, images: 8 }, second = { step: 'mount', mount: 2, images: 8 }
+  const decode = (id: number, ok: boolean) => span(300, 4, { step: 'decode', mount: id, ok })
+  const entries = [...Array.from({ length: 8 }, () => decode(1, false)), ...Array.from({ length: 8 }, () => decode(2, true))]
+  const report = crossingDecodes(entries, [first, second])
+  expect(report).toMatchObject({ stockImages: 16, decodeCompleted: 8, decodeFailed: 8, decodePending: 0, decodeWaitMs: 4 })
+  expect(report.decodeMounts).toEqual([
+    { mount: 1, step: 'mount', stockImages: 8, decodeCompleted: 0, decodeFailed: 8, decodePending: 0, decodeWaitMs: null },
+    { mount: 2, step: 'mount', stockImages: 8, decodeCompleted: 8, decodeFailed: 0, decodePending: 0, decodeWaitMs: 4 },
+  ])
 })

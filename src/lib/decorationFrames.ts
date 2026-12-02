@@ -21,8 +21,9 @@ export function nextFrame(callback: () => void) {
 
 /**
  * Bench build only: the phone bench reads these spans to say what ran in a
- * crossing's first frame. Every caller guards with `if (inBench)`, so no other
- * build keeps the call or its names.
+ * crossing's first frame. Every caller guards with `if (inBench)`, so the
+ * Vite builds drop the call and its names. Next leaves the define unset, so
+ * its chunks keep them, inert: `inBench` is false there.
  */
 export function benchSpan(detail: string | { step: string } & Record<string, unknown>, start: number, end = performance.now()) {
   performance.measure('kickoff-bench-span', { start, end, detail })

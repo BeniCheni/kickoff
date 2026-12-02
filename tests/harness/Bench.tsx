@@ -7,7 +7,7 @@ import { FixturesPage } from '../../src/components/FixturesPage'
 import { FRAME_BUDGET_MS, frameStats } from '../../src/lib/decorativeTime'
 import { inBench } from '../../src/lib/decorationFrames'
 import { decorationResult } from './benchScene'
-import { type BenchEntry, detailOf, firstFrameWork, holdOf, mountOf, postPaintDecodes, splitAtLift } from './benchCrossing'
+import { type BenchEntry, crossingDecodes, detailOf, firstFrameWork, holdOf, mountOf, splitAtLift } from './benchCrossing'
 import { useMotionController } from '../../src/lib/useMotionController'
 import { clockSnapshotAt } from '../../src/lib/clock'
 import { ClockContext } from '../../src/lib/useNow'
@@ -117,15 +117,16 @@ export function measure(frame: Window, scenario: Scenario, path: BenchPath, repo
     const mount = mountOf(entries, crossingTicks[0]!, frameEnd)
     return { ...work, ...holdOf(entries, mount, lastCrossingEnd, crossingStart) }
   }
-  // When the bench reports: the mount that stayed for each crossing (its own,
-  // or the remeasure at its first layout) and how its post-paint decodes ended.
+  // When the bench reports: every mount of each crossing (its own, a remeasure
+  // at its first layout, or a remount when art came back) and how their
+  // post-paint decodes ended, in total and per mount.
   function decodesAtReport() {
     const entries = spans()
     for (const { row, pair, from, to } of mounted) {
-      const stayed = entries.filter(entry => entry.startTime >= from && entry.startTime < to)
+      const mounts = entries.filter(entry => entry.startTime >= from && entry.startTime < to)
         .map(detailOf).filter(detail => (detail.step === 'mount' || detail.step === 'remeasure') && pair && detail.from === pair[0] && detail.to === pair[1])
-      Object.assign(row.firstFrame!, { remeasured: stayed.some(detail => detail.step === 'remeasure') },
-        postPaintDecodes(entries, stayed.slice(-1)))
+      Object.assign(row.firstFrame!, { remeasured: mounts.some(detail => detail.step === 'remeasure') },
+        crossingDecodes(entries, mounts))
     }
   }
   function finish() {
