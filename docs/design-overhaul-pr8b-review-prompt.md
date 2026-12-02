@@ -232,3 +232,23 @@ live crossings.
   with no pointer down.
 - **Landing: merge after Codex's read of round two,** unless that read finds a blocking issue,
   which comes to Beni first.
+
+## Codex's read of round two, and the landing
+
+Codex read `05ed667` and posted
+[its verdict](https://github.com/BeniCheni/kickoff/pull/420#issuecomment-7351291566) at about
+11:00 AM EST on Wed 2 Dec: **Mergeable after fixes**. All five items still open from the re-read
+are fixed. Its comment said the sitting was still owed, but Beni had sat at about 10:10 AM. One new
+medium finding: the first-layout check compares the hold's sizes but not their positions, so a
+slide that moves without changing size keeps its old position for that crossing. Codex showed
+10 px when the Rack's container widens without the Rack resizing, and about 1 px when rounding
+hides a fractional width change (`src/lib/stillCrossing.ts:68` and `:247–252`). Three low items
+came with it: four fallback tests run without an observer, the zero-read spy misses the offset
+getters, and the body's line 44 overstates the observer's role. The PM seat confirmed the medium
+finding in the code.
+
+**Beni's ruling, about 11:52 AM EST: merge, fix before PR 9.** The PM seat marked #420 ready and
+squashed it into `overhaul/second-edition` as `6052579` at 11:53 AM EST, with `--match-head-commit
+05ed667`. Its parent is `237f148`, and its tree equals `05ed667`'s. A small follow-up PR adds the
+position check and the three low items, gets Codex's read, and lands before the v0.6.0 release PR.
+The phone bench was stopped.
