@@ -25,6 +25,11 @@ read the four commits against the brief at about 9:05 PM EST on Mon 30 Nov 2026.
   as `237f148` does. The prepared width replaces the forced `clientWidth` read.
 - The next pair is assumed to be index to index + 1; a different pair falls back to measuring.
 
+*Correction, from the cold read:* this check read the design, not every path. At `ba0d800` the
+handoff compared the lane, images and sources, but a resize in the same task as the start bypassed
+invalidation (finding 1), and 48 ms of a drag could enter a judged 50 ms interval (finding 2).
+Fix rounds one and two closed both.
+
 **The bench, as read.**
 
 - A swipe's frames before lift go to `beforeLift`, unjudged. The run's top-level Swipes figures
@@ -39,9 +44,10 @@ string. Next's client chunks at the head carry the new bench calls and the strin
 `kickoff-bench-span`, `kickoff-bench-governor`, `kickoff-bench-sampled` and `prepare-decode`. The
 base's client chunks carry none of them. Every call sits behind the same `typeof
 __KICKOFF_BENCH_CANDIDATES__` guard that the base's Layer off flag uses, so it never runs there.
-The brief asked only that no shipped Vite edition carry a new string, so this is within it. But
-the PR body's gating section does not say that Next now ships this inert code. Low, for the
-cold read to weigh.
+The brief said both that no shipped Vite edition carry a new string and that the bench's
+strings are harness-only and do not ship; Next's output meets the first and not the second. The
+PR body's gating section did not say that Next now ships this inert code. The cold read raised it
+as finding 6, and Beni accepted it on 1 Dec (below).
 
 **The phone bench.** On the builder's machine, 7579 and 7580 listen on loopback from the PR 8b
 checkout, and 7581 listens on the LAN from the same checkout at `ba0d800`. The base serves
@@ -92,8 +98,9 @@ one low:
 7. A blank line at the end of the sitting sheet.
 
 It corroborated the stepped clock (1,207 of 1,207 frames at 390 and 1000 in both themes), the
-flash gate (48 of 48 crossings; the report-mode entry is consistent with ideas row 149's capture
-variability), the cell sets and the gates (1,739 root tests in 132 files, 177 web).
+runner's `steppedCrossings` at 1000 px, three runs per build (48 of 48 crossings; the report-mode
+entry is consistent with ideas row 149's capture variability; it did not run the full
+report or `--enforce` runner), the cell sets and the gates (1,739 root tests in 132 files, 177 web).
 
 The PM seat checked findings 1, 3 and 6 against the code and agrees with them.
 
@@ -107,7 +114,7 @@ The PM seat checked findings 1, 3 and 6 against the code and agrees with them.
   out of Next.
 
 Fix round one (of at most two) went to the builder session the same morning, covering findings 1
-to 5 and 7. The fix must not bring back a forced layout read on the normal path. The builder
+to 5 and 7. This file summarizes that message; it is not archived verbatim. The fix must not bring back a forced layout read on the normal path. The builder
 reruns the stepped clock, the flash gate, the cell sets and the desk bench, and serves the fixed
 head on 7581 for the sitting.
 
@@ -116,7 +123,9 @@ head on 7581 for the sitting.
 The builder pushed round one on Tue 1 Dec 2026 as `29ba57b` (finding 1: the crossing checks the
 hold's stocks at its first layout, when the Rack's ResizeObserver reports, and remeasures before
 paint if they no longer fit), `6add9ce` (findings 2 to 5, bench only) and `9861044` (finding 7 and
-the sheet). The body's Gating section now names the Next outputs that carry bench strings.
+the sheet). `6add9ce` is mostly bench work, but it also changes the production per-plate decode
+catch and passes a remeasure flag; #420's Gating section names both in the hosted Vite output.
+The body's Gating section now names the Next outputs that carry bench strings.
 
 Every gate and proof passed again except the flash gate. Inside the full evidence runner, the
 first automatic crossing (sat to sun) tripped on the head's harness in 4 of 5 runs, at 53.0 to
@@ -125,17 +134,19 @@ the same frame in 2 of 12 runs and the head in 0 of 12. The cause is unproven.
 
 **Beni's ruling, about 3:30 PM EST: Probe.** The builder runs the full runner six more times,
 alternating base and head, with the machine to itself, and records the face share every time. If
-the base trips, the frame is capture noise that both builds draw (ideas row 149). If only the head
-trips, the PM seat puts fix round two to Beni.
+the base trips at least once, the frame is capture noise that both builds draw (ideas row 149). If
+only the head trips, three of three head runs against none of three base runs, the PM seat puts
+fix round two to Beni.
 
 ## The probe, and Beni's flash ruling
 
 The builder's probe (six full runner runs, alternating base and head, 3:31 to 5:34 PM) fit neither
-outcome. Sat to sun passed in all six. The head tripped once, on Monday to the first night at
-1000 (53.09%), and the base never did. A frame-recording repeat of the runner's own capture step
-gave 48 passing crossings on both builds, with near misses of 47 to 48% on each. Across both days,
-inside the runner the head tripped in 5 of 8 runs and the base in 0 of 5; standalone the base
-tripped in 2 of 12 and the head in 0 of 12.
+outcome: the base never tripped, and the head tripped in one of three runs, not three of three.
+Sat to sun passed in all six. The head's trip was Monday to the first night at 1000 (53.09%). A
+frame-recording repeat of the runner's own capture step gave 48 passing crossings in total across
+both builds, with near misses of 47 to 48% on each. Across both days, pooling the round-one head
+(`9861044`) and the earlier head (`ba0d800`), inside the runner the head tripped in 5 of 8 runs
+and the base in 0 of 5; standalone the base tripped in 2 of 12 and the head in 0 of 12.
 
 **Beni's ruling, about 6:40 PM EST: Accept.** The flash gate is waived for #420 as ideas row 149's
 capture noise, because the base's code draws the same jumps. A runner fix goes on the ideas list:
@@ -179,7 +190,8 @@ keeps the stocks, remeasured, where the base drops them.
 layout read at the start, which is the cost PR 8b removes. A resize after the first paint still
 drops the stocks, as Pass 2 ruled.
 
-Fix round two, the last under the seat rulings, went to the builder at about 7:00 PM EST. The
+Fix round two, the last under the seat rulings, went to the builder at about 7:00 PM EST. This
+file summarizes that message; it is not archived verbatim. The
 rack test's isolation is a test-only idea for the PM seat to file.
 
 ## Fix round two, and its read
@@ -209,17 +221,24 @@ Beni sat the seven runs on Wed 2 Dec 2026, about 10:10 to 10:30 AM EST, on Safar
 seat read the 45 screenshots with macOS Vision. The screenshots stay out of the repo.
 
 - **Automatic, Shipping, run 1** (layer live, 2,759 canvas samples). One frame over 33.4 ms,
-  in crossing 2: frame 1, 35 ms, committed 26 ms into it, with `renderMs` 10.
+  in crossing 2: frame 1, 35 ms. The bench's mutation observer saw the crossing 26 ms into that
+  frame (`committedAtMs`), and `renderMs`, timed from the update request to the layout effect and
+  so possibly including scheduling, read 10 ms.
   - All five crossings used the hold's stocks, decoded before the start, with zero width or
     mount reads and 0 to 1 ms of insertion.
   - The other first frames ran 31, 32, 28 and 27 ms.
 - **Automatic, Shipping, run 2.** The governor stilled the Rack at 1,021 ms. Its first second had
-  a p95 of 21 ms, from frames of 39, 40 and 21 ms at 92, 193 and 375 ms, none with a pointer down.
-  No crossing drew stocks (`stocks: none`), so this run did not test the fix.
+  a p95 of 21 ms, with frames over 17.5 ms of 39, 40 and 21 ms at 92, 193 and 375 ms, none with a
+  pointer down. No crossing drew live stocks (`stocks: none`), so this run did not test the
+  crossing fix.
 - **Automatic, Layer off, both runs.** No frame over 33.4 ms. First frames ran 16 to 31 ms.
 - **Swipes, both runs.** No frame over 33.4 ms after lift in all ten swipes. Each drag held one
-  40 to 46 ms frame, reported in `beforeLift`. In run 1 the governor stilled at 1,033 ms on the
-  first swipe's drag frames (42 and 24 ms, pointer down).
+  40 to 46 ms frame, reported in `beforeLift`.
+  - Run 1 departed from the sheet: its first swipe began before the two-second wait, at about
+    0.9 s. The governor stilled at 1,033 ms. Its first second held two frames over 17.5 ms that
+    overlapped that swipe (42 and 24 ms, pointer down). Those two alone do not lift the p95 past
+    17.5 ms, so the still's cause is open. Run 1's post-lift result stands, as an early-swipe run.
+  - Run 2 followed the wait, and the Rack stayed live.
 - **Hold.** Two frames over 33.4 ms (worst 40 ms) around the early swipe, with the layer live.
 
 Against the PR 8 re-sit, the drops went from six (crossings 1 to 3 of both runs) to one in five
@@ -228,8 +247,8 @@ live crossings.
 **Beni's rulings, about 10:58 AM EST:**
 
 - **Sitting: Pass, file the frame.** The 35 ms frame is waived, as in #412. Two ideas rows will
-  follow: the crossing start's residual frame, and the governor stilling on page-load frames
-  with no pointer down.
+  follow: the crossing start's residual frame, and the governor stilling during startup with no
+  pointer down.
 - **Landing: merge after Codex's read of round two,** unless that read finds a blocking issue,
   which comes to Beni first.
 
@@ -243,7 +262,7 @@ medium finding: the first-layout check compares the hold's sizes but not their p
 slide that moves without changing size keeps its old position for that crossing. Codex showed
 10 px when the Rack's container widens without the Rack resizing, and about 1 px when rounding
 hides a fractional width change (`src/lib/stillCrossing.ts:68` and `:247–252`). Three low items
-came with it: four fallback tests run without an observer, the zero-read spy misses the offset
+came with it: four tests run without an observer (the push-scale test and three fallback cases), the zero-read spy misses the offset
 getters, and the body's line 44 overstates the observer's role. The PM seat confirmed the medium
 finding in the code.
 

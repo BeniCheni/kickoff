@@ -13,7 +13,8 @@ at `237f148` (PR 8's squash) and `main` at `7819d05` (#417, PR 8's record).
 - 30 Nov, about 7:09 PM EST, after the iPhone re-sit of #412: Automatic **Pass, file a fix**. The
   dropped frame at the start of automatic crossings 1 to 3 is waived in #412, and a follow-up PR
   finds and fixes the work done as a crossing starts, proven on the bench.
-- 30 Nov, about 7:28 PM EST ("Do these!"): the follow-up starts now.
+- 30 Nov, about 7:28 PM EST ("Do these!"): ideas rows 147 and 148 are folded into this PR. The
+  follow-up itself was authorized at 7:09 PM; the PM seat started it in its exchange with Beni.
 
 **What the re-sit measured** (`docs/design-overhaul-pr8-review-prompt.md`, "Beni's re-sit"). On
 Beni's iPhone in Safari 27.2, with the decorative layer live, crossings 1 to 3 each drop one frame
@@ -22,13 +23,17 @@ layer off, ten crossings drop none. The bench locates the frame but not the work
 desktop bench at 1× does not reproduce it (worst 16.8 ms on every path).
 
 **What the PM seat read at `237f148`.** As a crossing starts, `PosterRack.tsx`'s layout effect
-calls `stillCrossing()`, whose `mountStocks()` reads layout four times per slide
-(`getBoundingClientRect`, `offsetWidth`, `offsetHeight`) and inserts up to three layers of two or
-three new `<img>` elements from `currentSrc`, with clip paths and transforms
-(`src/lib/stillCrossing.ts:5-57`). In the same frame, `useRackRotation.ts` requests the strong-effect
-ticket, and `posterScene.ts`'s `draw()` clears `--push`, writes the canvas clip and height, and
-reads `offsetTop` and `clientHeight` (`src/lib/posterScene.ts:33-38`, `:126-143`). Any of these, or
-the first decode of the new images, could be the frame. None is proven.
+calls `stillCrossing()`, whose `mountStocks()` reads the Rack's box once per mount, then three
+geometry values per eligible slide (`getBoundingClientRect`, `offsetWidth`, `offsetHeight`), and
+inserts up to three layers of two or three new `<img>` elements from `currentSrc`, with clip paths
+and transforms (`src/lib/stillCrossing.ts:5-57`). In the same frame, `useRackRotation.ts` requests
+the strong-effect ticket. Once the crossing is active, `posterScene.ts` pauses the Rack's painter
+for a Shipping crossing; only a draw that runs before the crossing is active clears `--push`,
+writes the canvas clip and height, and reads `offsetTop` and `clientHeight`
+(`src/lib/posterScene.ts:33-38`, `:126-143`, `:220-225`). Any of these, or the first decode of
+the new images, could be the frame. None is proven.
+
+*Corrected after #423's cold read: the brief as delivered (below) is unchanged.*
 
 **Folded in from the ideas list** (#418, rows 147 and 148), because the same sitting can settle
 them and both are bench-only: the bench judges a swipe from lift, and each governor still reports
