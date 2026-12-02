@@ -202,3 +202,33 @@ WHAT TO CHECK. (1) Each still-open item from your re-read: fixed, accepted by Be
 FIX SCOPE. None. Push nothing, edit nothing, approve nothing, change no label, and do not mark it ready. Write each issue as a finding with file and line, how you verified it, and the smallest change, so Beni can rule on it.
 THE COMMENT. Post one comment on #420, verdict first: "Mergeable now", "Mergeable after fixes" or "Not mergeable", noting whether Beni's phone sitting is still owed. Then the head you read, each prior item's status, a table of any new findings, what you corroborated, and your limits. Keep local paths, the LAN address and private material out of it. Then stop, and reply in chat with the comment's link and the verdict.
 ````
+
+## Beni's sitting on `05ed667`
+
+Beni sat the seven runs on Wed 2 Dec 2026, about 10:10 to 10:30 AM EST, on Safari 27.2. The PM
+seat read the 45 screenshots with macOS Vision. The screenshots stay out of the repo.
+
+- **Automatic, Shipping, run 1** (layer live, 2,759 canvas samples). One frame over 33.4 ms,
+  in crossing 2: frame 1, 35 ms, committed 26 ms into it, with `renderMs` 10.
+  - All five crossings used the hold's stocks, decoded before the start, with zero width or
+    mount reads and 0 to 1 ms of insertion.
+  - The other first frames ran 31, 32, 28 and 27 ms.
+- **Automatic, Shipping, run 2.** The governor stilled the Rack at 1,021 ms. Its first second had
+  a p95 of 21 ms, from frames of 39, 40 and 21 ms at 92, 193 and 375 ms, none with a pointer down.
+  No crossing drew stocks (`stocks: none`), so this run did not test the fix.
+- **Automatic, Layer off, both runs.** No frame over 33.4 ms. First frames ran 16 to 31 ms.
+- **Swipes, both runs.** No frame over 33.4 ms after lift in all ten swipes. Each drag held one
+  40 to 46 ms frame, reported in `beforeLift`. In run 1 the governor stilled at 1,033 ms on the
+  first swipe's drag frames (42 and 24 ms, pointer down).
+- **Hold.** Two frames over 33.4 ms (worst 40 ms) around the early swipe, with the layer live.
+
+Against the PR 8 re-sit, the drops went from six (crossings 1 to 3 of both runs) to one in five
+live crossings.
+
+**Beni's rulings, about 10:58 AM EST:**
+
+- **Sitting: Pass, file the frame.** The 35 ms frame is waived, as in #412. Two ideas rows will
+  follow: the crossing start's residual frame, and the governor stilling on page-load frames
+  with no pointer down.
+- **Landing: merge after Codex's read of round two,** unless that read finds a blocking issue,
+  which comes to Beni first.
