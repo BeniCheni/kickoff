@@ -10,6 +10,8 @@ const wide: Record<string, [number, number, number, number]> = {
 const narrow: Record<string, [number, number, number, number]> = {
   left: [-260, 8, 214, 288], center: [30, 0, 270, 360], right: [334, 8, 214, 288], outside: [600, 8, 214, 288],
 }
+// The same Rack width with a narrower centred slide.
+const slim: Record<string, [number, number, number, number]> = { ...wide, center: [70, 0, 240, 320] }
 let boxes = wide, rackWidth = 390
 const photographs = ['sat', 'europa', 'sun', 'register', 'mon']
 
@@ -56,7 +58,7 @@ const stocks = (faces: HTMLElement) => [...faces.querySelectorAll('.rack-still-s
 
 // jsdom has no ResizeObserver. This one delivers when told, as a browser does
 // after layout and before paint: every new target first, then any that changed.
-function observers() {
+function observers({ borderBoxSize = true } = {}) {
   const live = new Set<{ callback: ResizeObserverCallback; targets: Map<Element, string> }>()
   const sizeOf = (target: Element) => {
     // A frame's border box is its untransformed size, as offsetWidth reads it.
@@ -75,7 +77,7 @@ function observers() {
         const [inlineSize, blockSize] = sizeOf(target)
         if (last === inlineSize + 'x' + blockSize) return []
         record.targets.set(target, inlineSize + 'x' + blockSize)
-        return [{ target, borderBoxSize: [{ inlineSize, blockSize }] } as unknown as ResizeObserverEntry]
+        return [{ target, ...(borderBoxSize && { borderBoxSize: [{ inlineSize, blockSize }] }) } as unknown as ResizeObserverEntry]
       })
       if (entries.length && live.has(record)) record.callback(entries, {} as ResizeObserver)
     }
@@ -88,6 +90,7 @@ afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(
 it('mounts the hold’s decoded stocks without reading a box, identical to measuring at the start', async () => {
   vi.useFakeTimers()
   layout()
+  const deliver = observers()
   const measured = rack()
   const stopMeasured = stillCrossing(measured, 1, 2)
   const expected = stocks(measured)
@@ -96,6 +99,7 @@ it('mounts the hold’s decoded stocks without reading a box, identical to measu
 
   const faces = rack()
   const stop = prepareCrossing(faces, 1, 2)
+  deliver()
   expect(faces.querySelector('.rack-still-stock')).toBeNull()
   vi.advanceTimersByTime(1000)
   // Nothing draws during the hold; every plate is decoding.
@@ -105,6 +109,10 @@ it('mounts the hold’s decoded stocks without reading a box, identical to measu
   const end = stillCrossing(faces, 1, 2)
   stop()
   expect(reads).not.toHaveBeenCalled()
+  // The first layout reads the Rack's width in the observer, as the base did, and no box.
+  const before = boxReads()
+  deliver()
+  expect(boxReads()).toBe(before)
   expect(stocks(faces)).toEqual(expected)
   expect(faces.hasAttribute('data-still-crossing')).toBe(true)
   end()
@@ -222,12 +230,68 @@ it('mounts the hold’s stocks when their decodes fail, as undecoded plates moun
   const expected = stocks(measured)
   stopMeasured()
   HTMLImageElement.prototype.decode = vi.fn(() => Promise.reject(new DOMException('decode failed', 'EncodingError')))
+  const deliver = observers()
+  const faces = rack()
+  const stop = prepareCrossing(faces, 1, 2)
+  deliver()
+  vi.advanceTimersByTime(1000)
+  await vi.runAllTimersAsync()
+  const before = boxReads()
+  const end = stillCrossing(faces, 1, 2)
+  stop()
+  deliver()
+  expect(boxReads()).toBe(before)
+  expect(stocks(faces)).toEqual(expected)
+  end()
+})
+
+it('measures at the start without a ResizeObserver, so a Rack narrowed since the hold is not drawn stale', () => {
+  vi.useFakeTimers()
+  layout()
+  vi.stubGlobal('ResizeObserver', undefined)
   const faces = rack()
   const stop = prepareCrossing(faces, 1, 2)
   vi.advanceTimersByTime(1000)
-  await vi.runAllTimersAsync()
+  boxes = narrow
+  rackWidth = 330
+  reads.mockClear()
   const end = stillCrossing(faces, 1, 2)
   stop()
+  expect(reads).toHaveBeenCalled()
+  const measured = rack()
+  const stopMeasured = stillCrossing(measured, 1, 2)
+  const expected = stocks(measured)
+  stopMeasured()
+  expect(expected).toHaveLength(3)
+  expect(stocks(faces)).toEqual(expected)
+  // Its start width is the baseline: a later resize drops the stocks.
+  rackWidth = 390
+  window.dispatchEvent(new Event('resize'))
+  expect(faces.querySelector('.rack-still-stock')).toBeNull()
+  end()
+})
+
+it.each([
+  ['a window resize before the observer runs', true, true],
+  ['observer entries without borderBoxSize', false, false],
+] as const)('remeasures a slide narrowed under a Rack of the same width, after %s', (_, borderBoxSize, windowFirst) => {
+  vi.useFakeTimers()
+  layout()
+  const deliver = observers({ borderBoxSize })
+  const faces = rack()
+  const stop = prepareCrossing(faces, 1, 2)
+  deliver()
+  vi.advanceTimersByTime(1000)
+  boxes = slim
+  const end = stillCrossing(faces, 1, 2)
+  stop()
+  if (windowFirst) window.dispatchEvent(new Event('resize'))
+  deliver()
+  const measured = rack()
+  const stopMeasured = stillCrossing(measured, 1, 2)
+  const expected = stocks(measured)
+  stopMeasured()
+  expect(expected).toHaveLength(3)
   expect(stocks(faces)).toEqual(expected)
   end()
 })

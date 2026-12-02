@@ -212,14 +212,17 @@ export function stillCrossing(rack: HTMLElement, from: number, to: number) {
   let clear: (() => void) | undefined
   const observable = typeof ResizeObserver !== 'undefined'
   // The hold's stocks, if they still describe this crossing. Taking them reads no layout.
-  let usable = rack.hasAttribute('data-art-capable') ? takePrepared(rack, from, to, eligibleStocks(rack, from, to).stocks) : undefined
+  const taken = rack.hasAttribute('data-art-capable') ? takePrepared(rack, from, to, eligibleStocks(rack, from, to).stocks) : undefined
+  // Only an observer can confirm them at the first layout; without one the
+  // crossing measures at its start, as it always did.
+  let usable = observable ? taken : undefined
   // The width a later resize is judged against. With the hold's stocks it is
   // settled at the crossing's first layout, which the Rack's ResizeObserver
   // reports before that frame paints, so the start forces no layout.
   let baseline: number | undefined
-  if (!usable || !observable) {
+  if (!usable) {
     const read = inBench ? performance.now() : 0
-    baseline = usable ? usable.width : rack.clientWidth
+    baseline = rack.clientWidth
     if (inBench) benchSpan('width', read)
   }
   let confirming: Prepared | undefined
@@ -228,7 +231,7 @@ export function stillCrossing(rack: HTMLElement, from: number, to: number) {
     if (!resized && rack.hasAttribute('data-art-capable')) {
       if (!clear) {
         clear = mountStocks(rack, from, to, usable)
-        if (observable) confirming = usable
+        confirming = usable
         usable = undefined
       }
     } else {
@@ -237,12 +240,17 @@ export function stillCrossing(rack: HTMLElement, from: number, to: number) {
       confirming = undefined
     }
   }
-  /** The hold measured these stocks at its width and frame sizes; the first layout shows whether they still hold. */
+  /**
+   * The hold measured these stocks at its width and frame sizes; the first
+   * layout shows whether they still hold. A frame the entries do not size (a
+   * window resize before the observer ran, or no borderBoxSize) is read here.
+   */
   function stillFits(ready: Prepared, width: number, entries: readonly ResizeObserverEntry[]) {
     if (width !== ready.width) return false
     return ready.stocks.every(({ frame, size }) => {
       const box = entries.find(entry => entry.target === frame)?.borderBoxSize?.[0]
-      return !box || (Math.round(box.inlineSize) === size[0] && Math.round(box.blockSize) === size[1])
+      const [inline, block] = box ? [Math.round(box.inlineSize), Math.round(box.blockSize)] : [frame.offsetWidth, frame.offsetHeight]
+      return inline === size[0] && block === size[1]
     })
   }
   function checkWidth(entries: readonly ResizeObserverEntry[] = []) {
