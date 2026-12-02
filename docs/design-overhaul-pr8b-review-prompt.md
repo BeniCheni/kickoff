@@ -252,3 +252,11 @@ squashed it into `overhaul/second-edition` as `6052579` at 11:53 AM EST, with `-
 05ed667`. Its parent is `237f148`, and its tree equals `05ed667`'s. A small follow-up PR adds the
 position check and the three low items, gets Codex's read, and lands before the v0.6.0 release PR.
 The phone bench was stopped.
+
+## The follow-up
+
+At about 11:55 AM EST the PM seat sent the builder the follow-up: at the first layout, check the
+hold's stock positions relative to the Rack, and their scale, as well as their sizes. The prepared
+start stays layout-free. Codex's two cases become tests, and the three low items are fixed. It
+goes into `overhaul/second-edition` from `6052579` as its own draft PR with Codex's read, and it
+lands before the v0.6.0 release PR. Ideas rows 151 to 155 hold the rest.
