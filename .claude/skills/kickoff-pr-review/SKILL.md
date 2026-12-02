@@ -64,9 +64,10 @@ Rules the cycle runs on:
   models. The builder's vendor holds Pass 2 and its fix rounds. The fresh Pass 2.5 seat wrote
   neither the build nor any fix. Its only written deliverables are one PR comment and the
   Executive Summary Brief.
-- **The pre-read is not a pass.** On a Tier 3 PR that Claude builds, a fresh Claude Code
-  session on a different model reads the build before Pass 0 (README seats table). It posts
-  nothing, its findings reach only the builder, and no brief cites it.
+- **The pre-read is not a pass.** On a Fable-built Tier 3 PR only, a fresh Claude Code session
+  on Opus 5.5 reads the build before Pass 0 (README seats table). It posts nothing, its findings
+  reach only the builder, and no brief cites it. A Tier 3 PR that Beni starts on Opus goes
+  straight to Pass 0.
 - **At most two fix rounds.** Pass 2.5 re-reads each round. After the second, whatever is
   still open goes to Beni at Pass 3, and he may order another round.
 - **Pass 2.5 re-runs the evidence.** Every number in the brief comes from a command run in
