@@ -1,9 +1,10 @@
 import { act, fireEvent, render } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../src/App'
 import { FixturesPage } from '../../src/components/FixturesPage'
 import { PosterRack } from '../../src/components/PosterRack'
 import { strong } from '../../src/lib/decorationFrames'
+import { strongScheduler } from '../../src/lib/decorativeTime'
 import { FIRST_HOLD, CROSS, HOLD } from '../../src/lib/rackRotation'
 import { useMotionController } from '../../src/lib/useMotionController'
 import { bookWeek, posterBooks } from '../../src/lib/lensSelectors'
@@ -22,6 +23,14 @@ function Rack() {
 }
 const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms))
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
+// The strong-effect scheduler is one module-level object for the whole file. A Rack
+// unmounted by the setup file's cleanup, which runs after the timers above are real
+// again, releases its ticket at the real performance.now(), and the scheduler then
+// holds its quiet interval until that real time plus 400 ms. Each test's fake clock
+// starts at 0, so in a worker running longer than a first hold, the next test's
+// crossing would wait. Every importer shares this object, so giving it a fresh
+// scheduler's methods gives each test its own state.
+beforeEach(() => { Object.assign(strong, strongScheduler()) })
 
 it.each(['hover', 'focus', 'touch'])('suspends the remaining hold while the reader uses %s', method => {
   vi.useFakeTimers()
@@ -327,4 +336,25 @@ it('keeps the granted crossing ticket on repeated visible samples', () => {
   expect(marker.hasAttribute('aria-current')).toBe(false)
   advance(320)
   expect(rack.hasAttribute('data-crossing')).toBe(false)
+})
+
+describe('after a ticket released on the real clock', () => {
+  // What the Rack's cleanup does in a worker that has run for a minute: it
+  // releases a granted ticket at real time 60,000 ms, so the shared scheduler
+  // stays quiet until 60,400 ms. The file's beforeEach runs after this.
+  beforeAll(() => {
+    const ticket = strong.request('auto', 1800)
+    strong.advance(59000)
+    ticket.cancel(60000)
+  })
+
+  it('grants the next test its first ticket at once', () => {
+    const ticket = strong.request('auto', 1800)
+    try {
+      strong.advance(0)
+      expect(ticket.progress(0)).toBe(0)
+    } finally {
+      ticket.cancel(0)
+    }
+  })
 })
