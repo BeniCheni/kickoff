@@ -1,5 +1,5 @@
 import { act, fireEvent, render } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../src/App'
 import { FixturesPage } from '../../src/components/FixturesPage'
 import { PosterRack } from '../../src/components/PosterRack'
@@ -319,17 +319,6 @@ it('waits for the strong ticket and the quiet interval before starting an automa
   expect(rack.getAttribute('data-crossing')).toBe('auto')
 })
 
-it('does not carry a ticket released on the real clock into the next test', () => {
-  // What the Rack's cleanup does in a worker that has run for a minute: release a
-  // granted ticket at real time 60,000 ms. Without per-test scheduler state the
-  // next test's crossing, at fake time 9,000 ms, waits for 60,400 ms.
-  const ticket = strong.request('auto', 1800)
-  strong.advance(0)
-  expect(strong.busy()).toBe(true)
-  ticket.cancel(60000)
-  expect(strong.busy()).toBe(false)
-})
-
 it('keeps the granted crossing ticket on repeated visible samples', () => {
   vi.useFakeTimers()
   const view = render(<Rack />)
@@ -347,4 +336,25 @@ it('keeps the granted crossing ticket on repeated visible samples', () => {
   expect(marker.hasAttribute('aria-current')).toBe(false)
   advance(320)
   expect(rack.hasAttribute('data-crossing')).toBe(false)
+})
+
+describe('after a ticket released on the real clock', () => {
+  // What the Rack's cleanup does in a worker that has run for a minute: it
+  // releases a granted ticket at real time 60,000 ms, so the shared scheduler
+  // stays quiet until 60,400 ms. The file's beforeEach runs after this.
+  beforeAll(() => {
+    const ticket = strong.request('auto', 1800)
+    strong.advance(59000)
+    ticket.cancel(60000)
+  })
+
+  it('grants the next test its first ticket at once', () => {
+    const ticket = strong.request('auto', 1800)
+    try {
+      strong.advance(0)
+      expect(ticket.progress(0)).toBe(0)
+    } finally {
+      ticket.cancel(0)
+    }
+  })
 })
