@@ -27,6 +27,11 @@ starting:
 `CLAUDE.md` keeps each moved section's heading with a pointer, so older citations of
 `CLAUDE.md`, "Scheduled sync" and the like still resolve.
 
+[`docs/GLOSSARY.md`](docs/GLOSSARY.md) defines Kickoff's words, from *fixture* to *synthesis*,
+and maps the review's words to elenchus's. Use them as defined there. The glossary adds no
+rule: where it disagrees with this file, `CLAUDE.md`, a rules file, the house rules
+(`docs/HONESTY.md`) or the review skill, they win.
+
 The one rule that outranks everything else: fixture data is **generated and diffed, never
 typed**. `src/data/*.json` is written only by `npm run sync` — do not hand-edit it, and
 never render a kickoff time the league hasn't set.

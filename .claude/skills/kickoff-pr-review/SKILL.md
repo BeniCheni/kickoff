@@ -51,10 +51,10 @@ adjudicate on evidence re-run at the tip.
 
 | Pass | When Claude builds (default) | When Codex builds | Leaves behind |
 |---|---|---|---|
-| **0 — brief the cold review** | Codex | PM seat | Pass 1 prompt from a fresh read of the PR and repo, with tailored context, `/kickoff-pr-review <N> --pass 1` and the sealed appendix (§8) |
-| **1 — cold review** | Fresh Codex session | Fresh Claude Code session | One report-only PR comment with reproduced findings and the smallest change for each (§5) |
-| **1.5 — rebuttal brief** | Codex | PM seat | Pass 2 prompt with each finding and its reproduction for the builder to accept, contest, or accept but contest the characterisation. Attribute Beni's rulings to him |
-| **2 — rebuttal** | Claude Code builder | Codex builder | A disposition for each finding in one PR comment with any fix SHA. This seat owns every fix round and prepares a release only with Beni's ruling on the number |
+| **0 — brief the cold review** | Codex | PM seat | Pass 1 prompt from a fresh read of the PR and repo, with tailored context, `/kickoff-pr-review <N> --pass 1` and the sealed appendix (§8). Its own text, not the appendix, quotes word for word, with dates, the build-spec lines and Beni's rulings that no tracked file holds, or says "none". When another seat writes the brief, the PM seat hands it those lines in its opener (§0, "Brief the receiving seat") |
+| **1 — cold review** | Fresh Codex session | Fresh Claude Code session | One report-only PR comment with reproduced findings in two groups, against the spec and then against the standards, and the smallest change for each (§5) |
+| **1.5 — rebuttal brief** | Codex | PM seat | Pass 2 prompt with each finding, under its number and group, and its reproduction for the builder to accept, contest, or accept but contest the characterisation. Attribute Beni's rulings to him and quote them word for word. When another seat writes the brief, the PM seat hands it any ruling that no tracked file holds in its opener (§0) |
+| **2 — rebuttal** | Claude Code builder | Codex builder | A disposition for each finding, under its number, in one PR comment with any fix SHA. This seat owns every fix round and prepares a release only with Beni's ruling on the number |
 | **2.5 — synthesis** | Fresh Codex seat | Fresh Claude Code seat | One PR comment and the Executive Summary Brief in chat. The seat independently re-runs the tip, scores every clause of the gate and escalates with the handoff block (§7 step 8) |
 | **3 — adjudication** | Beni | Beni | Rules on remaining disputes and gives the word to merge. Beni merges and tags every release |
 
@@ -145,7 +145,7 @@ The reviewer raises it. Tier 3 Pass 2.5 always escalates with the scored gate, t
   the full diff against the remote PR base and each rebuttal commit on its own. Re-run §2
   and every §4 cell class the rebuttal touched. Verify every "fixed" row against the code.
   Deliver the Executive Summary Brief (`executive-brief.md`) in chat and one short PR comment
-  recording the corroboration and escalation.
+  recording the corroboration, any findings it adds and the escalation.
 
 ## 1. Read, in this order
 
@@ -159,7 +159,13 @@ The reviewer raises it. Tier 3 Pass 2.5 always escalates with the scored gate, t
    `$(dirname "$(git rev-parse --git-common-dir)")/../Fergie Time Design System/`, never
    `$PWD/..` (local-only, unreleased); if it is absent from the machine, say so and treat the
    brief as the top. Note
-   every precedence resolution you make in the PR conversation.
+   every precedence resolution you make in the PR conversation. The same rungs under a
+   workstream's name count as this lineage (`docs/<workstream>-implementation-prompt.md`; a
+   workstream's plan stands where the proposal does). `docs/README.md` is where to start, not
+   a complete index, and a release can ship from a document cycle with another number. Where
+   the index has no entry, follow the cycle's or the workstream's name and search the tracked
+   files (`git ls-files docs`). The lineage and Beni's rulings on the PR are "the spec" that a
+   spec finding quotes (`pr-comment.md`).
 3. The process notes: the `## Process notes` tails of the current and previous
    `docs/vX.Y.Z-ideas.md`. They bind you.
 4. The diff (`git diff origin/<base-ref>...<tip-sha>`). Use the fetched remote base, since a
@@ -249,9 +255,10 @@ then Added / Changed / Fixed, then **Deliberately not done**.
 - **Smoke pass** if the diff is docs or tooling: build, load at 390 and ~1000, confirm the
   header's version string and `scrollWidth`. If the sandbox refuses `listen`, compare
   `npm run build` output at base and head and report it as the smoke substitute (#382).
-- **Re-run whatever the PR's own verification matrix promised.** Read it out of the proposal;
-  do not trust the PR body's account of it. With no proposal (§1 step 2), run the PR body's
-  promised checks and say in the comment that no spec backed them.
+- **Re-run whatever the PR's own verification matrix promised.** Read it out of the spec: the
+  proposal, another spec source, or a build spec the invoking prompt quotes (`pr-comment.md`).
+  Do not trust the PR body's account of it. Where no spec line backs a check, run the check the
+  PR body promises and say in the comment that no spec backed that one.
 - **Latent paths need synthetic data.** The snapshot usually holds zero postponed, cancelled or
   in-play fixtures, but a weekend sync writes live rows. A test that mutates a real-snapshot row
   must scope every query to that row (`within`), and must not pick its rows by `status` or
@@ -273,6 +280,9 @@ then Added / Changed / Fixed, then **Deliberately not done**.
 
 Reviewers put each fix in a finding (§7 step 2). Give the file and line, the command or probe
 that reproduced it, expected and observed behaviour, and the smallest change that addresses it.
+Put the finding in its group (`pr-comment.md`). One that rests on a line of the spec goes under
+"Against the spec", names its kind and quotes that line. Every other finding goes under "Against
+the standards".
 
 The builder applies the following policy in Pass 2 and each fix round.
 
@@ -316,15 +326,18 @@ parentheses. Rows are renumbered, so cite the file with the row. See §9 for pro
    ([`web/README.md`](../../../web/README.md), [`web/vercel.json`](../../../web/vercel.json))
    before calling it a gap (#370, #382).
 2. **Post one PR comment per pass**, using [pr-comment.md](pr-comment.md). Give the verdict,
-   findings and smallest changes, unreproducible leads, the checks and matrix as run,
-   precedence and human-review resolutions, out-of-scope candidates and the retro. Name the
-   reviewed SHA and any checks you could not run. The verdict is **Mergeable now**,
-   **Mergeable after fixes** with the required fixes identified, or **Not mergeable** with
-   the blocker. Pass 2.5 also delivers the Executive Summary Brief and its scored gate.
+   the findings in their two groups (against the spec, then against the standards) with
+   smallest changes, unreproducible leads, the checks and matrix as run, precedence and
+   human-review resolutions, out-of-scope candidates and the retro with each lesson marked
+   (§9). Name the reviewed SHA and any checks you could not run. The verdict is
+   **Mergeable now**, **Mergeable after fixes** with the required fixes identified, or
+   **Not mergeable** with the blocker. Pass 2.5 also delivers the Executive Summary Brief and
+   its scored gate.
 3. **Answer Beni's human-review items** from the invoking prompt in the review comment. Give a
    one-line answer to each "correct me if I'm wrong". The builder applies accepted changes
-   and records the resolutions and accepted costs in the spec of record. Refer owner decisions
-   to Beni. If the PR added or renamed a skill or changed its frontmatter, include a human
+   and records the resolutions and accepted costs in the spec of record, or in the rebuttal
+   comment where the PR has none (`pr-comment.md`). Refer owner decisions to Beni.
+   If the PR added or renamed a skill or changed its frontmatter, include a human
    check in a fresh session in a worktree of the PR branch before the merge. Repeat it in a
    fresh session in a worktree of `main` after the merge. Type the command and confirm it
    appears in the `/` menu.
@@ -382,8 +395,12 @@ ghosts. **A no-finding review of a real diff is a finding about the review.**
 ## 9. Retro, when this skill was the method
 
 In their PR comment, reviewers say what the procedure got right and what it got wrong.
-"Nothing to fix" needs the same evidence as any other finding. The PM seat files the lessons
-in the ideas file's `## Process notes`. For tooling, the builder can fold a lesson into the
-skill in the PR's own fix round. That edit makes the PR Tier 3. List the change in the
-rebuttal for the next reviewer.
+"Nothing to fix" needs the same evidence as any other finding. Mark each lesson *check* or
+*standard*. A lesson a machine can enforce is a check: it becomes a test, a lint rule or a
+workflow step. A lesson that takes judgement is a standard: it becomes written text. When in
+doubt, it is a check. The mark says what the lesson becomes when it is taken up; it does not
+take it up. The PM seat files the lessons, with their marks, in the ideas file's
+`## Process notes`. For tooling, the builder can fold a lesson into the skill in the PR's own
+fix round. That edit makes the PR Tier 3. List the change in the rebuttal for the next
+reviewer.
 The PM seat carries changes to the cycle into the owning instructions.

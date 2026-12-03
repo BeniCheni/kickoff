@@ -263,9 +263,12 @@ The **prompt ladder**'s brief for the design work, built on real **tokens** and 
 review pass.
 
 **Build spec**:
-The **prompt ladder**'s instructions to the **builder**, `docs/vX.Y.Z-implementation-prompt.md`.
-Where sources disagree, the design template outranks the **design brief**, which outranks the
-build spec. Elenchus has no equivalent term.
+The **prompt ladder**'s instructions to the **builder**: `docs/vX.Y.Z-implementation-prompt.md`,
+for example, or the same rung under a workstream's name, or build instructions that a prompt
+quotes word for word where no file holds them
+([comment shape](../.claude/skills/kickoff-pr-review/pr-comment.md)). Where sources disagree,
+the design template outranks the **design brief**, which outranks the build spec. Elenchus has
+no equivalent term.
 
 **Review prompt**:
 The **prompt ladder**'s adversarial review brief, `docs/vX.Y.Z-review-prompt.md`. The method
@@ -351,6 +354,17 @@ labelled as that vendor's claim
 ([shape](../.claude/skills/kickoff-pr-review/executive-brief.md)). Elenchus has no equivalent
 term.
 
+**Door**:
+What a merge opens, as the **executive brief**'s "Merge danger" calls it: one-way when a revert
+cannot undo what the merge has already done, two-way when a revert undoes it. The brief's
+[shape](../.claude/skills/kickoff-pr-review/executive-brief.md) lists kickoff's one-way doors,
+among them a release, the published **snapshot** and the **URL contract**. Elenchus has no
+equivalent term.
+
+**Blast radius**:
+What a wrong merge would break, and for whom; the **executive brief** states it beside the
+**door**. Elenchus has no equivalent term.
+
 **Handoff block**:
 The paste-ready block that ends each **Tier** 3 **Pass 2.5** brief: the squash command pinned to
 the head, its message, the tree check and the checks to run after, with tag commands for a
@@ -376,8 +390,24 @@ conditions. Elenchus: a [**Verdict**][elenchus]; it has no term for this wording
 
 **Finding**:
 One problem a review reports, with its **severity**, how it was verified and the smallest change
-that addresses it ([comment shape](../.claude/skills/kickoff-pr-review/pr-comment.md)). Elenchus:
+that addresses it ([comment shape](../.claude/skills/kickoff-pr-review/pr-comment.md)). Each is a
+**spec finding** or a **standards finding**, and one numbering runs through both. Elenchus:
 [**Finding**][elenchus].
+
+**Spec finding**:
+A **finding** that rests on a line of the spec, listed under "Against the spec" with its kind
+(missing or partial, scope creep, or built wrong) and that line quoted
+([comment shape](../.claude/skills/kickoff-pr-review/pr-comment.md)). The spec is the
+**proposal** or plan, the **design brief** and the **build spec** of the pull request's release
+or workstream, the design template, and the **CEO**'s rulings on the pull request. Elenchus has
+no equivalent term.
+
+**Standards finding**:
+Any other **finding**, listed under "Against the standards", which are the repo's standing rules
+and the review skill's checks
+([comment shape](../.claude/skills/kickoff-pr-review/pr-comment.md)). A pull request with no
+spec line to quote, such as one that only files a review cycle's record, has only these.
+Elenchus has no equivalent term.
 
 **Severity**:
 How much a **finding** matters: **High**, **Medium** or **Low**, as the
