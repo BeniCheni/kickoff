@@ -389,6 +389,15 @@ Every commit retains typecheck/tests and the `verify` job as described in §5. E
 
 **Rollback:** N8a keeps `web/` available for an immediate Beni-authorized hosting-root reversal; N8b rollback first restores that entry through a checked revert, proves it builds, then reverses root configuration to the recorded `web/` setting. Redeploy and prove SHA/stamp/fallbacks. Git history and local artifacts retain old code, and live schema stays backward-compatible. **Builder/review:** Sol Extra High for scoped cleanup, full pipeline for each N8a/N8b PR because runtime imports/build root change; isolated archival-only notes can fast-track. Beni decides any later release numbering separately.
 
+### Amended at the v0.6.0 release: the second edition is the reference
+
+The design overhaul shipped as v0.6.0 (`docs/design-overhaul-plan.md`, section 7.5). From the release tag forward:
+
+- P's base matrix is 3 tabs × 2 lenses × 2 themes × 360, 375, 390 and 1000 px: 48 cells in each app, not 72, because the clearing (v0.5.5) retired the Broadcast lens.
+- "No new animation" and "only D7 Moments and the Privacy foot may have deliberate visual deltas" apply against the release tag, which already carries the second edition's decorative layer, its motion control and its flash gate.
+- "Same font availability" in P's receipt is met by the self-hosted font files, not by a network that happens to answer.
+- The fonts sentence in the privacy facts no longer holds: the app's fonts are self-hosted and it links no Google Fonts. The privacy copy that N5 writes carries two new facts: the motion control's browser key, `kickoff-motion`, and that the font files come from the site itself.
+
 ## 8. What retires, and what is archived
 
 At N8 retire active reader imports of the **YouTube IFrame adapter/API loader** in `src/lib/momentsPlayer.ts`, its factory wiring/iframe host and Cinema overlay, YouTube-specific identity/permission/playability/observation schema branches and player-focused harness entry points. The new native media lifecycle gets its own coverage before old tests leave the runtime suite. The current adapter loads the YouTube API and constructs a nocookie iframe; it is not a native video adapter to rename. R(src/lib/momentsPlayer.ts:1–2,48,121–144,263–282); R(src/components/MomentsPlayerHost.tsx:1–35). Retain reusable queue/reference/filter logic only after proving its public-id/native lifecycle semantics; never carry a YouTube id regex into `watch`.
