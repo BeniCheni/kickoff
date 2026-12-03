@@ -210,12 +210,14 @@ Fourteen competitions: the five big domestic leagues of Spain, England, Italy, F
 Germany, the three European club cups, and six one-off super cups. 1,372 fixtures and six league
 tables as of 3 December 2026, synced from ESPN's public scoreboard and shown through two
 *lenses* over one fixture list: **Poster**, big and loud, and **Ledger**, dense and fast. The
-pictures are the v0.5.5 build at a phone's 390 px width, and a league table at desktop width.
+pictures are the v0.6.0 build at a phone's 390 px width, and a league table at desktop width.
+They were taken with motion off and without the photographs, so each cover shows the flat black
+stock the app falls back to.
 
 <p align="center">
-  <img src="docs/screenshots/2026-11-14/football-poster-light.jpg" width="230" alt="The Poster lens on a phone, light theme: next matchday Friday 20 November, Bayern Munich, Troyes and Athletic Club, above the empty week of 9–15 November. The switch reads Poster, then Ledger.">
+  <img src="docs/screenshots/2026-12-03/football-poster-light.jpg" width="230" alt="The Poster lens on a phone, light theme, from the snapshot synced 3 December 2026: under the band, the Rack's centre cover is The Night Between for Thursday 3 December, one match, Tottenham Hotspur v Fulham at 3:00 PM ET and 20:00 local, on flat black stock with no photograph. Below it are the week row for 30 November to 6 December and the opener of Part One, Monday.">
   &nbsp;
-  <img src="docs/screenshots/2026-11-14/football-ledger-light.jpg" width="230" alt="The Ledger lens on a phone, light theme: a Next up strip for 20 and 21 November above the empty week of 9–15 November. The switch reads Poster, then Ledger.">
+  <img src="docs/screenshots/2026-12-03/football-ledger-light.jpg" width="230" alt="The Ledger lens on a phone, light theme, from the same snapshot: a Next up strip of four fixtures for 3 and 4 December, each with the Brooklyn time and the local time, above the week of 30 November to 6 December, where Monday 30 November lists three finished matches with their scores.">
 </p>
 
 What the app refuses to do is the feature:
@@ -231,7 +233,7 @@ What the app refuses to do is the feature:
 - **The table says what it can't compare.** "2 clubs have a game in hand — sort by PPG."
 
 <p align="center">
-  <img src="docs/screenshots/2026-11-14/football-table-1000.jpg" width="720" alt="La Liga's table at desktop width in the Ledger lens: matchday 12 of 38, European qualification bands, points per game, form and next fixture. The switch reads Poster, then Ledger.">
+  <img src="docs/screenshots/2026-12-03/football-table-1000.jpg" width="720" alt="La Liga's table at desktop width, light theme, from the snapshot synced 3 December 2026: The Register's cover on flat black stock with no photograph, reading as of matchday 15 of 38, then six league tabs, a note that 16 clubs have a game in hand, the Zones and key bar, and rows with European qualification bands, points per game, form and each club's next fixture in both clocks.">
 </p>
 
 The full argument is in **[docs/HONESTY.md](docs/HONESTY.md)**.

@@ -87,13 +87,14 @@ Fergie Time's second edition: Fixtures and Table are rebuilt as a horror paperba
   game on one line. The Table no longer prints "synced Nh ago", because the band prints the
   sync time on every page.
 - **The fonts come from the site itself.** The app asks no font host for anything. A page
-  fetches a typeface's extended-Latin half only when it shows a character that needs it, and
-  the offline and single files carry their fonts inside them.
+  fetches a typeface's extended-Latin half only when it shows a character that needs it. The
+  offline and single files carry their text faces inside them.
 - **The staleness banner** is a flat plane under the band, amber from 24 hours and red from
   72. Its words are unchanged.
 - **Moments** takes the band and the second edition's colours. Its layout, its player and its
   own motion setting are unchanged.
 - The preview smoke's Fixtures landmark is now the week stepper's Previous button.
+- The README's football pictures are from the v0.6.0 build.
 
 ### Fixed
 
@@ -116,7 +117,9 @@ Fergie Time's second edition: Fixtures and Table are rebuilt as a horror paperba
   the band's motion control governs nothing on Moments in this release.
 - Photographs and motion in the offline file and the single file. Both keep flat black stock,
   with no photograph, no canvas and no decorative motion, so that each stays one small file
-  that opens from disk with no network. Their motion controls are shown and disabled.
+  that opens from disk with no network. Their motion controls are shown and disabled. Nor
+  do they carry the two display faces: a cover's title falls back to Georgia there, and the
+  neon labels to the system's sans-serif.
 - The rest of the drawn motion. The part openers' burst, the shelf's spine glitch and blood
   pool, and the richer crossing between covers are built and stay still in this release,
   after the phone sittings. Depth in the photographs waits for depth maps. Friday's lightning
