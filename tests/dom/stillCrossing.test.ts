@@ -91,8 +91,10 @@ function observers({ borderBoxSize = true } = {}) {
 }
 const boxReads = () => vi.mocked(Element.prototype.getBoundingClientRect).mock.calls.length
 // Offset reads, from the same spies the zero-read checks count.
-const offsetReads = () => (['offsetWidth', 'offsetHeight'] as const)
+const getterReads = (...keys: ('offsetWidth' | 'offsetHeight' | 'clientWidth')[]) => keys
   .reduce((sum, key) => sum + (Object.getOwnPropertyDescriptor(HTMLElement.prototype, key)!.get as unknown as { mock: { calls: unknown[] } }).mock.calls.length, 0)
+const offsetReads = () => getterReads('offsetWidth', 'offsetHeight')
+const widthReads = () => getterReads('clientWidth')
 
 /** A hold that prepares the pair 1 to 2 with a working observer, as a phone's Rack would. */
 function hold(faces: HTMLElement, deliver: () => void) {
@@ -103,8 +105,9 @@ function hold(faces: HTMLElement, deliver: () => void) {
 }
 /** The first layout after a prepared start: the Rack's width, then its box and the three frames' boxes, and no offset. */
 function expectFirstLayoutReads(deliver: () => void) {
-  const [box, offset] = [boxReads(), offsetReads()]
+  const [width, box, offset] = [widthReads(), boxReads(), offsetReads()]
   deliver()
+  expect(widthReads() - width).toBe(1)
   expect(boxReads() - box).toBe(4)
   expect(offsetReads() - offset).toBe(0)
 }
