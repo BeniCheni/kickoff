@@ -1,7 +1,7 @@
 # ⚽ Kickoff
 
 [![CI](https://github.com/BeniCheni/kickoff/actions/workflows/ci.yml/badge.svg)](https://github.com/BeniCheni/kickoff/actions/workflows/ci.yml)
-[![version](https://img.shields.io/badge/version-0.5.5-1d4ed8)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.6.0-1d4ed8)](CHANGELOG.md)
 [![license](https://img.shields.io/badge/license-MIT-16a34a)](LICENSE)
 [![stack](https://img.shields.io/badge/stack-Next.js%20%C2%B7%20Supabase%20%C2%B7%20pgvector%20%C2%B7%20R2-0f172a)](#-how-it-is-wired)
 [![built with](https://img.shields.io/badge/built%20with-Claude%20Code-D97757)](CLAUDE.md)
@@ -22,7 +22,7 @@
 
 **A football fixtures tracker that would rather admit what it doesn't know than tell you a
 confident lie. It grew a video studio that publishes AI-generated cat footballers under the same
-rule, and it is about to put on a horror paperback's clothes. It's also an open notebook on how
+rule, and it has put on a horror paperback's clothes. It's also an open notebook on how
 one person ships software with two AI vendors building and reviewing each other's work.**
 
 You don't need to follow football to read this repo. The football is the excuse. A *fixture* is
@@ -36,7 +36,7 @@ builder answers in writing and Beni rules on whatever is still contested.
 |---|---|
 | The live demo | **[benicheni.github.io/kickoff](https://benicheni.github.io/kickoff/)** |
 | The full-stack app on Vercel *(sign-in required for now)* | **[kickoff-git-main-beni-von-chenis-projects.vercel.app](https://kickoff-git-main-beni-von-chenis-projects.vercel.app/?tab=moments)** |
-| The new look *(work in progress)*, and how it was designed | [The look](#%EF%B8%8F-the-look-a-horror-paperback-that-never-existed) and the [design record](docs/design/README.md) |
+| The new look, and how it was designed | [The look](#%EF%B8%8F-the-look-a-horror-paperback-that-never-existed) and the [design record](docs/design/README.md) |
 | How two AI vendors build one repo | [How it gets built](#-how-it-gets-built) |
 | Why a fixtures app has a motto | [Why this exists](#-why-this-exists) |
 | The map and the data flow | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
@@ -44,13 +44,13 @@ builder answers in writing and Beni rules on whatever is still contested.
 > **The straight answer on what's live.** The demo is the Vite app on GitHub Pages, redeployed
 > on every merge. If an amber banner is up when you get there, that's not a bug; that's the whole
 > pitch. The full-stack version is a Next.js app on Vercel, still behind Vercel's own sign-in.
-> `v0.5.5` is the latest release.
+> `v0.6.0` is the latest release.
 
 ## 🕯️ The look: a horror paperback that never existed
 
 > [!NOTE]
-> 🚧 **Work in progress, coming in v0.6.0.** Everything in this section is designed and
-> planned, not built yet. The live demo still wears v0.5.5's look until the release ships.
+> 📖 **Shipped in v0.6.0.** This section is how the look was designed and planned. Its pictures
+> are design boards. The live app's own pictures are under "What it does today", below.
 
 In November I asked for something bigger than a reskin: fixtures and tables with a cosmic horror
 atmosphere, photoreal rather than drawn, carrying the pathos and the joy of a bet that comes in.
@@ -202,13 +202,13 @@ otherwise. So the rule crossed the border into video:
 └────────────────────────────┘
 ```
 
-## ⏱️ What it does today (v0.5.5)
+## ⏱️ What it does today (v0.6.0)
 
 ### ⚽ The football app (public)
 
 Fourteen competitions: the five big domestic leagues of Spain, England, Italy, France and
-Germany, the three European club cups, and six one-off super cups. 1,482 fixtures and six league
-tables as of 14 November 2026, synced from ESPN's public scoreboard and shown through two
+Germany, the three European club cups, and six one-off super cups. 1,372 fixtures and six league
+tables as of 3 December 2026, synced from ESPN's public scoreboard and shown through two
 *lenses* over one fixture list: **Poster**, big and loud, and **Ledger**, dense and fast. The
 pictures are the v0.5.5 build at a phone's 390 px width, and a league table at desktop width.
 
@@ -427,13 +427,9 @@ proving a bug that didn't exist. The repo skills that encode all this:
 
 ## 📍 Where we are
 
-**Shipped, and public** (`v0.5.5`): fixtures, standings, the two lenses, the scheduled sync with
-its self-merging pull requests and change digest, and the Champions League with computed matchday
-provenance and venue clocks.
-
-**Next: the second edition, as v0.6.0.** The first build brief (the tests-only pull request) and
-a design pass for two screens the boards never drew (the filter panel and the league key, opened)
-were written on 14 November.
+**Shipped, and public** (`v0.6.0`): fixtures, standings, the two lenses in the second edition's
+look, the scheduled sync with its self-merging pull requests and change digest, and the Champions
+League with computed matchday provenance and venue clocks.
 
 **Built, not yet released.** The full-stack work lands without a version until the cutover: the
 Studio and its Supabase schema, Grok Imagine import, R2 storage and the publish gate; the Next.js
@@ -477,6 +473,7 @@ this repo's signature issue; there's a
 
 One subject line per release. The honours board:
 
+- **v0.6.0** *(Thu 3 Dec 2026)* — Fergie Time's second edition: Fixtures and Table are rebuilt as a horror paperback imprint in which every matchday is a book.
 - **v0.5.5** *(Sat 14 Nov 2026)* — the clearing: the Broadcast lens, Where to Watch and the Monthly view are retired, and the fixtures start higher on the page.
 - **v0.5.4** *(Sat 14 Nov 2026)* — a match decided in extra time or on penalties is stored as its own final, so one such result can no longer refuse the snapshot for every league.
 - **v0.5.3** *(27 Oct 2026)* — one suspended or abandoned match can no longer freeze every league's table.
