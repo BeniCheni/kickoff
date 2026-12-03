@@ -279,3 +279,214 @@ hold's stock positions relative to the Rack, and their scale, as well as their s
 start stays layout-free. Codex's two cases become tests, and the three low items are fixed. It
 goes into `overhaul/second-edition` from `6052579` as its own draft PR with Codex's read, and it
 lands before the v0.6.0 release PR. Ideas rows 151 to 155 hold the rest.
+
+## #424: the follow-up's cold read
+
+The builder opened the follow-up as
+[#424](https://github.com/BeniCheni/kickoff/pull/424) at about 12:54 PM EST on Wed 2 Dec, at head
+`20c5292` on base `6052579`, four files, +103/−29. It opened with "places" in its title and was
+renamed eight seconds later to "Overhaul PR 8b follow-up: check the hold's stock positions"; it
+was labelled `tier-2` at about 1:11 PM. `a545958` records each frame's place relative
+to the Rack and checks it at the first layout. `20c5292` runs the push-in test and the three
+measured-start fallbacks with a working observer and counts offset reads. GitHub Actions was
+dropping events that day, so neither `verify` nor the tier job ran until the builder closed and
+reopened the PR. The first `verify` then failed on the Rack ticket test that ideas row 155
+describes; its re-run passed. While the read waited, #425 landed (below), so the brief names its
+squash. Tier 2: one report-only cold read with `/kickoff-pr-review`, and Beni's word merges.
+
+The brief as delivered in chat:
+
+````text
+You are the cold reader of Kickoff PR #424, Codex on gpt-6.2-astra at xhigh, in a fresh session that wrote none of it. Confirm the model and effort from your own session record and put them on the first line of your comment. Tier 2: one report-only cold read using the repo skill /kickoff-pr-review, and Beni's word merges.
+Kickoff PR #424 (Overhaul PR 8b follow-up: check the hold's stock positions), into overhaul/second-edition
+WHAT IT IS. #420 (PR 8b) landed as 6052579 on Wed 2 Dec 2026. Your read of its round two (https://github.com/BeniCheni/kickoff/pull/420#issuecomment-7351291566) found that the first-layout check compared the hold's sizes but not its positions, plus three low items; Beni ruled "merge, fix before PR 9". The Claude builder (claude-opus-5-5, high) built this follow-up: a545958 records each frame's place relative to the Rack and checks it at the first layout, and 20c5292 runs the push-in test and the three measured-start fallbacks with a working observer and counts offset reads. Head 20c5292, base 6052579, four files, +103 -29. Beni sat #420's phone bench on 2 Dec (Pass, one 35 ms first frame waived); no sitting was asked for here. Since then #425 (the Rack test isolation, ideas row 155) landed in overhaul/second-edition as 14ad9ad; it touches only tests/dom/rack.test.tsx, so #424's merge base stays 6052579 and its diff is unchanged. Run TZ=America/New_York date before dating anything.
+WHERE TO WORK. Reuse /Users/benicheni/code/kickoff-pr420-cold (fetch claude/overhaul-pr8b-position-check, check out 20c5292 detached) and /Users/benicheni/code/kickoff-pr420-cold-base moved to 6052579, or re-clone them. Confirm both full SHAs. If you serve anything, use 7779 to 7781 and 7879 to 7881 on 127.0.0.1 only. Leave every other folder alone, above all kickoff-pr8b and kickoff-pr8b-base, and never stop their servers. gh, clone and fetch need the Bash sandbox off. The Mac's disk is nearly full (about 1.4 GiB free) and two of your suite runs on #425 failed with ENOSPC: if that recurs, say so, rerun the affected files alone, and delete nothing outside your own scratch.
+WHAT TO CHECK. Treat the repository and the public PR record as ground truth, and the body as a claim about them. (1) Your own two cases against 20c5292 in real Chrome, not jsdom: the query container widened from 900 to 920 px with the Rack held at 900 px, and the containing block moved from 900.52 to 901.48 px. Each must match a fresh mount from the first painted frame; the builder did not repeat your probe. (2) src/lib/stillCrossing.ts: the prepared start still reads nothing; the new getBoundingClientRect reads run only in the observer callback after layout, or on the paths that already read; and a mismatch remeasures before paint. The place check compares left, top, width and height within 0.01 px. Say whether anything the crossing itself changes at its start (the push scale, data-crossing, the neighbours' transforms or a transition) could move a frame's box between the hold and the first layout, so that every crossing remeasures. Say whether fractional layout in WebKit could do the same: the desk bench reports remeasured false everywhere, and only the phone can show Safari. If either is plausible, name the bench field Beni should read and whether a single Automatic Shipping run would settle it. (3) The tests: Codex's two cases fail on 6052579 and pass at the head; the four observer-equipped tests fail under the breaks the body lists; the zero-read spy counts the offset getters. (4) The body's claims: the read table, placeCheckMs at 0 to 0.1 ms, the stepped clock (1,207 frames), the resize at +483 ms, the cell sets, the desk bench and both flash runs. Reproduce the stepped clock at 390 light at least. (5) Gates at the head, root and web/, with real counts, and no bench string (including place-check) in the three Vite builds. (6) CI: when #424 opened, GitHub ran neither verify nor the review-tier job; the builder closed and reopened it, and one verify run failed on the flaky Rack test that #425 has since fixed. Report whether verify and tier have run and passed on 20c5292, and whether the tier-2 label is on it. Also run the root suite once with 14ad9ad merged into 20c5292 locally (do not push it), since that is what will land. (7) The body states the follow-up's rulings correctly, and holds no private address, local path, screenshot or private-project material. (8) git diff --check 6052579...20c5292.
+FIX SCOPE. None. Push nothing, edit nothing, approve nothing, change no label, and do not mark it ready. Write each issue as a finding with file and line, how you verified it, and the smallest change.
+THE COMMENT. Post one comment on #424, verdict first: "Mergeable now", "Mergeable after fixes" or "Not mergeable". Then the head you read, a findings table (severity, finding with file and line, how verified, smallest change), what you corroborated, and your verification limits. Keep local paths, the LAN address and private material out of it. Then stop, and reply in chat with the comment's link and the verdict.
+````
+
+Codex read `20c5292` cold and posted
+[its verdict](https://github.com/BeniCheni/kickoff/pull/424#issuecomment-7363319191) at about
+7:33 PM EST on Wed 2 Dec: **Mergeable after fixes**. Both of its #420 cases matched a fresh mount
+from the first painted frame, with zero differing pixels. It had three medium findings and three
+low:
+
+1. **F1.** A window `resize` that reaches the crossing before its first observer delivery runs
+   the check on that moment's layout and clears the pending confirmation. A responsive frame can
+   then move a stock at the same Rack width, and the observer, seeing the width unchanged, does
+   nothing (`src/lib/stillCrossing.ts:278–293`). Codex showed a first frame painted with the old
+   left stock at +0.161 px where a fresh mount drew −9.839 px.
+2. **F2.** `firstFrame.placeCheckMs` counts only the part of a check inside the committing frame,
+   so checks after its end read 0 (raw spans of 0.1, 0.7, 0.4, 0 and 0 ms all showed 0).
+3. **F3.** One frame pair in its stock-report flash run (390 px, automatic sun → mon, frames 0 and
+   17) changed 55.79% of the right face, over the 50% gate. The separate `--enforce` run passed,
+   and a focused replay read 24.26% on the base and 24.25% on the head. The body claimed all green.
+4. **F4.** The body's read table counted the successful three-stock path as if it were every path.
+5. **F5.** The phone sheet defined `remeasured` by the Rack's width alone.
+6. **F6.** The first-layout read assertion did not count the Rack's `clientWidth`.
+
+Its limits named one open case: WebKit might snap a transformed frame differently between the
+hold and the crossing, so that every prepared crossing remeasures. One live Automatic / Shipping
+run on Beni's phone would answer it. The PM seat checked F1, F2 and F4 to F6 against the code and
+the body, and agrees with them.
+
+## Beni's rulings, Wed 2 Dec 2026, about 7:38 PM EST
+
+- **F3: accept as noise.** The body records the mixed result and the failing frame pair, and
+  cites ideas rows 149 and 154. No code change.
+- **The phone: one run after the fix round.** The PM seat serves the fixed head, and Beni runs
+  Automatic once on Shipping. The PM seat reads `firstFrame.stocks`, `remeasured` and the new
+  place-check total.
+
+The builder's session had been archived, and a cleanup that evening emptied four checkouts (the
+builder's two and Codex's two) and the PM seat's receipts folder. Nothing was lost on GitHub,
+because `20c5292` was pushed. Beni started fix round one (of at most two) in a fresh builder
+session from the PM seat's brief, which this file summarizes: fix F1 to F6 under the two rulings,
+push after every commit, and keep #424 a draft.
+
+## #424: fix round one, and the phone run
+
+The builder pushed four commits on `20c5292`, each on its own, ending at `c41620b`, six files,
++72/−12, and mapped them in
+[a comment](https://github.com/BeniCheni/kickoff/pull/424#issuecomment-7364827180):
+
+- `3c6c87c` (F1): while prepared stocks await the first observer delivery, the window handler
+  leaves the confirmation to that delivery. A new test runs Codex's event order; it fails with
+  `20c5292`'s `stillCrossing.ts` and passes at the head.
+- `12083f9` (F6): the first-layout assertion counts exactly one `clientWidth` read.
+- `d92063c` (F2): each crossing's `firstFrame` adds `placeChecks` and `placeCheckTotalMs`, the
+  whole of every place check in the crossing's window, totalled when the bench reports.
+- `c41620b` (F5): the phone sheet defines `remeasured` by the Rack's width, a frame's size or a
+  frame's place relative to the Rack.
+- F3 and F4 were body edits.
+
+`verify` and `tier` passed on `c41620b`. The builder also noted a problem outside #424: the
+stepped clock's clipped screenshots fire a window `resize` on every frame at an unchanged 390 ×
+844, and in both builds a crossing could drop its stocks part of the way through. Ideas row 156
+holds it.
+
+The PM seat checked the four commits against the six findings, then built the bench from
+`c41620b` and served it to Beni's phone. **Beni ran Automatic on Shipping at about 10:03 AM EST on
+Thu 3 Dec** (Safari 27.2), with the phone charging at 18 to 21%:
+
+| Crossing | First frame | Committed at | `renderMs` | `stocks` | `remeasured` | Place checks, total |
+|---|---|---|---|---|---|---|
+| 1 | 41 ms | 33 ms | 22 ms | prepared | false | 1, 0 ms |
+| 2 | 28 ms | 19 ms | 11 ms | prepared | false | 1, 0 ms |
+| 3 | 25 ms | 13 ms | 8 ms | prepared | false | 1, 0 ms |
+| 4 | 40 ms | 28 ms | 9 ms | prepared | false | 1, 0 ms |
+| 5 | 36 ms | 24 ms | 9 ms | prepared | false | 1, 0 ms |
+
+Decoration ran live for the whole run, and every plate had decoded before its crossing started.
+The width read, mount layout, insertion, ticket and in-frame place check read 0 ms in every
+crossing. So Safari did not remeasure the prepared crossings, which answers Codex's open case for
+this run. The run did not pass timing: three of five first frames ran over 33.4 ms, against one in
+five in #420's sitting. **Beni's ruling, about 10:12 AM EST: record the run, and send #424 to
+Codex.** The three frames go to ideas row 151 as evidence, not as a #424 regression. The PM seat
+stopped the bench. Beni's screenshots stay out of the repo.
+
+## #424: the re-read, fix round two and the landing
+
+The re-read brief for fix round one, as delivered in chat. It calls this read the last fix round's;
+in fact one round remained, and F7 used it.
+
+````text
+You are the re-reader of Kickoff PR #424, Codex on gpt-6.2-astra at xhigh, in a fresh session that wrote none of it. Confirm the model and effort from your own session record and put them on the first line of your comment. Tier 2, second read, report only, and Beni's word merges. This is the last fix round's read: at most one more round follows, then Beni rules.
+Kickoff PR #424 (Overhaul PR 8b follow-up: check the hold's stock positions), into overhaul/second-edition, fix round one
+WHAT IT IS. Your cold read of 20c5292 (https://github.com/BeniCheni/kickoff/pull/424#issuecomment-7363319191) said "Mergeable after fixes": F1 to F3 medium, F4 to F6 low. The Claude builder pushed fix round one as c41620b, four commits on 20c5292 (3c6c87c F1, 12083f9 F6, d92063c F2, c41620b F5; F3 and F4 are body-only), six files, +72 -12 against 20c5292, and mapped them in https://github.com/BeniCheni/kickoff/pull/424#issuecomment-7364827180. Base 6052579; overhaul/second-edition is now at 14ad9ad (#425, tests/dom/rack.test.tsx only). Beni ruled F3 "Accept as noise" on 2 Dec 2026 at about 7:38 PM EST. Run TZ=America/New_York date before dating anything.
+THE PHONE RUN. Beni ruled one live Automatic / Shipping run on his iPhone after this round, served by the PM seat from c41620b, and ran it on Thu 3 Dec at about 10:03 AM EST (Safari 27.2). All five crossings drew live with stocks "prepared", remeasured false, placeChecks 1 and placeCheckTotalMs 0, and every plate decoded before the start. So Safari did not remeasure every prepared crossing. The run did not pass timing: three of five first frames ran 41, 40 and 36 ms (committedAtMs 33, 28 and 24; renderMs 22, 9 and 9), with widthReadMs, mountLayoutMs, mountInsertMs, ticketMs and placeCheckMs all 0 in each. The battery was at 18 to 21% and charging. Beni ruled at about 10:12 AM EST: record it as evidence for ideas row 151 (the residual crossing-start frame), not as a #424 regression. The screenshots are private and not in the PR; the figures above are the PM seat's reading of them.
+WHERE TO WORK. Your earlier checkouts kickoff-pr420-cold and kickoff-pr420-cold-base were emptied by a cleanup on 2 Dec. Clone fresh into /Users/benicheni/code/kickoff-pr424-reread (claude/overhaul-pr8b-position-check at c41620b, detached) and /Users/benicheni/code/kickoff-pr424-reread-base (6052579), and confirm both full SHAs. If you serve anything, use 7779 to 7781 and 7879 to 7881 on 127.0.0.1 only. Leave every other folder alone, above all kickoff-pr424-fix (the builder's). gh, clone and fetch need the Bash sandbox off. If a run fails with ENOSPC, say so, rerun the affected files alone, and delete nothing outside your own scratch.
+WHAT TO CHECK. (1) F1: your own Chrome case (a trusted window resize, then the responsive rAF widening the query container from 900 to 920 px with the Rack at 900, then the first observer delivery) now matches a fresh mount from the first painted frame. The new test at tests/dom/stillCrossing.test.ts:258 fails with 20c5292's stillCrossing.ts and passes at the head. Say whether skipping the window path while confirming && size can ever leave confirmation pending with no observer delivery to settle it (an eligibility change, a cleared mount, a frame removed before delivery), and whether the no-observer path and the post-paint width-change drop are unchanged. (2) F2: placeChecksOf counts only this crossing's place-check spans, whole, and the new test covers a check after the commit-frame boundary; the body's cost claim uses the raw totals. (3) F3 to F5: the body and docs/design-overhaul-pr8-phone-sitting.md:46 now say what your findings asked, and the F3 ruling is stated correctly. (4) F6: the clientWidth assertion fails under a second read. (5) Whether anything in 20c5292...c41620b could add render or commit time at a crossing's start, given the phone figures above. (6) The builder's out-of-scope note: the stepped clock's clipped captureBeyondViewport screenshots fire a window resize every frame at an unchanged 390 x 844, so a crossing can drop its stocks mid-way in base and head alike. Say whether you reproduce it and whether it plausibly explains ideas rows 149 and 154; it is not a #424 finding. (7) Gates at the head, root and web/, with real counts; no bench string (place-check, placeChecks, placeCheckTotalMs) in the three Vite builds; the root suite once with 14ad9ad merged into c41620b locally (do not push it). (8) CI: verify and tier on c41620b, and the tier-2 label. (9) The body holds no private address, local path, screenshot or private-project material. (10) git diff --check 6052579...c41620b.
+FIX SCOPE. None. Push nothing, edit nothing, approve nothing, change no label, and do not mark it ready. Write each issue as a finding with file and line, how you verified it, and the smallest change.
+THE COMMENT. Post one comment on #424, verdict first: "Mergeable now", "Mergeable after fixes" or "Not mergeable". Then the head you read, each of F1 to F6's status, a table of any new findings, what you corroborated, and your limits. Keep local paths, the LAN address and private material out of it. Then stop, and reply in chat with the comment's link and the verdict.
+````
+
+Codex read `c41620b` and posted
+[its verdict](https://github.com/BeniCheni/kickoff/pull/424#issuecomment-7383517152) at about
+10:39 AM EST on Thu 3 Dec: **Mergeable after fixes**. F1, F2, F4, F5 and F6 are fixed, and Beni's
+ruling closes F3. On F1 the first frame differed from a fresh mount by 185,532 pixels at `20c5292`
+and by none at `c41620b`. It found no case that leaves a confirmation waiting on a live, rendered
+Rack: a frame removed before the delivery rebuilds the surviving stocks, and lost art eligibility
+or a crossing ended first clears the mount. Nothing in the round adds render or commit work that
+would explain the phone's three frames. One new low finding, **F7**: the body said that no read in
+its table forces layout, but on a mismatch, clearing the old layers can force a layout when the
+rebuild reads the Rack's box
+(`src/lib/stillCrossing.ts:272–284` and `:55–57`). The PM seat confirmed it in the code. Codex
+also reproduced the builder's out-of-scope note: in one stepped run the window handler read a 1 px
+Rack in a 1 × 1 viewport and removed all three stocks mid-crossing.
+
+Fix round two went to the same builder session at about 10:41 AM EST: replace that sentence with
+Codex's wording, change no code, and post a mapping comment. The builder did, and the head stayed
+`c41620b`. The PM seat checked that the body carries Codex's sentence word for word.
+
+**Beni's ruling: merge.** The PM seat marked #424 ready and squashed it into
+`overhaul/second-edition` as `2c08883` at 10:41 AM EST on Thu 3 Dec, with `--match-head-commit
+c41620b`. Its parent is `14ad9ad` (#425). Its tree differs from `c41620b`'s only in #425's
+`tests/dom/rack.test.tsx`, and its change against `14ad9ad` is the six files Codex counted,
++168/−34. Nothing from PR 8b's follow-ups stands before the v0.6.0 release PR.
+
+## #425: the Rack ticket tests
+
+Ideas row 155 recorded two Rack ticket tests that failed now and then, depending on the tests
+before them, and the same assertion had just failed #424's first `verify` in CI. That job logged no
+release time, so the cause below is the one proved locally, and the CI failure is attributed to it
+by inference. At about 1:27 PM EST on Wed 2 Dec Beni ruled "Yes, fix it now", and a Claude builder
+session opened [#425](https://github.com/BeniCheni/kickoff/pull/425), "Isolate the Rack ticket
+tests from earlier tests", at about 1:36 PM EST, head `818bc27` on base `6052579`, one file. It
+was labelled `tier-2` at about 1:38 PM.
+
+**The cause.** One module-level scheduler, `strong`, is shared by every test in the file.
+Testing Library's cleanup runs after the file's `vi.useRealTimers()`, so the unmounting Rack
+releases its ticket at the real `performance.now()` and leaves the scheduler quiet until that time
+plus 400 ms. The next test's fake clock starts at 0 and expects its crossing at 9,000 ms, so once
+the worker has lived longer than about 8.6 s, the crossing waits. **The fix** is a `beforeEach`
+that gives `strong` a fresh scheduler's methods. Nothing in `src/` changes.
+
+The cold-read brief as delivered in chat:
+
+````text
+You are the cold reader of Kickoff PR #425, Codex on gpt-6.2-astra at xhigh, in a fresh session that wrote none of it. Confirm the model and effort from your own session record and put them on the first line of your comment. Tier 2, test-only: one report-only cold read using the repo skill /kickoff-pr-review, and Beni's word merges.
+Kickoff PR #425 (Isolate the Rack ticket tests from earlier tests), into overhaul/second-edition
+WHAT IT IS. Ideas row 155 on main records that tests/dom/rack.test.tsx:322 ("keeps the granted crossing ticket on repeated visible samples") fails now and then; your reads of #420 reproduced it on both the base and the head with a ten-second delay, and blamed the shared scheduler plus fake timers advancing performance.now(). On Wed 2 Dec 2026 Beni said "Yes, fix it now". The Claude builder (claude-opus-5-5, high) built one commit, 818bc27, on 6052579; one file, tests/dom/rack.test.tsx, +21 -1. Its diagnosis differs from yours: a Rack unmounted by the setup file's cleanup, after the timers are real again, releases its strong-effect ticket at the real performance.now(), so the module-level scheduler holds its quiet interval until that real time plus 400 ms, which the next test's fake clock (starting at 0) cannot reach. The fix gives each test a fresh scheduler with beforeEach(() => Object.assign(strong, strongScheduler())), and adds a test that releases a granted ticket at 60,000 ms so that, at the base, the following test fails. Run TZ=America/New_York date before dating anything.
+WHERE TO WORK. Reuse /Users/benicheni/code/kickoff-pr420-cold (fetch claude/overhaul-rack-test-isolation, check out 818bc27 detached) and its base checkout on 6052579, or re-clone them. Confirm both full SHAs. Start no servers. Leave every other folder alone, above all kickoff-pr8b and kickoff-pr8b-base. gh, clone and fetch need the Bash sandbox off.
+WHAT TO CHECK. (1) The cause: prove or refute the builder's account against yours, in src/lib/decorativeTime.ts, src/lib/decorationFrames.ts, src/lib/useRackRotation.ts and the test setup file, including the order of afterEach, vi.useRealTimers and Testing Library's cleanup. Say which account explains the failures seen in CI and in your ten-second-delay probe. (2) The fix: Object.assign copies a fresh scheduler's methods onto the shared strong object. Say whether any importer keeps a reference to the old methods or state (destructured, bound or captured at module load) that the reset misses, and whether other test files share the hazard without the reset. (3) The new test: at 6052579 it must make the following test fail deterministically, and at 818bc27 that test must pass. Say whether a test whose own assertions do not check isolation is the right guard, or whether an explicit order-independent assertion would serve better. (4) Your own ten-second-delay probe passes at the head. Run tests/dom/rack.test.tsx alone at least 50 times and the full root suite at least 5 times at the head, with real counts. (5) No production source changed, no assertion weakened, and the root and web/ gates pass. (6) CI: GitHub Actions was in a major outage when #425 opened, so verify and the review-tier job had not run. Report whether they have since run and passed and whether the tier-2 label is on it. (7) git diff --check 6052579...818bc27.
+FIX SCOPE. None. Push nothing, edit nothing, approve nothing, change no label, and do not mark it ready. Write each issue as a finding with file and line, how you verified it, and the smallest change.
+THE COMMENT. Post one comment on #425, verdict first: "Mergeable now", "Mergeable after fixes" or "Not mergeable". Then the head you read, a findings table (severity, finding with file and line, how verified, smallest change), what you corroborated, and your verification limits. Keep local paths and private material out of it. Then stop, and reply in chat with the comment's link and the verdict.
+````
+
+Codex read `818bc27` and posted [its
+verdict](https://github.com/BeniCheni/kickoff/pull/425#issuecomment-7355197970) at about 1:49 PM
+EST: **Mergeable after fixes**. It confirmed the cause with a ten-second control. One medium
+finding: the new guard left its isolation check to the following test, so it could not fail on its
+own. Without the reset, the guard passed when run alone, and the test after it failed in 4 of 4
+paired runs: in the file's normal order the guard threw before releasing its ticket, and its
+abandoned request won the next turn. One low: the body overstated which tests depend on the
+scheduler; only the two original ticket tests add the ornament that makes the Rack request a
+ticket. The builder pushed fix round one as `7fd1905` at about 2:05 PM EST: the guard became its
+own `describe`, with a scoped `beforeAll` and a `finally` that leaves nothing queued, and the body
+names the two tests.
+
+The re-read brief as delivered in chat:
+
+````text
+You are the re-reader of Kickoff PR #425, Codex on gpt-6.2-astra at xhigh, in a fresh session that wrote none of it. Confirm the model and effort from your own session record and put them on the first line of your comment. Tier 2, test-only, second read: report only, and Beni's word merges.
+Kickoff PR #425 (Isolate the Rack ticket tests from earlier tests), into overhaul/second-edition, fix round one
+WHAT IT IS. Your cold read of 818bc27 (https://github.com/BeniCheni/kickoff/pull/425#issuecomment-7355197970) said "Mergeable after fixes": the new guard left its isolation check to the following test (medium), and the body overstated which tests depend on the scheduler (low). The Claude builder pushed fix round one as 7fd1905, one file, tests/dom/rack.test.tsx, +22 -12 against 818bc27, and mapped both findings in https://github.com/BeniCheni/kickoff/pull/425#issuecomment-7355598621. Base 6052579. Run TZ=America/New_York date before dating anything.
+WHERE TO WORK. Reuse /Users/benicheni/code/kickoff-pr420-cold (fetch claude/overhaul-rack-test-isolation, check out 7fd1905 detached) and its base checkout on 6052579. Confirm both full SHAs. Start no servers. Leave every other folder alone. gh and fetch need the Bash sandbox off.
+WHAT TO CHECK. (1) The guard fails alone, for the reason it names, with the reset removed (or at 6052579 with only the guard added), and passes alone at 7fd1905; it leaves no abandoned request in the scheduler's queue, and it passes in the file's normal order and in reverse or shuffled order. (2) The visible-samples test still checks its own behaviour, and no pre-existing assertion is weakened. (3) The body now limits the dependence to the two original ticket tests. (4) Run the file alone at least 50 times and the full root suite at least 5 times at the head, with real counts, plus the root and web/ gates. (5) CI: GitHub Actions has been unreliable today; report whether verify and tier ran and passed on 7fd1905. (6) git diff --check 6052579...7fd1905.
+FIX SCOPE. None. Push nothing, edit nothing, approve nothing, change no label, and do not mark it ready. Write each issue as a finding with file and line, how you verified it, and the smallest change.
+THE COMMENT. Post one comment on #425, verdict first: "Mergeable now", "Mergeable after fixes" or "Not mergeable". Then the head you read, the two findings' status, a table of any new findings, what you corroborated, and your limits. Keep local paths and private material out of it. Then stop, and reply in chat with the comment's link and the verdict.
+````
+
+Codex read `7fd1905` and posted
+[its verdict](https://github.com/BeniCheni/kickoff/pull/425#issuecomment-7355950867) at about
+2:18 PM EST: **Mergeable now**. Without the reset the guard failed alone, and it was the only
+failure in the file. The file passed 50 of 50 runs and three shuffled orders. Two of nine local
+full-suite runs failed with the disk out of space (`ENOSPC`); the Rack tests passed in both, and
+the affected files passed together on a separate run.
+`verify` and `tier` passed on `7fd1905`.
+
+**Beni's ruling: merge.** The PM seat marked #425 ready and squashed it into
+`overhaul/second-edition` as `14ad9ad` at 6:06 PM EST on Wed 2 Dec, with `--match-head-commit
+7fd1905`. Its parent is `6052579`, and its tree equals `7fd1905`'s. Ideas row 155 is done.
