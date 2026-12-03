@@ -283,9 +283,10 @@ lands before the v0.6.0 release PR. Ideas rows 151 to 155 hold the rest.
 ## #424: the follow-up's cold read
 
 The builder opened the follow-up as
-[#424](https://github.com/BeniCheni/kickoff/pull/424), "Overhaul PR 8b follow-up: check the
-hold's stock positions", at about 12:54 PM EST on Wed 2 Dec, at head `20c5292` on base
-`6052579`, four files, +103/−29, labelled `tier-2`. `a545958` records each frame's place relative
+[#424](https://github.com/BeniCheni/kickoff/pull/424) at about 12:54 PM EST on Wed 2 Dec, at head
+`20c5292` on base `6052579`, four files, +103/−29. It opened with "places" in its title and was
+renamed eight seconds later to "Overhaul PR 8b follow-up: check the hold's stock positions"; it
+was labelled `tier-2` at about 1:11 PM. `a545958` records each frame's place relative
 to the Rack and checks it at the first layout. `20c5292` runs the push-in test and the three
 measured-start fallbacks with a working observer and counts offset reads. GitHub Actions was
 dropping events that day, so neither `verify` nor the tier job ran until the builder closed and
@@ -338,10 +339,11 @@ the body, and agrees with them.
   Automatic once on Shipping. The PM seat reads `firstFrame.stocks`, `remeasured` and the new
   place-check total.
 
-The builder's session had been archived, and a cleanup that evening emptied its checkout and the
-PM seat's receipts folder. Nothing was lost on GitHub, because `20c5292` was pushed. Beni started
-fix round one (of at most two) in a fresh builder session from the PM seat's brief, which this file
-summarizes: fix F1 to F6 under the two rulings, push after every commit, and keep #424 a draft.
+The builder's session had been archived, and a cleanup that evening emptied four checkouts (the
+builder's two and Codex's two) and the PM seat's receipts folder. Nothing was lost on GitHub,
+because `20c5292` was pushed. Beni started fix round one (of at most two) in a fresh builder
+session from the PM seat's brief, which this file summarizes: fix F1 to F6 under the two rulings,
+push after every commit, and keep #424 a draft.
 
 ## #424: fix round one, and the phone run
 
@@ -386,7 +388,8 @@ stopped the bench. Beni's screenshots stay out of the repo.
 
 ## #424: the re-read, fix round two and the landing
 
-The re-read brief as delivered in chat:
+The re-read brief for fix round one, as delivered in chat. It calls this read the last fix round's;
+in fact one round remained, and F7 used it.
 
 ````text
 You are the re-reader of Kickoff PR #424, Codex on gpt-6.2-astra at xhigh, in a fresh session that wrote none of it. Confirm the model and effort from your own session record and put them on the first line of your comment. Tier 2, second read, report only, and Beni's word merges. This is the last fix round's read: at most one more round follows, then Beni rules.
@@ -404,10 +407,11 @@ Codex read `c41620b` and posted
 10:39 AM EST on Thu 3 Dec: **Mergeable after fixes**. F1, F2, F4, F5 and F6 are fixed, and Beni's
 ruling closes F3. On F1 the first frame differed from a fresh mount by 185,532 pixels at `20c5292`
 and by none at `c41620b`. It found no case that leaves a confirmation waiting on a live, rendered
-Rack: a frame removed before the delivery rebuilds the surviving stocks, and lost art
-eligibility or a crossing ended first clears the mount. Nothing in the round adds render or commit work that would explain the phone's three
-frames. One new low finding, **F7**: the body said that no read in its table forces layout, but on
-a mismatch, clearing the old layers forces a layout when the rebuild reads the Rack's box
+Rack: a frame removed before the delivery rebuilds the surviving stocks, and lost art eligibility
+or a crossing ended first clears the mount. Nothing in the round adds render or commit work that
+would explain the phone's three frames. One new low finding, **F7**: the body said that no read in
+its table forces layout, but on a mismatch, clearing the old layers can force a layout when the
+rebuild reads the Rack's box
 (`src/lib/stillCrossing.ts:272–284` and `:55–57`). The PM seat confirmed it in the code. Codex
 also reproduced the builder's out-of-scope note: in one stepped run the window handler read a 1 px
 Rack in a 1 × 1 viewport and removed all three stocks mid-crossing.
@@ -425,10 +429,12 @@ c41620b`. Its parent is `14ad9ad` (#425). Its tree differs from `c41620b`'s only
 ## #425: the Rack ticket tests
 
 Ideas row 155 recorded two Rack ticket tests that failed now and then, depending on the tests
-before them, and the flake had just failed #424's first `verify`. At about 1:27 PM EST on Wed
-2 Dec Beni ruled "Yes, fix it now", and a Claude builder session opened
-[#425](https://github.com/BeniCheni/kickoff/pull/425), "Isolate the Rack ticket tests from earlier
-tests", at about 1:36 PM EST, head `818bc27` on base `6052579`, one file, labelled `tier-2`.
+before them, and the same assertion had just failed #424's first `verify` in CI. That job logged no
+release time, so the cause below is the one proved locally, and the CI failure is attributed to it
+by inference. At about 1:27 PM EST on Wed 2 Dec Beni ruled "Yes, fix it now", and a Claude builder
+session opened [#425](https://github.com/BeniCheni/kickoff/pull/425), "Isolate the Rack ticket
+tests from earlier tests", at about 1:36 PM EST, head `818bc27` on base `6052579`, one file. It
+was labelled `tier-2` at about 1:38 PM.
 
 **The cause.** One module-level scheduler, `strong`, is shared by every test in the file.
 Testing Library's cleanup runs after the file's `vi.useRealTimers()`, so the unmounting Rack
@@ -449,14 +455,17 @@ FIX SCOPE. None. Push nothing, edit nothing, approve nothing, change no label, a
 THE COMMENT. Post one comment on #425, verdict first: "Mergeable now", "Mergeable after fixes" or "Not mergeable". Then the head you read, a findings table (severity, finding with file and line, how verified, smallest change), what you corroborated, and your verification limits. Keep local paths and private material out of it. Then stop, and reply in chat with the comment's link and the verdict.
 ````
 
-Codex read `818bc27` and posted
-[its verdict](https://github.com/BeniCheni/kickoff/pull/425#issuecomment-7355197970) at about
-1:49 PM EST: **Mergeable after fixes**. It confirmed the cause with a ten-second control. One
-medium finding: the new guard left its isolation check to the following test, so it could not
-fail on its own. One low: the body overstated which tests depend on the scheduler; only the two
-original ticket tests add the ornament that makes the Rack request a ticket. The builder pushed
-fix round one as `7fd1905` at about 2:05 PM EST: the guard became its own `describe`, with a
-scoped `beforeAll` and a `finally` that leaves nothing queued, and the body names the two tests.
+Codex read `818bc27` and posted [its
+verdict](https://github.com/BeniCheni/kickoff/pull/425#issuecomment-7355197970) at about 1:49 PM
+EST: **Mergeable after fixes**. It confirmed the cause with a ten-second control. One medium
+finding: the new guard left its isolation check to the following test, so it could not fail on its
+own. Without the reset, the guard passed when run alone, and the test after it failed in 4 of 4
+paired runs: in the file's normal order the guard threw before releasing its ticket, and its
+abandoned request won the next turn. One low: the body overstated which tests depend on the
+scheduler; only the two original ticket tests add the ornament that makes the Rack request a
+ticket. The builder pushed fix round one as `7fd1905` at about 2:05 PM EST: the guard became its
+own `describe`, with a scoped `beforeAll` and a `finally` that leaves nothing queued, and the body
+names the two tests.
 
 The re-read brief as delivered in chat:
 
