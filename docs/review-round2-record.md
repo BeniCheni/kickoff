@@ -1,11 +1,11 @@
 # PR #427 — the review cycle, Pass 0 to the merge (recorded Thu 3 Dec 2026, TZ=America/New_York)
 
-Written by the PM seat (Claude Code, `claude-opus-5-5`) at about 10:55 AM EST on Thu 3 Dec 2026,
-after Beni squash-merged #427 onto `main` as `cb211be`. #427 is round 2 of Beni's skills adoption
-for Kickoff's review skill: a glossary pointer in `AGENTS.md`, "The change, drawn" and "Merge
-danger" in the executive brief, findings grouped spec first and then standards under one
-numbering, and each Retro lesson marked *check* or *standard*. keel's round 2 (BeniCheni/keel#71,
-`8f3174e`) was its model. It is Tier 3 ("Agent instructions"), not a release, and was reviewed
+Written by the PM seat (Claude Code, `claude-opus-5-5`) on Thu 3 Dec 2026, after Beni
+squash-merged #427 onto `main` as `cb211be`. #427 is round 2 of Beni's skills adoption for
+Kickoff's review skill: a glossary pointer in `AGENTS.md`, "The change, drawn" and "Merge danger"
+in the executive brief, findings grouped spec first and then standards under one numbering, and
+each Retro lesson marked *check* or *standard*. keel's round 2 (BeniCheni/keel#71, `8f3174e`) was
+its model. It is Tier 3 ("Agent instructions"), not a release, and was reviewed
 under the skill on `main` at `d548ff7`, not its own text.
 
 This file holds the cycle's record and the PM seat's briefs, word for word. Codex's two briefs
@@ -32,7 +32,10 @@ gave the seats.
 | Pass 2.5 re-read | Codex, GPT-6.2 Sol `high`, read-only | [comment 7382622356](https://github.com/BeniCheni/kickoff/pull/427#issuecomment-7382622356), 10:08 AM EST Thu 3 Dec, at `b5d6499` on `b612045` |
 | Pass 3 | Beni | Rulings below; merged at 10:37:50 AM EST Thu 3 Dec |
 
-Codex's Pass 2.5 sessions did not expose their model or effort; their comments say so. The
+The two Claude Code rows are the model and effort `get_session` reported before each session's
+first counted turn. Each Codex row is the seat as routed: the model and effort its start command
+set (`codex -m … -c 'model_reasoning_effort="…"'`). No Codex session exposed its model or effort
+to itself. Pass 1's comment, Pass 1.5's report and both Pass 2.5 comments say so. The
 times come from `TZ=America/New_York git log` for commits and from
 `gh api repos/BeniCheni/kickoff/issues/427/comments --jq '.[]|[.id,.created_at]|@tsv'` for
 comments.
@@ -100,11 +103,21 @@ the pin. That commit touches only `docs/sync-digest.md` and
 `src/data/{fixtures,meta,standings}.json`.
 `git diff --name-only d548ff7 b612045` shares no file with `git diff --name-only d548ff7 b5d6499`,
 and `git diff d548ff7 b612045 -- .claude AGENTS.md CLAUDE.md README.md` is empty, so the
-governing skill did not change. GitHub reported #427 `CLEAN` and `main` has no branch protection.
+governing skill did not change. At about 9:57 AM EST the PM seat's
+`gh pr view 427 --json mergeStateStatus,mergeable` returned `CLEAN` and `MERGEABLE`.
+
+`main` is protected by rulesets, not by classic branch protection.
+`gh api repos/BeniCheni/kickoff/rules/branches/main` lists ruleset 21984730 ("main — CI gate")
+and ruleset 21984729 ("main — history is append-only"). The CI gate requires `verify` with
+`strict_required_status_checks_policy: false`, so a branch behind `main` may still merge. The PM
+seat's chat message to Beni said `main` had no branch protection, from the 404 of the classic
+endpoint (`gh api repos/BeniCheni/kickoff/branches/main/protection`). That was wrong; the card
+he answered did not rest on it.
+
 Beni ruled to re-pin without updating the branch. The re-read ran on head `b5d6499` against base
 `b612045`. It scored gate clause 5 on `verify` and `tier` at the head, which ran against the old
-base, and on `main`'s green checks at `b612045`; CI on the combined tree stayed Not verified until
-the merge.
+base, and on `main`'s green checks at `b612045`; CI on the combined tree stayed Not verified
+until the merge.
 
 ## The landing
 
