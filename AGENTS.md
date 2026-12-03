@@ -27,14 +27,20 @@ starting:
 `CLAUDE.md` keeps each moved section's heading with a pointer, so older citations of
 `CLAUDE.md`, "Scheduled sync" and the like still resolve.
 
+[`docs/GLOSSARY.md`](docs/GLOSSARY.md) defines Kickoff's words, from *fixture* to *synthesis*,
+and maps the review's words to elenchus's. Use them as defined there. The glossary adds no
+rule: where it disagrees with this file, `CLAUDE.md`, a rules file, the house rules
+(`docs/HONESTY.md`) or the review skill, they win.
+
 The one rule that outranks everything else: fixture data is **generated and diffed, never
 typed**. `src/data/*.json` is written only by `npm run sync` — do not hand-edit it, and
 never render a kickoff time the league hasn't set.
 
 ## Review tiers
 
-Since 22 Nov 2026, Codex builds by default. Beni can route a build to Claude. See the
-[README tiers and seats](README.md#-how-it-gets-built) for the review assignments.
+Since 29 Nov 2026, Claude builds by default. Beni can route a build to Codex. See the
+[README tiers and seats](README.md#-how-it-gets-built) for the review assignments, the models
+and the limit of two fix rounds.
 
 - **Tier 0 · Generated.** A PR the scheduled sync workflow opens from `sync/scheduled`,
   containing only `src/data/**` and `docs/sync-digest.md`, takes Tier 0. The workflow merges
@@ -43,10 +49,11 @@ Since 22 Nov 2026, Codex builds by default. Beni can route a build to Claude. Se
   cold, then Beni merges. A planned automated read will run only on same-repo branches.
 - **Tier 2 · Code.** App or tooling code outside Tier 3. The other vendor runs one report-only
   cold read with `/kickoff-pr-review`. The builder fixes findings and the reviewer re-reads
-  each round. The reviewer merges only on “Mergeable now” with `verify` green at the tip.
+  each round, for at most two rounds; then Beni rules on what is still open. The reviewer
+  merges only on “Mergeable now” with `verify` green at the tip.
 - **Tier 3 · Sensitive.** The paths below and all releases take the six-pass 360. Pass 1 is
-  report-only and the builder commits every fix. The merge takes Beni's word. Beni merges
-  and tags every release.
+  report-only and the builder commits every fix, for at most two rounds before Beni rules.
+  The merge takes Beni's word. Beni merges and tags every release.
 
 A PR takes the highest tier any of its changes reaches, with the Tier 0 exception above.
 Anything no tier names is Tier 2.
