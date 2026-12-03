@@ -51,6 +51,16 @@ export function firstFrameWork(ticks: number[], commit: number, entries: BenchEn
     leadIn: at ? { frames: at, ...leadInSteps } : null }
 }
 
+/**
+ * Every first-layout check of the hold's stock places in a crossing's window,
+ * whole: `placeCheckMs` counts only the part inside the committing frame, so a
+ * check after that frame's end reads 0 there. Read when the bench reports.
+ */
+export function placeChecksOf(entries: BenchEntry[], from: number, to: number) {
+  const checks = entries.filter(entry => detailOf(entry).step === 'place-check' && entry.startTime >= from && entry.startTime < to)
+  return { placeChecks: checks.length, placeCheckTotalMs: round(checks.reduce((sum, entry) => sum + entry.duration, 0)) }
+}
+
 /** The stocks a crossing mounted between its last resting frame and the end of its first frame. */
 export function mountOf(entries: BenchEntry[], from: number, to: number) {
   return entries.map(entry => ({ entry, detail: detailOf(entry) }))

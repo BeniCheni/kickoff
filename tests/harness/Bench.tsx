@@ -7,7 +7,7 @@ import { FixturesPage } from '../../src/components/FixturesPage'
 import { FRAME_BUDGET_MS, frameStats } from '../../src/lib/decorativeTime'
 import { inBench } from '../../src/lib/decorationFrames'
 import { decorationResult } from './benchScene'
-import { type BenchEntry, crossingDecodes, detailOf, firstFrameWork, holdOf, mountOf, splitAtLift } from './benchCrossing'
+import { type BenchEntry, crossingDecodes, detailOf, firstFrameWork, holdOf, mountOf, placeChecksOf, splitAtLift } from './benchCrossing'
 import { useMotionController } from '../../src/lib/useMotionController'
 import { clockSnapshotAt } from '../../src/lib/clock'
 import { ClockContext } from '../../src/lib/useNow'
@@ -119,14 +119,15 @@ export function measure(frame: Window, scenario: Scenario, path: BenchPath, repo
   }
   // When the bench reports: every mount of each crossing (its own, a remeasure
   // at its first layout, or a remount when art came back) and how their
-  // post-paint decodes ended, in total and per mount.
+  // post-paint decodes ended, in total and per mount, and the whole of every
+  // place check in the crossing, wherever it fell against the frame bounds.
   function decodesAtReport() {
     const entries = spans()
     for (const { row, pair, from, to } of mounted) {
       const mounts = entries.filter(entry => entry.startTime >= from && entry.startTime < to)
         .map(detailOf).filter(detail => (detail.step === 'mount' || detail.step === 'remeasure') && pair && detail.from === pair[0] && detail.to === pair[1])
       Object.assign(row.firstFrame!, { remeasured: mounts.some(detail => detail.step === 'remeasure') },
-        crossingDecodes(entries, mounts))
+        placeChecksOf(entries, from, to), crossingDecodes(entries, mounts))
     }
   }
   function finish() {
