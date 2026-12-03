@@ -5,9 +5,9 @@ philosophy: **generated and diffed, never typed**). This project is the **build 
 unified `/anthropic-skills:football-soccer-deity` skill (`/beni-betting-pipeline` until 7 Sep
 2026) — the same skill that runs the betting work in `../Sportsbooks/` also generates the
 prompts and reviews that build this app. Kickoff is also that pipeline's Step 0 fixture source
-(`http://localhost:5173/`, the `?only=` competition filter and the `&date=` week anchor), so
-data honesty here is betting-grade: never render a kickoff time the league hasn't set, never
-invent matchday numbers, both clocks derive from one UTC instant.
+(`http://localhost:5173/`, the `?only=` competition filter, the `&date=` week anchor and, from
+v0.6.0, `&lens=ledger`), so data honesty here is betting-grade: never render a kickoff time the
+league hasn't set, never invent matchday numbers, both clocks derive from one UTC instant.
 
 ## How this repo gets built (the prompt ladder, proven on the v0.0.3 doc cycle — shipped as
 release v0.1.0; doc-ladder naming and release semver diverge, don't assume they match)
