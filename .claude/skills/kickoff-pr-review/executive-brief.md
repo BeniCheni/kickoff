@@ -31,9 +31,10 @@ The smallest picture that shows the change: a call tree, a file-tree diff, Merma
     shipped'" and "Escalate numbering forks"; `SKILL.md` §7 step 5; gate clauses 1 and 2);
   - the published snapshot: `src/data/*.json` on `main`, and the `sync.yml` gates that decide
     what merges itself there. A snapshot is public in Git once it merges, and shows in the
-    public app only after a successful Pages delivery. A human push to `main` deploys. After a
-    bot merge the sync run requests the deploy and the next real sync retries a missed one,
-    and a request is not a deployment (`.github/workflows/pages.yml`, its opening comment;
+    public app only after a successful Pages delivery. A human push to `main` triggers Pages.
+    After a bot merge the sync run requests a deploy if the latest successful Pages run is
+    behind `main`, and the next real sync retries a missed one. A request is not a deployment
+    (`.github/workflows/pages.yml`, its opening comment; `scripts/ensure-pages.sh`;
     `.claude/rules/sync.md`, "GitHub suppresses push workflows for bot-token merges"). Step 0
     or a reader may act on a kickoff time before a revert lands (`docs/HONESTY.md` §8;
     `.claude/rules/sync.md`, "The Step 0 contract with the betting pipeline"; gate clauses 7
