@@ -22,7 +22,7 @@ export function splitAtLift(lift: number, at: number, delta: number) {
 
 // Work the first frame reports, by the step each span names.
 const steps = { renderMs: 'render', widthReadMs: 'width', mountLayoutMs: 'mount-layout', mountInsertMs: 'mount-insert',
-  ticketMs: 'ticket', rackDrawMs: 'rack-draw', sceneObserverMs: 'scene-observer' } as const
+  ticketMs: 'ticket', rackDrawMs: 'rack-draw', sceneObserverMs: 'scene-observer', placeCheckMs: 'place-check' } as const
 
 /** How much of each span falls inside [from, to). */
 function within(entries: BenchEntry[], from: number, to: number) {
@@ -49,6 +49,16 @@ export function firstFrameWork(ticks: number[], commit: number, entries: BenchEn
   const leadInSteps = Object.fromEntries(Object.entries(steps).filter(([, step]) => leadIn[step]).map(([field, step]) => [field, round(leadIn[step]!)]))
   return { frameIndex: at + 1, frameMs: round(end - start), committedAtMs: round(commit - start), frameEnd: end, ...work,
     leadIn: at ? { frames: at, ...leadInSteps } : null }
+}
+
+/**
+ * Every first-layout check of the hold's stock places in a crossing's window,
+ * whole: `placeCheckMs` counts only the part inside the committing frame, so a
+ * check after that frame's end reads 0 there. Read when the bench reports.
+ */
+export function placeChecksOf(entries: BenchEntry[], from: number, to: number) {
+  const checks = entries.filter(entry => detailOf(entry).step === 'place-check' && entry.startTime >= from && entry.startTime < to)
+  return { placeChecks: checks.length, placeCheckTotalMs: round(checks.reduce((sum, entry) => sum + entry.duration, 0)) }
 }
 
 /** The stocks a crossing mounted between its last resting frame and the end of its first frame. */

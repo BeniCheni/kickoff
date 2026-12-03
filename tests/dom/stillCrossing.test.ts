@@ -10,6 +10,12 @@ const wide: Record<string, [number, number, number, number]> = {
 const narrow: Record<string, [number, number, number, number]> = {
   left: [-260, 8, 214, 288], center: [30, 0, 270, 360], right: [334, 8, 214, 288], outside: [600, 8, 214, 288],
 }
+// The same Rack width with the left neighbour 10 px further out, as when the
+// Rack's query container widens from 900 to 920 px (shell.css, --neighbour-offset).
+const shifted: Record<string, [number, number, number, number]> = { ...wide, left: [-310, 10, 246, 330] }
+// A containing block of 900.52 px, then 901.48 px: every rounded size holds, the fractions move.
+const fraction: Record<string, [number, number, number, number]> = { ...wide, right: [394.2, 10, 246, 330] }
+const fractionMoved: Record<string, [number, number, number, number]> = { ...wide, right: [395.16, 10, 246, 330] }
 // The same Rack width with a narrower centred slide.
 const slim: Record<string, [number, number, number, number]> = { ...wide, center: [70, 0, 240, 320] }
 let boxes = wide, rackWidth = 390
@@ -49,8 +55,8 @@ function layout() {
       ? boxes[(this as HTMLElement).dataset.position!]! : [0, 0, 390, 420]
     return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON() {} } as DOMRect
   })
-  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function () { return boxes.center![2] })
-  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function () { return boxes.center![3] })
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function () { reads(); return boxes.center![2] })
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function () { reads(); return boxes.center![3] })
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function () { reads(); return rackWidth })
   HTMLImageElement.prototype.decode = vi.fn(() => Promise.resolve())
 }
@@ -84,6 +90,27 @@ function observers({ borderBoxSize = true } = {}) {
   }
 }
 const boxReads = () => vi.mocked(Element.prototype.getBoundingClientRect).mock.calls.length
+// Offset reads, from the same spies the zero-read checks count.
+const getterReads = (...keys: ('offsetWidth' | 'offsetHeight' | 'clientWidth')[]) => keys
+  .reduce((sum, key) => sum + (Object.getOwnPropertyDescriptor(HTMLElement.prototype, key)!.get as unknown as { mock: { calls: unknown[] } }).mock.calls.length, 0)
+const offsetReads = () => getterReads('offsetWidth', 'offsetHeight')
+const widthReads = () => getterReads('clientWidth')
+
+/** A hold that prepares the pair 1 to 2 with a working observer, as a phone's Rack would. */
+function hold(faces: HTMLElement, deliver: () => void) {
+  const stop = prepareCrossing(faces, 1, 2)
+  deliver()
+  vi.advanceTimersByTime(1000)
+  return stop
+}
+/** The first layout after a prepared start: the Rack's width, then its box and the three frames' boxes, and no offset. */
+function expectFirstLayoutReads(deliver: () => void) {
+  const [width, box, offset] = [widthReads(), boxReads(), offsetReads()]
+  deliver()
+  expect(widthReads() - width).toBe(1)
+  expect(boxReads() - box).toBe(4)
+  expect(offsetReads() - offset).toBe(0)
+}
 
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); document.body.innerHTML = '' })
 
@@ -109,10 +136,8 @@ it('mounts the hold’s decoded stocks without reading a box, identical to measu
   const end = stillCrossing(faces, 1, 2)
   stop()
   expect(reads).not.toHaveBeenCalled()
-  // The first layout reads the Rack's width in the observer, as the base did, and no box.
-  const before = boxReads()
-  deliver()
-  expect(boxReads()).toBe(before)
+  // After layout, the observer reads the Rack's width, as the base did, and the boxes that place the stocks.
+  expectFirstLayoutReads(deliver)
   expect(stocks(faces)).toEqual(expected)
   expect(faces.hasAttribute('data-still-crossing')).toBe(true)
   end()
@@ -123,12 +148,16 @@ it('mounts the hold’s decoded stocks without reading a box, identical to measu
 it('reads the push-in scale when the crossing starts, not when the hold prepared', () => {
   vi.useFakeTimers()
   layout()
+  const deliver = observers()
   const faces = rack()
-  const stop = prepareCrossing(faces, 1, 2)
-  vi.advanceTimersByTime(1000)
+  const stop = hold(faces, deliver)
   faces.querySelectorAll<HTMLElement>('.photograph-picture')[1]!.style.setProperty('--push', '1.042')
+  reads.mockClear()
   const end = stillCrossing(faces, 1, 2)
   stop()
+  // The hold's stocks, not a measured start.
+  expect(reads).not.toHaveBeenCalled()
+  deliver()
   const centre = faces.querySelectorAll('.rack-still-stock')[1]!
   expect((centre.querySelector('img') as HTMLImageElement).style.transform).toBe('scale(1.042)')
   end()
@@ -141,9 +170,18 @@ it.each([
 ] as const)('measures at the start as before after %s', async (_, change, [from, to]) => {
   vi.useFakeTimers()
   layout()
+  const deliver = observers()
+  // The same hold without the change is usable: its start reads nothing.
+  const control = rack()
+  const stopControl = hold(control, deliver)
+  reads.mockClear()
+  const endControl = stillCrossing(control, 1, 2)
+  stopControl()
+  expect(reads).not.toHaveBeenCalled()
+  endControl()
+  control.remove()
   const faces = rack()
-  const stop = prepareCrossing(faces, 1, 2)
-  vi.advanceTimersByTime(1000)
+  const stop = hold(faces, deliver)
   change(faces)
   await Promise.resolve()
   // The retry after a change waits one task; the crossing starts before it.
@@ -173,7 +211,7 @@ it('prepares nothing until the Rack may draw, and nothing after its cleanup', ()
   end()
 })
 
-it('keeps the hold’s stocks through the first layout when the Rack kept its size, reading no box', () => {
+it('keeps the hold’s stocks through the first layout when nothing moved, reading boxes only after layout', () => {
   vi.useFakeTimers()
   layout()
   const deliver = observers()
@@ -182,15 +220,66 @@ it('keeps the hold’s stocks through the first layout when the Rack kept its si
   const expected = stocks(measured)
   stopMeasured()
   const faces = rack()
-  const stop = prepareCrossing(faces, 1, 2)
-  deliver()
-  vi.advanceTimersByTime(1000)
-  const before = boxReads()
+  const stop = hold(faces, deliver)
+  reads.mockClear()
   const end = stillCrossing(faces, 1, 2)
   stop()
-  deliver()
-  expect(boxReads()).toBe(before)
+  expect(reads).not.toHaveBeenCalled()
+  expectFirstLayoutReads(deliver)
   expect(stocks(faces)).toEqual(expected)
+  end()
+})
+
+it.each([
+  ['a query container that widens moves the left neighbour 10 px', wide, shifted],
+  ['a containing block of 900.52 then 901.48 px moves the right neighbour by a fraction', fraction, fractionMoved],
+] as const)('remeasures at the first layout when %s, at the same Rack width and sizes', (_, before, after) => {
+  vi.useFakeTimers()
+  layout()
+  const deliver = observers()
+  boxes = before
+  const faces = rack()
+  const stop = hold(faces, deliver)
+  boxes = after
+  reads.mockClear()
+  const end = stillCrossing(faces, 1, 2)
+  stop()
+  expect(reads).not.toHaveBeenCalled()
+  deliver()
+  const measured = rack()
+  const stopMeasured = stillCrossing(measured, 1, 2)
+  const expected = stocks(measured)
+  stopMeasured()
+  expect(expected).toHaveLength(3)
+  expect(stocks(faces)).toEqual(expected)
+  end()
+})
+
+it('leaves a window resize before the first observer delivery to that delivery, which catches a frame moved since', () => {
+  vi.useFakeTimers()
+  layout()
+  const deliver = observers()
+  const faces = rack()
+  const stop = hold(faces, deliver)
+  const end = stillCrossing(faces, 1, 2)
+  stop()
+  // The window event arrives while the layout still matches the hold's.
+  window.dispatchEvent(new Event('resize'))
+  // A responsive frame then widens the query container: the left neighbour
+  // moves 10 px, the Rack keeps its width, and only then does the observer run.
+  boxes = shifted
+  deliver()
+  const measured = rack()
+  const stopMeasured = stillCrossing(measured, 1, 2)
+  const expected = stocks(measured)
+  stopMeasured()
+  expect(expected).toHaveLength(3)
+  expect(stocks(faces)).toEqual(expected)
+  // The observer's delivery set the baseline: a later change of width still drops the stocks.
+  rackWidth = 330
+  boxes = narrow
+  window.dispatchEvent(new Event('resize'))
+  expect(faces.querySelector('.rack-still-stock')).toBeNull()
   end()
 })
 
@@ -232,15 +321,13 @@ it('mounts the hold’s stocks when their decodes fail, as undecoded plates moun
   HTMLImageElement.prototype.decode = vi.fn(() => Promise.reject(new DOMException('decode failed', 'EncodingError')))
   const deliver = observers()
   const faces = rack()
-  const stop = prepareCrossing(faces, 1, 2)
-  deliver()
-  vi.advanceTimersByTime(1000)
+  const stop = hold(faces, deliver)
   await vi.runAllTimersAsync()
-  const before = boxReads()
+  reads.mockClear()
   const end = stillCrossing(faces, 1, 2)
   stop()
-  deliver()
-  expect(boxReads()).toBe(before)
+  expect(reads).not.toHaveBeenCalled()
+  expectFirstLayoutReads(deliver)
   expect(stocks(faces)).toEqual(expected)
   end()
 })

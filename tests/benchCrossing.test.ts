@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { crossingDecodes, firstFrameWork, holdOf, mountOf, postPaintDecodes, splitAtLift, type BenchEntry } from './harness/benchCrossing'
+import { crossingDecodes, firstFrameWork, holdOf, mountOf, placeChecksOf, postPaintDecodes, splitAtLift, type BenchEntry } from './harness/benchCrossing'
 
 const span = (startTime: number, duration: number, detail: unknown): BenchEntry => ({ startTime, duration, detail })
 
@@ -70,4 +70,19 @@ it('counts every mount of a crossing, with each mount’s own decodes', () => {
     { mount: 1, step: 'mount', stockImages: 8, decodeCompleted: 0, decodeFailed: 8, decodePending: 0, decodeWaitMs: null },
     { mount: 2, step: 'mount', stockImages: 8, decodeCompleted: 8, decodeFailed: 0, decodePending: 0, decodeWaitMs: 4 },
   ])
+})
+
+it('totals each crossing’s raw place checks, including one after the committing frame’s end', () => {
+  // Ticks at 0, 16 and 32; the commit lands in frame 1. One check straddles its
+  // end, one falls wholly after it, and one belongs to a later crossing.
+  const ticks = [0, 16, 32]
+  const entries = [span(15.9, 0.7, 'place-check'), span(20, 0.4, 'place-check'), span(5, 1, 'render'), span(400, 0.1, 'place-check')]
+  const work = firstFrameWork(ticks, 5, entries)
+  // The first-frame breakdown keeps only the 0.1 ms inside frame 1.
+  expect(work).toMatchObject({ frameIndex: 1, placeCheckMs: 0.1 })
+  expect(firstFrameWork(ticks, 5, [span(20, 0.4, 'place-check')])).toMatchObject({ placeCheckMs: 0 })
+  // The crossing's own total is the whole of both spans.
+  expect(placeChecksOf(entries, 0, 32)).toEqual({ placeChecks: 2, placeCheckTotalMs: 1.1 })
+  expect(placeChecksOf([span(20, 0.4, 'place-check')], 0, 32)).toEqual({ placeChecks: 1, placeCheckTotalMs: 0.4 })
+  expect(placeChecksOf([], 0, 32)).toEqual({ placeChecks: 0, placeCheckTotalMs: 0 })
 })
