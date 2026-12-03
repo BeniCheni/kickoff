@@ -252,6 +252,34 @@ it.each([
   end()
 })
 
+it('leaves a window resize before the first observer delivery to that delivery, which catches a frame moved since', () => {
+  vi.useFakeTimers()
+  layout()
+  const deliver = observers()
+  const faces = rack()
+  const stop = hold(faces, deliver)
+  const end = stillCrossing(faces, 1, 2)
+  stop()
+  // The window event arrives while the layout still matches the hold's.
+  window.dispatchEvent(new Event('resize'))
+  // A responsive frame then widens the query container: the left neighbour
+  // moves 10 px, the Rack keeps its width, and only then does the observer run.
+  boxes = shifted
+  deliver()
+  const measured = rack()
+  const stopMeasured = stillCrossing(measured, 1, 2)
+  const expected = stocks(measured)
+  stopMeasured()
+  expect(expected).toHaveLength(3)
+  expect(stocks(faces)).toEqual(expected)
+  // The observer's delivery set the baseline: a later change of width still drops the stocks.
+  rackWidth = 330
+  boxes = narrow
+  window.dispatchEvent(new Event('resize'))
+  expect(faces.querySelector('.rack-still-stock')).toBeNull()
+  end()
+})
+
 it('remeasures at the first layout after a resize in the same task as the start, and keeps the stocks', () => {
   vi.useFakeTimers()
   layout()

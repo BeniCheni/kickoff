@@ -249,10 +249,10 @@ export function stillCrossing(rack: HTMLElement, from: number, to: number) {
   /**
    * The hold measured these stocks at its width, frame sizes and places; the
    * first layout shows whether they still hold. A frame the entries do not
-   * size (a window resize before the observer ran, or no borderBoxSize) is
-   * read here. Each frame's place relative to the Rack is read here too: a
-   * neighbour can move, or land on another fraction of a pixel, at the same
-   * size. In the observer these reads come after layout and force none.
+   * size (no borderBoxSize) is read here. Each frame's place relative to the
+   * Rack is read here too: a neighbour can move, or land on another fraction
+   * of a pixel, at the same size. In the observer these reads come after
+   * layout and force none.
    */
   function stillFits(ready: Prepared, width: number, entries: readonly ResizeObserverEntry[]) {
     if (width !== ready.width) return false
@@ -290,7 +290,10 @@ export function stillCrossing(rack: HTMLElement, from: number, to: number) {
   }
   const size = observable ? new ResizeObserver(entries => checkWidth(entries)) : null
   size?.observe(rack)
-  const onResize = () => checkWidth()
+  // A window resize can arrive before the first observer delivery, and layout
+  // can still move a frame after it at the same Rack width. While the hold's
+  // stocks await that delivery, it alone confirms them.
+  const onResize = () => { if (!(confirming && size)) checkWidth() }
   window.addEventListener('resize', onResize)
   sync()
   // The frames the hold measured report their size with the Rack's first layout.
