@@ -24,20 +24,22 @@ people who use the tooling, as applicable.
 The smallest picture that shows the change: a call tree, a file-tree diff, Mermaid or pseudocode.
 
 ### Merge danger
-- **Door:** one-way (hard to undo once merged) or two-way (a revert undoes it), and why.
-  Kickoff's one-way doors, each with where it is set:
+- **Door:** one-way (a revert cannot undo what the merge has already done) or two-way (a revert
+  undoes it), and why. Kickoff's one-way doors, each with where it is set:
   - a release: its number and its annotated tag are public once pushed, and a wrong number
-    renumbers the public roadmap (`.claude/rules/releases.md`; `SKILL.md` §7 step 5; gate
-    clauses 1 and 2);
+    renumbers the public roadmap (`.claude/rules/releases.md`, "Ground truth for 'what has
+    shipped'" and "Escalate numbering forks"; `SKILL.md` §7 step 5; gate clauses 1 and 2);
   - the published snapshot: `src/data/*.json` on `main`, and the `sync.yml` gates that decide
     what merges itself there. What lands on `main` is deployed as the public app
-    (`.github/workflows/pages.yml`), and Step 0 or a reader may act on a kickoff time before a
-    revert lands (`docs/HONESTY.md` §8; `.claude/rules/sync.md`; gate clauses 7 and 8);
+    (`.github/workflows/pages.yml`, `on: push` to `main`), and Step 0 or a reader may act on a
+    kickoff time before a revert lands (`docs/HONESTY.md` §8; `.claude/rules/sync.md`, "The
+    Step 0 contract with the betting pipeline"; gate clauses 7 and 8);
   - Step 0's URL contract, `?only=` and `&date=`: the betting pipeline reads it from outside
     this repo, so a revert cannot reach a Step 0 that already read the wrong week
-    (`src/lib/urlCodecs.ts` and `src/lib/useUrlState.ts`; `CLAUDE.md`; gate clause 6);
-  - a disclosure: the repo is public (`.claude/rules/releases.md`), so a revert cannot recall a
-    secret or private content once it is pushed.
+    (`src/lib/urlCodecs.ts` and `src/lib/useUrlState.ts`, as `AGENTS.md`, "Tier 3 paths", lists
+    them; `CLAUDE.md`, opening paragraph; gate clause 6);
+  - a disclosure: the repo is public (`.claude/rules/releases.md`, "`CHANGELOG.md` is a product
+    surface"), so a revert cannot recall a secret or private content once it is pushed.
 - **Blast radius:** what a wrong merge would break, and for whom.
 
 This section states a risk for Beni. It scores nothing and adds no gate clause.
@@ -48,9 +50,10 @@ say what moved and who moved it. When relevant, count the releases left to the n
 and cite each one's candidate scope by ideas file and row.
 
 ### What the 360 found
-Keep the PR comment's two groups and its numbers (`pr-comment.md`), the spec group first. One
-line per finding: Pass 1's finding → Pass 2's disposition → Pass 2.5's corroboration. A finding
-that Pass 2.5 adds goes in the group its evidence supports. Write "none" under an empty group.
+Keep the PR comments' numbers and their two groups as they stand at the tip (`pr-comment.md`),
+the spec group first. One line per finding: Pass 1's finding → Pass 2's disposition →
+Pass 2.5's corroboration. A finding that Pass 2.5 adds goes in the group its evidence supports.
+Write "none" under an empty group.
 
 **Against the spec**
 - <#, kind: finding → disposition → corroboration>

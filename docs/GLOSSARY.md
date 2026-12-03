@@ -353,7 +353,7 @@ term.
 
 **Door**:
 What a merge opens, as the **executive brief**'s "Merge danger" calls it: one-way when a revert
-cannot undo it, two-way when a revert can. The brief's
+cannot undo what the merge has already done, two-way when a revert undoes it. The brief's
 [shape](../.claude/skills/kickoff-pr-review/executive-brief.md) lists kickoff's one-way doors,
 among them a release, the published **snapshot** and the **URL contract**. Elenchus has no
 equivalent term.
@@ -393,14 +393,18 @@ that addresses it ([comment shape](../.claude/skills/kickoff-pr-review/pr-commen
 
 **Spec finding**:
 A **finding** that rests on a line of the spec, listed under "Against the spec" with its kind
-(missing or partial, scope creep, or built wrong) and that line quoted. The spec is the pull
-request's **proposal**, **design brief** and **build spec**, the design template, and the
-**CEO**'s rulings on the pull request. Elenchus has no equivalent term.
+(missing or partial, scope creep, or built wrong) and that line quoted
+([comment shape](../.claude/skills/kickoff-pr-review/pr-comment.md)). The spec is the
+**proposal** or plan, the **design brief** and the **build spec** of the pull request's release
+or workstream, the design template, and the **CEO**'s rulings on the pull request. Elenchus has
+no equivalent term.
 
 **Standards finding**:
-Any other **finding**, listed under "Against the standards": the repo's standing rules and the
-review skill's checks. A pull request with no spec line to quote, such as a records one, has only
-these. Elenchus has no equivalent term.
+Any other **finding**, listed under "Against the standards", which are the repo's standing rules
+and the review skill's checks
+([comment shape](../.claude/skills/kickoff-pr-review/pr-comment.md)). A pull request with no
+spec line to quote, such as one that only files a review cycle's record, has only these.
+Elenchus has no equivalent term.
 
 **Severity**:
 How much a **finding** matters: **High**, **Medium** or **Low**, as the

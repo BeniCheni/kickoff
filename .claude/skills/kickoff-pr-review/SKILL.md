@@ -51,9 +51,9 @@ adjudicate on evidence re-run at the tip.
 
 | Pass | When Claude builds (default) | When Codex builds | Leaves behind |
 |---|---|---|---|
-| **0 — brief the cold review** | Codex | PM seat | Pass 1 prompt from a fresh read of the PR and repo, with tailored context, `/kickoff-pr-review <N> --pass 1` and the sealed appendix (§8). Its own text, not the appendix, quotes word for word, with dates, the build-brief lines and Beni's rulings that no tracked file holds, or says "none" |
+| **0 — brief the cold review** | Codex | PM seat | Pass 1 prompt from a fresh read of the PR and repo, with tailored context, `/kickoff-pr-review <N> --pass 1` and the sealed appendix (§8). Its own text, not the appendix, quotes word for word, with dates, the build-spec lines and Beni's rulings that no tracked file holds, or says "none". When another seat writes the brief, the PM seat hands it those lines in its opener (§0, "Brief the receiving seat") |
 | **1 — cold review** | Fresh Codex session | Fresh Claude Code session | One report-only PR comment with reproduced findings in two groups, against the spec and then against the standards, and the smallest change for each (§5) |
-| **1.5 — rebuttal brief** | Codex | PM seat | Pass 2 prompt with each finding, under its number and group, and its reproduction for the builder to accept, contest, or accept but contest the characterisation. Attribute Beni's rulings to him and quote them word for word |
+| **1.5 — rebuttal brief** | Codex | PM seat | Pass 2 prompt with each finding, under its number and group, and its reproduction for the builder to accept, contest, or accept but contest the characterisation. Attribute Beni's rulings to him and quote them word for word. When another seat writes the brief, the PM seat hands it any ruling that no tracked file holds in its opener (§0) |
 | **2 — rebuttal** | Claude Code builder | Codex builder | A disposition for each finding, under its number, in one PR comment with any fix SHA. This seat owns every fix round and prepares a release only with Beni's ruling on the number |
 | **2.5 — synthesis** | Fresh Codex seat | Fresh Claude Code seat | One PR comment and the Executive Summary Brief in chat. The seat independently re-runs the tip, scores every clause of the gate and escalates with the handoff block (§7 step 8) |
 | **3 — adjudication** | Beni | Beni | Rules on remaining disputes and gives the word to merge. Beni merges and tags every release |
@@ -145,7 +145,7 @@ The reviewer raises it. Tier 3 Pass 2.5 always escalates with the scored gate, t
   the full diff against the remote PR base and each rebuttal commit on its own. Re-run §2
   and every §4 cell class the rebuttal touched. Verify every "fixed" row against the code.
   Deliver the Executive Summary Brief (`executive-brief.md`) in chat and one short PR comment
-  recording the corroboration and escalation.
+  recording the corroboration, any findings it adds and the escalation.
 
 ## 1. Read, in this order
 
@@ -159,8 +159,11 @@ The reviewer raises it. Tier 3 Pass 2.5 always escalates with the scored gate, t
    `$(dirname "$(git rev-parse --git-common-dir)")/../Fergie Time Design System/`, never
    `$PWD/..` (local-only, unreleased); if it is absent from the machine, say so and treat the
    brief as the top. Note
-   every precedence resolution you make in the PR conversation. This lineage and Beni's rulings
-   on the PR are "the spec" that a spec finding quotes (`pr-comment.md`).
+   every precedence resolution you make in the PR conversation. The same rungs under a
+   workstream's name count as this lineage (`docs/<workstream>-implementation-prompt.md`; a
+   workstream's plan stands where the proposal does), and `docs/README.md` indexes both. The
+   lineage and Beni's rulings on the PR are "the spec" that a spec finding quotes
+   (`pr-comment.md`).
 3. The process notes: the `## Process notes` tails of the current and previous
    `docs/vX.Y.Z-ideas.md`. They bind you.
 4. The diff (`git diff origin/<base-ref>...<tip-sha>`). Use the fetched remote base, since a
