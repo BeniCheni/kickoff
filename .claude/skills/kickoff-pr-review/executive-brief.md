@@ -30,10 +30,14 @@ The smallest picture that shows the change: a call tree, a file-tree diff, Merma
     renumbers the public roadmap (`.claude/rules/releases.md`, "Ground truth for 'what has
     shipped'" and "Escalate numbering forks"; `SKILL.md` §7 step 5; gate clauses 1 and 2);
   - the published snapshot: `src/data/*.json` on `main`, and the `sync.yml` gates that decide
-    what merges itself there. What lands on `main` is deployed as the public app
-    (`.github/workflows/pages.yml`, `on: push` to `main`), and Step 0 or a reader may act on a
-    kickoff time before a revert lands (`docs/HONESTY.md` §8; `.claude/rules/sync.md`, "The
-    Step 0 contract with the betting pipeline"; gate clauses 7 and 8);
+    what merges itself there. A snapshot is public in Git once it merges, and shows in the
+    public app only after a successful Pages delivery. A human push to `main` deploys. After a
+    bot merge the sync run requests the deploy and the next real sync retries a missed one,
+    and a request is not a deployment (`.github/workflows/pages.yml`, its opening comment;
+    `.claude/rules/sync.md`, "GitHub suppresses push workflows for bot-token merges"). Step 0
+    or a reader may act on a kickoff time before a revert lands (`docs/HONESTY.md` §8;
+    `.claude/rules/sync.md`, "The Step 0 contract with the betting pipeline"; gate clauses 7
+    and 8);
   - Step 0's URL contract, `?only=` and `&date=`: the betting pipeline reads it from outside
     this repo, so a revert cannot reach a Step 0 that already read the wrong week
     (`src/lib/urlCodecs.ts` and `src/lib/useUrlState.ts`, as `AGENTS.md`, "Tier 3 paths", lists
@@ -51,15 +55,18 @@ and cite each one's candidate scope by ideas file and row.
 
 ### What the 360 found
 Keep the PR comments' numbers and their two groups as they stand at the tip (`pr-comment.md`),
-the spec group first. One line per finding: Pass 1's finding → Pass 2's disposition →
-Pass 2.5's corroboration. A finding that Pass 2.5 adds goes in the group its evidence supports.
-Write "none" under an empty group.
+the spec group first. One line per carried finding: Pass 1's finding → Pass 2's disposition →
+Pass 2.5's corroboration. A finding that Pass 2.5 adds goes in the group its evidence supports,
+on a line of its own: it has no disposition or corroboration yet, so give the finding, its
+evidence and whom it awaits. Write "none" under an empty group.
 
 **Against the spec**
 - <#, kind: finding → disposition → corroboration>
+- <#, kind, new at Pass 2.5: finding and evidence → awaiting the builder | awaiting Beni>
 
 **Against the standards**
 - <#: finding → disposition → corroboration>
+- <#, new at Pass 2.5: finding and evidence → awaiting the builder | awaiting Beni>
 
 **Contested**
 Anything still contested between the vendors, from either group, stated as the two positions and

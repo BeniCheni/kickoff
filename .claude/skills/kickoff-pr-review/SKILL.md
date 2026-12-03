@@ -161,9 +161,11 @@ The reviewer raises it. Tier 3 Pass 2.5 always escalates with the scored gate, t
    brief as the top. Note
    every precedence resolution you make in the PR conversation. The same rungs under a
    workstream's name count as this lineage (`docs/<workstream>-implementation-prompt.md`; a
-   workstream's plan stands where the proposal does), and `docs/README.md` indexes both. The
-   lineage and Beni's rulings on the PR are "the spec" that a spec finding quotes
-   (`pr-comment.md`).
+   workstream's plan stands where the proposal does). `docs/README.md` is where to start, not
+   a complete index, and a release can ship from a document cycle with another number. Where
+   the index has no entry, follow the cycle's or the workstream's name and search the tracked
+   files (`git ls-files docs`). The lineage and Beni's rulings on the PR are "the spec" that a
+   spec finding quotes (`pr-comment.md`).
 3. The process notes: the `## Process notes` tails of the current and previous
    `docs/vX.Y.Z-ideas.md`. They bind you.
 4. The diff (`git diff origin/<base-ref>...<tip-sha>`). Use the fetched remote base, since a
@@ -253,9 +255,10 @@ then Added / Changed / Fixed, then **Deliberately not done**.
 - **Smoke pass** if the diff is docs or tooling: build, load at 390 and ~1000, confirm the
   header's version string and `scrollWidth`. If the sandbox refuses `listen`, compare
   `npm run build` output at base and head and report it as the smoke substitute (#382).
-- **Re-run whatever the PR's own verification matrix promised.** Read it out of the proposal;
-  do not trust the PR body's account of it. With no proposal (§1 step 2), run the PR body's
-  promised checks and say in the comment that no spec backed them.
+- **Re-run whatever the PR's own verification matrix promised.** Read it out of the spec: the
+  proposal, another spec source, or a build spec the invoking prompt quotes (`pr-comment.md`).
+  Do not trust the PR body's account of it. Where no spec line backs a check, run the check the
+  PR body promises and say in the comment that no spec backed that one.
 - **Latent paths need synthetic data.** The snapshot usually holds zero postponed, cancelled or
   in-play fixtures, but a weekend sync writes live rows. A test that mutates a real-snapshot row
   must scope every query to that row (`within`), and must not pick its rows by `status` or
@@ -332,8 +335,9 @@ parentheses. Rows are renumbered, so cite the file with the row. See §9 for pro
    its scored gate.
 3. **Answer Beni's human-review items** from the invoking prompt in the review comment. Give a
    one-line answer to each "correct me if I'm wrong". The builder applies accepted changes
-   and records the resolutions and accepted costs in the spec of record. Refer owner decisions
-   to Beni. If the PR added or renamed a skill or changed its frontmatter, include a human
+   and records the resolutions and accepted costs in the spec of record, or in the rebuttal
+   comment where the PR has none (`pr-comment.md`). Refer owner decisions to Beni.
+   If the PR added or renamed a skill or changed its frontmatter, include a human
    check in a fresh session in a worktree of the PR branch before the merge. Repeat it in a
    fresh session in a worktree of `main` after the merge. Type the command and confirm it
    appears in the `/` menu.

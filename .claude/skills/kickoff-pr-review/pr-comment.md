@@ -57,15 +57,19 @@ a carried finding belongs in the other group moves it under its number and says 
 "The spec" means the requirement lines a seat can quote. They come from the documents written
 for the PR's release or workstream and from Beni's rulings on the PR. The documents are the
 rungs `SKILL.md` §1 step 2 reads, under the design template: the proposal, or a workstream's
-plan; the design brief; and the build spec. In `docs/` a rung carries its release's or its
-workstream's name, as in `docs/<version>-implementation-prompt.md` and
-`docs/<workstream>-implementation-prompt.md`, and `docs/README.md` indexes them. The spec of
-record (`docs/<version>-proposal.md`) is one part of the spec. A build spec that no tracked
-file holds still counts, as the invoking prompt quotes it.
+plan; the design brief; and the build spec. In `docs/` a rung carries its document cycle's or
+its workstream's name, as in `docs/<version>-implementation-prompt.md` and
+`docs/<workstream>-implementation-prompt.md`, and a release can ship from a cycle with another
+number. Start from `docs/README.md`; where it has no entry, search the tracked files under
+that name. The spec of record is one part of the spec. It is the record the build spec
+designates, or else the proposal of the PR's release or workstream, such as
+`docs/<version>-proposal.md`. A build spec that no tracked file holds still counts, as the
+invoking prompt quotes it.
 
 Quote a line from its source: the spec file itself, a tracked record, or the invoking prompt
-(in the 360, the Pass 0 or Pass 1.5 brief) where it quotes the line word for word. A ruling
-quoted second-hand is still confirmed with Beni before the merge (`SKILL.md`, "A ruling
+where it quotes the line word for word. In the 360 the Pass 0 and Pass 1.5 briefs are
+examples of such a prompt, and so is any later seat's dated opener or fix-round brief. A
+ruling quoted second-hand is still confirmed with Beni before the merge (`SKILL.md`, "A ruling
 recorded second-hand"). A summary of scope in a prompt, a brief or a PR body is not a spec
 line. On a PR that writes or amends a spec, the draft under review is not one either; the
 approved text still in force is. Where two spec lines disagree, quote the one that §1 step 2's
@@ -98,4 +102,6 @@ wording, a comment that overclaims. An unfixed high finding blocks a merge. The 
 verdict describes the remedy or the blocker at the reviewed SHA (`SKILL.md` §7 steps 2 and 4).
 
 The comment is the review's record on GitHub. The builder writes accepted resolutions and costs
-into the spec of record (`docs/<version>-proposal.md`).
+into the spec of record: the record the build spec designates, or else the proposal, such as
+`docs/<version>-proposal.md`. Where the PR has no such record, they stay in the rebuttal
+comment.

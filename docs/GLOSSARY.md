@@ -263,9 +263,12 @@ The **prompt ladder**'s brief for the design work, built on real **tokens** and 
 review pass.
 
 **Build spec**:
-The **prompt ladder**'s instructions to the **builder**, `docs/vX.Y.Z-implementation-prompt.md`.
-Where sources disagree, the design template outranks the **design brief**, which outranks the
-build spec. Elenchus has no equivalent term.
+The **prompt ladder**'s instructions to the **builder**: `docs/vX.Y.Z-implementation-prompt.md`,
+for example, or the same rung under a workstream's name, or build instructions that a prompt
+quotes word for word where no file holds them
+([comment shape](../.claude/skills/kickoff-pr-review/pr-comment.md)). Where sources disagree,
+the design template outranks the **design brief**, which outranks the build spec. Elenchus has
+no equivalent term.
 
 **Review prompt**:
 The **prompt ladder**'s adversarial review brief, `docs/vX.Y.Z-review-prompt.md`. The method
