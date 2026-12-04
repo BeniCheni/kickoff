@@ -25,6 +25,11 @@ Pages change once. Step 0 moves to `&lens=ledger` in the same sitting as that re
 before. Plan, scoring and all nineteen rulings: `docs/design-overhaul-plan.md` and
 `docs/design-overhaul-plan-review.md`.
 
+**Amended with the v0.6.0 release (PR #431, written Fri 4 Dec 2026): the overhaul has shipped,
+and the cutover is next.** The design overhaul shipped as **v0.6.0** (`CHANGELOG.md` `[0.6.0]`),
+and Step 0 reads `&lens=ledger` from it. The next release is the Next.js cutover: the **minor**
+after v0.6.0, numbered by Beni when it is scoped.
+
 Beni ruled on 10 Sep 2026: **sync first as v0.4.0; European week second as v0.5.0**.
 v0.4.1 (rows 43–51) shipped 12 Sep 2026, before v0.5.0 (Beni, 11 Sep 2026).
 PR #39 keeps its readable competition chips; the designer re-mirrors them after release.

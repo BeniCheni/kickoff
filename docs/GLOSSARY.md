@@ -70,8 +70,8 @@ Fixtures tab, and nothing else ([architecture](ARCHITECTURE.md#one-skeleton-two-
 _Avoid_: view, for a lens
 
 **Poster**:
-The default **lens**, big and loud. Its Fixtures hero is Tonight's slate: today's **fixtures**
-still to kick off, or else those of the next **matchday**.
+The default **lens**, big and loud. Its Fixtures hero is **The Rack**, and each **matchday**
+of the week below it is a **book**.
 
 **Ledger**:
 The dense, fast **lens**. Its Fixtures hero is the Next-up strip.
@@ -165,11 +165,11 @@ content, that must be on record before a video publishes. A blank answer is refu
 
 ## Design
 
-The **second edition** is planned for v0.6.0, and the app on `main` still wears the v0.5.5 look
+The **second edition** shipped in v0.6.0
 ([README](../README.md#%EF%B8%8F-the-look-a-horror-paperback-that-never-existed)). Where an entry
 here describes a part of the second edition, it describes the design in the
-[plan](design-overhaul-plan.md) and the [handoff](design/5-handoff/second-edition-handoff.md),
-which is not in the app on `main` unless the entry says so.
+[plan](design-overhaul-plan.md) and the [handoff](design/5-handoff/second-edition-handoff.md).
+`CHANGELOG.md` `[0.6.0]` says what of it shipped and what was deliberately not done.
 
 **Fergie Time**:
 Kickoff's design system, named after football slang for added time. For the app, its **tokens**
@@ -187,7 +187,7 @@ section 1).
 A named design value, such as a colour, a typeface or a measure. Today's palette is in
 [`shell.css`](../src/shell.css), which `index.css` imports
 ([plan](design-overhaul-plan.md), "Seven things to know", item 1); the **second edition** adds
-`fb-` tokens beside the first edition's, and `main` has none of them yet.
+`fb-` tokens beside the first edition's.
 
 **Board**:
 One drawn frame of a design, made before the build; the [design record](design/README.md) keeps
@@ -234,8 +234,8 @@ band ([plan](design-overhaul-plan.md), section 1.1).
 
 **Provenance line**:
 The header line that gives the app's version, the **snapshot**'s **fixture** count and the **sync**
-time. It is on `main` today ([`AppHeader.tsx`](../src/components/AppHeader.tsx)), and the
-**second edition** restyles it inside the **imprint band** ([plan](design-overhaul-plan.md),
+time. Since v0.6.0 it sits inside the **imprint band**
+([`ProvenanceLine.tsx`](../src/components/ProvenanceLine.tsx); [plan](design-overhaul-plan.md),
 section 1.1).
 
 ## Building kickoff
