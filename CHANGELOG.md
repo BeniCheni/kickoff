@@ -20,21 +20,24 @@ Fergie Time's second edition: Fixtures and Table are rebuilt as a horror paperba
   the first kickoff, or FULL TIME once every match that day has finished. Kickoffs the league
   has not set are counted in amber and never given a time.
 - **The Rack.** The week's covers and the league table's cover stand on a carousel at the top
-  of the Poster. It turns by itself, first after nine seconds and then every seven, and waits
-  while a pointer, a finger or keyboard focus is on it. A reader can swipe it, choose a book
-  from its markers, or open the centre cover to read every fixture of that day.
-  "Stop rotation" stops it.
+  of the Poster. It makes one pass by itself. It holds the cover it rests on for nine seconds,
+  crosses to each next cover in 1.8 seconds and holds it for seven, then crosses back to its
+  resting cover and stops. It waits while a pointer, a finger or keyboard focus is on it, and
+  a Rack that holds only the Register stays still. A reader can swipe it, choose a book from
+  its markers, or open the centre cover to read every fixture of that day. "Stop rotation"
+  stops it.
 - **Parts and the shelf.** Under the Rack each day is a numbered part. A day with six or more
   fixtures shows its first four and a "More stories" bar that counts the rest and shows them.
   The week ends on a shelf with one spine for each book and a link to the next week. A week
   with no fixtures gets a short cover that says when the next fixture is and links to its
   week.
 - **The Register.** The Table has a cover, The Register, that names the league and "As of
-  matchday N of M". A "+1" chip stands beside each club with a game in hand.
+  matchday N of M".
 - **A motion control.** One button in the band reads "Stop motion" or "Start motion". It
   stops the Rack's rotation and every decorative effect on Fixtures and Table. The choice is
   kept in the browser under the key `kickoff-motion`. A device set to reduce motion starts
-  with motion off.
+  with motion off when no choice is saved, and a saved choice is kept as it is. On such a
+  device "Start motion" lasts for that visit and is not saved.
 - **Photographs.** Generated photographs sit behind the covers, the part openers, the quiet
   week and the Register. Each is decorative, captioned ILLUSTRATIVE and named as generated in
   the page's foot, and no date, score or clock is part of a picture. A photograph that fails
@@ -50,8 +53,9 @@ Fergie Time's second edition: Fixtures and Table are rebuilt as a horror paperba
 - **The Ledger counts its week.** The Ledger closes on "END OF WEEK", the number of fixtures
   it lists and the count for each day, and each day says how many fixtures the filters hide,
   so a reader can tell whether the list is whole.
-- Claude Code's SessionStart hook adds the latest Step 0 sync status, up to six Git worktrees,
-  and the current branch's PR status (when on a branch) to the model's context.
+- For those who build Kickoff: a Claude Code session in this repository now starts with the
+  result of the latest data sync, up to six working copies and, on a branch, the state of
+  that branch's pull request.
 
 ### Changed
 
@@ -63,7 +67,11 @@ Fergie Time's second edition: Fixtures and Table are rebuilt as a horror paperba
   with the competition and the venue. Rows no longer open. A kickoff the league has not set
   shows a dash and "kickoff time not yet set by the league", and a stadium whose zone is not
   known reads "local time not known". A postponed, cancelled, suspended or abandoned match
-  keeps its place in the day and shows no clock.
+  keeps its place in the day and shows no clock. A match the snapshot still lists as
+  scheduled reads KICKED OFF from its kickoff time, in both lenses, with its clocks and no
+  score. A match left in play after its LIVE reading expires already read KICKED OFF, and
+  keeps the score the snapshot recorded. On the Poster the next fixture to kick off, if the
+  league has set its time, carries a NEXT pill.
 - **The Poster no longer marks today.** No part carries a TODAY pill or a larger title for
   today. The Ledger keeps its TODAY mark, and the week row's Today control is in both lenses.
 - **The Poster shows each day's opening rows, and the Ledger lists every fixture.** The Rack
@@ -74,17 +82,27 @@ Fergie Time's second edition: Fixtures and Table are rebuilt as a horror paperba
 - **Filters and the week share one row.** "Filters" opens one panel of the fourteen
   competitions in three groups, each with "Hide all". A day whose fixtures are all hidden
   keeps its date line with "0 MATCHES" and the number hidden.
-- **The footer says where the page came from.** Fixtures and Table end on a foot that names
-  the snapshot and its sync time, the table's source, and what is fiction. The Poster's
-  reads "Times are Brooklyn unless marked local. Always verify in the book before staking."
+- **The footer says where the page came from.** Fixtures and Table each end on a short foot
+  in place of the first edition's longer note. Each repeats the band's provenance line: the
+  version, the fixture count and the sync time. Under it the Poster names its snapshot, reads
+  "Times are Brooklyn unless marked local. Always verify in the book before staking." and
+  says that its titles and taglines are ILLUSTRATIVE and, where it carries photographs, that
+  they are generated. The Ledger keeps only "Always verify in the book before staking." The
+  Table names ESPN's standings feed as its source and says how to read the form guide. When
+  its cover shows a photograph it also says that the photograph is generated and that the
+  cover's title and tagline are ILLUSTRATIVE.
 - **Next up, on the Ledger,** shows the stadium's clock beside Brooklyn's on each card, and
-  the four cards sit in two columns on a phone.
+  the four cards sit in two columns on a phone. With nothing to list it says which is true:
+  the filters hide every upcoming fixture, or the snapshot has no more fixtures.
 - **The Table.** The league picker is six tabs. The zone legend is a "Zones & key" bar that
   opens to explain the zone bands, the columns and how ties are broken. The next fixture
   shows both clocks, or in amber that the kickoff is not set. Form is drawn as pips, with a
   dot for an empty slot. A play-off place has a broken band in its destination's colour and
-  a sure place a solid one. On a phone a row opens to its wins, draws, losses and points per
-  game on one line. The Table no longer prints "synced Nh ago", because the band prints the
+  a sure place a solid one. The chip beside a club with games in hand, such as "+1" or "+2",
+  is larger and square-cornered. On a phone a row carries goals for and against under its
+  goal difference, and opens to its wins, draws, losses and points per game on one line. The
+  card it used to open to is gone, with its full club name, its sentence about the zone and
+  "Played N of M". The Table no longer prints "synced Nh ago", because the band prints the
   sync time on every page.
 - **The fonts come from the site itself.** The app asks no font host for anything. A page
   fetches a typeface's extended-Latin half only when it shows a character that needs it. The
@@ -93,7 +111,8 @@ Fergie Time's second edition: Fixtures and Table are rebuilt as a horror paperba
   72. Its words are unchanged.
 - **Moments** takes the band and the second edition's colours. Its layout, its player and its
   own motion setting are unchanged.
-- The preview smoke's Fixtures landmark is now the week stepper's Previous button.
+- The check run on each preview of the unreleased full-stack app now finds the Fixtures page
+  by the week row's Previous button.
 - The README's football pictures are from the v0.6.0 build.
 
 ### Fixed
@@ -106,8 +125,8 @@ Fergie Time's second edition: Fixtures and Table are rebuilt as a horror paperba
 - Sync verification accepts a valid snapshot after the Champions League table becomes
   unavailable.
 - Writing about the app outside its source no longer changes its stylesheet.
-- Root tests clear Git's inherited repository variables (such as `GIT_DIR`), so fixture
-  writes stay in their temporary repositories.
+- The root tests clear the repository settings they inherit from Git, so what they write
+  stays in their temporary repositories.
 
 ### Deliberately not done
 

@@ -114,15 +114,18 @@ date line under them never is.
 - **Amber still means "check this number".** It has exactly eight jobs and none of them is
   decoration, and no photograph is graded warm to borrow its glow.
 - **Money is a motif, never a figure.** The pay-out board was cut and fenced.
-- **One switch stops all motion,** and a device set to reduce motion starts none.
+- **One switch stops the motion on Fixtures and Table,** and a device set to reduce motion
+  starts with it off unless a choice is already saved.
 - **Evoke, never borrow.** Nothing is lifted from the genre's famous novels, not a character,
   town, title or object, and every photograph is captioned ILLUSTRATIVE.
 
-**The plan.** The second edition ships as **v0.6.0**, before the Next.js cutover, in ten pull
-requests. The first lands on `main` and changes nothing you can see: it pins the honesty tests the
-repaint is not allowed to break. The next eight are reviewed into one integration branch. The last
-is the release, so the public site changes once instead of wearing ten half-painted coats. The plan
-and its rulings are in [docs/design-overhaul-plan.md](docs/design-overhaul-plan.md); the whole
+**The plan.** The second edition shipped as **v0.6.0**, before the Next.js cutover. The plan was
+ten pull requests. The first landed on `main` and changed nothing you could see: it pinned the
+honesty tests the repaint was not allowed to break. The next eight were to be reviewed into one
+integration branch, and that branch took seventeen in the end, three of them refreshes from
+`main`. The last was the release, so the public site changed once instead of wearing ten
+half-painted coats. The plan and its rulings are in
+[docs/design-overhaul-plan.md](docs/design-overhaul-plan.md); the whole
 design week, from the first sketch to Claude Design's handoff, is in
 **[docs/design/](docs/design/README.md)**.
 
@@ -500,15 +503,16 @@ One subject line per release. The honours board:
 
 Every proposal, design brief, build spec and review prompt behind those lines is indexed in
 [docs/README.md](docs/README.md). The design system they're built against, *Fergie Time* (yes,
-really), is still in the tunnel; its second edition's record is already on the pitch in
-[docs/design/](docs/design/README.md).
+really), put its second edition on the pitch in v0.6.0, and that edition's record is in
+[docs/design/](docs/design/README.md). The design system's own files are still in the tunnel.
 
 ## ⚖️ License and the small print
 
-[MIT](LICENSE), with one exception: the design boards and photographs under `docs/design/` are
-generated or contain generated images, and carry [their own notice](docs/design/LICENCE.md)
-instead. The generated app photographs in `public/photographs/` are excluded from MIT and carry
-[their own notice](public/photographs/LICENCE.md). Not betting advice: the only edge this repo
+[MIT](LICENSE). The images in two directories are outside it, and each directory carries its own
+notice: the design boards and photographs under `docs/design/`, which are generated or contain
+generated images ([notice](docs/design/LICENCE.md)), and the generated app photographs in
+`public/photographs/` ([notice](public/photographs/LICENCE.md)). Neither notice grants a licence
+to copy, modify or redistribute those images. Not betting advice: the only edge this repo
 guarantees is a correct kickoff time. If you do bet, be of legal age, in a legal market, with money
 you can afford to lose. The variance is undefeated.
 
