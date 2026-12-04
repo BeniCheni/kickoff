@@ -218,9 +218,9 @@ They were taken with motion off and without the photographs, so each cover shows
 stock the app falls back to.
 
 <p align="center">
-  <img src="docs/screenshots/2026-12-04/football-poster-light.jpg" width="230" alt="The Poster lens on a phone, light theme, from the snapshot synced 4 December 2026: under the band, the Rack's centre cover is The Fifth Minute for Friday 4 December, four matches, the first Bayern Munich v SC Paderborn 07 at 2:30 PM ET and 20:30 local, on flat black stock with no photograph. Below it are the week row for 30 November to 6 December and the opener of Part One, Monday.">
+  <img src="docs/screenshots/2026-12-04/football-poster-light.jpg" width="230" alt="The Poster lens on a phone, light theme, from the snapshot synced 4 December 2026: under the band, the Rack's centre cover is The Fifth Minute for Friday 4 December, four matches, the first at 2:30 PM ET, with Bayern Munich v SC Paderborn 07 marked LIVE, on flat black stock with no photograph. Below it are the week row for 30 November to 6 December and the opener of Part One, Monday.">
   &nbsp;
-  <img src="docs/screenshots/2026-12-04/football-ledger-light.jpg" width="230" alt="The Ledger lens on a phone, light theme, from the same snapshot: a Next up strip of four fixtures for 4 December, each with the Brooklyn time and the local time, above the week of 30 November to 6 December, where Monday 30 November lists three finished matches with their scores.">
+  <img src="docs/screenshots/2026-12-04/football-ledger-light.jpg" width="230" alt="The Ledger lens on a phone, light theme, from the same snapshot: a Next up strip of four fixtures, one for 4 December and three for 5 December, each with the Brooklyn time and the local time, above the week of 30 November to 6 December, where Monday 30 November lists three finished matches with their scores.">
 </p>
 
 What the app refuses to do is the feature:
