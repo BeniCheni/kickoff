@@ -28,9 +28,33 @@ afterEach(() => {
 })
 const active = new Set(COMPETITION_KEYS)
 
+/**
+ * Brooklyn's clock for an instant, worked out here from the UTC kickoff and not through the
+ * app's own time helpers, so a row that prints the wrong minute cannot agree with itself.
+ */
+function brooklynClock(utcIso: string) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  }).formatToParts(new Date(utcIso))
+  const part = (type: string) => parts.find((p) => p.type === type)!.value
+  return `${part('hour')}:${part('minute')} ${part('dayPeriod')}`
+}
+
+/**
+ * The row for one exact-time fixture: found by its stable id, then held to what a reader sees
+ * in it. The id alone lets a row print another fixture's clubs or another minute and still
+ * answer (the review of #431, finding 8), so the row must also print this fixture's home and
+ * away pairing and the Brooklyn time of its UTC kickoff.
+ */
 function fixtureRowFor(fixture: Fixture) {
   const row = document.querySelector<HTMLElement>(`[data-fixture-id="${fixture.id}"]`)
   if (!row) throw new Error(`Missing fixture row ${fixture.id}`)
+  const scope = within(row)
+  expect(scope.getByText(`${fixture.home.name} v ${fixture.away.name}`)).toBeTruthy()
+  expect(scope.getByText(brooklynClock(fixture.kickoffUtc))).toBeTruthy()
   return row
 }
 
@@ -57,6 +81,8 @@ describe('synthetic frozen snapshot through the real selector and clock wiring',
       expect(pill.closest('[data-hot]')).toBeNull()
       expect(scope.getByText('1–0').dataset.voice).toBe('amber')
       expect(fixture.status).toBe('in_play')
+      // After LIVE expires the same row still prints this fixture's clubs and Brooklyn time.
+      expect(fixtureRowFor(fixture)).toBe(row)
       expect(row.querySelector('button, [aria-expanded]')).toBeNull()
       expect(scope.getByText(/local$/)).toBeTruthy()
     })
@@ -84,8 +110,13 @@ describe('synthetic frozen snapshot through the real selector and clock wiring',
     render(<WeekView weekStart={startOfWeek(today)} active={active} today={today} lens="ledger" />)
     // The query row 28 broke on must still be ambiguous here, or this case proves nothing.
     expect(() => screen.getByText('LIVE')).toThrow(/multiple elements/)
+    // Same kickoff, so the two rows print one Brooklyn time; the pairings must tell them apart.
+    expect(`${fixture.home.name} v ${fixture.away.name}`).not.toBe(`${preexisting.home.name} v ${preexisting.away.name}`)
     const row = fixtureRowFor(fixture)
-    expect(row).not.toBe(fixtureRowFor(preexisting))
+    const other = fixtureRowFor(preexisting)
+    expect(row).not.toBe(other)
+    expect(within(row).queryByText(`${preexisting.home.name} v ${preexisting.away.name}`)).toBeNull()
+    expect(within(other).queryByText(`${fixture.home.name} v ${fixture.away.name}`)).toBeNull()
     const scope = within(row)
     expect(scope.getByText('LIVE')).toBeTruthy()
     expect(scope.getByText('1–0')).toBeTruthy()
@@ -94,6 +125,11 @@ describe('synthetic frozen snapshot through the real selector and clock wiring',
     expect(() => screen.getByText('KICKED OFF')).toThrow(/multiple elements/)
     expect(scope.queryByText('LIVE')).toBeNull()
     expect(scope.getByText('KICKED OFF').dataset.voice).toBe('amber')
+    // Past LIVE each row is still its own fixture: its clubs, its Brooklyn time, its score.
+    expect(fixtureRowFor(fixture)).toBe(row)
+    expect(fixtureRowFor(preexisting)).toBe(other)
+    expect(scope.getByText('1–0')).toBeTruthy()
+    expect(within(other).getByText('0–0')).toBeTruthy()
   })
 })
 
