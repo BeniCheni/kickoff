@@ -8,9 +8,9 @@ releases.
 
 ## [Unreleased]
 
-## [0.6.0] — 2026-12-03
+## [0.6.0] — 2026-12-04
 
-Fergie Time's second edition: Fixtures and Table are rebuilt as a horror paperback imprint in which every matchday is a book, with both clocks on every row and one control that stops all motion.
+Fergie Time's second edition: Fixtures and Table are rebuilt as a horror paperback imprint in which every matchday is a book, with both clocks on every row and one control that stops their motion.
 
 ### Added
 
@@ -133,7 +133,8 @@ Fergie Time's second edition: Fixtures and Table are rebuilt as a horror paperba
 - A privacy page. The app now keeps one more value in the browser, `kickoff-motion`, beside
   the theme. The page that will say so waits with the rest of the parked Moments work.
 - The glossary's entries for the second edition's words, such as "crossing" (row 150).
-- Sorting the Table by wins, draws or losses. Those three headers are plain text.
+- Sorting the Table by wins, draws or losses. Those three headers are plain text, and the
+  other six still sort.
 
 ## [0.5.5] — 2026-11-14
 

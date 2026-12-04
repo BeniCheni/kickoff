@@ -207,17 +207,17 @@ otherwise. So the rule crossed the border into video:
 ### ⚽ The football app (public)
 
 Fourteen competitions: the five big domestic leagues of Spain, England, Italy, France and
-Germany, the three European club cups, and six one-off super cups. 1,372 fixtures and six league
-tables as of 3 December 2026, synced from ESPN's public scoreboard and shown through two
+Germany, the three European club cups, and six one-off super cups. 1,363 fixtures and six league
+tables as of 4 December 2026, synced from ESPN's public scoreboard and shown through two
 *lenses* over one fixture list: **Poster**, big and loud, and **Ledger**, dense and fast. The
 pictures are the v0.6.0 build at a phone's 390 px width, and a league table at desktop width.
 They were taken with motion off and without the photographs, so each cover shows the flat black
 stock the app falls back to.
 
 <p align="center">
-  <img src="docs/screenshots/2026-12-03/football-poster-light.jpg" width="230" alt="The Poster lens on a phone, light theme, from the snapshot synced 3 December 2026: under the band, the Rack's centre cover is The Night Between for Thursday 3 December, one match, Tottenham Hotspur v Fulham at 3:00 PM ET and 20:00 local, on flat black stock with no photograph. Below it are the week row for 30 November to 6 December and the opener of Part One, Monday.">
+  <img src="docs/screenshots/2026-12-04/football-poster-light.jpg" width="230" alt="The Poster lens on a phone, light theme, from the snapshot synced 4 December 2026: under the band, the Rack's centre cover is The Fifth Minute for Friday 4 December, four matches, the first Bayern Munich v SC Paderborn 07 at 2:30 PM ET and 20:30 local, on flat black stock with no photograph. Below it are the week row for 30 November to 6 December and the opener of Part One, Monday.">
   &nbsp;
-  <img src="docs/screenshots/2026-12-03/football-ledger-light.jpg" width="230" alt="The Ledger lens on a phone, light theme, from the same snapshot: a Next up strip of four fixtures for 3 and 4 December, each with the Brooklyn time and the local time, above the week of 30 November to 6 December, where Monday 30 November lists three finished matches with their scores.">
+  <img src="docs/screenshots/2026-12-04/football-ledger-light.jpg" width="230" alt="The Ledger lens on a phone, light theme, from the same snapshot: a Next up strip of four fixtures for 4 December, each with the Brooklyn time and the local time, above the week of 30 November to 6 December, where Monday 30 November lists three finished matches with their scores.">
 </p>
 
 What the app refuses to do is the feature:
@@ -233,7 +233,7 @@ What the app refuses to do is the feature:
 - **The table says what it can't compare.** "2 clubs have a game in hand — sort by PPG."
 
 <p align="center">
-  <img src="docs/screenshots/2026-12-03/football-table-1000.jpg" width="720" alt="La Liga's table at desktop width, light theme, from the snapshot synced 3 December 2026: The Register's cover on flat black stock with no photograph, reading as of matchday 15 of 38, then six league tabs, a note that 16 clubs have a game in hand, the Zones and key bar, and rows with European qualification bands, points per game, form and each club's next fixture in both clocks.">
+  <img src="docs/screenshots/2026-12-04/football-table-1000.jpg" width="720" alt="La Liga's table at desktop width, light theme, from the snapshot synced 4 December 2026: The Register's cover on flat black stock with no photograph, reading as of matchday 15 of 38, then six league tabs, a note that 16 clubs have a game in hand, the Zones and key bar, and rows with European qualification bands, points per game, form and each club's next fixture in both clocks.">
 </p>
 
 The full argument is in **[docs/HONESTY.md](docs/HONESTY.md)**.
@@ -475,7 +475,7 @@ this repo's signature issue; there's a
 
 One subject line per release. The honours board:
 
-- **v0.6.0** *(Thu 3 Dec 2026)* — Fergie Time's second edition: Fixtures and Table are rebuilt as a horror paperback imprint in which every matchday is a book.
+- **v0.6.0** *(Fri 4 Dec 2026)* — Fergie Time's second edition: Fixtures and Table are rebuilt as a horror paperback imprint in which every matchday is a book.
 - **v0.5.5** *(Sat 14 Nov 2026)* — the clearing: the Broadcast lens, Where to Watch and the Monthly view are retired, and the fixtures start higher on the page.
 - **v0.5.4** *(Sat 14 Nov 2026)* — a match decided in extra time or on penalties is stored as its own final, so one such result can no longer refuse the snapshot for every league.
 - **v0.5.3** *(27 Oct 2026)* — one suspended or abandoned match can no longer freeze every league's table.
