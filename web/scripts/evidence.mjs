@@ -3839,11 +3839,63 @@ export function heaviestWholeWeek(fixtures, window) {
   return whole.sort((a, b) => (counts.get(b)?.length ?? 0) - (counts.get(a)?.length ?? 0))[0]
 }
 
+/** A week's seven Brooklyn dates, each with the number of fixtures the snapshot holds for it. */
+export function weekDayCounts(fixtures, monday) {
+  const dated = Map.groupBy(fixtures, f => brooklynDate(f.kickoffUtc))
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map(date => ({ date, count: dated.get(date)?.length ?? 0 }))
+}
+
+/** Whether a week can prove the hidden-week heights: wholly inside the window, with fixtures on all seven dates. */
+export function sevenHiddenDays(fixtures, window, monday) {
+  return wholeWeeks(window).some(week => week.monday === monday) && weekDayCounts(fixtures, monday).every(day => day.count > 0)
+}
+
+/**
+ * The week the hidden-week height proof runs on. Its two bounds were measured on seven hidden
+ * matchdays. A day with no fixtures draws a shorter line than a hidden one, so a week with
+ * fewer than seven dates would sit inside the bounds without testing them. The heaviest whole
+ * week is used when it has all seven. When it does not, the heaviest whole week that has is
+ * used, the earlier on a tie, and `why` records it. With none, this fails and names the window.
+ */
+export function hiddenHeightWeek(fixtures, window) {
+  const heaviest = heaviestWholeWeek(fixtures, window)
+  const total = monday => weekDayCounts(fixtures, monday).reduce((sum, day) => sum + day.count, 0)
+  const seven = wholeWeeks(window).map(week => week.monday).filter(monday => sevenHiddenDays(fixtures, window, monday))
+    .sort((a, b) => total(b) - total(a))
+  assert.ok(seven.length, `No whole week with fixtures on seven Brooklyn dates inside the snapshot window ${window.from} to ${window.to}`)
+  if (seven.includes(heaviest)) return { monday: heaviest, why: null }
+  const dates = weekDayCounts(fixtures, heaviest).filter(day => day.count > 0).length
+  return { monday: seven[0], why: `the heaviest whole week, ${heaviest}, has fixtures on ${dates} of its seven dates` }
+}
+
+/**
+ * What a week with every competition filtered out must draw for its height to mean seven
+ * hidden days: one section for each of the seven dates, in order, each saying how many
+ * fixtures the filters hide, and no fixture row.
+ */
+export function hiddenWeekFaults(lens, { days, rows }, expected) {
+  const faults = []
+  for (const { date, count } of expected) {
+    const found = days.filter(day => day.date === date)
+    if (!found.length) faults.push(`${lens}: no hidden section for ${date}`)
+    else if (found.length > 1) faults.push(`${lens}: ${found.length} sections for ${date}`)
+    else if (found[0].hidden !== count) faults.push(`${lens}: ${date} says ${found[0].hidden ?? 'nothing'} hidden, expected ${count}`)
+  }
+  for (const day of days) {
+    if (!expected.some(({ date }) => date === day.date)) faults.push(`${lens}: a section for ${day.date ?? 'no date'}, outside the week`)
+  }
+  if (!faults.length && days.map(day => day.date).join() !== expected.map(day => day.date).join()) faults.push(`${lens}: the sections are out of order`)
+  if (rows) faults.push(`${lens}: ${rows} fixture rows shown`)
+  return faults
+}
+
 export async function provePoster(browser, origins, fixtures, out, results, contrasts) {
   const { proveRackCrossing, captureRackAccessibility } = await import('./rack-crossing.mjs')
   const days = Map.groupBy(fixtures, f => brooklynDate(f.kickoffUtc))
   const weeks = Map.groupBy(fixtures, f => startOfWeek(brooklynDate(f.kickoffUtc)))
-  const heaviest = heaviestWholeWeek(fixtures, readSnapshot(root).window)
+  const window = readSnapshot(root).window
+  const hiddenWeek = hiddenHeightWeek(fixtures, window)
+  results.push({ id: 'hidden-week-choice', heaviest: heaviestWholeWeek(fixtures, window), ...hiddenWeek })
   const fullUefa = [...weeks].find(([monday, fs]) => fs.some(f => f.competition === 'ucl') &&
     Array.from({ length: 7 }, (_, i) => days.has(addDays(monday, i))).every(Boolean))
   assert.ok(fullUefa, 'No UEFA week with seven books')
@@ -3954,14 +4006,19 @@ export async function provePoster(browser, origins, fixtures, out, results, cont
         results.push({ id: app + '-neighbours-' + width, ...details })
       } finally { await context.close() }
     }
-    const hiddenWeeks = new Set([heaviest])
-    if (days.has('2026-10-26')) hiddenWeeks.add('2026-10-26')
+    const hiddenWeeks = new Set([hiddenWeek.monday])
+    // The week the bounds were first measured on, for as long as it can still prove them.
+    if (sevenHiddenDays(fixtures, window, '2026-10-26')) hiddenWeeks.add('2026-10-26')
     for (const date of hiddenWeeks) for (const lens of ['poster', 'ledger']) for (const width of [360, 390]) {
       const id = [app, 'hidden', date, lens, width].join('-')
       const { page, context, errors } = await openPage(browser, origin + '/?date=' + date + '&only=&lens=' + lens, 'light', width)
       try {
         const week = await page.$eval('.' + lens + '-week', el => ({ h: el.getBoundingClientRect().height,
-          days: [...el.querySelectorAll('section')].map(d => ({ line: d.textContent, h: d.getBoundingClientRect().height })) }))
+          rows: el.querySelectorAll('.fixture-row').length,
+          days: [...el.querySelectorAll('section')].map(d => ({ line: d.textContent, h: d.getBoundingClientRect().height,
+            date: d.dataset.weekDate ?? null,
+            hidden: (said => said ? Number(said[1]) : null)(/^(\d+) hidden by filters$/.exec(d.querySelector('.week-hidden')?.textContent ?? '')) })) }))
+        assert.deepEqual(hiddenWeekFaults(lens, week, weekDayCounts(fixtures, date)), [], id)
         assert.ok(week.h <= (lens === 'poster' ? 510.5 : 450), id)
         if (lens === 'poster') {
           assert.ok(week.days.length && week.days.every(d => /0 MATCHES.*hidden by filters/.test(d.line) && [35.5, 52].includes(d.h)), id)
