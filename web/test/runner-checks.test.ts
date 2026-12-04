@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { bannerFaults, feedbackFaults, heaviestWholeWeek, motionFaults, reducedChromeFaults, serverMotionFaults } from '../scripts/evidence.mjs'
+import { cropRgb, rackFrame } from '../scripts/decoration-evidence.mjs'
 
 test('reduced motion: a control with no running transition passes, one that keeps a duration is named', () => {
   const still = { 'theme disc': [], 'lens thumb': [], 'lens label': [], 'disc hit area': [], tab: [], 'tab underline': [] }
@@ -84,4 +85,18 @@ test('the hidden week: the heaviest week wholly inside the window, never a parti
   expect(heaviestWholeWeek(fixtures, { from: '2026-11-02', to: '2026-11-29' })).toBe('2026-11-02')
   expect(() => heaviestWholeWeek(fixtures, { from: '2026-11-03', to: '2026-11-08' }))
     .toThrow('No whole Monday-to-Sunday week inside the snapshot window 2026-11-03 to 2026-11-08')
+})
+
+test('a Rack frame is a plain viewport capture cropped to the Rack, never a clipped one', async () => {
+  // A 4 × 3 capture whose pixel at (x, y) is [x, y, 9], opaque.
+  const capture = { width: 4, height: 3, data: Uint8Array.from({ length: 48 }, (_, i) => [(i >> 2) % 4, (i >> 2) >> 2, 9, 255][i % 4]!) }
+  const asked: unknown[] = []
+  const page = { screenshot: async (options: unknown) => { asked.push(options); return 'png' } }
+  const frame = await rackFrame(page, { x: 1, y: 1, width: 2, height: 2 }, (png: unknown) => { expect(png).toBe('png'); return capture })
+  expect([...frame]).toEqual([1, 1, 9, 2, 1, 9, 1, 2, 9, 2, 2, 9])
+  // A clip, or a capture beyond the viewport, makes Chrome resize the page on every frame,
+  // and a resize can drop a crossing's stocks (docs/v0.2.6-ideas.md, row 156).
+  expect(asked).toEqual([{ captureBeyondViewport: false }])
+  expect(() => cropRgb(capture, { x: 3, y: 0, width: 2, height: 1 })).toThrow('box 3,0 2×1 is not inside the 4×3 capture')
+  expect(() => cropRgb(capture, { x: 0, y: .5, width: 2, height: 1 })).toThrow('box 0,0.5 2×1 is not inside the 4×3 capture')
 })

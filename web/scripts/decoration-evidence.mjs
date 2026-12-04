@@ -53,7 +53,28 @@ function facesInClip() {
     const w=Math.min(width,Math.floor(r.right-box.left))-x,h=Math.min(height,Math.floor(r.bottom-box.top))-y
     if(w>0 && h>0) shapes.push({position:el.dataset.position,x,y,width:w,height:h,facePixels:Math.round(r.width*r.height)})
   }
-  return {clip:{x:left,y:top,width,height},shapes}
+  // `view` is the same box in the viewport's own coordinates, for a capture that does not scroll.
+  return {clip:{x:left,y:top,width,height},view:{x:left,y:top-scrollY,width,height},shapes}
+}
+/** A box of a decoded capture, as RGB. It fails when the box is not wholly inside the capture. */
+export function cropRgb({data,width,height},{x,y,width:w,height:h}) {
+  assert.ok([x,y,w,h].every(Number.isInteger) && x>=0 && y>=0 && w>0 && h>0 && x+w<=width && y+h<=height,
+    `box ${x},${y} ${w}×${h} is not inside the ${width}×${height} capture`)
+  const out=new Uint8Array(w*h*3)
+  for(let row=0,i=0;row<h;row++) {
+    for(let p=((y+row)*width+x)*4,end=p+w*4;p<end;p+=4) {out[i++]=data[p];out[i++]=data[p+1];out[i++]=data[p+2]}
+  }
+  return out
+}
+/**
+ * One stepped frame of the Rack: a plain capture of the viewport, cropped here to the Rack.
+ * A clipped capture, or one beyond the viewport, makes Chrome resize the page for the length
+ * of the call. The page hears a `resize` on every frame, and now and then lays out at 1 × 1
+ * for a moment. The Rack drops a crossing's still stocks when a resize changes its width, so
+ * such a frame can measure the capture and not the crossing (docs/v0.2.6-ideas.md, row 156).
+ */
+export async function rackFrame(page,view,decode=decodePng) {
+  return cropRgb(decode(await page.screenshot({captureBeyondViewport:false})),view)
 }
 function rgbOf(buffer) {
   const {data,width,height}=decodePng(buffer)
@@ -67,6 +88,8 @@ export async function steppedCrossings(browser, url, { count, width=390, beforeF
   try {
     await page.setViewport({width,height:844,deviceScaleFactor:1})
     await page.evaluateOnNewDocument(stepClock)
+    // What the capture does to the page is counted: a frame must not resize it.
+    await page.evaluateOnNewDocument(()=>{ window.captureResizes=0; addEventListener('resize',()=>{window.captureResizes++}) })
     await page.goto(url,{waitUntil:'networkidle0'})
     await page.waitForSelector('.rack-faces',{polling:50})
     await page.evaluate(async()=>{ await document.fonts.ready; document.querySelector('.rack-faces').scrollIntoView({block:'center'}) })
@@ -109,7 +132,7 @@ export async function steppedCrossings(browser, url, { count, width=390, beforeF
       if(i<=550 && (i%12===0 || !previous || state.foil!==previous.foil || state.crossing!==previous.crossing)) timeline.push({ms:i*1000/60,...state})
       if(!state.crossing && !gate && (!previous || !previous.crossing)) {
         if (!geometry || i === nextCross-1) geometry=await page.evaluate(facesInClip)
-        if (i>=nextCross-1) lead=rgbOf(await page.screenshot({clip:geometry.clip,captureBeyondViewport:true}))
+        if (i>=nextCross-1) lead=await rackFrame(page,geometry.view)
       }
       if(state.crossing && !gate) {
         gate=flashGate(geometry.clip.width,geometry.clip.height,geometry.shapes)
@@ -129,7 +152,7 @@ export async function steppedCrossings(browser, url, { count, width=390, beforeF
           }
         }
         await beforeFrame?.(page,i)
-        gate.push(rgbOf(await page.screenshot({clip:geometry.clip,captureBeyondViewport:true})))
+        gate.push(await rackFrame(page,geometry.view))
         if(!state.crossing) {
           for(const [event,target] of [['markerMs',1450],['inkMs',1560],['settledMs',1670]]) {
             assert.ok(Math.abs(swap[event]-target)<=1000/60+.01,'crossing '+event+' '+swap[event]+' ms')
@@ -141,6 +164,8 @@ export async function steppedCrossings(browser, url, { count, width=390, beforeF
       previous=state
     }
     assert.equal(results.length,needed,'full natural passes sampled')
+    const resizes=await page.evaluate(()=>window.captureResizes)
+    assert.equal(resizes,0,'the capture resized the page '+resizes+' times, and a resize can drop a crossing’s stocks')
     const onsets=await page.evaluate(()=>window.stageOnsets)
     const foilStart=timeline.findIndex(state=>state.foil)
     const actual={...onsets, foil:timeline[foilStart]?.ms,
