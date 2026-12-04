@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-03T09:11:54.370Z",
+  "fetchedAt": "2026-12-04T08:21:50.361Z",
   "provider": "espn",
   "season": 2026,
   "leagues": {
@@ -954,11 +954,26 @@
         "pts": 20
       },
       {
+        "teamId": "367",
+        "name": "Tottenham Hotspur",
+        "shortName": "Spurs",
+        "abbrev": "TOT",
+        "rank": 8,
+        "rankChange": 0,
+        "played": 13,
+        "w": 5,
+        "d": 4,
+        "l": 4,
+        "gf": 15,
+        "ga": 12,
+        "pts": 19
+      },
+      {
         "teamId": "363",
         "name": "Chelsea",
         "shortName": "Chelsea",
         "abbrev": "CHE",
-        "rank": 8,
+        "rank": 9,
         "rankChange": 0,
         "played": 13,
         "w": 6,
@@ -973,7 +988,7 @@
         "name": "Newcastle United",
         "shortName": "Newcastle",
         "abbrev": "NEW",
-        "rank": 9,
+        "rank": 10,
         "rankChange": 0,
         "played": 13,
         "w": 5,
@@ -988,7 +1003,7 @@
         "name": "Hull City",
         "shortName": "Hull",
         "abbrev": "HUL",
-        "rank": 10,
+        "rank": 11,
         "rankChange": 0,
         "played": 13,
         "w": 4,
@@ -996,21 +1011,6 @@
         "l": 3,
         "gf": 17,
         "ga": 14,
-        "pts": 18
-      },
-      {
-        "teamId": "367",
-        "name": "Tottenham Hotspur",
-        "shortName": "Spurs",
-        "abbrev": "TOT",
-        "rank": 11,
-        "rankChange": 0,
-        "played": 12,
-        "w": 5,
-        "d": 3,
-        "l": 4,
-        "gf": 14,
-        "ga": 11,
         "pts": 18
       },
       {
@@ -1074,11 +1074,26 @@
         "pts": 13
       },
       {
+        "teamId": "370",
+        "name": "Fulham",
+        "shortName": "Fulham",
+        "abbrev": "FUL",
+        "rank": 16,
+        "rankChange": 0,
+        "played": 13,
+        "w": 2,
+        "d": 6,
+        "l": 5,
+        "gf": 13,
+        "ga": 16,
+        "pts": 12
+      },
+      {
         "teamId": "373",
         "name": "Ipswich Town",
         "shortName": "Ipswich",
         "abbrev": "IPS",
-        "rank": 16,
+        "rank": 17,
         "rankChange": 0,
         "played": 13,
         "w": 3,
@@ -1087,21 +1102,6 @@
         "gf": 17,
         "ga": 26,
         "pts": 12
-      },
-      {
-        "teamId": "370",
-        "name": "Fulham",
-        "shortName": "Fulham",
-        "abbrev": "FUL",
-        "rank": 17,
-        "rankChange": 0,
-        "played": 12,
-        "w": 2,
-        "d": 5,
-        "l": 5,
-        "gf": 12,
-        "ga": 15,
-        "pts": 11
       },
       {
         "teamId": "366",
