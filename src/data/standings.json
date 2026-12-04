@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-04T19:49:51.518Z",
+  "fetchedAt": "2026-12-04T21:32:09.389Z",
   "provider": "espn",
   "season": 2026,
   "leagues": {
@@ -1725,11 +1725,26 @@
     ],
     "bundesliga": [
       {
+        "teamId": "132",
+        "name": "Bayern Munich",
+        "shortName": "Bayern",
+        "abbrev": "MUN",
+        "rank": 1,
+        "rankChange": 0,
+        "played": 12,
+        "w": 7,
+        "d": 5,
+        "l": 0,
+        "gf": 31,
+        "ga": 10,
+        "pts": 26
+      },
+      {
         "teamId": "124",
         "name": "Borussia Dortmund",
         "shortName": "Dortmund",
         "abbrev": "DOR",
-        "rank": 1,
+        "rank": 2,
         "rankChange": 0,
         "played": 11,
         "w": 7,
@@ -1738,21 +1753,6 @@
         "gf": 18,
         "ga": 9,
         "pts": 24
-      },
-      {
-        "teamId": "132",
-        "name": "Bayern Munich",
-        "shortName": "Bayern",
-        "abbrev": "MUN",
-        "rank": 2,
-        "rankChange": 0,
-        "played": 11,
-        "w": 6,
-        "d": 5,
-        "l": 0,
-        "gf": 30,
-        "ga": 10,
-        "pts": 23
       },
       {
         "teamId": "126",
@@ -1881,12 +1881,12 @@
         "abbrev": "SCP",
         "rank": 11,
         "rankChange": 0,
-        "played": 11,
+        "played": 12,
         "w": 3,
         "d": 4,
-        "l": 4,
+        "l": 5,
         "gf": 16,
-        "ga": 16,
+        "ga": 17,
         "pts": 13
       },
       {
