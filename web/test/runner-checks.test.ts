@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { bannerFaults, feedbackFaults, motionFaults, reducedChromeFaults, serverMotionFaults } from '../scripts/evidence.mjs'
+import { bannerFaults, feedbackFaults, heaviestWholeWeek, motionFaults, reducedChromeFaults, serverMotionFaults } from '../scripts/evidence.mjs'
 
 test('reduced motion: a control with no running transition passes, one that keeps a duration is named', () => {
   const still = { 'theme disc': [], 'lens thumb': [], 'lens label': [], 'disc hit area': [], tab: [], 'tab underline': [] }
@@ -73,4 +73,15 @@ test('motion: the server renders both actions and decides nothing', () => {
   expect(serverMotionFaults(html.replace('<span>Start motion</span>', ''))).toEqual(['the server HTML has no "Start motion"'])
   expect(serverMotionFaults(html.replace('<html lang="en">', '<html lang="en" data-motion="on">'))).toEqual(['the server set data-motion itself'])
   expect(serverMotionFaults(html.replace(/<script>.*<\/script>/, ''))).toEqual(['the head has no pre-paint motion read'])
+})
+
+test('the hidden week: the heaviest week wholly inside the window, never a partial one', () => {
+  const on = (day: string, count: number) => Array.from({ length: count }, () => ({ kickoffUtc: `${day}T17:00:00Z` }))
+  const fixtures = [...on('2026-11-07', 9), ...on('2026-11-11', 2), ...on('2026-11-18', 5), ...on('2026-11-25', 5)]
+  // The window opens on a Tuesday, so the week of Mon 2 Nov is partial however heavy it is.
+  expect(heaviestWholeWeek(fixtures, { from: '2026-11-03', to: '2026-11-29' })).toBe('2026-11-16')
+  // The same snapshot with the window opening on that Monday: now it is whole, and it wins.
+  expect(heaviestWholeWeek(fixtures, { from: '2026-11-02', to: '2026-11-29' })).toBe('2026-11-02')
+  expect(() => heaviestWholeWeek(fixtures, { from: '2026-11-03', to: '2026-11-08' }))
+    .toThrow('No whole Monday-to-Sunday week inside the snapshot window 2026-11-03 to 2026-11-08')
 })

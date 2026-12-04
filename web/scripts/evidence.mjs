@@ -32,7 +32,7 @@ import { inspectArtColours, inspectEffectColours } from './decoration-colour.mjs
 import { effectWindows, harshControl, proveDecorationContrast, proveRegionStops, steppedCrossings, steppedSwipes } from './decoration-evidence.mjs'
 import { decodePng } from '../../scripts/decode-png.mjs'
 import { COMPETITIONS, COMPETITION_KEYS } from '../../src/lib/competitions.ts'
-import { addDays, brooklynDate, chooseWeeks, matrixAnchor, readSnapshot, startOfWeek } from '../../scripts/evidence-weeks.mjs'
+import { addDays, brooklynDate, chooseWeeks, matrixAnchor, readSnapshot, startOfWeek, wholeWeeks } from '../../scripts/evidence-weeks.mjs'
 import { BITMAP_GLYPH, contrastRatio, createColdLoad, isLargeText, paintedColor, parseColor, sampleContrast, unexpectedHost, unreadColors } from '../../scripts/rendered-contrast.mjs'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
@@ -3826,11 +3826,24 @@ async function proveFirstCover(browser, url) {
   } finally { await context.close() }
 }
 
+/**
+ * The Monday of the heaviest week that lies wholly inside the snapshot window. The window
+ * rolls a day with every sync, so the heaviest week of all can begin before it does. That
+ * week's first day then reads "outside the snapshot", and it is not the seven-day week the
+ * hidden-week bounds in provePoster were measured on.
+ */
+export function heaviestWholeWeek(fixtures, window) {
+  const counts = Map.groupBy(fixtures, f => startOfWeek(brooklynDate(f.kickoffUtc)))
+  const whole = wholeWeeks(window).map(week => week.monday)
+  assert.ok(whole.length, `No whole Monday-to-Sunday week inside the snapshot window ${window.from} to ${window.to}`)
+  return whole.sort((a, b) => (counts.get(b)?.length ?? 0) - (counts.get(a)?.length ?? 0))[0]
+}
+
 export async function provePoster(browser, origins, fixtures, out, results, contrasts) {
   const { proveRackCrossing, captureRackAccessibility } = await import('./rack-crossing.mjs')
   const days = Map.groupBy(fixtures, f => brooklynDate(f.kickoffUtc))
   const weeks = Map.groupBy(fixtures, f => startOfWeek(brooklynDate(f.kickoffUtc)))
-  const heaviest = [...weeks].sort(([, a], [, b]) => b.length - a.length)[0][0]
+  const heaviest = heaviestWholeWeek(fixtures, readSnapshot(root).window)
   const fullUefa = [...weeks].find(([monday, fs]) => fs.some(f => f.competition === 'ucl') &&
     Array.from({ length: 7 }, (_, i) => days.has(addDays(monday, i))).every(Boolean))
   assert.ok(fullUefa, 'No UEFA week with seven books')
