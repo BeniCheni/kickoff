@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-04T21:32:09.389Z",
+  "fetchedAt": "2026-12-05T02:34:11.614Z",
   "provider": "espn",
   "season": 2026,
   "leagues": {
@@ -637,11 +637,26 @@
         "pts": 22
       },
       {
+        "teamId": "96",
+        "name": "Alavés",
+        "shortName": "Alavés",
+        "abbrev": "ALA",
+        "rank": 7,
+        "rankChange": 0,
+        "played": 15,
+        "w": 5,
+        "d": 5,
+        "l": 5,
+        "gf": 22,
+        "ga": 21,
+        "pts": 20
+      },
+      {
         "teamId": "87",
         "name": "Racing Santander",
         "shortName": "Racing",
         "abbrev": "RAC",
-        "rank": 7,
+        "rank": 8,
         "rankChange": 0,
         "played": 14,
         "w": 6,
@@ -656,7 +671,7 @@
         "name": "Athletic Club",
         "shortName": "Athletic",
         "abbrev": "ATH",
-        "rank": 8,
+        "rank": 9,
         "rankChange": 0,
         "played": 13,
         "w": 5,
@@ -664,21 +679,6 @@
         "l": 4,
         "gf": 19,
         "ga": 15,
-        "pts": 19
-      },
-      {
-        "teamId": "96",
-        "name": "Alavés",
-        "shortName": "Alavés",
-        "abbrev": "ALA",
-        "rank": 9,
-        "rankChange": 0,
-        "played": 14,
-        "w": 5,
-        "d": 4,
-        "l": 5,
-        "gf": 20,
-        "ga": 19,
         "pts": 19
       },
       {
@@ -703,13 +703,13 @@
         "abbrev": "ESP",
         "rank": 11,
         "rankChange": 0,
-        "played": 14,
+        "played": 15,
         "w": 4,
-        "d": 4,
+        "d": 5,
         "l": 6,
-        "gf": 14,
-        "ga": 14,
-        "pts": 16
+        "gf": 16,
+        "ga": 16,
+        "pts": 17
       },
       {
         "teamId": "97",
@@ -1172,12 +1172,12 @@
         "abbrev": "ROMA",
         "rank": 2,
         "rankChange": 0,
-        "played": 13,
+        "played": 14,
         "w": 10,
         "d": 3,
-        "l": 0,
+        "l": 1,
         "gf": 40,
-        "ga": 11,
+        "ga": 12,
         "pts": 33
       },
       {
@@ -1241,11 +1241,26 @@
         "pts": 23
       },
       {
+        "teamId": "107",
+        "name": "Bologna",
+        "shortName": "Bologna",
+        "abbrev": "BOL",
+        "rank": 7,
+        "rankChange": 0,
+        "played": 14,
+        "w": 6,
+        "d": 4,
+        "l": 4,
+        "gf": 18,
+        "ga": 15,
+        "pts": 22
+      },
+      {
         "teamId": "111",
         "name": "Juventus",
         "shortName": "Juventus",
         "abbrev": "JUV",
-        "rank": 7,
+        "rank": 8,
         "rankChange": 0,
         "played": 13,
         "w": 6,
@@ -1260,7 +1275,7 @@
         "name": "Napoli",
         "shortName": "Napoli",
         "abbrev": "NAP",
-        "rank": 8,
+        "rank": 9,
         "rankChange": 0,
         "played": 13,
         "w": 5,
@@ -1268,21 +1283,6 @@
         "l": 4,
         "gf": 19,
         "ga": 14,
-        "pts": 19
-      },
-      {
-        "teamId": "107",
-        "name": "Bologna",
-        "shortName": "Bologna",
-        "abbrev": "BOL",
-        "rank": 9,
-        "rankChange": 0,
-        "played": 13,
-        "w": 5,
-        "d": 4,
-        "l": 4,
-        "gf": 17,
-        "ga": 15,
         "pts": 19
       },
       {
@@ -1459,13 +1459,13 @@
         "abbrev": "PSG",
         "rank": 1,
         "rankChange": 0,
-        "played": 12,
-        "w": 9,
+        "played": 13,
+        "w": 10,
         "d": 2,
         "l": 1,
-        "gf": 27,
+        "gf": 29,
         "ga": 12,
-        "pts": 29
+        "pts": 32
       },
       {
         "teamId": "6851",
@@ -1594,12 +1594,12 @@
         "abbrev": "TOU",
         "rank": 10,
         "rankChange": 0,
-        "played": 12,
+        "played": 13,
         "w": 4,
         "d": 5,
-        "l": 3,
+        "l": 4,
         "gf": 19,
-        "ga": 17,
+        "ga": 19,
         "pts": 17
       },
       {
