@@ -1,7 +1,7 @@
 # The Overall Planner's first checkpoint: what is true on Tue 24 Nov 2026, and the next five workstreams (TZ=America/New_York)
 
 Written by the Kickoff Overall Planner (Claude Code, `claude-opus-5-5` at `high`) on Tue 24 Nov
-2026 from about 11:29 AM EST, in the worktree `/Users/benicheni/code/kickoff-overall-planner` on
+2026 from about 11:29 AM EST, in the worktree `~/code/kickoff-overall-planner` on
 `claude/overall-planner-checkpoint`, cut from `origin/main` at `605ef5d`. The brief is
 `docs/overall-planner-checkpoint-prompt.md` on `origin/claude/track-a-archive-8` (`8e198de`), read
 from the archive after `git fetch origin`; the pasted copy matched it. The Track A close-out

@@ -54,7 +54,7 @@ THE BRANCH MOVED UNDER YOU — do this first
 
 - The remote tip is 0a9a3c2b83a1daba8adaa1544f425746fb470f93: `verify` run 36908612511 green (it was green at 134f1e3, run 36889856761), the PR open, a draft, MERGEABLE, one comment (Pass 1's, https://github.com/BeniCheni/kickoff/pull/138#issuecomment-5938190900). Run `git fetch origin` and `git rev-parse origin/codex/moments-slice-4-acceptance`. If it is anything else, run `git log --oneline 0a9a3c2..origin/codex/moments-slice-4-acceptance`, name each new commit and file, and tell Beni before you do anything else.
 - Pass 1's two commits, both authored Claude <noreply@anthropic.com> and both docs-only: 09d0dea (the Pass 0 brief archived as docs/moments-slice-4-review-prompt.md, plus three docs/README.md index rows) and 0a9a3c2 (docs/v0.2.6-ideas.md: new rows 73–75, amendments appended to rows 71 and 72, a dated Process-notes block). Read both with `git show`. Pass 1 made no fix commit, so every finding below is open for you.
-- Work in a Codex worktree, never in /Users/benicheni/Documents/Claude/Projects/Kickoff (Beni's checkout) and never in a Claude review worktree. `git fetch origin`, then branch from `origin/codex/moments-slice-4-acceptance`. Your pushes must fast-forward that branch with `git push origin HEAD:codex/moments-slice-4-acceptance`, after re-checking the remote tip. Never force-push.
+- Work in a Codex worktree, never in ~/Documents/Claude/Projects/Kickoff (Beni's checkout) and never in a Claude review worktree. `git fetch origin`, then branch from `origin/codex/moments-slice-4-acceptance`. Your pushes must fast-forward that branch with `git push origin HEAD:codex/moments-slice-4-acceptance`, after re-checking the remote tip. Never force-push.
 - Your first commit is the archive of this brief, docs/moments-slice-4-pass-2-brief.md, with its docs/README.md index row. It is the tip of the local branch claude/moments-slice-4-pass-2-brief, whose parent is 0a9a3c2, so `git cherry-pick claude/moments-slice-4-pass-2-brief` applies cleanly. If you cannot reach that branch, say so and skip it.
 - Do not merge or rebase main. origin/main is 4ac9f3d, four commits ahead of the merge base 7636b0871c9a10db53e9a00ad3811cc7093efa6c: two bot syncs, #137's spec docs and #139's .agents skill copy. src/data differs there (about 2,990 lines in fixtures.json). Every receipt compares the base 7636b08 with your tip on one data snapshot, so a sync commit would change the inert receipt's body text and pass for an application change. Re-run `git diff --exit-code "$BASE" "$TIP" -- src/data` before every receipt, as the README's reproduce block does.
 - Author every commit as `git -c user.name="Codex" -c user.email="noreply@openai.com" commit`. `git add` by path, never -A. In zsh write `"${B}:path"` for `git show`.
@@ -128,7 +128,7 @@ Receipts to re-run. A src/ change means the following, each with its numbers fro
 The reproduce commands, from docs/verification/moments-acceptance/README.md (read it at your tip: it is the owning list and wins over this copy). Run from an isolated checkout at the tip.
 
 ```sh
-RT=/Users/benicheni/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core/index.mjs
+RT=~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core/index.mjs
 CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 BASE=$(git merge-base HEAD origin/main)
 TIP=$(git rev-parse HEAD)

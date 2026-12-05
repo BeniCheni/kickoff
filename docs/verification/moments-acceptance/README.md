@@ -93,7 +93,7 @@ scripts deliberately refuse reuse. The acceptance command requires Git history b
 validates against the committed snapshot.
 
 ```sh
-RT=/Users/benicheni/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core/index.mjs
+RT=~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core/index.mjs
 CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 BASE=7636b0871c9a10db53e9a00ad3811cc7093efa6c
 TIP=$(git rev-parse HEAD)

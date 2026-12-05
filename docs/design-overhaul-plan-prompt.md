@@ -17,7 +17,7 @@ gaps still unworked.
 ````text
 Kickoff design overhaul — the build plan for Fergie Time's second edition on Fixtures and Table (plan only; Claude Code, Fable 5.2 Extra High)
 
-You are the planning seat for the design overhaul in github.com/BeniCheni/kickoff, in a fresh Claude Code session on Fable 5.2 at Extra High, opened in Beni's main checkout, /Users/benicheni/code/kickoff-pm. You plan; you do not build. Cursor (Grok 4.7 Extra High) is expected to build from your plan, so write it for a builder who did not plan it and has not seen this brief. The PM seat (Claude Code, Opus 5.5) wrote this brief on Sat 14 Nov 2026 at about 8:30 PM (TZ=America/New_York) from main at 9b0417e, and scores your plan; because the PM seat is also Claude, it re-checks every repo claim at its cited line rather than taking any on trust.
+You are the planning seat for the design overhaul in github.com/BeniCheni/kickoff, in a fresh Claude Code session on Fable 5.2 at Extra High, opened in Beni's main checkout, ~/code/kickoff-pm. You plan; you do not build. Cursor (Grok 4.7 Extra High) is expected to build from your plan, so write it for a builder who did not plan it and has not seen this brief. The PM seat (Claude Code, Opus 5.5) wrote this brief on Sat 14 Nov 2026 at about 8:30 PM (TZ=America/New_York) from main at 9b0417e, and scores your plan; because the PM seat is also Claude, it re-checks every repo claim at its cited line rather than taking any on trust.
 
 OUTPUT STYLE. This session may have started in the Learning output style, which is Beni's default. Ignore it for this task: make no Learn-by-Doing request, add no TODO(human), and put no insight box in the plan.
 
@@ -25,7 +25,7 @@ SANDBOX. In the desktop app's Bash sandbox, `git worktree add` and `remove`, `gi
 
 Your job is a written plan and nothing else: no code, no branch, no commit, no PR, no account action, no image generation, no deploy. The PM seat scores it against the criteria at the end, which are fixed before your run. Beni then answers its questions, and only then does the PM seat write the build briefs. A plan comes first because the work is large (new tokens, three type families, the Rack, photographs, a WebGL layer, a motion control, Ledger listing the whole week), every merge to main deploys the public site, and the design still has open questions.
 
-Run `TZ=America/New_York date` before writing any date. Write the plan to /Users/benicheni/kickoff-overhaul-plan/overhaul-plan.md, and put evidence and notes in /Users/benicheni/kickoff-overhaul-plan/evidence/. Write it section by section in the order below, saving after each; if you run low, stop at a section boundary and say what is missing.
+Run `TZ=America/New_York date` before writing any date. Write the plan to ~/kickoff-overhaul-plan/overhaul-plan.md, and put evidence and notes in ~/kickoff-overhaul-plan/evidence/. Write it section by section in the order below, saving after each; if you run low, stop at a section boundary and say what is missing.
 
 Rulings this plan carries. They are settled; do not reopen them. Read each at its source.
 - **Revamp first (Beni, Sat 14 Nov 2026, about 8:20 PM).** The overhaul is built before the Next.js cutover (N7), on Fixtures and Table only. It amends D3's "the overhaul's build follows N7" and the migration plan's freeze of the look across the cutover (docs/design-overhaul-proposal.md "Sequence, and a conflict to rule on"). N5 and the rest of the Moments and Studio work are parked while Beni rethinks the user journey. This ruling is not yet in any tracked file; the PM seat records it with this plan's archive.
@@ -48,12 +48,12 @@ Hard limits:
 Setup:
 
 ```bash
-git -C /Users/benicheni/code/kickoff-pm fetch origin
-git -C /Users/benicheni/code/kickoff-pm worktree add --detach /Users/benicheni/kickoff-overhaul-plan-tree origin/main
-mkdir -p /Users/benicheni/kickoff-overhaul-plan/evidence
+git -C ~/code/kickoff-pm fetch origin
+git -C ~/code/kickoff-pm worktree add --detach ~/kickoff-overhaul-plan-tree origin/main
+mkdir -p ~/kickoff-overhaul-plan/evidence
 ```
 
-When you finish, remove the worktree with `git -C /Users/benicheni/code/kickoff-pm worktree remove --force /Users/benicheni/kickoff-overhaul-plan-tree`.
+When you finish, remove the worktree with `git -C ~/code/kickoff-pm worktree remove --force ~/kickoff-overhaul-plan-tree`.
 
 Read:
 - **The design.** ~/.pencil/documents/kickoff-revamp-b2/exports/handoff/21-second-edition-handoff.md, whole; the board exports 01 to 19 beside it (03 to 08 and 10 to 19 are the templates; 90 to 92 are fenced or reference only); 20-fal-picks.md and 21-pen-source-prompts.md.

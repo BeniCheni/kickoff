@@ -26,7 +26,7 @@ isProject: false
 
 # Moments slice 3 — implementation plan
 
-Plan only. Written against detached `704581c634989cf6cfa98ab471228a3d9467c701` in `/Users/benicheni/kickoff-cursor-plan-slice3`. No repo file was created, edited, or deleted. No branch, commit, push, or PR. Cursor’s build/apply action is not requested. The copy at `/Users/benicheni/kickoff-plans/moments-slice-3-plan-cursor-grok.md` was not written: this session is plan-only and that path is a write.
+Plan only. Written against detached `704581c634989cf6cfa98ab471228a3d9467c701` in `~/kickoff-cursor-plan-slice3`. No repo file was created, edited, or deleted. No branch, commit, push, or PR. Cursor’s build/apply action is not requested. The copy at `~/kickoff-plans/moments-slice-3-plan-cursor-grok.md` was not written: this session is plan-only and that path is a write.
 
 Who builds this, and when, is Beni’s call after the PM seat scores the plan. Claude Code cold-reviews whatever is built.
 

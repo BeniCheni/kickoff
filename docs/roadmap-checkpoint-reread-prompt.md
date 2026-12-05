@@ -14,13 +14,13 @@ Delivered in chat in a fenced block, one line per paragraph. This copy is the ar
 ````text
 Kickoff — #381's round-2 re-read (Codex, gpt-6.2-astra, high)
 
-FIRST: a pasted prompt can lose lines, so work from the archived copy: git -C /Users/benicheni/code/kickoff fetch origin, then git -C /Users/benicheni/code/kickoff show origin/claude/overall-planner-checkpoint:docs/roadmap-checkpoint-reread-prompt.md. Where the two differ, the archive wins.
+FIRST: a pasted prompt can lose lines, so work from the archived copy: git -C ~/code/kickoff fetch origin, then git -C ~/code/kickoff show origin/claude/overall-planner-checkpoint:docs/roadmap-checkpoint-reread-prompt.md. Where the two differ, the archive wins.
 
 SEAT. You re-read PR #381 (https://github.com/BeniCheni/kickoff/pull/381) after its fix round. You hold the same Tier 1 seat as round 1, whose comment is https://github.com/BeniCheni/kickoff/pull/381#issuecomment-7138659216. Your pass is report-only: change no file, push nothing, approve nothing, merge nothing. Beni merges. Name the model and effort that ran. Run TZ=America/New_York date before writing any date.
 
 GROUND RULES. The repo and GitHub are ground truth. The author's fix-round reply (https://github.com/BeniCheni/kickoff/pull/381#issuecomment-7138761656) and the section "#381's cold read, and what changed" at the end of docs/roadmap-checkpoint-2026-11-24.md are the author's claims. Verify each one; none is a finding. Every figure in your comment carries the command that produced it, run in your session.
 
-WHERE. Reuse your detached worktree at /Users/benicheni/code/kickoff-pr381-read: git -C /Users/benicheni/code/kickoff-pr381-read fetch origin, then git -C /Users/benicheni/code/kickoff-pr381-read checkout --detach origin/claude/overall-planner-checkpoint. If that worktree is gone, add it again the same way as round 1. Never Beni's checkout at /Users/benicheni/code/kickoff, never the author's worktree at /Users/benicheni/code/kickoff-overall-planner. Receipts under /Users/benicheni/code/kickoff-receipts/pr381-read/, in a round-2 file.
+WHERE. Reuse your detached worktree at ~/code/kickoff-pr381-read: git -C ~/code/kickoff-pr381-read fetch origin, then git -C ~/code/kickoff-pr381-read checkout --detach origin/claude/overall-planner-checkpoint. If that worktree is gone, add it again the same way as round 1. Never Beni's checkout at ~/code/kickoff, never the author's worktree at ~/code/kickoff-overall-planner. Receipts under ~/code/kickoff-receipts/pr381-read/, in a round-2 file.
 
 WHAT MOVED. Round 1 read b42e404. Since then: 171daee merged main at 86155da (#380) into the branch, resolving the docs/README.md row conflict, 9134831 is the fix round, and the commits after it archive this brief. Read git diff b42e404 9134831, and git show --remerge-diff 171daee for the merge's resolution. Check that the head is still the one you are reading (gh pr view 381 --json headRefOid) and still merges with origin/main.
 

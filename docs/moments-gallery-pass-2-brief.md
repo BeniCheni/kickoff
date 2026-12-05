@@ -30,7 +30,7 @@ THE BRANCH MOVED UNDER YOU — do this first
 - The remote tip is 0e462ae17d8940ef7f883c8345d1e0a3a65384cc. Your worktree at ~/.codex/worktrees/moments-gallery/Kickoff was still on 704581c, three behind. Run `git fetch origin` and `git merge --ff-only origin/codex/moments-gallery`, then confirm HEAD is 0e462ae before anything else.
 - If you are on a different local branch, your pushes must still fast-forward origin/codex/moments-gallery. Never force-push.
 - Your first commit is the archive of this brief, docs/moments-gallery-pass-2-brief.md. It is the tip of the local branch claude/moments-gallery-pass-2-brief, whose parent is 0e462ae, so `git cherry-pick claude/moments-gallery-pass-2-brief` applies cleanly. If you cannot reach it, say so and skip it.
-- Never work in /Users/benicheni/Documents/Claude/Projects/Kickoff itself. Never check out, commit to or push the local branch wip/main-checkout-2026-09-27. If you need the design inputs, extract them read-only with `git archive` into a scratch directory outside your worktree, as in slice 2's build.
+- Never work in ~/Documents/Claude/Projects/Kickoff itself. Never check out, commit to or push the local branch wip/main-checkout-2026-09-27. If you need the design inputs, extract them read-only with `git archive` into a scratch directory outside your worktree, as in slice 2's build.
 
 BENI'S RULINGS (first-hand to the PM seat)
 

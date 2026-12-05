@@ -11,7 +11,7 @@ are not a production edition, and the mock makes no media-provider request.
 Google Chrome **154.0.8037.58**, driven by Playwright 1.62.1 (`playwright-core`), headless,
 device scale 1, reduced-motion preference. No dependency was added. Runtime:
 
-- Playwright: `/Users/benicheni/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core/index.mjs`
+- Playwright: `~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core/index.mjs`
 - Chrome: `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`
 
 The player matrix used the dev server at `http://localhost:5174` (loopback only). Each cell

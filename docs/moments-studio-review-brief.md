@@ -26,9 +26,9 @@ Method and identity. The repo's review method is .claude/skills/kickoff-pr-revie
 Setup, in a fresh worktree outside Beni's checkout:
 
 ```bash
-git -C /Users/benicheni/Documents/Claude/Projects/Kickoff fetch origin
-git -C /Users/benicheni/Documents/Claude/Projects/Kickoff worktree add -b cursor/pr153-review /Users/benicheni/kickoff-pr153-cursor origin/claude/moments-studio-architecture-review-6fffe9
-cd /Users/benicheni/kickoff-pr153-cursor
+git -C ~/Documents/Claude/Projects/Kickoff fetch origin
+git -C ~/Documents/Claude/Projects/Kickoff worktree add -b cursor/pr153-review ~/kickoff-pr153-cursor origin/claude/moments-studio-architecture-review-6fffe9
+cd ~/kickoff-pr153-cursor
 git rev-parse HEAD
 npm ci --no-audit --no-fund
 npm run typecheck

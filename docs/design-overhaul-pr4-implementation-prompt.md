@@ -61,11 +61,11 @@ Delivered in chat in a four-backtick fenced block, one line per paragraph, after
 launch commands, which Beni runs. This copy is the archive.
 
 ```bash
-git -C /Users/benicheni/code/kickoff fetch origin && git -C /Users/benicheni/code/kickoff worktree add -b claude/overhaul-pr4-table /Users/benicheni/code/kickoff-pr4 origin/overhaul/second-edition
+git -C ~/code/kickoff fetch origin && git -C ~/code/kickoff worktree add -b claude/overhaul-pr4-table ~/code/kickoff-pr4 origin/overhaul/second-edition
 ```
 
 ```bash
-cd /Users/benicheni/code/kickoff-pr4 && claude --model claude-fable-5-2 --effort xhigh
+cd ~/code/kickoff-pr4 && claude --model claude-fable-5-2 --effort xhigh
 ```
 
 ---
@@ -73,7 +73,7 @@ cd /Users/benicheni/code/kickoff-pr4 && claude --model claude-fable-5-2 --effort
 ````text
 Kickoff design overhaul — PR 4: the Table's skin (build brief; into overhaul/second-edition)
 
-SEAT: Claude Code builds this PR, in a fresh session on claude-fable-5-2 with --effort xhigh, started by Beni in /Users/benicheni/code/kickoff-pr4, a worktree on branch claude/overhaul-pr4-table cut from origin/overhaul/second-edition. That is PR 4's row in the builders table of PR #328's two-vendor amendment (approved by Beni on Tue 17 Nov 2026, corrected at 9654af5; not yet on main; read it with git show origin/docs/review-loop-plan:docs/design-overhaul-plan.md, under "Amended Tue 17 Nov 2026"). Name the model and effort that ran in the PR body, from this session's own record. If usage stops you partway, push what is green, say so in the PR, and stop. A PR never switches builder or model mid-build, so never finish on another model.
+SEAT: Claude Code builds this PR, in a fresh session on claude-fable-5-2 with --effort xhigh, started by Beni in ~/code/kickoff-pr4, a worktree on branch claude/overhaul-pr4-table cut from origin/overhaul/second-edition. That is PR 4's row in the builders table of PR #328's two-vendor amendment (approved by Beni on Tue 17 Nov 2026, corrected at 9654af5; not yet on main; read it with git show origin/docs/review-loop-plan:docs/design-overhaul-plan.md, under "Amended Tue 17 Nov 2026"). Name the model and effort that ran in the PR body, from this session's own record. If usage stops you partway, push what is green, say so in the PR, and stop. A PR never switches builder or model mid-build, so never finish on another model.
 
 You are building one PR in github.com/BeniCheni/kickoff: PR 4 of the overhaul that builds Fergie Time's second edition into Fixtures and Table. It goes into the integration branch overhaul/second-edition, not main. It repaints the Table and leaves its structure, sort, zones and data as they are (D4). Read CLAUDE.md and AGENTS.md first; they bind you. Then read:
 - docs/design-overhaul-plan.md: sections 1.5; 1.7, rows 3, 6 and 16; 3 (PR 4's row and its evidence entry); 6.1 and 6.2; 8.1 to 8.3; and 10.4, strings 8, 15, 22, 24 and 31;
@@ -90,8 +90,8 @@ BEFORE YOU START. Any of these stops you.
 - PR 3 (the Ledger's rows, built by Codex) is building at the same time, by Beni's "Beside PR 3" (Fri 20 Nov 2026, about 12:10 PM EST). Follow IF PR 3 IS BUILDING AT THE SAME TIME below, and stay inside FILES YOU OWN. Before you merge the integration branch in, check whether PR 3 has merged, and follow that section's rule for whichever merges second.
 - Merge origin/main into your branch and run the suite before your evidence run (the plan review's adjustment 1). The daily sync moves main. After any merge, src/data/*.json must equal the tree of a commit on main, named in the PR. Never hand-merge a generated file, and never run npm run sync.
 
-WHERE TO WORK. This worktree only: never Beni's checkout at /Users/benicheni/code/kickoff (it holds untracked files of his), and never another session's worktree. PR 3 may be building at the same time in its own worktree.
-- For the base's evidence builds, run git -C /Users/benicheni/code/kickoff worktree add --detach /Users/benicheni/code/kickoff-pr4-base origin/overhaul/second-edition. Git commands that write the repository's .git may need your sandbox off; ask Beni for each.
+WHERE TO WORK. This worktree only: never Beni's checkout at ~/code/kickoff (it holds untracked files of his), and never another session's worktree. PR 3 may be building at the same time in its own worktree.
+- For the base's evidence builds, run git -C ~/code/kickoff worktree add --detach ~/code/kickoff-pr4-base origin/overhaul/second-edition. Git commands that write the repository's .git may need your sandbox off; ask Beni for each.
 - Run npm ci at the root and in web/ of each worktree.
 - Put the head's three servers on 7373, 7374 and 7375 and the base's on 7473, 7474 and 7475. Port 5173 is Beni's. Confirm each listener's cwd with lsof before you trust it, and do not stop a process you did not start.
 - Commit as git -c user.name=Claude -c user.email=noreply@anthropic.com commit, on every commit. Push with git push origin HEAD:claude/overhaul-pr4-table, fast-forward only.

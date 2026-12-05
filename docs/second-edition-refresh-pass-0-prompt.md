@@ -26,9 +26,9 @@ Delivered in chat in a fenced block, one line per paragraph. This copy is the ar
 ````text
 You are the Pass 0 seat for Kickoff PR #387 (the 360 cycle's cold-review brief), running as a fresh Codex session on GPT-6.2 Astra at high effort. If you are not that seat, or you built or reviewed any part of #387, stop and say so.
 
-Start by reading the archived copy of this handoff, which wins over anything pasted: `git --git-dir=/Users/benicheni/code/kickoff/.git show claude/second-edition-refresh-review-archive:docs/second-edition-refresh-pass-0-prompt.md`. That branch is local only, and the ref is shared by every worktree on this Mac.
+Start by reading the archived copy of this handoff, which wins over anything pasted: `git --git-dir=~/code/kickoff/.git show claude/second-edition-refresh-review-archive:docs/second-edition-refresh-pass-0-prompt.md`. That branch is local only, and the ref is shared by every worktree on this Mac.
 
-Make your own detached worktree, and list it with a KEEP note and an end date in your first message: `git --git-dir=/Users/benicheni/code/kickoff/.git worktree add --detach /Users/benicheni/code/kickoff-pr387-pass0 39d67bbf2223509d1f45b268fca9a5053691a516`. Never work in Beni's checkout at /Users/benicheni/code/kickoff, which holds his untracked files, or in another session's worktree. Put receipts under /Users/benicheni/code/kickoff-receipts/pr387/. Run `TZ=America/New_York date` before you write any date.
+Make your own detached worktree, and list it with a KEEP note and an end date in your first message: `git --git-dir=~/code/kickoff/.git worktree add --detach ~/code/kickoff-pr387-pass0 39d67bbf2223509d1f45b268fca9a5053691a516`. Never work in Beni's checkout at ~/code/kickoff, which holds his untracked files, or in another session's worktree. Put receipts under ~/code/kickoff-receipts/pr387/. Run `TZ=America/New_York date` before you write any date.
 
 What #387 is: draft PR https://github.com/BeniCheni/kickoff/pull/387 merges main at `bafb1f1` into `overhaul/second-edition` at `bf7b82b`. Claude Code (Opus 5.5) built it, and it holds Pass 2 and the fix rounds. The PR body says what the builder claims: eight conflicts, how each was resolved, and the gates it ran. Those are claims to check, not facts.
 

@@ -12,10 +12,10 @@ Written by Codex (GPT-6.1 Sol Medium) on Mon 12 Oct 2026. The check found the re
 
 Seat: Codex, GPT-6.1 Sol Medium (requested configuration; model/effort not independently observable).
 Date: 12 Oct 2026, EDT. `TZ=America/New_York date` run before writing dates; final check returned `Mon Oct 12 13:35:03 EDT 2026`.
-Target: `/Users/benicheni/Moments Studio admin surface design D5`.
+Target: `~/Moments Studio admin surface design D5`.
 D5 fingerprint, SHA-256 of `Kickoff Moments - D5 manifest.sha256`: **ada850417ec10ef382eed98d7daa897a87fb18a735f85c154d0989911ab4e29d**.
 Whole-folder manifest SHA-256: `54eb24511dd3add603aeea1c8f71a8d0ffeed9dd7f99c1b2ba7d118ae5258a88`.
-Repository: `github.com/BeniCheni/kickoff`, calling worktree `/Users/benicheni/.codex/worktrees/8cc7/Kickoff`, clean tracked/untracked status; HEAD and origin/main `3937d02e0011515cdde6c2631db2bdf520b4ecfd`. Read-only `git ls-remote origin refs/heads/main` returned the same remote main SHA. No fetch or repository edit.
+Repository: `github.com/BeniCheni/kickoff`, calling worktree `~/.codex/worktrees/8cc7/Kickoff`, clean tracked/untracked status; HEAD and origin/main `3937d02e0011515cdde6c2631db2bdf520b4ecfd`. Read-only `git ls-remote origin refs/heads/main` returned the same remote main SHA. No fetch or repository edit.
 
 ## P-43 — Pin and historical folder preservation
 
@@ -23,7 +23,7 @@ Ran `shasum -a 256 -c "Kickoff Moments - D5 manifest.sha256"` in the D5 folder: 
 
 Whole-folder recipe: enumerate all regular files, including hidden files, sort relative paths, emit `SHA256  ./relative/path` with newline per entry; hash that manifest. This hashes captures in place without copying their bytes to evidence. Independent manifest: [P-43-d5-folder-manifest.sha256](evidence/P-43-d5-folder-manifest.sha256); comparison: [P-43-pin.json](evidence/P-43-pin.json).
 
-Compared every one of the 72 entries in `/Users/benicheni/kickoff-s55-run/d4-folder-manifest.sha256` with its matching D5-folder path. **70 byte-identical, only `.thumbnail` and `github.md` differ as permitted; none missing.** The D5 folder contains 86 files. All D1–D4 source/spec/manifest/response paths and historical uploads reproduce their baseline hashes.
+Compared every one of the 72 entries in `~/kickoff-s55-run/d4-folder-manifest.sha256` with its matching D5-folder path. **70 byte-identical, only `.thumbnail` and `github.md` differ as permitted; none missing.** The D5 folder contains 86 files. All D1–D4 source/spec/manifest/response paths and historical uploads reproduce their baseline hashes.
 
 D5 added exactly these 14 files:
 
@@ -112,7 +112,7 @@ Read actual DOM boxes and computed styles directly, **never the canvas's “expe
 
 Raw browser evidence: [P-46-d5-canvas.json](evidence/P-46-d5-canvas.json). Exact fields and per-frame outcomes: [P-47-G-comparison.json](evidence/P-47-G-comparison.json).
 
-Reproducibility: D4 probes reused under new names, preserving originals: `probes/d5-cdp.mjs`, `probes/d5-canvas-observe.mjs`, `probes/d5-regression-audit.py`. Serve the target with `python3 -m http.server 8766 --bind 127.0.0.1 --directory '/Users/benicheni/Moments Studio admin surface design D5'`, run the Node canvas probe, then the Python regression audit. Chrome is closed in the probe's finally block.
+Reproducibility: D4 probes reused under new names, preserving originals: `probes/d5-cdp.mjs`, `probes/d5-canvas-observe.mjs`, `probes/d5-regression-audit.py`. Serve the target with `python3 -m http.server 8766 --bind 127.0.0.1 --directory '~/Moments Studio admin surface design D5'`, run the Node canvas probe, then the Python regression audit. Chrome is closed in the probe's finally block.
 
 ## D-45 outcome and handoff
 
@@ -141,14 +141,14 @@ D5 fingerprint unchanged: **`ada850417ec10ef382eed98d7daa897a87fb18a735f85c154d0
 
 ## P-49 — Authorized fresh setup and stub build
 
-Created exactly `/Users/benicheni/kickoff-d5-remeasure-codex` with the supplied `git worktree add --detach` command. Read its AGENTS.md; CLAUDE.md hashes match the already-read calling checkout. The parent checkout's pre-existing untracked skill folders were left alone.
+Created exactly `~/kickoff-d5-remeasure-codex` with the supplied `git worktree add --detach` command. Read its AGENTS.md; CLAUDE.md hashes match the already-read calling checkout. The parent checkout's pre-existing untracked skill folders were left alone.
 
 Ran, in the new worktree:
 
 ```sh
 npm ci --no-audit --no-fund
-node --import tsx docs/verification/moments-observation/generate.mjs --stub /Users/benicheni/kickoff-d2-review/d5-run/edition-main.json
-npm run build:acceptance -- /Users/benicheni/kickoff-d2-review/d5-run/edition-main.json
+node --import tsx docs/verification/moments-observation/generate.mjs --stub ~/kickoff-d2-review/d5-run/edition-main.json
+npm run build:acceptance -- ~/kickoff-d2-review/d5-run/edition-main.json
 ```
 
 All exited 0. npm installed 134 packages from the existing lockfile. The generator wrote a new external edition with two fictional stub ids; fixture snapshot SHA is the worktree SHA. Stub edition SHA-256: `0cdfa5ba82f53cb3b08f1431889b96f0c93c0b23685c0b78e1ce6410817c5f76`. Acceptance build validated two items against HEAD; TypeScript/build succeeded. Only warning: bundled chunk exceeds 500 kB. No source/data/lockfile edit, commit or general test-suite claim.
@@ -185,7 +185,7 @@ Evidence: [P-51-comparison.json](evidence/P-51-comparison.json). Reproducible co
 
 ## P-52 — Integrity and cleanup complete
 
-Before removal, fresh worktree status was empty. Stopped the owned server and ran the supplied `git -C /Users/benicheni/Documents/Claude/Projects/Kickoff worktree remove --force /Users/benicheni/kickoff-d5-remeasure-codex`; exit 0. Worktree directory and registration are absent, port 4318 has no listener, and no owned chrome-d5-remeasure-app process remains. Chrome closed in the probe's finally block.
+Before removal, fresh worktree status was empty. Stopped the owned server and ran the supplied `git -C ~/Documents/Claude/Projects/Kickoff worktree remove --force ~/kickoff-d5-remeasure-codex`; exit 0. Worktree directory and registration are absent, port 4318 has no listener, and no owned chrome-d5-remeasure-app process remains. Chrome closed in the probe's finally block.
 
 Rechecked D5 manifest: 13/13 OK; whole-folder manifest unchanged. Earlier D4/D5 reports, P-22 and P-46 hashes preserved. Calling repo remains clean. Evidence: [P-52-cleanup.json](evidence/P-52-cleanup.json).
 

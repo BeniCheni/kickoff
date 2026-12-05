@@ -23,7 +23,7 @@ The ruling. Beni ruled "Base64url? — Yes" on Wed 7 Oct 2026, first-hand to the
 
 Evidence that it changes no observed outcome. Beni's complete S4b visit of 7 Oct 2026 (17:29–17:33Z, Chrome 155.0.8059.40, runner at 70de992) carried 18 `sqp`/`rs` values on i.ytimg.com and all 18 match the narrower pattern; the only non-alphanumeric characters were `-`, `_` and `=` (trailing). The 6 Oct values in the stub and tests (`-oaymwEbCKgBEF5IVfKriqkDDggBFQAAiEIYAXABwAEG`, `AOn4CLDRBT62N1_6CyJy49C2YL2wz4po6g`, and `-oaymwEmCIAFEOAD8quKqQMa8AEB-AH-BYAC4AOKAgwIABABGEMgUyhlMA8=`) match it too. Do not read or copy anything from Beni's receipts; they are local and personal.
 
-Setup, in your existing workspace /Users/benicheni/kickoff-s4b-shelf-cursor (it sits detached at 70de992):
+Setup, in your existing workspace ~/kickoff-s4b-shelf-cursor (it sits detached at 70de992):
 
 ```bash
 git fetch origin
@@ -61,10 +61,10 @@ The review. Claude Code (Opus 5.5 Extra High) posted Pass 1 at https://github.co
 
 The reviewed tip is 9663f4b8770f16f7c2f0d344e1c16ba8b218a218, verify run 37664813381 green. Take the SHA from GitHub, never from a chat message.
 
-Step 1, in the existing workspace /Users/benicheni/kickoff-s4b-shelf-cursor (on the branch, clean, dependencies installed), check the tip:
+Step 1, in the existing workspace ~/kickoff-s4b-shelf-cursor (on the branch, clean, dependencies installed), check the tip:
 
 ```bash
-cd /Users/benicheni/kickoff-s4b-shelf-cursor
+cd ~/kickoff-s4b-shelf-cursor
 git fetch origin
 git status --short
 git merge --ff-only origin/cursor/s4b-shelf-base64url

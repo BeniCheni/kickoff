@@ -746,7 +746,7 @@ Recommend `Filtered`. Shuffle permutes the current filtered list, in the current
 
 **Drizzle `.existing()` does not emit DDL.** Documented ([views](https://orm.drizzle.team/docs/views), read 2026-10-16, DOCUMENTED). N4 does not use it. The N6 subpath, if built, keeps a test that the migrator emits no `CREATE VIEW` from the package.
 
-**Tests not run in this planning session.** The worktree at `/Users/benicheni/kickoff-n4-plan-tree` has no `node_modules`, and this plan installs nothing. Root, `web/`, and Studio tests were not re-run. The citations are from the tree at `da4d548`.
+**Tests not run in this planning session.** The worktree at `~/kickoff-n4-plan-tree` has no `node_modules`, and this plan installs nothing. Root, `web/`, and Studio tests were not re-run. The citations are from the tree at `da4d548`.
 
 **Not verified, and left that way.** Hosted view grants after 0002. A real fal response's audio and resolution fields. Whether the browser pauses a `video` element on `visibilitychange` by itself (the countdown pause is the page's interval, not a claim about the element). The design export's pixel values, which D9 marks illustrative.
 

@@ -58,7 +58,7 @@ Delivered in chat in a four-backtick fenced block, one line per paragraph, with 
 Beni runs. This copy is the archive.
 
 ```bash
-codex -m gpt-6.2-astra -c model_reasoning_effort=xhigh -s workspace-write -a on-request -C /Users/benicheni/code
+codex -m gpt-6.2-astra -c model_reasoning_effort=xhigh -s workspace-write -a on-request -C ~/code
 ```
 
 ---
@@ -66,7 +66,7 @@ codex -m gpt-6.2-astra -c model_reasoning_effort=xhigh -s workspace-write -a on-
 ````text
 Kickoff design overhaul — PR 3: the Ledger, rows, states and the week (build brief; into overhaul/second-edition)
 
-SEAT: Codex builds this PR, in a fresh session on gpt-6.2-astra at xhigh, started by Beni with codex -m gpt-6.2-astra -c model_reasoning_effort=xhigh -s workspace-write -a on-request -C /Users/benicheni/code. That is PR 3's row in the builders table of PR #328's two-vendor amendment (approved by Beni on Tue 17 Nov 2026, corrected at 9654af5; not yet on main; read it with git show origin/docs/review-loop-plan:docs/design-overhaul-plan.md, under "Amended Tue 17 Nov 2026"). Name the model and effort that ran in the PR body, from this session's own record. If usage stops you partway, push what is green, say so in the PR, and stop. A PR never switches builder or model mid-build, so never finish on another model.
+SEAT: Codex builds this PR, in a fresh session on gpt-6.2-astra at xhigh, started by Beni with codex -m gpt-6.2-astra -c model_reasoning_effort=xhigh -s workspace-write -a on-request -C ~/code. That is PR 3's row in the builders table of PR #328's two-vendor amendment (approved by Beni on Tue 17 Nov 2026, corrected at 9654af5; not yet on main; read it with git show origin/docs/review-loop-plan:docs/design-overhaul-plan.md, under "Amended Tue 17 Nov 2026"). Name the model and effort that ran in the PR body, from this session's own record. If usage stops you partway, push what is green, say so in the PR, and stop. A PR never switches builder or model mid-build, so never finish on another model.
 
 You are building one PR in github.com/BeniCheni/kickoff: PR 3 of the overhaul that builds Fergie Time's second edition into Fixtures and Table. It goes into the integration branch overhaul/second-edition, not main. It is the PR the plan says a reviewer should break on purpose most, because the rows carry the data-honesty rules. Read AGENTS.md and CLAUDE.md first; they bind you. Then read:
 - docs/design-overhaul-plan.md: sections 1.3, 1.4, 1.6 (the Ledger row), 1.7; 3 (PR 3's row and its evidence entry); 6.1 and 6.2; 8.1 to 8.3; and 10.4, strings 22 to 30 and 33;
@@ -82,8 +82,8 @@ BEFORE YOU START. Any of these stops you.
 - PR 4 (the Table's skin, built by Claude Code) is building at the same time, by Beni's "Beside PR 3" (Fri 20 Nov 2026, about 12:10 PM EST). Follow IF PR 4 IS BUILDING AT THE SAME TIME below, and stay inside FILES YOU OWN. Before you merge the integration branch in, check whether PR 4 has merged, and follow that section's rule for whichever merges second.
 - Merge origin/main into your branch and run the suite before your evidence run (the plan review's adjustment 1). The daily sync moves main. After any merge, src/data/*.json must equal the tree of a commit on main, named in the PR. Never hand-merge a generated file, and never run npm run sync.
 
-WHERE TO WORK. Work in a git worktree of your own, never in Beni's checkout at /Users/benicheni/code/kickoff (it holds untracked files of his) and never in another session's worktree. PR 4 may be building at the same time in its own worktree.
-- Run git -C /Users/benicheni/code/kickoff fetch origin. Then git -C /Users/benicheni/code/kickoff worktree add -b codex/overhaul-pr3-ledger /Users/benicheni/code/kickoff-pr3 origin/overhaul/second-edition, and confirm HEAD. For the base's evidence builds: git -C /Users/benicheni/code/kickoff worktree add --detach /Users/benicheni/code/kickoff-pr3-base origin/overhaul/second-edition.
+WHERE TO WORK. Work in a git worktree of your own, never in Beni's checkout at ~/code/kickoff (it holds untracked files of his) and never in another session's worktree. PR 4 may be building at the same time in its own worktree.
+- Run git -C ~/code/kickoff fetch origin. Then git -C ~/code/kickoff worktree add -b codex/overhaul-pr3-ledger ~/code/kickoff-pr3 origin/overhaul/second-edition, and confirm HEAD. For the base's evidence builds: git -C ~/code/kickoff worktree add --detach ~/code/kickoff-pr3-base origin/overhaul/second-edition.
 - Run npm ci at the root and in web/ of each worktree. The network steps need Beni's approval in your sandbox; ask for each one.
 - Put the head's three servers on 7173, 7174 and 7175 and the base's on 7273, 7274 and 7275. Port 5173 is Beni's. Confirm each listener's cwd with lsof before you trust it, and do not stop a process you did not start.
 - Commit as git -c user.name=Codex -c user.email=noreply@openai.com commit, on every commit. Push with git push origin HEAD:codex/overhaul-pr3-ledger, fast-forward only.

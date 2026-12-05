@@ -18,7 +18,7 @@ Review-only: no target edits, publication, provider or account operations. Histo
 
 ## Evidence index
 
-All evidence is under `/Users/benicheni/kickoff-d6-review/evidence`; reproducible probes under the sibling `probes`. These are new D7 receipts; the deleted historical app P-22 is not cited.
+All evidence is under `~/kickoff-d6-review/evidence`; reproducible probes under the sibling `probes`. These are new D7 receipts; the deleted historical app P-22 is not cited.
 
 - **P-22** — setup/current Git and PR pins, D6/D5/upload preservation; `P-22-pins.json`, `P-22-preservation.json`, `P-22-D5-preservation.json`, plus the requested folder manifest.
 - **P-23** — D6→D7 canvas/spec/data/runtime unified diffs; five `P-23-*.diff` files.

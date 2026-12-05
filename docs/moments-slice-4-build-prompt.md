@@ -22,7 +22,7 @@ You are the builder for the first code step of Moments slice 4 in the Kickoff re
 
 WORKSPACE
 
-- Work in a Codex worktree, not Local mode. Never open, edit, check out or commit in /Users/benicheni/Documents/Claude/Projects/Kickoff, which is Beni's own checkout, or in any other existing worktree. /Users/benicheni/kickoff-cursor-build-slice3 is stale at d93c551; do not build from it.
+- Work in a Codex worktree, not Local mode. Never open, edit, check out or commit in ~/Documents/Claude/Projects/Kickoff, which is Beni's own checkout, or in any other existing worktree. ~/kickoff-cursor-build-slice3 is stale at d93c551; do not build from it.
 - Create the branch codex/moments-slice-4-acceptance from the latest origin/main. At writing that is 7636b08. Run git diff --stat 7636b08 origin/main: anything newer must touch only src/data/*.json and docs/sync-digest.md, or stop and say what moved.
 - Make the first commit with git cherry-pick 7636b08..claude/kickoff-moments-slice-4-060343. That local branch holds one docs-only commit by Claude, adding three paths: docs/moments-slice-4-spec.md, docs/moments-slice-4-build-prompt.md (this prompt's archive), and a one-line superseded pointer in docs/moments-player-plan.md §9. Confirm exactly those three paths, then never modify the spec. If you disagree with it, say so in the PR.
 - Author and commit every other commit as Codex <noreply@openai.com>. Run npm ci once.
@@ -45,7 +45,7 @@ Then the code:
 - vite.config.ts, package.json and .gitignore.
 - .github/workflows/ci.yml, pages.yml and sync.yml.
 
-The two out-of-repo probes and the dev entry the stub used are in /Users/benicheni/kickoff-pr128-pass2/pass1: real-adapter.mjs, layout-probe.mjs and probe-entry/_probe_real.tsx. Read and copy from them; never modify that directory.
+The two out-of-repo probes and the dev entry the stub used are in ~/kickoff-pr128-pass2/pass1: real-adapter.mjs, layout-probe.mjs and probe-entry/_probe_real.tsx. Read and copy from them; never modify that directory.
 
 Precedence on the slice-4 contract: the spec, then docs/moments-architecture.md, then this prompt. Beni's rulings in the spec's Authority section outrank all three. Record every resolution in the PR body.
 
@@ -83,7 +83,7 @@ WHAT TO BUILD — the spec's "S2 contracts" are the requirements; this is the or
 
 THE RECEIPTS — the spec's "S3 acceptance receipts", all of them, in this pull request
 
-Use RT=/Users/benicheni/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core/index.mjs and CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' (Google Chrome 154.0.8037.58 at writing); record the versions you actually run.
+Use RT=~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core/index.mjs and CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' (Google Chrome 154.0.8037.58 at writing); record the versions you actually run.
 
 Base is the branch's merge base with main, built from the same data snapshot as the tip. Serve base and tip dist on separate loopback ports. The harness dev server and the acceptance build each get their own port. Set the viewport before every load. Never edit a served checkout during a run.
 

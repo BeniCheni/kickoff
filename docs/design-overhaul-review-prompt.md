@@ -9,7 +9,7 @@ ladder's rule.*
 ---
 
 Run this in a fresh Claude Code session opened in the worktree
-/Users/benicheni/code/kickoff-pm/.claude/worktrees/design-overhaul-spike (branch
+~/code/kickoff-pm/.claude/worktrees/design-overhaul-spike (branch
 claude/design-overhaul-spike). Before you start, Pen must be running with
 ~/.pencil/documents/kickoff-revamp-b1/kickoff-revamp-b1.pen open, so that the pencil MCP can
 read it. Run TZ=America/New_York date before you write any date.
@@ -38,7 +38,7 @@ Beni's rulings.
 - The Pen file, through the pencil MCP. Read the pen-dev skill first with read_skill (SKILL.md,
   then execute.md, pen-schema.md and scripts-and-shaders.md). Mechanics that cost earlier
   sessions time: execute needs a uri argument
-  (file:///Users/benicheni/.pencil/documents/kickoff-revamp-b1/kickoff-revamp-b1.pen); output
+  (~/.pencil/documents/kickoff-revamp-b1/kickoff-revamp-b1.pen); output
   comes from Print(); Get() on the whole document needs a visitor function; exports render
   shaders at time zero only. The boards sit in one row at y 1340: B0 · world bible (node KMQWH;
   its rules note bYeE3 holds rules 1 to 11, which bind every board), B1 jAjFv, B2 dsa04, B3
@@ -53,7 +53,7 @@ Beni's rulings.
   crossing's frames, crops and measurement scripts; exports/b8-torch/contrast.py measures B8's
   text contrast; exports/change-manifest.json lists the last three runs' edits. Reuse those
   scripts where they fit, and check their method before you trust their numbers.
-- Fergie Time, the design system, at /Users/benicheni/Documents/Claude/Projects/Fergie Time
+- Fergie Time, the design system, at ~/Documents/Claude/Projects/Fergie Time
   Design System/ (CLAUDE.md's ../ path predates a folder move). It is local-only: read it,
   never copy it into the repo. src/index.css and src/lib/competitions.ts remain the token
   source of truth.

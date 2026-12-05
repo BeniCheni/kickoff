@@ -865,4 +865,4 @@ Beni's rulings come first, then the Claude Design boards, then the handoff, then
 
 ---
 
-*End of the plan. Written section by section and saved after each; all ten sections are present. The worktree at `/Users/benicheni/kickoff-overhaul-plan-tree` is removed when this file is closed.*
+*End of the plan. Written section by section and saved after each; all ten sections are present. The worktree at `~/kickoff-overhaul-plan-tree` is removed when this file is closed.*

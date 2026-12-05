@@ -12,9 +12,9 @@ D9 fingerprint: 0286a20b5732fd50fa16062c5d264f21c7e9dee5af4731bbe403ce1497ac78c0
 Whole-folder manifest hash: af9b29f18465933d835b1b26eb5434e904f749361489e4edac0c1ff37d7fed81; byte-identical to PM whole-folder manifest.
 Chrome version: Chrome/155.0.8059.40; visible dedicated profile/window, CDP9227; viewport1400×1000, DPR1, fonts loaded.
 
-Target: /Users/benicheni/Kickoff Moments gallery redesign D9. Predecessor: D8 run-2 report, used as acceptance criteria, not as current proof. Beni's D-64 Defer and text-only Touch-up are supplied directly in this request and the PM brief; no answer is inferred or supplied by this seat.
+Target: ~/Kickoff Moments gallery redesign D9. Predecessor: D8 run-2 report, used as acceptance criteria, not as current proof. Beni's D-64 Defer and text-only Touch-up are supplied directly in this request and the PM brief; no answer is inferred or supplied by this seat.
 
-Review-only: no design/repository writes, GitHub/provider/Google API operations, installs, spend or test runners. Scripts and outputs run/write inside /Users/benicheni/kickoff-d6-review. All three blocks complete; evidence starts P-58; no new finding assigned. Cleanup and backup are verified under P-66.
+Review-only: no design/repository writes, GitHub/provider/Google API operations, installs, spend or test runners. Scripts and outputs run/write inside ~/kickoff-d6-review. All three blocks complete; evidence starts P-58; no new finding assigned. Cleanup and backup are verified under P-66.
 
 ## Block 1 — pin and delta map (complete)
 
@@ -82,7 +82,7 @@ No D-65 or later finding. No open design finding or new Beni question. D-64 Defe
 
 ### Evidence and reproducibility
 
-All new scripts run from /Users/benicheni/kickoff-d6-review and use only built-in Node/Python plus the dedicated Chrome CDP connection; no dependency directories or test runners are used.
+All new scripts run from ~/kickoff-d6-review and use only built-in Node/Python plus the dedicated Chrome CDP connection; no dependency directories or test runners are used.
 
 - **P-58:** per-file/folder/report-copy pins and D8 preservation; P-58-pins.json and P-58-d9-folder.sha256. Whole-folder manifests use sorted relative paths, exclude .DS_Store and match PM bytes.
 - **P-59:** four full diffs, normalized spec diff, semantic export/COPY changes and identical style/frame structure checks.
@@ -104,4 +104,4 @@ All18 D9 manifest checks pass again; final123-file whole-folder manifest remains
 
 Dedicated Chrome was closed successfully with Browser.close; the owned HTTP server PID was verified against its command/directory and terminated. Ports8765/9227 no longer listen, and no process uses the dedicated D9 Chrome profile. Existing Chrome windows/worktrees were not targeted. No worktree was created or removed. Repository status is unchanged from the initial read; no repository/dependency-cache file write, test runner, install, API/provider/GitHub operation, spend or other-seat change occurred. _ds/uploads were read only; neither was copied into a repository.
 
-The final report is copied unchanged to /Users/benicheni/kickoff-s55-run/backups/d9-check.md. Byte equality and final report hash are recorded separately in P-66-backup.json. All requested work is complete; stop.
+The final report is copied unchanged to ~/kickoff-s55-run/backups/d9-check.md. Byte equality and final report hash are recorded separately in P-66-backup.json. All requested work is complete; stop.

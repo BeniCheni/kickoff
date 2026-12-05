@@ -26,19 +26,19 @@ The PM seat's facts, read between 11:50 AM and 12:10 PM EST at `main` = `86155da
 - The repo has no `tier-*` labels.
 - Node 24.15.0 has `path.matchesGlob`.
 
-The worktree exists: `git worktree add --detach /Users/benicheni/code/kickoff-tier-labeler
+The worktree exists: `git worktree add --detach ~/code/kickoff-tier-labeler
 origin/main` ran at 12:08 PM EST. Delivered in chat in a four-backtick fenced block, one line
 per paragraph. This copy is the archive.
 
 ```bash
-codex -m gpt-6.2-sol -c model_reasoning_effort=xhigh -s workspace-write -a on-request -C /Users/benicheni/code/kickoff-tier-labeler
+codex -m gpt-6.2-sol -c model_reasoning_effort=xhigh -s workspace-write -a on-request -C ~/code/kickoff-tier-labeler
 ```
 
 ````text
 You are Codex, the builder of B2, the tier labeler for Kickoff. If you are not, stop and say so.
-FIRST: read this whole brief from its archive with `git -C /Users/benicheni/code/kickoff show claude/tier-labeler-archive:docs/tier-labeler-implementation-prompt.md`. A long paste can drop lines without telling you, and the archive copy is the one of record. If what you see here differs from it, follow the archive and say so.
+FIRST: read this whole brief from its archive with `git -C ~/code/kickoff show claude/tier-labeler-archive:docs/tier-labeler-implementation-prompt.md`. A long paste can drop lines without telling you, and the archive copy is the one of record. If what you see here differs from it, follow the archive and say so.
 Kickoff B2: label every pull request with its review tier
-You are Codex on `gpt-6.2-sol` at xhigh in `/Users/benicheni/code/kickoff-tier-labeler`, a detached worktree at `main`'s `86155da`. Start the branch with `git switch -c codex/tier-labeler`. Read `CLAUDE.md`, `AGENTS.md` (above all "Review tiers" and "Tier 3 paths"), `.claude/rules/sync.md` and `.github/workflows/sync.yml` first. The PM seat (Claude Code, Opus 5.5) wrote this at about 12:15 PM EST on Tue 24 Nov 2026. Treat the repository as ground truth and this brief as a map of it. Run `TZ=America/New_York date` before you write any date.
+You are Codex on `gpt-6.2-sol` at xhigh in `~/code/kickoff-tier-labeler`, a detached worktree at `main`'s `86155da`. Start the branch with `git switch -c codex/tier-labeler`. Read `CLAUDE.md`, `AGENTS.md` (above all "Review tiers" and "Tier 3 paths"), `.claude/rules/sync.md` and `.github/workflows/sync.yml` first. The PM seat (Claude Code, Opus 5.5) wrote this at about 12:15 PM EST on Tue 24 Nov 2026. Treat the repository as ground truth and this brief as a map of it. Run `TZ=America/New_York date` before you write any date.
 WHY. Since #369 every PR takes the highest risk tier its changes reach, and the builder names that tier by hand in the PR body. B2 makes the tier something a workflow computes from the list everyone already reads. Each same-repo PR gets one label, `tier-0` to `tier-3`, plus a job summary that names the file and rule behind it. The 19 Nov plan called this `elenchus tier`. elenchus has no release Kickoff can pin yet, so Beni ruled at 12:05 PM EST on Tue 24 Nov 2026: "Kickoff first". Build it here, reading `AGENTS.md` directly. elenchus will absorb it later, and keel follows. Do not touch elenchus or keel.
 THIS PR IS TIER 3. It adds `.github/workflows/tier.yml` and edits `AGENTS.md`. Name Tier 3 and those two files in the PR body. The review is the six-pass 360 from the README's "When Codex builds" column: the PM seat writes Passes 0 and 1.5; a fresh Claude Code session on Fable 5.2 gives a report-only Pass 1; you hold Pass 2 and every fix; a fresh Claude Code session on Opus 5.5 gives Pass 2.5 and writes nothing; Beni's word merges. Open the PR as a draft and do not merge it.
 THE RULES THE LABELER APPLIES. They come from `AGENTS.md` and nowhere else. Where this brief and `AGENTS.md` disagree, `AGENTS.md` wins; say so in the PR body.

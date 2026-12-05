@@ -30,7 +30,7 @@ He runs a $20 Cursor plan. The PM seat did not state any usage figure for it.
 
 ## Setup the PM seat performed
 
-- It created a detached worktree at `/Users/benicheni/kickoff-cursor-plan-slice3`, pinned to
+- It created a detached worktree at `~/kickoff-cursor-plan-slice3`, pinned to
   `704581c634989cf6cfa98ab471228a3d9467c701`.
 - It extracted the three design inputs with `git archive` from the local
   `wip/main-checkout-2026-09-27` into its untracked `.plan-inputs/`.
@@ -63,12 +63,12 @@ How you will be judged: the PM seat will spot-check your file, symbol and line c
 
 WORKSPACE
 
-- Work only in /Users/benicheni/kickoff-cursor-plan-slice3. It is a detached git worktree pinned to 704581c634989cf6cfa98ab471228a3d9467c701, the head of PR #118, "Moments slice 2: the gallery, inert until curated". PR #118 was built by Codex and has NOT been reviewed yet. Stay detached on that commit.
-- Never open or touch /Users/benicheni/Documents/Claude/Projects/Kickoff. It is Beni's own checkout.
+- Work only in ~/kickoff-cursor-plan-slice3. It is a detached git worktree pinned to 704581c634989cf6cfa98ab471228a3d9467c701, the head of PR #118, "Moments slice 2: the gallery, inert until curated". PR #118 was built by Codex and has NOT been reviewed yet. Stay detached on that commit.
+- Never open or touch ~/Documents/Claude/Projects/Kickoff. It is Beni's own checkout.
 - `.plan-inputs/` in the workspace is untracked. It holds the three design inputs, extracted read-only by the PM seat. Never modify, move or commit anything in it.
 - The PM seat verified the R3 seal there: `shasum -a 256 -c REVISION.sha256` in .plan-inputs/docs/design/moments-r3 gives 56 OK. If you can run read-only commands, re-run that check and report the result. If you cannot, say the seal was verified by the PM seat, not by you.
 - Do not read src/data/*.json. It is the generated fixture snapshot (fixtures.json alone is 37,790 lines), slice 3 needs none of it, and it would crowd your context.
-- Deliver the plan as your final message, as one Markdown document. If Cursor offers to save the plan inside the repo, decline. If you can write outside the repo, also save it to /Users/benicheni/kickoff-plans/moments-slice-3-plan-cursor-grok.md, creating the folder if you need to.
+- Deliver the plan as your final message, as one Markdown document. If Cursor offers to save the plan inside the repo, decline. If you can write outside the repo, also save it to ~/kickoff-plans/moments-slice-3-plan-cursor-grok.md, creating the folder if you need to.
 
 READ FIRST — the repo is ground truth, and this prompt's summary is not evidence
 

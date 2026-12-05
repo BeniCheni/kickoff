@@ -45,7 +45,7 @@ He has also ruled, in the build prompt, that the builder decided the row-58 mech
 GROUND TRUTH — read it fresh
 
 - Work in a fresh worktree of codex/moments-gallery at 704581c634989cf6cfa98ab471228a3d9467c701. Start or restart the session after the checkout, so the skill is watched; the skill explains why.
-- Never use /Users/benicheni/Documents/Claude/Projects/Kickoff itself. It is Beni's checkout.
+- Never use ~/Documents/Claude/Projects/Kickoff itself. It is Beni's checkout.
 - Leave the local branch wip/main-checkout-2026-09-27 alone. It holds his old uncommitted work plus the design inputs, and it must never be checked out, committed to or pushed.
 - The spec lineage, in precedence order (template > design brief > implementation prompt):
   - the sealed R3 package;

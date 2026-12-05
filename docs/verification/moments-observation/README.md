@@ -67,7 +67,7 @@ head, with a clean application source tree.
 ```sh
 AUTH=/absolute/external/authority.json
 EDITION=/absolute/external/observation-edition.json
-RT=/Users/benicheni/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core/index.mjs
+RT=~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core/index.mjs
 CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 node --import tsx docs/verification/moments-observation/generate.mjs "$AUTH" "$EDITION"
 npm run build:acceptance -- "$EDITION"
@@ -273,7 +273,7 @@ The following manual sequence creates a fictional edition outside the repo:
 
 ```sh
 RUN=$(mktemp -d /tmp/kickoff-s4a-XXXXXX)
-RT=/Users/benicheni/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core/index.mjs
+RT=~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core/index.mjs
 CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 BASE=11845cb21cfd0e87a1105e37e7b74e348739541c
 TIP=$(git rev-parse HEAD)

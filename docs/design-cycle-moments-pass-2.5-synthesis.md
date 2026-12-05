@@ -8,7 +8,7 @@ Written by Codex (GPT-6.1 Sol High) on Sun 11 Oct 2026 at `2199649`. Verdict: re
 
 Seat: Codex, GPT-6.1 Sol High (requested seat; model configuration not independently observable).
 Date: Sun 11 Oct 2026, America/New_York (verified with TZ=America/New_York date).
-Target: /Users/benicheni/Moments Studio admin surface design D3
+Target: ~/Moments Studio admin surface design D3
 D3 fingerprint: `c255a2db44b4757cc4140ff6d39385d4f36068eb794617eaecbb3ed825b3977b` (12/12 manifest entries OK).
 Folder-manifest hash: `540e340153330170d1e3d71fc15a580057b1217dac842465f6fd950b365036f6` (57 files; byte-identical to PM manifest).
 Worktree SHA: `21996495160a8d1e409c3f93e802924548415523`.
