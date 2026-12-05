@@ -1,0 +1,41 @@
+import { expect, it } from 'vitest'
+import { decorationResult } from '../harness/benchScene'
+import { firstSecond } from '../../src/lib/decorativeTime'
+
+// A Performance stand-in holding the marks the bench build writes: the
+// governor's samples (posterScene) and its still (benchScene's stills Set).
+function clock(marks: { name: string; startTime: number; detail: string }[]) {
+  return { getEntriesByName: (name: string) => marks.filter(mark => mark.name === name) } as unknown as Performance
+}
+
+it('reports the first second the governor judged: its p95 and each frame over 17.5 ms, with any pointer down', () => {
+  // A 17 ms rhythm from 100 ms, with a swipe pressed at 400 ms and lifted at 520 ms,
+  // during which three frames run 40 ms; one more 20 ms frame later, with no pointer.
+  const times = [100]
+  while (times.at(-1)! - 100 < 1000) {
+    const at = times.at(-1)!
+    times.push(at + (at >= 400 && at < 520 ? 40 : at >= 800 && at < 817 ? 20 : 17))
+  }
+  const judge = firstSecond()
+  const verdicts = times.map(at => judge(at))
+  expect(verdicts.at(-1)).toBe('still')
+  const governor = 'rack-99'
+  const result = decorationResult(clock([
+    ...times.map(startTime => ({ name: 'kickoff-bench-governor', startTime, detail: governor })),
+    // An earlier, unrelated governor for the same region that passed.
+    { name: 'kickoff-bench-governor', startTime: 10, detail: 'rack-5' }, { name: 'kickoff-bench-governor', startTime: 27, detail: 'rack-5' },
+    { name: 'bench-governor-still', startTime: times.at(-1)! + .5, detail: 'rack' },
+  ]), 50, true, [[400, 520]])
+  expect(result.decoration).toBe('stilled by the governor')
+  const still = result.governorStills![0]!
+  expect(still.region).toBe('rack')
+  expect(still.firstSecond).toMatchObject({ startedMs: 50, samples: times.length - 1, p95Ms: 40 })
+  const over = still.firstSecond!.overBudget
+  expect(over.map(frame => [frame.durationMs, frame.pointerDown])).toEqual([[40, true], [40, true], [40, true], [20, false]])
+  expect(over[0]).toMatchObject({ endMs: 396, fromGovernorStartMs: 346 })
+})
+
+it('reads no first second when the governor left no samples', () => {
+  const result = decorationResult(clock([{ name: 'bench-governor-still', startTime: 900, detail: 'part' }]), 0, true)
+  expect(result.governorStills).toEqual([{ region: 'part', elapsedMs: 900, firstSecond: null }])
+})

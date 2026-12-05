@@ -81,7 +81,8 @@
 
   --font-display: 'Oswald', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', monospace;
+  /* Kickoff Mono is IBM Plex Mono, renamed. The OFL reserves "Plex". */
+  --font-mono: 'Kickoff Mono', ui-monospace, 'SF Mono', monospace;
 }
 
 @layer base {
@@ -119,3 +120,1677 @@
   text-transform: uppercase;
   letter-spacing: 0.12em;
 }
+
+/*
+ * Second edition, beside the first. The imprint band is the first surface
+ * that reads them. The stock rule below is unchanged.
+ *
+ * Stock is a local attribute, not a second theme. :root is paper stock on a
+ * light page. [data-stock='black'] is a cover, band or plate on that page.
+ * Custom properties inherit, so a paper surface inside black sets the paper
+ * voices itself: the nearest [data-stock] wins, at any depth. A dark page is
+ * [data-theme='dark'] on :root, which outranks [data-stock] on the page
+ * itself. A descendant that named its own stock would otherwise repaint only
+ * itself, so the black-stock rule is also written on either stock inside a
+ * dark page. One declaration block, so the two cannot drift.
+ *
+ * Hairline alphas are the handoff's paper figure (22%) and the middle of each
+ * range it leaves open: 19% of 18–20, 52% of 50–55. The black-stock hairline
+ * uses pulp-ink's black voice, the same voice the paper hairline uses.
+ * Paper has no torch; zero alpha is the form the contrast parser accepts.
+ * The foil stops are --fb-foil-1 through --fb-foil-5, in the handoff's order.
+ */
+:root {
+  --fb-pulp: #EBDDBE;
+  --fb-typescript: #EDE9DD;
+  --fb-cover-black: #0A0A0C;
+  --fb-pulp-ink: #1C1611;
+  --fb-pulp-muted: #4E4538;
+  --fb-cover-ink: #F2EBDD;
+  --fb-cover-muted: #A69E8F;
+  --fb-pitch: #1E5636;
+  --fb-amber: #6E4B00;
+  --fb-alarm: #B3121B;
+  --fb-blood: #B3121B;
+  --fb-rift: #9DFFC8;
+  --fb-on-pitch: #F2EBDD;
+  --fb-rule: rgb(28 22 17 / 0.22);
+  --fb-rule-strong: rgb(28 22 17 / 0.52);
+  --fb-scrim: rgb(10 10 12 / 0.92);
+  --fb-torch: rgb(232 179 111 / 0);
+  --fb-foil-1: #E8D9B8;
+  --fb-foil-2: #FF7AB8;
+  --fb-foil-3: #C9A2FF;
+  --fb-foil-4: #7FE0FF;
+  --fb-foil-5: #B8F5A0;
+  --fb-display: 'Kickoff Display', Georgia, serif;
+  --fb-book: 'Libre Caslon Text', Palatino, serif;
+  --fb-neon: 'Chakra Petch', ui-sans-serif, sans-serif;
+  --fb-label: 'Oswald', ui-sans-serif, sans-serif;
+  /* 400 and 400 italic live here. Kickoff Mono itself is 500 and 600. */
+  --fb-mono: 'Kickoff Mono Text', ui-monospace, 'SF Mono', monospace;
+  --fb-gutter: 16px;
+  --fb-measure: 640px;
+  --fb-measure-register: 780px;
+}
+
+[data-stock='paper'] {
+  --fb-pulp: #EBDDBE;
+  --fb-typescript: #EDE9DD;
+  --fb-pulp-ink: #1C1611;
+  --fb-pulp-muted: #4E4538;
+  --fb-pitch: #1E5636;
+  --fb-amber: #6E4B00;
+  --fb-alarm: #B3121B;
+  --fb-on-pitch: #F2EBDD;
+  --fb-rule: rgb(28 22 17 / 0.22);
+  --fb-rule-strong: rgb(28 22 17 / 0.52);
+  --fb-torch: rgb(232 179 111 / 0);
+}
+
+[data-stock='black'],
+:root[data-theme='dark'],
+:root[data-theme='dark'] [data-stock='paper'],
+:root[data-theme='dark'] [data-stock='black'] {
+  --fb-pulp: #0E1420;
+  --fb-typescript: #0E1420;
+  --fb-pulp-ink: #E9E4D4;
+  --fb-pulp-muted: #A9A493;
+  --fb-pitch: #56C083;
+  --fb-amber: #F7C948;
+  --fb-alarm: #FF7074;
+  --fb-on-pitch: #0A0A0C;
+  --fb-rule: rgb(233 228 212 / 0.19);
+  --fb-rule-strong: rgb(233 228 212 / 0.52);
+  --fb-torch: rgb(232 179 111 / 0.2);
+}
+
+/*
+ * Imprint band. Stock voices come from the rule above: paper on the Ledger,
+ * black everywhere else, and black voices on a dark page either way.
+ * 44 + 44 + 30 = 118. The provenance row grows when it wraps.
+ */
+.imprint-band {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  width: 100%;
+  color: var(--band-ink);
+}
+/*
+ * The band is pinned, so whatever pins below it starts at the band's foot, and
+ * a control the keyboard brings into view stops there too. The band publishes
+ * its measured height (src/lib/useBandHeight.ts): 118px, or more once the
+ * provenance wraps. Where the server renders the band, a script directly after
+ * it measures it before the app runs, so 118px is only what a page reads
+ * before its band exists. The Table's label row and its deep-zone divider are
+ * the Table's markup, so their offsets are written here. 44px is that label
+ * row's height in both layouts: on the desktop it holds the sort controls,
+ * and a control's hit area is 44px. tests/bandPins.test.ts holds the two
+ * files together. A page without the band, such as the states harness, is
+ * untouched.
+ */
+html {
+  --band-height: 118px;
+  scroll-padding-top: var(--band-height);
+}
+.imprint-band ~ .page-measure [data-table] > .sticky {
+  top: var(--band-height);
+}
+.imprint-band ~ .page-measure [data-table='mobile'] [data-zone-divider].sticky {
+  top: calc(var(--band-height) + 44px);
+}
+.imprint-band ~ .page-measure [data-table='desktop'] [data-zone-divider].sticky {
+  top: calc(var(--band-height) + 44px);
+}
+/*
+ * The scroll padding stops at the band, and on the phone layout the Table pins
+ * two more rows under it. A standings row that takes focus while it lies under
+ * them counts as in view, so the browser leaves it there. Each row's scroll
+ * margin is what pins above it, below the band: the labels (44px), and the
+ * divider in a zone long enough to pin one (29px: 8 and 6 of padding, and a
+ * 10px label on a 1.5 line). The last half pixel is what a browser can lose
+ * when it rounds a scroll to a whole one. The ring itself needs no room: a
+ * row draws it inside itself (see "Focus on the Table" below). The desktop
+ * layout has no control in its rows; its sort buttons are in the pinned
+ * labels.
+ */
+.imprint-band ~ .page-measure [data-table='mobile'] [data-table-row] > button {
+  scroll-margin-top: calc(44px + 0.5px);
+}
+.imprint-band ~ .page-measure [data-table='mobile'] [data-zone-divider].sticky ~ [data-table-row] > button {
+  scroll-margin-top: calc(44px + 29px + 0.5px);
+}
+.imprint-band[data-stock='black'] {
+  background: var(--fb-cover-black);
+  --band-ground: var(--fb-cover-black);
+  --band-ink: var(--fb-cover-ink);
+  --band-muted: var(--fb-cover-muted);
+  --band-pitch: var(--fb-pitch);
+  --band-amber: var(--fb-amber);
+}
+.imprint-band[data-stock='paper'] {
+  background: var(--fb-typescript);
+  --band-ground: var(--fb-typescript);
+  --band-ink: var(--fb-pulp-ink);
+  --band-muted: var(--fb-pulp-muted);
+  --band-pitch: var(--fb-pitch);
+  --band-amber: var(--fb-amber);
+}
+.imprint-controls,
+.imprint-tabs {
+  box-sizing: border-box;
+  height: 44px;
+  display: flex;
+  align-items: center;
+}
+.imprint-controls {
+  justify-content: space-between;
+  padding-inline: var(--fb-gutter);
+  gap: 8px;
+}
+.wordmark {
+  min-width: 0;
+  line-height: 1;
+}
+.wordmark-name {
+  display: block;
+  font-family: var(--fb-label);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--band-ink);
+}
+/* The strap is a caps label, as the boards draw it: tracked .12em, the low end
+   of the handoff's caps range and the first edition's figure. The string in
+   the markup stays "Brooklyn · ET". */
+.wordmark-strap {
+  display: block;
+  margin-top: 1px;
+  font-family: var(--fb-label);
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--band-pitch);
+}
+.imprint-tools {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+.imprint-hit {
+  position: relative;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 9px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 150ms ease;
+}
+.imprint-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.motion-disc,
+.theme-disc {
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  display: grid;
+  place-items: center;
+}
+.theme-disc {
+  transition: background-color 220ms ease;
+}
+.motion-disc svg,
+.theme-disc svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+.motion-glyph { display: none; }
+[data-motion='on'] .motion-glyph-on { display: grid; }
+[data-motion='off'] .motion-glyph-off { display: grid; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion]) .motion-glyph-off { display: grid; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion]) .motion-glyph-on { display: grid; }
+}
+[data-motion='off'] .motion-disc,
+[data-theme='dark'] .theme-disc {
+  background: currentColor;
+}
+[data-motion='off'] .motion-disc svg,
+[data-theme='dark'] .theme-disc svg {
+  color: var(--band-ground);
+}
+.motion-when-off,
+.theme-when-dark { display: none; }
+[data-motion='off'] .motion-when-on { display: none; }
+[data-motion='off'] .motion-when-off { display: inline; }
+[data-theme='dark'] .theme-when-light { display: none; }
+[data-theme='dark'] .theme-when-dark { display: inline; }
+.lens-switch {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+}
+.lens-switch button {
+  box-sizing: border-box;
+  width: 57px;
+  height: 44px;
+  padding: 10.5px 0;
+  border: 0;
+  background: transparent;
+  color: var(--band-muted);
+  cursor: pointer;
+  font-family: var(--fb-label);
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: color 150ms ease;
+}
+.lens-switch button span {
+  display: grid;
+  place-items: center;
+  height: 23px;
+  border-radius: 999px;
+  transition: background-color 180ms cubic-bezier(.2, .7, .2, 1);
+}
+.lens-switch button[aria-checked='true'] {
+  color: var(--band-ground);
+}
+.lens-switch button[aria-checked='true'] span {
+  background: var(--band-ink);
+}
+.plus-five {
+  display: block;
+  flex: none;
+}
+.plus-five-ground {
+  fill: var(--fb-cover-black);
+  stroke: var(--fb-cover-ink);
+  stroke-width: 1;
+}
+.plus-five-lamp { fill: var(--fb-rift); }
+.plus-five-filament {
+  fill: none;
+  stroke: var(--fb-cover-black);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+.plus-five-mark {
+  fill: none;
+  stroke: var(--fb-cover-ink);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.imprint-tabs {
+  padding-inline: var(--fb-gutter);
+  gap: 4px;
+  box-shadow: inset 0 -1.5px 0 var(--fb-rule);
+}
+.imprint-tabs button {
+  box-sizing: border-box;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--band-muted);
+  cursor: pointer;
+  font-family: var(--fb-label);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transition: color 150ms ease;
+}
+/*
+ * The tab as drawn is 22px tall inside its 44px hit area (handoff 5): the
+ * label, and for the current tab the pitch underline along the foot of those
+ * 22px, as wide as the label. The hit area is made by the button around it
+ * and draws nothing of its own.
+ */
+.imprint-tabs button span {
+  display: inline-block;
+  height: 22px;
+  line-height: 22px;
+  transition: box-shadow 150ms ease;
+}
+.imprint-tabs button[aria-current='page'] {
+  color: var(--band-ink);
+}
+.imprint-tabs button[aria-current='page'] span {
+  box-shadow: inset 0 -2.5px 0 var(--band-pitch);
+}
+/*
+ * Hover and pressed are ink shifts in 150 ms (handoff 5). Nothing scales or
+ * glows and no ink is mixed: the band's three voices trade places. A disc
+ * rests in ink, so it goes to pitch under the pointer and to muted ink while
+ * held. A lens or a tab that is not the current one rests in muted ink, so it
+ * goes to ink, then to pitch. Each property has one duration: ink and the
+ * tab's underline are 150, the lens thumb's fill 180, the theme disc's fill
+ * 220. Hover is for pointers that hover, so a tap leaves nothing behind.
+ */
+@media (hover: hover) {
+  .imprint-hit:hover {
+    color: var(--band-pitch);
+  }
+  .lens-switch button[aria-checked='false']:hover,
+  .imprint-tabs button:not([aria-current='page']):hover {
+    color: var(--band-ink);
+  }
+}
+.imprint-hit:active {
+  color: var(--band-muted);
+}
+.lens-switch button[aria-checked='false']:active,
+.imprint-tabs button:not([aria-current='page']):active {
+  color: var(--band-pitch);
+}
+/*
+ * A system that asks for reduced motion gets the band's state changes at once,
+ * as the first edition's switcher gave them. This is not the reader's motion
+ * control: that switch stops the decorative layer, and state changes keep
+ * running under it.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .imprint-hit,
+  .theme-disc,
+  .lens-switch button,
+  .lens-switch button span,
+  .imprint-tabs button,
+  .imprint-tabs button span {
+    transition: none;
+  }
+}
+.provenance {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  min-height: 30px;
+  margin: 0;
+  padding: 6.25px var(--fb-gutter);
+  color: var(--fb-amber);
+  font-family: var(--fb-mono);
+  font-weight: 400;
+  font-size: 10px;
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.provenance-lead,
+.provenance-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.provenance-lead svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.glyph { display: block; }
+
+/*
+ * Content column. Poster and Ledger are 640px, the Table 780. The padding
+ * stays 20px: Tonight, the Poster week block and the mobile table bleed by
+ * 20px, and those rows are later PRs. A 16px gutter would push them past
+ * the viewport. The band itself uses the 16px token.
+ */
+.page-measure {
+  --page-gutter: 20px;
+  box-sizing: border-box;
+  width: min(100%, calc(var(--fb-measure) + 2 * var(--page-gutter)));
+  margin-inline: auto;
+  padding: 28px var(--page-gutter) 64px;
+}
+.page-measure[data-measure='register'] {
+  width: min(100%, calc(var(--fb-measure-register) + 2 * var(--page-gutter)));
+}
+.page-measure[data-measure='moments'] {
+  width: min(100%, 780px);
+}
+/*
+ * Ruling 19. Moments' ground is the page behind the route, not a panel inside
+ * it: the gallery outdents the column, so a ground painted on either box would
+ * leave the old page showing around it. The page takes pulp while the Moments
+ * column is on it, and the black voices on a dark page. No box moves.
+ */
+body:has(.page-measure[data-measure='moments']) {
+  background: var(--fb-pulp);
+}
+.page-foot {
+  margin-top: 32px;
+  font-family: var(--fb-book);
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--fb-pulp-ink);
+}
+.page-foot .provenance {
+  min-height: 0;
+  padding: 0;
+}
+.page-foot-copy {
+  margin: 8px 0 0;
+}
+.page-foot[data-stock='black'] {
+  margin-inline: calc(-1 * var(--page-gutter));
+  padding: 16px var(--page-gutter) 0;
+  background: var(--fb-cover-black);
+}
+
+/*
+ * The Register: the Table's skin. Its structure, sort, zones and data are the
+ * first edition's (D4); these rules repaint them.
+ *
+ * Form pips. 10px letters in 15px squares. W is filled in ink and its letter
+ * is the ground showing through; D is outlined; L is filled in blood with
+ * cover-ink, the pair the handoff measures at 5.86. The letter carries the
+ * result, so no pip is read by its fill. A dot in a hairline square is an
+ * empty slot. 500 and 600 are set in Kickoff Mono, the family the offline file
+ * carries at those weights; Kickoff Mono Text is its 400.
+ */
+.form-pips {
+  display: inline-flex;
+  gap: 2px;
+  vertical-align: top;
+}
+.form-pip {
+  box-sizing: border-box;
+  width: 15px;
+  height: 15px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--fb-pulp-ink);
+  color: var(--fb-pulp-ink);
+  font-family: 'Kickoff Mono', ui-monospace, 'SF Mono', monospace;
+  font-weight: 600;
+  font-size: 10px;
+  line-height: 1;
+}
+.form-pip[data-result='W'] {
+  background: var(--fb-pulp-ink);
+  color: var(--fb-pulp);
+}
+.form-pip[data-result='L'] {
+  border-color: var(--fb-blood);
+  background: var(--fb-blood);
+  color: var(--fb-cover-ink);
+}
+.form-pip[data-result='none'] {
+  border: 1px solid var(--fb-rule-strong);
+  color: var(--fb-pulp-muted);
+}
+
+/*
+ * The page. The Register is set on pulp, and the ground is the page behind the
+ * column, as ruling 19 made it for Moments: a pulp column on the first
+ * edition's page would show the old ground on both sides at 1000. The offline
+ * file's "Offline snapshot" label sits on that ground, so it takes muted ink,
+ * which reads 7.00 on pulp where the first edition's muted ink reads 4.05.
+ *
+ * A voice is an attribute. [data-voice] names the ink a unit is set in and the
+ * rule below is the only thing that colours it, so a test that reads the
+ * attribute reads the paint. :where() keeps the rule as light as one class.
+ */
+body:has(.page-measure[data-measure='register']) {
+  background: var(--fb-pulp);
+}
+.page-measure[data-measure='register'] [data-offline-snapshot] {
+  color: var(--fb-pulp-muted);
+}
+.register {
+  background: var(--fb-pulp);
+  color: var(--fb-pulp-ink);
+  font-family: var(--fb-book);
+}
+:where(.register) [data-voice='ink'] { color: var(--fb-pulp-ink); }
+:where(.register) [data-voice='muted'] { color: var(--fb-pulp-muted); }
+:where(.register) [data-voice='pitch'] { color: var(--fb-pitch); }
+:where(.register) [data-voice='amber'] { color: var(--fb-amber); }
+
+/*
+ * The Register's short cover. Full width: it outdents the column by the page
+ * gutter, as the black foot does, so a phone sees it edge to edge. It starts
+ * at the band's foot, so the page gives up its top padding unless a staleness
+ * banner or the offline file's label comes first. The art window is flat
+ * stock at 150px, the short end of the handoff's 150 to 250: its photograph
+ * is a later PR's, which sizes the window to the crop, and nothing decorative
+ * stands in for it meanwhile. The label is an Oswald caps label, the title is the
+ * display face in cover-ink with no foil, and the line is the date line's
+ * type: Kickoff Mono 500 11 on a 1.5 line, .04em, caps, breaking at a middot
+ * only. The offline and single files do not carry the display face, so there
+ * the title is Georgia, the fallback the stack names; no face is inlined for
+ * it. Black stock has its own two inks, so the cover names them.
+ */
+.page-measure[data-measure='register']:not(:has(.staleness, [data-offline-snapshot])) {
+  padding-top: 0;
+}
+.register-cover {
+  margin-inline: calc(-1 * var(--page-gutter));
+  background: var(--fb-cover-black);
+}
+.register-cover [data-voice='ink'] { color: var(--fb-cover-ink); }
+.register-cover [data-voice='muted'] { color: var(--fb-cover-muted); }
+.register-cover-art {
+  height: 150px;
+}
+.register-cover-block {
+  padding: 0 var(--page-gutter) 18px;
+}
+.register-cover-label {
+  margin: 0;
+  font-family: var(--fb-label);
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 1.5;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.register-cover-title {
+  margin: 4px 0 8px;
+  font-family: var(--fb-display);
+  font-weight: 400;
+  font-size: 40px;
+  line-height: 1.05;
+}
+.register-cover-line {
+  margin: 0;
+  font-family: 'Kickoff Mono', ui-monospace, 'SF Mono', monospace;
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.register-cover-line span {
+  white-space: nowrap;
+}
+
+/*
+ * League tabs. A tab is drawn 30px tall inside a 44px hit area made by the
+ * button around it; three share a row and the rows touch, so six leagues are
+ * 88px with no gap for a tap to fall into. The current tab is a black plate,
+ * so it names its own stock and takes the black voices: cover-ink and the
+ * pitch that reads 8.73 on cover-black. Hover and pressed are ink shifts in
+ * 150ms, as on the band. The current tab also carries its competition's 8px
+ * dot ahead of the name (boards 07 and 08). The hue is handed over as
+ * --comp-hue and fills the dot alone: never a label, never the plate.
+ */
+.league-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+}
+.league-tab {
+  box-sizing: border-box;
+  min-width: 44px;
+  height: 44px;
+  padding: 7px 0;
+  border: 0;
+  box-shadow: inset 0 -1.5px 0 var(--fb-rule);
+  background: transparent;
+  color: var(--fb-pulp-ink);
+  cursor: pointer;
+  font-family: var(--fb-label);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: color 150ms ease;
+}
+.league-tab span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  column-gap: 6px;
+  height: 30px;
+  padding-inline: 6px;
+  white-space: nowrap;
+  transition: background-color 150ms ease, box-shadow 150ms ease;
+}
+.league-tab[aria-pressed='true'] span {
+  background: var(--fb-cover-black);
+  color: var(--fb-cover-ink);
+  box-shadow: inset 0 -2.5px 0 var(--fb-pitch);
+}
+.league-tab-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--comp-hue);
+}
+@media (hover: hover) {
+  .league-tab[aria-pressed='false']:hover {
+    color: var(--fb-pitch);
+  }
+}
+.league-tab[aria-pressed='false']:active {
+  color: var(--fb-pulp-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .league-tab,
+  .league-tab span {
+    transition: none;
+  }
+}
+
+/*
+ * Notes above the table. Games in hand is one of amber's uses: an amber
+ * heading and left rule, the sentence in ink, and an amber "+1" beside each
+ * club that has played fewer. The sorted note is ink on a hairline; it tells
+ * the reader what the Pos column still means and warns of nothing. Neither
+ * has a tint: the first edition's amber wash is not a second-edition ground.
+ */
+.inhand-note {
+  margin: 12px 0 0;
+  padding: 1px 0 1px 10px;
+  border-left: 3px solid var(--fb-amber);
+}
+.inhand-note-heading {
+  margin: 0;
+  font-family: var(--fb-label);
+  font-weight: 600;
+  font-size: 10px;
+  line-height: 1.5;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.inhand-note-copy,
+.register-note {
+  margin: 0;
+  font-family: var(--fb-book);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.register-note {
+  margin: 12px 0 0;
+  padding: 1px 0 1px 10px;
+  border-left: 1px solid var(--fb-rule-strong);
+}
+.register-note code {
+  font-family: var(--fb-mono);
+  font-size: 0.92em;
+}
+.inhand-chip {
+  flex: none;
+  padding: 0 3px;
+  border: 1px solid currentColor;
+  font-family: 'Kickoff Mono', ui-monospace, 'SF Mono', monospace;
+  font-weight: 600;
+  font-size: 10px;
+  line-height: 14px;
+}
+
+/*
+ * Zone marks. Colour says where a zone leads; a broken mark says it is not
+ * settled yet (rulings 22 and 23). A place is solid in its destination's hue,
+ * which the zone hands over as --zone-hue. A play-off for a place is the same
+ * hue broken, 4px on and 3px off. A relegation play-off is blood broken the
+ * same way, relegation is solid blood, and Eliminated is solid muted ink.
+ * The 8px square in a zone header and on the closed key breaks the same way:
+ * two bars with a gap. No zone is told by its mark alone: each has its name
+ * in the key and its header in the table. With no data-band the mark is
+ * empty and keeps its place in the row.
+ */
+.zone-mark {
+  display: block;
+  flex: none;
+  background: var(--zone-hue, transparent);
+}
+.zone-mark-band {
+  width: 3px;
+  align-self: stretch;
+}
+.zone-mark-square {
+  width: 8px;
+  height: 8px;
+}
+.zone-mark[data-band='relegation'],
+.zone-mark[data-band='relegation-playoff'] {
+  --zone-hue: var(--fb-blood);
+}
+.zone-mark[data-band='eliminated'] {
+  --zone-hue: var(--fb-pulp-muted);
+}
+.zone-mark-band[data-band$='playoff'] {
+  background: repeating-linear-gradient(to bottom, var(--zone-hue) 0 4px, transparent 4px 7px);
+}
+.zone-mark-square[data-band$='playoff'] {
+  background: linear-gradient(to bottom, var(--zone-hue) 0 2.5px, transparent 2.5px 5.5px, var(--zone-hue) 5.5px 8px);
+}
+
+/*
+ * Zones & key. A 44px disclosure on pulp between the league tabs and the
+ * table head. Closed, the rule is under the bar and the chevron points
+ * along the line. Open, the chevron turns down in 180ms and the rule moves
+ * under the key. The panel is mounted only while open, so a closed key is
+ * out of the page for every reader; its opening is a mount keyframe. Notes
+ * are Caslon 12 on a 1.4 line, and a note sits under its zone's name on a
+ * phone and beside it from 768px, where Columns and the tie-break share a
+ * row. Each column heading is Kickoff Mono 600.
+ */
+.zones-key-bar {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1.5px solid var(--fb-rule);
+  background: transparent;
+  color: var(--fb-pulp-ink);
+  cursor: pointer;
+  font-family: var(--fb-label);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: left;
+}
+.zones-key[data-open] .zones-key-bar {
+  border-bottom-color: transparent;
+}
+.zones-key-chevron {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  transform: rotate(-90deg);
+  transition: transform 180ms cubic-bezier(.2, .7, .2, 1);
+}
+.zones-key-chevron svg {
+  width: 16px;
+  height: 16px;
+}
+.zones-key[data-open] .zones-key-chevron {
+  transform: none;
+}
+.zones-key-title {
+  flex: 1;
+}
+.zones-key-squares {
+  display: flex;
+  gap: 4px;
+}
+.zones-key-panel {
+  padding: 2px 0 14px;
+  border-bottom: 1.5px solid var(--fb-rule);
+  font-family: var(--fb-book);
+  font-size: 12px;
+  line-height: 1.4;
+  animation: zones-key-open 180ms cubic-bezier(.2, .7, .2, 1);
+}
+@keyframes zones-key-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.zones-key-season {
+  margin: 0 0 12px;
+}
+.zones-key-heading {
+  margin: 12px 0 4px;
+  font-family: var(--fb-label);
+  font-weight: 600;
+  font-size: 10px;
+  line-height: 1.5;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.zones-key-panel > .zones-key-heading:first-child {
+  margin-top: 0;
+}
+.zones-key-zones {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.zones-key-zone {
+  display: grid;
+  grid-template-columns: 3px minmax(0, 1fr);
+  column-gap: 10px;
+}
+.zones-key-zone .zone-mark-band {
+  grid-row: 1 / span 2;
+}
+.zones-key-zone-name {
+  grid-column: 2;
+  font-family: var(--fb-label);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.zones-key-zone-range {
+  margin-left: 4px;
+  font-family: 'Kickoff Mono', ui-monospace, 'SF Mono', monospace;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.zones-key-zone-note {
+  grid-column: 2;
+}
+.zones-key-copy {
+  margin: 0;
+}
+.zones-key-copy b {
+  font-family: 'Kickoff Mono', ui-monospace, 'SF Mono', monospace;
+  font-weight: 600;
+  font-size: 11px;
+}
+@media (min-width: 48rem) {
+  .zones-key-zone {
+    grid-template-columns: 3px 232px minmax(0, 1fr);
+  }
+  .zones-key-zone .zone-mark-band {
+    grid-row: auto;
+  }
+  .zones-key-zone-note {
+    grid-column: 3;
+  }
+  .zones-key-pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zones-key-chevron {
+    transition: none;
+  }
+  .zones-key-panel {
+    animation: none;
+  }
+}
+
+/*
+ * Rows. Zone band 3px, position, the club's tile and name, form pips, next
+ * fixture, GD over GF–GA, points over played. Team names are Caslon 16,
+ * figures Kickoff Mono 500 13 on a 22px line, points 600 16, and nothing is
+ * under 10px. A phone row is one button and the whole row is its hit area;
+ * tapped, it opens in 150ms to W-D-L and PPG on one line under the next
+ * fixture. A desktop row holds no control.
+ */
+.register-labels {
+  align-items: end;
+  padding: 0 16px 6px 0;
+  background: var(--fb-pulp);
+  border-bottom: 1.5px solid var(--fb-pulp-ink);
+  color: var(--fb-pulp-muted);
+  font-family: var(--fb-label);
+  font-weight: 600;
+  font-size: 10px;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.register-labels-pair {
+  display: grid;
+  justify-items: end;
+}
+/*
+ * The desktop labels. The row is 44px so that each of its six sort controls
+ * is a 44 by 44 hit area: the column is 44px wide and the control fills the
+ * row. The rule under the row is drawn inside it, so it takes nothing from
+ * that height. W, D and L sort nothing and are text, as Pos, Club, Form and
+ * Next are.
+ */
+.register-labels-wide {
+  align-items: center;
+  padding: 0;
+  border-bottom: 0;
+  box-shadow: inset 0 -1.5px 0 var(--fb-pulp-ink);
+}
+.register-head {
+  text-align: center;
+}
+/* A four-letter tile fills its 36px column, so the name and its label start 8px on. */
+.register-head-club,
+.register-row-wide .register-club {
+  padding-left: 8px;
+}
+.register-sort {
+  align-self: stretch;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: center;
+}
+.register-sort:hover {
+  color: var(--fb-pulp-ink);
+}
+/*
+ * Focus on the Table. The page's ring is 2px drawn 2px outside its control.
+ * A standings row runs the full width of the page with a zone header directly
+ * above it, and a header long enough to pin is positioned, so it paints over
+ * whatever a later row draws outside itself: the first row of such a zone
+ * lost the upper edge of its ring, and one line was left between two rows,
+ * naming neither. A row therefore draws its ring inside itself, where nothing
+ * else paints, and all four edges show at any width. A sort control fills its
+ * 44px row edge to edge, so it does the same and its ring never leaves the
+ * pinned labels.
+ */
+button.register-row:focus-visible,
+.register-sort:focus-visible {
+  outline-offset: -2px;
+}
+.register-sort[data-sorted] {
+  color: var(--fb-pulp-ink);
+  text-decoration: underline 2px var(--fb-pitch);
+  text-underline-offset: 5px;
+}
+.register-zone-name {
+  font-family: var(--fb-label);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.register-zone-range {
+  font-family: 'Kickoff Mono', ui-monospace, 'SF Mono', monospace;
+  font-weight: 500;
+  font-size: 10px;
+}
+.register-zone-rule {
+  flex: 1;
+  height: 1px;
+  background: var(--fb-rule-strong);
+}
+.register-zone.sticky {
+  background: var(--fb-pulp);
+}
+.register-row {
+  align-items: start;
+  padding: 0 16px 0 0;
+  border: 0;
+  border-bottom: 1px solid var(--fb-rule);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.register-row {
+  cursor: pointer;
+}
+.register-row > :not(.zone-mark) {
+  padding-block: 8px;
+}
+.register-row-wide {
+  align-items: center;
+  padding: 0;
+}
+.register-pos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-left: 8px;
+  font-family: 'Kickoff Mono', ui-monospace, 'SF Mono', monospace;
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 22px;
+}
+.register-pos-wide {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 4px;
+}
+.register-move {
+  font-size: 10px;
+  line-height: 1;
+}
+.register-main {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  padding-right: 8px;
+}
+.register-club {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.register-tile {
+  flex: none;
+  box-sizing: border-box;
+  min-width: 32px;
+  padding: 1px 3px;
+  border: 1.5px solid var(--fb-pulp-ink);
+  border-radius: 3px;
+  font-family: 'Kickoff Mono', ui-monospace, 'SF Mono', monospace;
+  font-weight: 600;
+  font-size: 10px;
+  line-height: 15px;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+.register-name {
+  min-width: 0;
+  font-size: 16px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.register-form {
+  display: block;
+  height: 15px;
+}
+.register-figures {
+  display: grid;
+  justify-items: end;
+}
+.register-figures,
+.register-num {
+  font-family: 'Kickoff Mono', ui-monospace, 'SF Mono', monospace;
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.register-num {
+  text-align: center;
+}
+.register-sub {
+  font-size: 11px;
+  line-height: 16px;
+}
+.register-points {
+  font-weight: 600;
+  font-size: 16px;
+}
+.register-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+  overflow: hidden;
+  font-family: 'Kickoff Mono', ui-monospace, 'SF Mono', monospace;
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  animation: register-open 150ms ease;
+}
+.register-more-label {
+  font-family: var(--fb-label);
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+@keyframes register-open {
+  from {
+    max-height: 0;
+    opacity: 0;
+  }
+  to {
+    max-height: 40px;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .register-more {
+    animation: none;
+  }
+}
+
+/*
+ * The next-fixture cell. Kickoff Mono 500 12 for the day, the opponent and
+ * the Brooklyn clock; the stadium clock is Kickoff Mono Text 400 11, always
+ * the smaller of the two. Every unit is a no-break unit and the line wraps
+ * between them, so a clock drops under the opponent where the line is short.
+ * The not-set line is the one unit that may wrap: it is a sentence.
+ */
+.next-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  font-family: 'Kickoff Mono', ui-monospace, 'SF Mono', monospace;
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.next-cell > * {
+  white-space: nowrap;
+}
+.next-cell-local,
+.next-cell-unset {
+  font-family: var(--fb-mono);
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.next-cell-unset {
+  font-style: italic;
+  white-space: normal;
+}
+.next-cell-state {
+  letter-spacing: 0.04em;
+}
+
+/*
+ * The foot of the page. The Table ends on black stock: the page gives up its
+ * bottom padding, the foot starts where the scorch ends and carries the
+ * page's last 40px itself. A Table with no rows has no foot, so it keeps
+ * room under its message.
+ *
+ * The scorch is the burnt bottom edge of the page, drawn from
+ * docs/design/shaders/scorch.glsl in gradients alone: no canvas, no image
+ * and no script. It is one empty element under the last row, with no text on
+ * it or under it. It is static: nothing here animates or transitions, so it
+ * is the same still with motion on or off. Top to bottom, the paper is
+ * clear, browns in soft blotches, and chars to black along a ragged edge,
+ * with a few burnt pinholes above the edge and a trace of rift light in the
+ * char. The edge is three rows of ellipses tiled at 97, 173 and 251px; the
+ * three never line up again inside a screen, so the edge does not repeat at
+ * any width. The char is the cover's black, so the strip runs into the foot
+ * with no seam. The brown and the rift light are the shader file's own
+ * defaults: materials of the effect, which no text takes.
+ */
+.page-measure[data-measure='register'] {
+  padding-bottom: 0;
+}
+.register:not(:has(.page-foot)) {
+  padding-bottom: 64px;
+}
+.register .page-foot[data-stock='black'] {
+  margin-top: 0;
+  padding-bottom: 40px;
+}
+.register-scorch {
+  --scorch-char: var(--fb-cover-black);
+  --scorch-brown: 58 36 16;
+  --scorch-glow: 157 255 200;
+  height: 72px;
+  margin: 0 calc(-1 * var(--page-gutter));
+  background:
+    /* A trace of rift light inside the char, gone again before the foot. */
+    linear-gradient(to top, transparent 0, rgb(var(--scorch-glow) / 0.05) 12px, transparent 26px),
+    /* Pinholes, burnt through just above the edge. */
+    radial-gradient(circle at 23px 33px, var(--scorch-char) 0 1.3px, transparent 2.1px) 0 0 / 139px 100% repeat-x,
+    radial-gradient(circle at 96px 27px, var(--scorch-char) 0 1px, transparent 1.8px) 0 0 / 227px 100% repeat-x,
+    radial-gradient(circle at 171px 36px, var(--scorch-char) 0 1.6px, transparent 2.4px) 0 0 / 313px 100% repeat-x,
+    /* The ragged edge: ellipses standing on the char line, in three periods. */
+    radial-gradient(ellipse 18px 7px at 20px 45px, var(--scorch-char) 96%, transparent) 0 0 / 97px 100% repeat-x,
+    radial-gradient(ellipse 13px 11px at 66px 45px, var(--scorch-char) 96%, transparent) 0 0 / 97px 100% repeat-x,
+    radial-gradient(ellipse 30px 12px at 31px 45px, var(--scorch-char) 96%, transparent) 0 0 / 173px 100% repeat-x,
+    radial-gradient(ellipse 22px 6px at 104px 45px, var(--scorch-char) 96%, transparent) 0 0 / 173px 100% repeat-x,
+    radial-gradient(ellipse 16px 14px at 150px 45px, var(--scorch-char) 96%, transparent) 0 0 / 173px 100% repeat-x,
+    radial-gradient(ellipse 44px 9px at 40px 45px, var(--scorch-char) 96%, transparent) 0 0 / 251px 100% repeat-x,
+    radial-gradient(ellipse 26px 15px at 121px 45px, var(--scorch-char) 96%, transparent) 0 0 / 251px 100% repeat-x,
+    radial-gradient(ellipse 34px 7px at 190px 45px, var(--scorch-char) 96%, transparent) 0 0 / 251px 100% repeat-x,
+    radial-gradient(ellipse 12px 11px at 236px 45px, var(--scorch-char) 96%, transparent) 0 0 / 251px 100% repeat-x,
+    /* The char itself, from the edge down. */
+    linear-gradient(to bottom, transparent 45px, var(--scorch-char) 45px),
+    /* The browning, mottled: darker blotches in two periods over an even burn. */
+    radial-gradient(ellipse 58px 20px at 60px 36px, rgb(var(--scorch-brown) / 0.34), transparent) 0 0 / 211px 100% repeat-x,
+    radial-gradient(ellipse 40px 16px at 150px 32px, rgb(var(--scorch-brown) / 0.26), transparent) 0 0 / 337px 100% repeat-x,
+    linear-gradient(to bottom, transparent 0, rgb(var(--scorch-brown) / 0.08) 14px, rgb(var(--scorch-brown) / 0.38) 30px, rgb(var(--scorch-brown) / 0.9) 45px, transparent 45px);
+}
+
+/* Flat planes. Amber from 24 hours, alarm from 72. The Ledger ground is typescript. */
+.staleness {
+  margin-bottom: 16px;
+  border: 1.5px solid var(--fb-amber);
+  border-left-width: 4px;
+  background: var(--fb-pulp);
+  color: var(--fb-amber);
+  padding: 10px 14px;
+  font-family: var(--fb-book);
+  font-size: 14px;
+  line-height: 1.35;
+}
+.staleness[data-plane='alarm'] {
+  border-color: var(--fb-alarm);
+  color: var(--fb-alarm);
+}
+[data-ground='typescript'] .staleness {
+  background: var(--fb-typescript);
+}
+.staleness code {
+  font-family: var(--fb-mono);
+  font-size: 0.92em;
+}
+.view-alert {
+  border: 1.5px solid var(--fb-rule-strong);
+  background: var(--fb-pulp);
+  color: var(--fb-pulp-ink);
+  padding: 16px;
+}
+.view-alert-title {
+  margin: 0;
+  font-family: var(--fb-label);
+  font-weight: 600;
+  font-size: 22px;
+  line-height: 1.2;
+}
+.view-alert-copy {
+  margin: 4px 0 0;
+  font-family: var(--fb-book);
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--fb-pulp-muted);
+}
+.view-alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+.view-alert-button {
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--fb-pulp-ink);
+  background: transparent;
+  color: var(--fb-pulp-ink);
+  font-family: var(--fb-label);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+}
+.view-alert-solid {
+  background: var(--fb-pulp-ink);
+  color: var(--fb-pulp);
+}
+
+/* Fixture states share a word and voice across the two layouts. */
+.fixture-status {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  white-space: nowrap;
+  font: 700 10px/1 var(--fb-label);
+  color: var(--fb-pulp-ink);
+}
+.fixture-status-poster { border: 1px solid; border-radius: 2px; padding-inline: 4px; }
+.fixture-status[data-voice='amber'], .fixture-score[data-voice='amber'] { color: var(--fb-amber); }
+.fixture-status[data-voice='alarm'] { color: var(--fb-alarm); }
+.fixture-status-poster[data-voice='alarm'] { color: var(--fb-cover-ink); background: var(--fb-blood); border-color: var(--fb-blood); }
+.fixture-status-poster[data-voice='pitch'] { color: var(--fb-on-pitch); background: var(--fb-pitch); border-color: var(--fb-pitch); }
+.fixture-score[data-voice='pitch'] { color: var(--fb-pitch); }
+.fixture-score[data-voice='ink'] { color: var(--fb-pulp-ink); }
+
+.fixture-row {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--fb-rule);
+  color: var(--fb-pulp-ink);
+  background: var(--fb-typescript);
+}
+.fixture-poster { background: var(--fb-pulp); }
+.fixture-first, .fixture-outcome, .fixture-meta, .fixture-clock {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.fixture-clock, .fixture-score {
+  flex: none;
+  white-space: nowrap;
+  color: var(--fb-pitch);
+  font: 600 12px/1.4 var(--font-mono);
+}
+.fixture-clock[data-voice='ink'] { color: var(--fb-pulp-ink); }
+.fixture-ledger .fixture-clock { min-width: 62px; font-size: 11.5px; line-height: 1.25; }
+.fixture-day-note { font: 400 10px/1.2 var(--fb-mono); color: var(--fb-pulp-muted); }
+.fixture-names { min-width: 0; overflow-wrap: anywhere; font: 400 15px/1.3 var(--fb-book); }
+.fixture-ledger .fixture-first { flex-wrap: wrap; }
+.fixture-ledger .fixture-outcome { margin-left: auto; }
+/* Reserve the longest word when collecting a flex line. A word wider than a whole
+   row can still shrink and wrap on its own line. */
+.fixture-ledger .fixture-names { flex: 1 1 min-content; overflow-wrap: break-word; font-family: var(--fb-mono); font-size: 13px; }
+.fixture-poster .fixture-names { font-size: 17px; line-height: 1.25; }
+.fixture-poster .fixture-clock { margin-left: auto; font-weight: 500; font-size: 16px; line-height: 1.25; }
+.fixture-poster .stadium-clock { font-size: 11px; line-height: 1.4; }
+.fixture-leader {
+  flex: 1 1 12px;
+  align-self: baseline;
+  container-type: inline-size;
+}
+.fixture-leader i { display: block; border-bottom: 1px dotted var(--fb-pulp-muted); }
+@container (width < 12px) { .fixture-leader i { visibility: hidden; } }
+.fixture-outcome { flex: none; white-space: nowrap; }
+.fixture-outcome:empty { display: none; }
+.fixture-meta {
+  flex-wrap: wrap;
+  gap: 2px 5px;
+  margin-top: 3px;
+  font: 400 10px/1.5 var(--fb-mono);
+  color: var(--fb-pulp-muted);
+}
+.fixture-meta > span { white-space: nowrap; }
+.fixture-ledger .fixture-meta { text-transform: uppercase; }
+.fixture-competition i, .competition-dot {
+  display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px;
+}
+.stadium-clock[data-voice='amber'], .fixture-unset { color: var(--fb-amber); }
+.fixture-unset, .fixture-note { margin-top: 3px; font: 400 12px/1.4 var(--fb-book); }
+.fixture-unset { font-style: italic; }
+.fixture-note { color: var(--fb-pulp-muted); overflow-wrap: anywhere; }
+
+.week-row {
+  display: flex; align-items: center; height: 44px; margin-top: 16px;
+  color: var(--fb-pulp-ink); background: var(--fb-typescript);
+  font: 600 12px/1 var(--fb-label); white-space: nowrap;
+  border-block: 1px solid var(--fb-rule);
+}
+.week-row[data-stock='black'] { background: var(--fb-cover-black); color: var(--fb-cover-ink); }
+.week-row button { display: inline-flex; align-items: center; justify-content: center; height: 44px; min-width: 44px; cursor: pointer; }
+.week-row button[aria-disabled='true'] { color: var(--fb-pulp-muted); cursor: default; }
+.week-prev, .week-next { width: 44px; flex: none; }
+.week-prev .glyph { transform: rotate(90deg); }
+.week-next .glyph { transform: rotate(-90deg); }
+.week-range { padding-inline: 2px; font: 600 12px/1 var(--fb-label); text-transform: uppercase; }
+.week-today { color: var(--fb-pitch); padding-inline: 7px; text-transform: uppercase; }
+.week-filters { flex: 1; justify-content: flex-end !important; container-type: inline-size; padding-inline: 3px; }
+.week-filters .glyph { width: 15px; height: 15px; margin-inline: 3px; }
+.week-filters[aria-expanded='true'] .glyph-chevron { transform: rotate(180deg); }
+@container (width >= 78px) { .week-filters .glyph-filters { display: none; } }
+@container (width < 98px) { .filter-all { display: none; } }
+@container (width < 78px) { .filter-prefix { display: none; } }
+
+.filter-disclosure { display: grid; grid-template-rows: 0fr; }
+.filter-disclosure[data-open='true'] { grid-template-rows: 1fr; }
+.filter-clip { min-height: 0; overflow: hidden; }
+.filter-panel {
+  padding: 4px 8px 9px;
+  background: var(--fb-pulp); color: var(--fb-pulp-ink);
+  font: 600 10px/1.4 var(--fb-label); letter-spacing: .12em; text-transform: uppercase;
+}
+.filter-panel[data-lens='ledger'] { background: var(--fb-typescript); border-bottom: 1px solid var(--fb-rule); }
+.filter-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--fb-rule); }
+.filter-heading p { font: 400 13px/1.4 var(--fb-book); letter-spacing: normal; text-transform: none; }
+.filter-panel button { cursor: pointer; min-height: 44px; min-width: 44px; }
+.filter-heading button { flex: none; text-decoration: underline; text-underline-offset: 2px; text-transform: uppercase; }
+.filter-heading button[aria-disabled='true'] { color: var(--fb-pulp-muted); cursor: default; }
+.filter-options { display: flex; flex-wrap: wrap; }
+.filter-toggle { padding-inline: 4px; font: inherit; text-transform: inherit; letter-spacing: inherit; }
+.filter-frame {
+  display: flex; align-items: center; white-space: nowrap;
+  height: 28px; padding-inline: 7px; border: 1px solid; border-radius: 2px;
+}
+.filter-toggle[aria-pressed='false'] { color: var(--fb-pulp-muted); }
+.filter-toggle[aria-pressed='false'] .filter-frame { border-style: dashed; }
+.filter-toggle[aria-pressed='false'] .competition-dot { border: 1px solid; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='off']) .filter-disclosure { transition: grid-template-rows 180ms ease; }
+}
+
+.ledger-week {
+  background: var(--fb-typescript); color: var(--fb-pulp-ink);
+  font-family: var(--fb-mono);
+}
+.ledger-date { margin-top: 16px; padding-block: 4px; border-bottom: 1px solid var(--fb-rule-strong); text-transform: uppercase; font: 700 13px var(--fb-label); }
+.week-hidden, .week-gap, .week-count { color: var(--fb-pulp-muted); font: 400 11px/1.5 var(--fb-mono); }
+.week-gap, .week-count { border-bottom: 1px solid var(--fb-rule); padding-block: 9px; }
+.week-count { color: var(--fb-pulp-ink); }
+.matchday-line { color: var(--fb-pulp-ink); font: 400 10.5px/1.5 var(--fb-mono); }
+.matchday-line[data-voice='amber'] { color: var(--fb-amber); }
+
+.next-up { background: var(--fb-typescript); color: var(--fb-pulp-ink); padding: 8px 0; }
+.next-heading, .next-day { font: 700 11px/1.4 var(--fb-label); letter-spacing: .1em; text-transform: uppercase; }
+.next-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 5px; }
+.next-card { min-width: 0; padding: 5px; border: 1px solid var(--fb-rule); }
+.next-clocks { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 5px; }
+.next-card .stadium-clock { color: var(--fb-pulp-muted); font: 400 10px/1.3 var(--fb-mono); }
+.next-card .stadium-clock[data-voice='amber'] { color: var(--fb-amber); }
+.next-pairing, .next-more, .next-empty { font: 400 12px/1.4 var(--fb-book); overflow-wrap: anywhere; }
+.next-more, .next-empty { margin-top: 5px; }
+@media (max-width: 460px) { .next-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Only the new fixtures surfaces take the 16px gutter. The existing Poster blocks
+   still bleed by 20px and keep their original containing block. */
+.page-measure :is(.week-row, .filter-disclosure, .ledger-week, .next-up, .fixture-poster) {
+  width: min(calc(100% + 8px), var(--fb-measure));
+  margin-inline: max(-4px, calc((100% - var(--fb-measure)) / 2));
+}
+.week-prev .glyph, .week-next .glyph { width: 16px; height: 16px; }
+.week-filters { gap: 3px; }
+
+.book-date { font: 500 11px/1.5 var(--font-mono); letter-spacing: .04em; }
+.book-date span { white-space: nowrap; }
+.book-date [data-voice='amber'], .band-unset { color: var(--fb-amber); }
+
+.cover-band { border-top: 1px solid var(--fb-rule); font: 400 11px/1.35 var(--fb-mono); }
+.band-entry { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-block: 4px; }
+.band-names { font: 400 13px/1.25 var(--fb-book); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.band-clocks, .band-result { flex: none; white-space: nowrap; }
+.band-clocks small { font-size: 10px; }
+.band-clocks[data-day-note] small:last-child { display: block; text-align: right; }
+.cover-band [data-voice='pitch'] { color: var(--fb-pitch); }
+.cover-band [data-voice='muted'] { color: var(--fb-cover-muted); }
+.cover-band [data-voice='alarm'] { color: var(--fb-alarm); }
+.cover-band [data-voice='amber'] { color: var(--fb-amber); }
+.band-summary, .band-unset { margin-block-start: 4px; }
+
+/* The body’s content width excludes a space-taking browser scrollbar. */
+body:has(.poster-rack) { container-type: inline-size; }
+.poster-rack { container: poster-rack / inline-size; width: 100cqw; margin-inline-start: calc(50% - 50cqw); margin-block-end: 12px; overflow: clip; }
+.rack-faces { --face: min(calc(100cqw - 60px), 360px); --neighbour-offset: calc(var(--face) + 8px); touch-action: pan-y; position: relative; height: 413px; overflow: hidden; }
+.rack-slide { width: var(--face); height: 100%; position: absolute; left: 50%; --offset: 0px; --turn: 0deg; --scale: 1;
+  transform: translateX(calc(-50% + var(--offset) + var(--drag, 0px))) scale(var(--scale)) rotateY(var(--turn)); }
+.rack-slide[data-position='left'] { --offset: calc(-1 * var(--neighbour-offset)); }
+.rack-slide[data-position='right'] { --offset: var(--neighbour-offset); }
+.rack-slide[data-position='outside'] { visibility: hidden; --offset: calc(2 * var(--neighbour-offset)); }
+.rack-face-hit { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; cursor: pointer; }
+.rack-face-hit:focus-visible { outline-offset: -4px; }
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion='on'] .rack-faces[data-reader]:not([data-dragging]) .rack-slide { transition: transform 180ms cubic-bezier(.2,.7,.2,1); }
+}
+.rack-moving-stock { position: absolute; left: 50%; width: var(--face); height: 100%; background: var(--fb-cover-black);
+  transform: translateX(calc(-50% + var(--lane) * (var(--face) + 8px))); }
+@container poster-rack (min-width: 900px) {
+  .rack-moving-stock { transform: translateX(calc(-50% + var(--lane) * var(--neighbour-offset)))
+    scale(calc(1 - .18 * var(--depth))) rotateY(calc(-24deg * var(--lane))); }
+}
+/* Preserve PR 5's still raster. While motion is on, hovering never changes placement models. */
+[data-motion='off'] .rack-faces:not([data-reader]) .rack-slide[data-position='left'],
+[data-motion='off'] .rack-faces:not([data-reader]) .rack-slide[data-position='right'] { left: calc(50% + var(--offset)); transform: translateX(-50%) scale(var(--scale)) rotateY(var(--turn)); }
+.rack-faces[data-crossing='auto'] .book-cover { background: transparent; }
+.book-cover { height: 100%; background: var(--fb-cover-black); color: var(--fb-cover-ink); }
+:is(.book-cover, .register-cover-art, .quiet-art):has(> .photograph-picture) { position: relative; }
+.photograph-picture { position: absolute; inset: 0; display: block; overflow: hidden; pointer-events: none; }
+.photograph-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.photograph-caption {
+  position: absolute; inset: 12px auto auto 12px; padding: 4px 7px; pointer-events: none;
+  background: var(--fb-scrim); color: var(--fb-cover-muted);
+  font: 600 10px/1.4 var(--fb-mono); letter-spacing: .1em;
+}
+.book-cover:has(> .photograph-picture) .book-scrim { position: relative; background: none; }
+.book-cover:has(> .photograph-picture) .book-title-block,
+.part-plate:has(> .photograph-picture) .part-plate-text { position: relative; isolation: isolate; }
+.part-plate-text { display: contents; }
+.part-plate:has(> .photograph-picture) .part-plate-text { display: flex; flex-direction: column; }
+.book-cover:has(> .photograph-picture) .book-title-block::before,
+.part-plate:has(> .photograph-picture) .part-plate-text::before {
+  content: ''; position: absolute; z-index: -1; inset: -7px -16px -12px;
+  background: var(--fb-scrim); box-shadow: 0 -8px 14px var(--fb-scrim);
+}
+.book-scrim { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; padding: 16px; background: var(--fb-scrim); }
+.book-title { font: 400 36px/1.02 var(--fb-display); margin: 0 0 5px; }
+.book-tagline { font: italic 400 13.5px/1.3 var(--fb-book); margin: 7px 0; }
+.book-imprint { display: flex; justify-content: space-between; margin: 0 -16px -16px; padding: 5px 16px; background: var(--fb-blood); color: var(--fb-cover-ink); font: 400 10px/1.3 var(--fb-mono); }
+.book-cover .matchday-line[data-voice='ink'] { color: var(--fb-cover-ink); }
+.poster-rack { display: flex; flex-direction: column; }
+.rack-faces { order: -1; }
+.rack-controls { display: flex; justify-content: center; align-items: center; padding-inline: 4px; background: var(--fb-cover-black); color: var(--fb-cover-ink); }
+.rack-controls[data-many] { flex-wrap: wrap; }
+.rack-controls[data-many] .rack-markers { order: 1; width: 100%; }
+.rack-stop:focus-visible, .rack-marker:focus-visible { outline-offset: -2px; }
+.rack-stop { flex: none; min-height: 44px; padding-inline: 4px; }
+.rack-stop-label { display: inline-flex; justify-content: center; min-width: 7.6em; align-items: center; height: 24px; white-space: nowrap; padding-inline: 4px; border: 1px solid currentColor; font: 600 11px/12px var(--fb-label); text-transform: uppercase; }
+.rack-hint { min-width: 0; max-width: 13ch; font: italic 13.5px/1.15 var(--fb-book); }
+.rack-hint[data-hidden], [data-motion='off'] .rack-hint { visibility: hidden; }
+.rack-markers { display: flex; justify-content: center; }
+.rack-marker { flex: 0 0 44px; height: 44px; display: grid; place-items: center; }
+.rack-controls[data-many] { padding-inline: 0; }
+.rack-controls[data-many] .rack-marker { flex: 1 1 0; min-width: 0; max-width: 44px; }
+.rack-marker span { position: relative; display: grid; place-content: center; width: 34px; height: 22px; padding-inline: 1px; background: var(--fb-cover-black); color: var(--fb-cover-ink); font: 500 10px/1 var(--fb-label); text-align: center; }
+/* Give the hold its own row below the pitch underline, clear of two-line marker titles. */
+.rack-hold { position: absolute; inset: calc(100% + 4px) 0 auto; height: 1px; background: var(--fb-cover-ink); transform-origin: left;
+  animation: rack-hold-progress linear both; }
+@keyframes rack-hold-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.rack-marker b { width: 54px; font-weight: inherit; transform: scaleX(.6); }
+.rack-marker[data-resting] span { box-shadow: 0 2px var(--fb-pitch); }
+@media (max-width: 360px) { .book-title { font-size: 33px; } }
+@container poster-rack (width < 900px) {
+  .rack-slide:not([data-position='center']) .book-scrim { clip-path: inset(50%); }
+  .rack-slide:not([data-position='center']) .photograph-caption { visibility: hidden; }
+}
+@container poster-rack (min-width: 900px) {
+  /* Leave room for half of the projected 270px neighbour at the desktop threshold. */
+  .rack-faces { height: 450px; --neighbour-offset: min(326px, calc(50cqw - 135px)); }
+  .rack-slide[data-position='left'] { --scale: .82; --turn: 24deg; }
+  .rack-slide[data-position='right'] { --scale: .82; --turn: -24deg; }
+}
+
+.opening-stock, .opening-ink { position: fixed; z-index: 8; pointer-events: none; overflow: clip; transform-origin: top left; }
+.opening-stock { background: var(--fb-cover-black); }
+.opening-ink .book-cover { background: transparent; }
+.rack-note { margin-block: 8px; color: var(--fb-pulp-ink); font: italic 14px/1.4 var(--fb-book); }
+.book-back { min-height: 44px; text-align: left; font: italic 14px/1.3 var(--fb-book); color: var(--fb-pulp-ink); }
+.opened-book .part-plate h2 { scroll-margin-block-start: 240px; }
+.opened-book .part-plate h2:focus-visible { outline-offset: -2px; }
+.poster-part { margin-block: 16px; }
+.part-plate { height: 156px; padding: 16px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; background: linear-gradient(var(--fb-scrim),var(--fb-scrim)), var(--fb-cover-black); color: var(--fb-cover-ink); }
+.part-plate:has(> .photograph-picture) { position: relative; }
+.part-plate .photograph-picture img { object-position: center 25%; }
+.part-plate-text span { font: 700 11px/1.5 var(--fb-neon); letter-spacing: .32em; color: var(--fb-rift); }
+.part-plate h2 { font: 700 36px/1 var(--fb-neon); letter-spacing: .04em; text-transform: uppercase; }
+.part-date { position: relative; padding: 9px 0 9px 10px; border-bottom: 1px solid var(--fb-rule); }
+.part-date .band-unset { font: 400 11px/1.5 var(--fb-mono); }
+.part-date::before { content: ''; position: absolute; top: 11px; left: 0; height: 12px; width: 3px; background: var(--fb-blood); }
+.more-stories { margin-block: 2px; width: 100%; min-height: 44px; padding: 7px 10px; text-align: left; color: var(--fb-pulp-ink); border-block: 1px solid var(--fb-rule-strong); font: 400 11px/1.5 var(--fb-mono); cursor: pointer; }
+.more-stories em { font: italic 400 17px/1.3 var(--fb-book); }
+.more-rows { display: grid; grid-template-rows: 0fr; }
+.more-rows[data-open='true'] { grid-template-rows: 1fr; }
+@starting-style { .more-rows[data-open='true'] { grid-template-rows: 0fr; } }
+.more-rows > div { min-height: 0; overflow: clip; }
+@media (max-width: 360px) { .more-stories span { display: block; } }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='off']) .more-rows { transition: grid-template-rows 180ms cubic-bezier(.2,.7,.2,1); }
+}
+
+.poster-hidden { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.poster-hidden > p { white-space: nowrap; }
+.poster-hidden .book-date { color: var(--fb-pulp-ink); }
+
+.book-shelf { margin-block: 20px; background: var(--fb-cover-black); color: var(--fb-cover-ink); padding-block: 12px; }
+.book-shelf h2 { padding: 0 9px 12px; font: 600 11px/1.4 var(--fb-label); letter-spacing: .1em; }
+.shelf-spines { overflow-x: auto; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(44px, 1fr); align-items: end; }
+.book-spine { container-type: inline-size; min-width: 44px; height: 176px; display: flex; flex-direction: column; align-items: stretch; text-align: center; border: 1px solid var(--fb-cover-muted); }
+.book-spine[data-reading] { height: 190px; border: 2px solid var(--fb-cover-ink); box-shadow: inset 0 -3px var(--fb-pitch); }
+.spine-head { background: var(--fb-blood); color: var(--fb-cover-ink); font: 600 12px/1.1 var(--fb-neon); padding: 4px 1px; }
+.spine-head small { display: block; font: 600 10px/1.1 var(--fb-label); }
+.spine-title { align-self: center; flex: 1; padding: 5px 0; writing-mode: vertical-rl; transform: rotate(180deg); font: 700 12px/1.15 var(--fb-neon); color: var(--fb-cover-ink); text-shadow: 0 0 2px var(--fb-rift); }
+.spine-foot { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; white-space: nowrap; padding: 3px 0 6px; border-top: 1px solid var(--fb-rule); font: 400 10px/1.2 var(--fb-mono); }
+/* Keep the catalogue and count on their own lines inside the 44px phone spine. */
+@container (width < 60px) {
+  .spine-foot { letter-spacing: -.06em; }
+  .spine-foot span { transform: scaleX(.85); }
+}
+@container (width < 48px) {
+  .spine-foot span { transform: scaleX(.7); }
+}
+.book-spine[data-upcoming] { border-style: dashed; color: var(--fb-cover-muted); }
+.spine-next { margin: auto 0; font: 400 10px/1.35 var(--fb-mono); letter-spacing: -.02em; }
+.shelf-note { padding: 9px; font: 400 11px/1.5 var(--fb-mono); color: var(--fb-cover-muted); }
+@media (max-width: 400px) {
+  .book-shelf:has(.book-spine:nth-child(8)) { width: calc(100cqw - 8px); margin-inline-start: calc(50% - 50cqw + 4px); }
+}
+
+.quiet-week { margin-bottom: 12px; background: var(--fb-cover-black); color: var(--fb-cover-ink); }
+.quiet-art { height: clamp(150px, 32vw, 250px); }
+.quiet-block { background: var(--fb-scrim); padding: 16px; font: 400 14px/1.4 var(--fb-book); }
+.quiet-block > p { margin-block: 6px; }
+.quiet-next { margin-top: 16px; }
+.quiet-next h3, .quiet-next a { font: 600 12px/1.4 var(--fb-label); letter-spacing: .1em; }
+.quiet-next a { min-height: 44px; display: inline-flex; align-items: center; color: var(--fb-pitch); text-decoration: underline; }
+
+/* Online Poster decoration begins. */
+.poster-ornament { position: absolute; inset: 0 0 auto; width: 100%; pointer-events: none; }
+.book-shelf:has(> .poster-ornament) { position: relative; }
+.poster-ornament[data-surface='shelf'] { top: auto; bottom: 0; }
+.photograph-picture[style*='--push'] img { transform: scale(var(--push)); }
+@supports (background-clip: text) {
+  .book-title[data-foil] {
+    color: var(--fb-cover-ink);
+    background-color: var(--fb-cover-ink);
+    background-image: linear-gradient(108deg, transparent calc(var(--foil-at) - 16%), white var(--foil-at), transparent calc(var(--foil-at) + 16%));
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}
+.spine-title[data-glitch='left'] { text-shadow: -1px 0 var(--fb-rift); }
+.spine-title[data-glitch='right'] { text-shadow: 1px 0 var(--fb-rift); }
+:root[data-theme='dark'] [data-torch-ready] .fixture-poster[data-torch],
+:root[data-theme='dark'] [data-torch-ready]:not(:has([data-torch])) .fixture-poster:has(.fixture-status-poster[data-voice='pitch']) {
+  background-image: radial-gradient(ellipse 110px 75px at var(--torch-x, 50%) var(--torch-y, 50%), var(--fb-torch), transparent);
+}
+/* A gap between PR 6's travelling stocks can expose light pulp during the
+   220 ms fade. Keep black stock behind the ink for the whole crossing. */
+.rack-faces[data-art-capable][data-crossing='auto'] { background-color: var(--fb-cover-black); }
+.crossing-art { position: absolute; inset: 0; background: var(--fb-cover-black); overflow: hidden; pointer-events: none; }
+.crossing-art img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.rack-faces[data-art-crossing] .rack-slide[data-position='center'] { opacity: 1 !important; }
+.rack-faces[data-art-crossing] .rack-slide[data-position='center'] :is(.book-scrim,.photograph-caption) { opacity: var(--ink-alpha); }
+.rack-faces[data-art-crossing] .rack-slide[data-position='center'] .photograph-picture { visibility: hidden; }
+.crossing-neighbour { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.crossing-neighbour img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.rack-slide:has(.crossing-neighbour) { opacity: 1 !important; }
+.rack-faces[data-crossing]:not([data-art-crossing]) .poster-ornament { visibility:hidden; }
+.rack-faces[data-still-crossing]:not([data-art-crossing]) .rack-slide[data-position='center'] .poster-ornament {
+  visibility:visible; opacity:clamp(0, 1 - 6 * var(--cross-progress), 1);
+}
+.rack-still-stock { position:absolute; overflow:hidden; transform-origin:top left; pointer-events:none; background:var(--fb-cover-black); }
+.rack-still-stock img { position:absolute; width:100%; height:100%; object-fit:cover; }
+.rack-faces[data-still-crossing] .photograph-picture { visibility:hidden; }
+.rack-faces[data-still-crossing] .book-cover { background:transparent; }
+/* The imprint is 13 px of line height and 5 px padding on each side. */
+.rack-still-stock { clip-path:inset(0 0 23px); }
+.rack-faces[data-still-crossing] .rack-slide:is([data-position='left'],[data-position='right']) { opacity:1 !important; }
+/* Online Poster decoration ends. */

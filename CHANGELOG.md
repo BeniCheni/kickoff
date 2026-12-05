@@ -8,19 +8,152 @@ releases.
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-05
+
+Fergie Time's second edition: Fixtures and Table are rebuilt as a horror paperback imprint in which every matchday is a book, with both clocks on every row and one control that stops their motion.
+
 ### Added
 
-- Claude Code's SessionStart hook adds the latest Step 0 sync status, up to six Git worktrees, and the current branch's PR status (when on a branch) to the model's context.
+- **The Poster's books.** In the Poster lens each day with fixtures is a book from Fergie Time
+  Books, an imprint that never existed. Its cover carries a title and a tagline, which are
+  fiction and marked ILLUSTRATIVE, over a date line that is not: the day, the match count and
+  the first kickoff, or FULL TIME once every match that day has finished. Kickoffs the league
+  has not set are counted in amber and never given a time.
+- **The Rack.** The week's covers and the league table's cover stand on a carousel at the top
+  of the Poster. It makes one pass by itself. It holds the cover it rests on for nine seconds,
+  crosses to each next cover in 1.8 seconds and holds it for seven, then crosses back to its
+  resting cover and stops. It waits while a pointer, a finger or keyboard focus is on it, and
+  a Rack that holds only the Register stays still. A reader can swipe it, choose a book from
+  its markers, or open the centre cover to read every fixture of that day. "Stop rotation"
+  stops it.
+- **Parts and the shelf.** Under the Rack each day is a numbered part. A day with six or more
+  fixtures shows its first four and a "More stories" bar that counts the rest and shows them.
+  The week ends on a shelf with one spine for each book and a link to the next week. A week
+  with no fixtures gets a short cover that says when the next fixture is and links to its
+  week.
+- **The Register.** The Table has a cover, The Register, that names the league and "As of
+  matchday N of M".
+- **A motion control.** One button in the band reads "Stop motion" or "Start motion". It
+  stops the Rack's rotation and every decorative effect on Fixtures and Table. The choice is
+  kept in the browser under the key `kickoff-motion`. A device set to reduce motion starts
+  with motion off when no choice is saved, and a saved choice is kept as it is. On such a
+  device "Start motion" lasts for that visit and is not saved.
+- **Photographs.** Generated photographs sit behind the covers, the part openers, the quiet
+  week and the Register. Each is decorative, captioned ILLUSTRATIVE and named as generated in
+  the page's foot, and no date, score or clock is part of a picture. A photograph that fails
+  to load leaves flat black stock. The photographs carry their own licence notice, outside
+  the MIT licence.
+- **A decorative layer.** With motion on, the Rack's centre cover gets fog and a rift of light
+  in its sky, a slow push-in on its photograph and one foil sweep across its title. In the
+  dark theme a pool of torchlight rests on the Poster's next fixture and follows a pointer
+  across its rows. Every effect is drawn around live text. The layer stops with the motion
+  control, never starts on a device set to reduce motion, and turns itself off for the visit
+  when the device cannot keep its frame rate. A browser that refuses WebGL shows the same
+  page without the canvas effects.
+- **The Ledger counts its week.** The Ledger closes on "END OF WEEK", the number of fixtures
+  it lists and the count for each day, and each day says how many fixtures the filters hide,
+  so a reader can tell whether the list is whole.
+- For those who build Kickoff: a Claude Code session in this repository now starts with the
+  result of the latest data sync, up to six working copies and, on a branch, the state of
+  that branch's pull request.
 
 ### Changed
 
-- The preview smoke's Fixtures landmark is now the week stepper's Previous button.
+- **One band replaces the header, the tab row and the lens switch.** It holds the wordmark,
+  the motion control, the theme button, the Poster and Ledger switch, the three tabs and a
+  provenance line with the version, the fixture count and the sync time, on every page.
+- **Every fixture row shows both clocks without being opened.** Brooklyn's time stands beside
+  the stadium's on a 24-hour clock marked "local", for example "2:30 PM" and "20:30 local",
+  with the competition and the venue. Rows no longer open. A kickoff the league has not set
+  shows a dash and "kickoff time not yet set by the league", and a stadium whose zone is not
+  known reads "local time not known". A postponed, cancelled, suspended or abandoned match
+  keeps its place in the day and shows no clock. A match the snapshot still lists as
+  scheduled reads KICKED OFF from its kickoff time, in both lenses, with its clocks and no
+  score. A match left in play after its LIVE reading expires already read KICKED OFF, and
+  keeps the score the snapshot recorded. On the Poster the next fixture to kick off, if the
+  league has set its time, carries a NEXT pill.
+- **The Poster no longer marks today.** No part carries a TODAY pill or a larger title for
+  today. The Ledger keeps its TODAY mark, and the week row's Today control is in both lenses.
+- **The Poster shows each day's opening rows, and the Ledger lists every fixture.** The Rack
+  takes the place of the Poster's "Tonight's slate". A reader who wants the whole week in one
+  list uses the Ledger, at `?lens=ledger`. The `?only=` filter and the `&date=` week anchor
+  work in both lenses as before. Kickoff's own instructions now name the Ledger address for
+  Step 0.
+- **Filters and the week share one row.** "Filters" opens one panel of the fourteen
+  competitions in three groups, each with "Hide all". A day whose fixtures are all hidden
+  keeps its date line with "0 MATCHES" and the number hidden.
+- **The footer says where the page came from.** Fixtures and Table each end on a short foot
+  in place of the first edition's longer note. Each repeats the band's provenance line: the
+  version, the fixture count and the sync time. Under it the Poster names its snapshot, reads
+  "Times are Brooklyn unless marked local. Always verify in the book before staking." and
+  says that its titles and taglines are ILLUSTRATIVE and, where it carries photographs, that
+  they are generated. The Ledger keeps only "Always verify in the book before staking." The
+  Table names ESPN's standings feed as its source and says how to read the form guide. When
+  its cover shows a photograph it also says that the photograph is generated and that the
+  cover's title and tagline are ILLUSTRATIVE.
+- **Next up, on the Ledger,** shows the stadium's clock beside Brooklyn's on each card, and
+  the four cards sit in two columns on a phone. With nothing to list it says which is true:
+  the filters hide every upcoming fixture, or the snapshot has no more fixtures.
+- **The Table.** The league picker is six tabs. The zone legend is a "Zones & key" bar that
+  opens to explain the zone bands, the columns and how ties are broken. The next fixture
+  shows both clocks, or in amber that the kickoff is not set. Form is drawn as pips, with a
+  dot for an empty slot. A play-off place has a broken band in its destination's colour and
+  a sure place a solid one. The chip beside a club with games in hand, such as "+1" or "+2",
+  is larger and square-cornered. On a phone a row carries goals for and against under its
+  goal difference, and opens to its wins, draws, losses and points per game on one line. The
+  card it used to open to is gone, with its full club name, its sentence about the zone and
+  "Played N of M". The Table no longer prints "synced Nh ago", because the band prints the
+  sync time on every page.
+- **The fonts come from the site itself.** The app asks no font host for anything. A page
+  fetches a typeface's extended-Latin half only when it shows a character that needs it. The
+  offline and single files carry their text faces inside them.
+- **The staleness banner** is a flat plane under the band, amber from 24 hours and red from
+  72. Its words are unchanged.
+- **Moments** takes the band and the second edition's colours. Its layout, its player and its
+  own motion setting are unchanged.
+- The check run on each preview of the unreleased full-stack app now finds the Fixtures page
+  by the week row's Previous button.
+- The README's football pictures are from the v0.6.0 build.
 
 ### Fixed
 
-- Sync verification accepts a valid snapshot after the Champions League table becomes unavailable.
+- A saved Fixtures link to a week the data no longer covers says "outside the snapshot" in
+  both lenses, instead of "no fixtures" for matches that were played, and the quiet week's
+  cover makes no claim about days the snapshot never fetched.
+- The form guide's loss marker meets the contrast floor. The first edition's white L on
+  orange measured 3.87:1 against a floor of 4.5:1.
+- Sync verification accepts a valid snapshot after the Champions League table becomes
+  unavailable.
 - Writing about the app outside its source no longer changes its stylesheet.
-- Root tests clear Git's inherited repository variables (such as `GIT_DIR`), so fixture writes stay in their temporary repositories.
+- The root tests clear the repository settings they inherit from Git, so what they write
+  stays in their temporary repositories.
+
+### Deliberately not done
+
+- The Next.js cutover. v0.6.0 is still the Vite app on GitHub Pages. The full-stack app stays
+  unreleased, and the cutover takes the minor after this one.
+- Moments beyond the band and the colours. Its layout, type and player are as they were, and
+  the band's motion control governs nothing on Moments in this release.
+- Photographs and motion in the offline file and the single file. Both keep flat black stock,
+  with no photograph, no canvas and no decorative motion, so that each stays one small file
+  that opens from disk with no network. Their motion controls are shown and disabled. Nor
+  do they carry the two display faces: a cover's title falls back to Georgia there, and the
+  neon labels to the system's sans-serif.
+- The rest of the drawn motion. The part openers' burst, the shelf's spine glitch and blood
+  pool, and the richer crossing between covers are built and stay still in this release,
+  after the phone sittings. Depth in the photographs waits for depth maps. Friday's lightning
+  is a still by design.
+- Holding two of the Rack's motions to the half-a-face flash mark: a swipe's release at
+  desktop width in the light theme, and a cover crossing while the decorative layer is off
+  (`docs/v0.2.6-ideas.md`, row 146).
+- A smooth first frame on every phone. A cover crossing can still drop one frame as it starts
+  (row 151), and on a slow start the decorative layer can turn itself off for the whole visit
+  (row 152).
+- A privacy page. The app now keeps one more value in the browser, `kickoff-motion`, beside
+  the theme. The page that will say so waits with the rest of the parked Moments work.
+- The glossary's entries for the second edition's words, such as "crossing" (row 150).
+- Sorting the Table by wins, draws or losses. Those three headers are plain text, and the
+  other six still sort.
 
 ## [0.5.5] — 2026-11-14
 

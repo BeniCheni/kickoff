@@ -92,9 +92,10 @@ Each entry is anchored at the repository root, so a bare name names only the roo
     `tests/dom/clock.test.tsx`, `tests/dom/designCycle.test.tsx`,
     `tests/dom/displayOrder.test.tsx`, `tests/dom/fixtureEdges.test.tsx`,
     `tests/dom/matchdays.test.tsx`, `tests/dom/poster.test.tsx`,
-    `tests/dom/requestClock.test.tsx`, `tests/dom/tableUnderway.test.tsx`,
-    `tests/dom/tableUnsetKickoff.test.tsx`, `tests/dom/uclTable.test.tsx`,
-    `tests/dom/venueTz.test.tsx`, `web/test/fixture-edges.test.tsx`.
+    `tests/dom/posterClock.test.tsx`, `tests/dom/requestClock.test.tsx`,
+    `tests/dom/tableUnderway.test.tsx`, `tests/dom/tableUnsetKickoff.test.tsx`,
+    `tests/dom/uclTable.test.tsx`, `tests/dom/venueTz.test.tsx`,
+    `web/test/fixture-edges.test.tsx`.
   - Snapshot provenance and curation: `tests/dom/appHeader.test.tsx`,
     `tests/dom/moments.test.tsx`, `tests/dom/momentsGallery.test.tsx`, `tests/dom/offline.test.tsx`,
     `tests/evidenceWeeks.test.ts`, `tests/metaTotal.test.ts`, `tests/moments.test.ts`,

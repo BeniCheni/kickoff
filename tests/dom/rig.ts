@@ -18,8 +18,8 @@ export function edt(local: string): Date {
 
 /**
  * jsdom has no `matchMedia`. The stub answers the two queries the app asks —
- * `prefers-color-scheme: dark` (theme.ts) and `prefers-reduced-motion: reduce` (App's lens
- * cross-fade) — and nothing else matches. The returned controls dispatch changes to the
+ * `prefers-color-scheme: dark` (theme.ts) and `prefers-reduced-motion: reduce`
+ * (the lens cross-fade and the motion control) — and nothing else matches. The returned controls dispatch changes to the
  * same MediaQueryLists the app subscribed to; listenerCount checks cleanup.
  */
 export function installMatchMedia({ dark = false, reducedMotion = false } = {}) {
@@ -87,6 +87,19 @@ export function throwingStorage(): () => void {
 }
 
 /**
+ * A store that reads and will not write: a full quota, or one the browser has made
+ * read-only. `throwingStorage` above refuses the read first, so a write is never tried
+ * under it. Returns the spy, so a test can show the write was attempted, and the restore
+ * function; call it in `finally`.
+ */
+export function refusingWrites() {
+  const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('The quota has been exceeded.', 'QuotaExceededError')
+  })
+  return { setItem, restore: () => setItem.mockRestore() }
+}
+
+/**
  * Drive the clock the app actually reads. Fake timers take over `Date` and `setTimeout` —
  * only those; React's scheduler keeps its own primitives — then one subscription is held for
  * the test's life so the store re-reads the faked instant now, not when App's first
@@ -123,6 +136,36 @@ export function tick(ms: number): void {
   act(() => {
     vi.advanceTimersByTime(ms)
   })
+}
+
+/** Exercise visibilitychange with the same document state the Rack observes. */
+export function hiddenTabRig() {
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+  return {
+    set(value: boolean) {
+      act(() => { hidden.mockReturnValue(value); document.dispatchEvent(new Event('visibilitychange')) })
+    },
+    restore: () => hidden.mockRestore(),
+  }
+}
+
+export function intersectionRig() {
+  const targets = new Map<Element, IntersectionObserver>()
+  const callbacks = new Map<IntersectionObserver, IntersectionObserverCallback>()
+  class Observer {
+    constructor(fn: IntersectionObserverCallback) { callbacks.set(this as unknown as IntersectionObserver, fn) }
+    observe(target: Element) { targets.set(target, this as unknown as IntersectionObserver) }
+    unobserve(target: Element) { targets.delete(target) }
+    disconnect() { for (const [el, owner] of targets) if (owner === this as unknown as IntersectionObserver) targets.delete(el) }
+  }
+  vi.stubGlobal('IntersectionObserver', Observer)
+  return {
+    set(target: Element, visible: boolean) {
+      const observer = targets.get(target)!
+      act(() => callbacks.get(observer)!([{ target, isIntersecting: visible } as IntersectionObserverEntry], observer))
+    },
+    restore: () => vi.unstubAllGlobals(),
+  }
 }
 
 /** A tab waking after a sleep: time has moved with no timer having fired, and the

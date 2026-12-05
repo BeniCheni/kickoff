@@ -1,10 +1,14 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { configDefaults } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 import pkg from './package.json' with { type: 'json' }
+import { inlineBundledFaces } from './scripts/inline-faces.ts'
 import { themeBootstrap } from './scripts/themeBootstrap.ts'
 
 // Serve only: the dev server, and vitest, which runs this config in serve mode. Nothing
@@ -28,20 +32,90 @@ function kickoffHarnessSpecimen() {
   }
 }
 
+function kickoffPhotographAssets(bundled: boolean): Plugin {
+  return {
+    name: 'kickoff-photograph-assets',
+    writeBundle({ dir }) {
+      if (!dir) return
+      const directory = path.join(dir, 'photographs')
+      if (bundled) {
+        rmSync(directory, { recursive: true, force: true })
+        return
+      }
+      // Vite copies public assets before emitting the bundle. The editorial files live in Git.
+      for (const name of ['RECORD.json', 'RECORD.md', 'LICENCE.md']) {
+        rmSync(path.join(directory, name), { force: true })
+      }
+      const output = readdirSync(directory, { withFileTypes: true })
+      if (!output.length || output.some(entry => !entry.isFile() || !/\.(avif|webp)$/.test(entry.name))) {
+        throw new Error('Vite photographs output must contain only AVIF and WebP crops')
+      }
+    },
+    configurePreviewServer(server) {
+      const out = path.resolve(server.config.root, server.config.build.outDir)
+      // Treat a missing static asset as a 404 in preview, too. The SPA fallback serves HTML.
+      server.middlewares.use('/photographs', (request, response, next) => {
+        const crop = request.url?.split('?')[0] ?? ''
+        if (/^\/[a-z-]+-\d+\.(avif|webp)$/.test(crop) && existsSync(path.join(out, 'photographs', crop))) {
+          return next()
+        }
+        response.statusCode = 404
+        response.end()
+      })
+    },
+  }
+}
+
 // `--mode single` inlines every asset into one self-contained dist-single/index.html that opens
 // straight from the filesystem by double-click, the way the original prototype did.
 // `--mode offline` is the separate Fixtures-and-Table file (N0-Q2 Keep). It does not replace single.
 // The default build emits a normal static bundle for hosting.
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, command }) => ({
   base: './',
+  // The private bench records decisions through startPoster's existing stills Set.
+  // Production entries keep their ordinary scene import.
+  resolve: {
+    alias: mode === 'bench' || (command === 'serve' && mode !== 'test')
+      ? [{ find: /^\.\.\/lib\/posterScene$/, replacement: fileURLToPath(new URL('./tests/harness/benchScene.ts', import.meta.url)) }]
+      : [],
+  },
   // The header's version string comes from package.json — one source of truth.
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  define: {
+    __KICKOFF_HARNESS__: command === 'serve' && mode !== 'test',
+    __KICKOFF_BENCH_CANDIDATES__: mode === 'bench',
+    __KICKOFF_DECORATION__: mode !== 'offline' && mode !== 'single',
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __KICKOFF_PHOTOGRAPH_DIRECTORY__: JSON.stringify(
+      mode === 'single' || mode === 'offline' ? null : command === 'serve' || mode === 'bench' ? '/photographs/' : './photographs/',
+    ),
+  },
   plugins: [
+    ...(mode === 'single' || mode === 'offline' ? [{
+      name: 'kickoff-disk-still-styles',
+      enforce: 'pre' as const,
+      transform(code: string, id: string) {
+        if (!id.endsWith('/src/index.css')) return
+        const shell = readFileSync(new URL('./src/shell.css', import.meta.url), 'utf8')
+        const still = shell.replace(/\/\* Online Poster decoration begins\. \*\/[\s\S]*?\/\* Online Poster decoration ends\. \*\//, '')
+        if (still === shell) throw Error('Missing online decoration section')
+        return code.replace("@import './shell.css';", () => still)
+      },
+    }] : []),
     themeBootstrap(),
     kickoffHarnessSpecimen(),
+    kickoffPhotographAssets(mode === 'single' || mode === 'offline'),
     react(),
     tailwindcss(),
-    ...(mode === 'single' || mode === 'offline' ? [viteSingleFile()] : []),
+    ...(mode === 'single' || mode === 'offline' ? [{
+      name: 'kickoff-inline-faces',
+      enforce: 'pre' as const,
+      transformIndexHtml: {
+        order: 'pre' as const,
+        handler(html: string) {
+          return inlineBundledFaces(html, mode)
+        },
+      },
+    }, viteSingleFile()] : []),
     ...(mode === 'offline' ? [{
       name: 'kickoff-offline-index',
       apply: 'build' as const,
@@ -54,12 +128,13 @@ export default defineConfig(({ mode }) => ({
   ],
   build: {
     outDir: mode === 'offline' ? 'dist-offline' : mode === 'single' ? 'dist-single' : 'dist',
+    ...(mode === 'bench' ? { rollupOptions: { input: 'tests/harness/bench.html' } } : {}),
     ...(mode === 'offline' ? { rollupOptions: { input: 'offline.html' } } : {}),
   },
   // Dev only. The default scan was resolving react-dom/client from a nested checkout
   // inside this repo; these entries are the app and the dev harnesses.
   optimizeDeps: {
-    entries: ['index.html', 'offline.html', 'tests/harness/states.html', 'tests/harness/moments.html'],
+    entries: ['index.html', 'offline.html', 'tests/harness/states.html', 'tests/harness/moments.html', 'tests/harness/table.html'],
   },
   // Two vitest projects under one `npm test` (v0.2.4). `node` is the pure layer — `lib/`,
   // `scripts/`, the diff engine — exactly what ran before. `dom` is the component wiring
@@ -90,6 +165,8 @@ export default defineConfig(({ mode }) => ({
         test: {
           name: 'dom',
           environment: 'jsdom',
+          // A viewer in Kathmandu shares no UTC offset with Brooklyn or a venue in the window.
+          env: { TZ: 'Asia/Kathmandu' },
           include: ['tests/dom/**/*.test.{ts,tsx}'],
           setupFiles: ['tests/dom/setup.ts'],
           testTimeout: 20_000,

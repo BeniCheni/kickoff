@@ -1,22 +1,52 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { COMPETITION_KEYS, COMPETITIONS, type CompetitionKey } from '../lib/competitions'
-import { addDays, niceDate, shortDate, startOfWeek } from '../lib/time'
+import { addDays, niceDate, startOfWeek } from '../lib/time'
 import { useUrlState } from '../lib/useUrlState'
 import { encodeDate, encodeOnly, parseDateParam, parseOnlyParam } from '../lib/urlCodecs'
+import type { Motion } from '../lib/motion'
 import type { Lens } from '../lib/lens'
+import { bookWeek, nextMatchdaySelection, posterBooks, restingBook, shelfGaps, weekCoverage } from '../lib/lensSelectors'
+import { useNow } from '../lib/useNow'
+import { BY_DATE, FIXTURES, META, SYNC_STAMP } from '../lib/fixtures'
+import { getPhotograph } from '../lib/photographs'
+import { PageFoot } from './PageFoot'
 import { NextUpStrip } from './NextUpStrip'
-import { TonightSlate } from './TonightSlate'
+import { QuietWeek } from './QuietWeek'
+import { OpenedBook, OpeningShell } from './OpenedBook'
+import { BookShelf } from './BookShelf'
+import { PosterRack } from './PosterRack'
+import { WeekRow } from './WeekRow'
+import { posterDecoration } from '../lib/decorationFrames'
 import { FilterBar } from './FilterBar'
 import { WeekView } from './WeekView'
 
+// Kept out of both disk entry graphs. Wait through a paint before even loading WebGL.
+function PosterDecoration() {
+  useEffect(() => {
+    let live = true
+    let stop: (() => void) | undefined
+    const root = document.querySelector('.poster-rack, .quiet-week')?.parentElement
+    if (!root || !window.IntersectionObserver) return
+    // IO is delivered after layout. A visible region first draws on the following frame.
+    void import('../lib/posterScene').then(({ startPoster }) => {
+      if (live) stop = startPoster(root)
+    }).catch(() => { /* The designed page is already drawn if the chunk is unavailable. */ })
+    return () => { live = false; stop?.() }
+  }, [])
+  return null
+}
+
 const ALL = new Set(COMPETITION_KEYS)
+const FICTION_FOOT = 'Titles and taglines are ILLUSTRATIVE.'
 
 /**
  * The fixtures calendar — everything below the persistent header/tabs when the Fixtures
  * tab is active. Its navigation state (`date`, `only`) stays in the URL, so it survives
  * a hop to the Table tab and back.
  */
-export function FixturesPage({ today, lens }: { today: string; lens: Lens }) {
+export function FixturesPage({ today, lens, motion, toggleMotion, onRegister }: {
+  today: string; lens: Lens; motion?: Motion; toggleMotion?: (() => void) | null; onRegister?: () => void
+}) {
   const encodeAnchor = useCallback((v: string) => encodeDate(v, today), [today])
   const decodeAnchor = useCallback((s: string) => parseDateParam(s, today), [today])
   const [anchor, setAnchor] = useUrlState<string>(
@@ -30,12 +60,15 @@ export function FixturesPage({ today, lens }: { today: string; lens: Lens }) {
   // that version dropped a pin on yesterday's date at the second midnight (browser-proven:
   // ?date=2026-09-12 lost its param at the 12th→13th rollover), and the next Sunday→Monday
   // would then have dragged the reader into a week they never asked for.
+  const [reading, setReading] = useState<{ date: string; source: HTMLButtonElement; bounds: DOMRect; opening: boolean } | null>(null)
+  const returnFocus = useRef<{ source: HTMLButtonElement; date: string } | null>(null)
+  const contents = useRef<HTMLDivElement>(null)
   const prevToday = useRef(today)
   useEffect(() => {
-    if (prevToday.current === today) return
+    if (prevToday.current === today || reading) return
     prevToday.current = today
     if (!new URLSearchParams(window.location.search).has('date')) setAnchor(today)
-  }, [today, setAnchor])
+  }, [today, setAnchor, reading])
   const [active, setActive] = useUrlState<ReadonlySet<CompetitionKey>>(
     'only', ALL,
     encodeOnly,
@@ -63,57 +96,96 @@ export function FixturesPage({ today, lens }: { today: string; lens: Lens }) {
   )
 
   const weekStart = startOfWeek(anchor)
-  const nav = (dir: number) => setAnchor(addDays(anchor, dir * 7))
-  const periodLabel = `${shortDate(weekStart)} – ${niceDate(addDays(weekStart, 6))}`
+  const { nowUtcIso } = useNow()
+  const week = useMemo(() => bookWeek(weekStart, BY_DATE, META.window), [weekStart])
+  const books = useMemo(() => lens === 'poster' ? posterBooks(week, active) : [], [week, active, lens])
+  const nextBook = useMemo(() => lens === 'poster' ? posterBooks(bookWeek(addDays(weekStart, 7), BY_DATE, META.window), active)[0]
+    : undefined, [weekStart, active, lens])
+  const [quietPhotographFailed, setQuietPhotographFailed] = useState(false)
+  const quiet = lens === 'poster' && week.every(day => day.total === 0)
+  const coverage = quiet ? weekCoverage(week) : undefined
+  let posterFoot = [FICTION_FOOT]
+  if (!quiet && getPhotograph('register')) {
+    posterFoot = ['The cover and plates are generated photographs. ' + FICTION_FOOT]
+  } else if (coverage === 'full' && getPhotograph('quiet') && !quietPhotographFailed) {
+    posterFoot = ['The photograph is generated.', FICTION_FOOT]
+  }
+  const nothingAhead = useMemo(() => lens === 'poster' && !nextMatchdaySelection(FIXTURES, today, nowUtcIso).date,
+    [lens, today, nowUtcIso])
+  const rackNote = !quiet && !books.length ? 'Filters hide every matchday book this week.'
+    : nothingAhead ? `No further kickoffs in the snapshot through ${niceDate(META.window.to)}.` : null
+  const resting = restingBook(books, weekStart, today, nowUtcIso)
+  const book = books.find(item => item.date === reading?.date)
+  const opened = book && !reading?.opening ? book : undefined
+  useEffect(() => {
+    if (reading && !book) setReading(null)
+    else if (reading?.opening && motion !== 'on') setReading({ ...reading, opening: false })
+  }, [book, reading, motion])
+  useLayoutEffect(() => {
+    const opener = returnFocus.current
+    if (reading || !opener) return
+    // Follow an unpinned rollover before restoring focus: the old shelf will unmount.
+    if (prevToday.current !== today && !new URLSearchParams(location.search).has('date')) return
+    const slide = opener.source.closest('.rack-slide')
+    if (opener.source.isConnected && (!slide || slide.getAttribute('data-position') === 'center')) opener.source.focus()
+    if (document.activeElement !== opener.source) {
+      const fallback = document.querySelector<HTMLButtonElement>(`.book-spine[data-date="${opener.date}"]`)
+        ?? document.querySelector<HTMLButtonElement>('.rack-slide[data-position="center"] .rack-face-hit, .week-row button')
+      fallback?.focus()
+    }
+    returnFocus.current = null
+  }, [reading, today, anchor])
+  function open(book: { date: string }, source: HTMLButtonElement) {
+    const face = source.closest('.rack-slide') ?? contents.current?.parentElement?.querySelector('.rack-slide[data-position="center"]')
+    const bounds = (face ?? source).getBoundingClientRect()
+    const visible = bounds.bottom > 0 && bounds.top < window.innerHeight && bounds.right > 0 && bounds.left < window.innerWidth
+    setReading({ date: book.date, source, bounds, opening: motion === 'on' && !reading && visible })
+  }
+  function close() {
+    returnFocus.current = reading
+    setReading(null)
+  }
+  function navigate(date: string) { setReading(null); setAnchor(date) }
+  const nav = (dir: number) => navigate(addDays(anchor, dir * 7))
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   return (
     <>
+      {posterDecoration && lens === 'poster' && motion === 'on' && <PosterDecoration />}
       {/* The hero is the one lens axis that changes the tree: Ledger's Next-up strip,
-          and Poster's tonight's slate. */}
-      {lens === 'poster' ? (
-        <TonightSlate today={today} active={active} />
+          and the Poster's anchored week of books. */}
+      {quiet ? <QuietWeek start={weekStart} today={today} active={active} now={nowUtcIso}
+        coverage={coverage} showPhotograph={!quietPhotographFailed} onPhotographError={() => setQuietPhotographFailed(true)} /> : lens === 'poster' ? (
+        <PosterRack key={weekStart + ':' + books.map(book => book.date).join(',')}
+          books={books} resting={resting} now={nowUtcIso} motion={motion} toggleMotion={toggleMotion}
+          opening={reading?.opening} locked={!!opened} onOpen={open} onRegister={onRegister} />
       ) : lens === 'ledger' ? (
         <NextUpStrip today={today} active={active} />
       ) : null}
 
-      <FilterBar
-        active={active}
-        onToggle={onToggle}
-        onSetGroup={onSetGroup}
-        onSetAll={(on) => setActive(on ? ALL : new Set())}
-      />
+      {lens === 'poster' && rackNote && <p className="rack-note">{rackNote}</p>}
+      <WeekRow start={weekStart} today={today} lens={lens} count={active.size} expanded={filtersOpen}
+        onNavigate={nav} onToday={() => navigate(today)} onFilters={() => setFiltersOpen(!filtersOpen)} />
+      <FilterBar active={active} lens={lens} open={filtersOpen} onToggle={onToggle}
+        onSetGroup={onSetGroup} onShowAll={() => setActive(ALL)} />
 
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <button onClick={() => nav(-1)} aria-label="Previous"
-          className="size-9 shrink-0 cursor-pointer rounded border-[1.5px] border-line-strong bg-surface">‹</button>
-        <div className="flex-1">
-          <div className="font-display text-center text-[17px] font-semibold">{periodLabel}</div>
-          <button onClick={() => setAnchor(today)}
-            className="mt-0.5 w-full cursor-pointer text-center text-[10px] font-semibold tracking-wide text-pitch uppercase">
-            Jump to today
-          </button>
-        </div>
-        <button onClick={() => nav(1)} aria-label="Next"
-          className="size-9 shrink-0 cursor-pointer rounded border-[1.5px] border-line-strong bg-surface">›</button>
-      </div>
+      {!quiet && (lens === 'poster' ? <div ref={contents}>
+        {reading?.opening && book && <OpeningShell key={book.date} book={book} now={nowUtcIso} bounds={reading.bounds}
+          target={contents} finish={() => setReading({ ...reading, opening: false })} />}
+        {opened ? <OpenedBook book={opened} back={books.find(item => item.date !== opened.date && item.date === resting)
+          ?? books.find(item => item.date !== opened.date)} now={nowUtcIso} close={close} />
+          : <WeekView weekStart={weekStart} active={active} today={today} lens={lens} />}
+      </div> : <WeekView weekStart={weekStart} active={active} today={today} lens={lens} />)}
 
-      <WeekView weekStart={weekStart} active={active} today={today} lens={lens} />
+      {lens === 'poster' && !quiet &&
+        <BookShelf books={books} resting={opened?.date ?? resting} next={nextBook} gaps={opened ? [] : shelfGaps(week)} onOpen={open} onNext={navigate} />}
 
-      <footer className="mt-8 border-t border-line pt-4 text-[11.5px] leading-relaxed text-ink-muted">
-        <div className="label-caps mb-1 text-[10px] text-floodlight-strong">Data</div>
-        <p>
-          Fixtures are generated by <code className="font-mono">npm run sync</code> from ESPN's
-          public fixture API and validated on the way in — they are never hand-edited. Every sync
-          diffs against the previous snapshot and reports what moved, so a rescheduled kickoff or
-          a swapped home side surfaces instead of rotting. Times shown are the stadium's local
-          kickoff and the Brooklyn equivalent, both derived from one stored UTC instant, so they
-          cannot drift apart across a DST change.
-        </p>
-        <p className="mt-2.5">
-          Kickoffs marked <i>time not yet set</i> are fixtures where the league has fixed the date
-          but not the hour. Always verify in the book before staking.
-        </p>
-      </footer>
+      <PageFoot kind={lens === 'ledger' ? 'ledger' : 'poster'}
+        more={lens === 'poster' ? posterFoot : []}>
+        {lens === 'ledger'
+          ? 'Always verify in the book before staking.'
+          : `Fixtures from the snapshot synced ${SYNC_STAMP}. Times are Brooklyn unless marked local. Always verify in the book before staking.`}
+      </PageFoot>
     </>
   )
 }

@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { BY_DATE, FIXTURES } from '../../src/lib/fixtures'
 import type { Fixture } from '../../src/lib/schema'
 import { COMPETITION_KEYS } from '../../src/lib/competitions'
-import { brooklynDate, fixtureTimes, startOfWeek } from '../../src/lib/time'
-import { LIVE_WINDOW_MS } from '../../src/lib/lensSelectors'
+import { brooklynDate, startOfWeek } from '../../src/lib/time'
+import { LIVE_WINDOW_MS, posterBooks, restingBook } from '../../src/lib/lensSelectors'
 import { WeekView } from '../../src/components/WeekView'
 import { NextUpStrip } from '../../src/components/NextUpStrip'
-import { TonightSlate } from '../../src/components/TonightSlate'
+import { PosterRack } from '../../src/components/PosterRack'
 import { primeClock, wake } from './rig'
 
 let release: (() => void) | undefined
@@ -29,17 +29,33 @@ afterEach(() => {
 const active = new Set(COMPETITION_KEYS)
 
 /**
- * The row for one exact-time fixture, by its accessible name: a FixtureRow's button carries no
- * aria-label, so the name is its content in render order — the Brooklyn time first, then
- * "home vs away". Anchoring on both keeps a 12:30 PM row from answering for a 2:30 PM one
- * (`includes` alone would) and a venue string from answering for a pairing.
- * Placeholder rows render "—" in the time slot and are not this helper's job.
+ * Brooklyn's clock for an instant, worked out here from the UTC kickoff and not through the
+ * app's own time helpers, so a row that prints the wrong minute cannot agree with itself.
+ */
+function brooklynClock(utcIso: string) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  }).formatToParts(new Date(utcIso))
+  const part = (type: string) => parts.find((p) => p.type === type)!.value
+  return `${part('hour')}:${part('minute')} ${part('dayPeriod')}`
+}
+
+/**
+ * The row for one exact-time fixture: found by its stable id, then held to what a reader sees
+ * in it. The id alone lets a row print another fixture's clubs or another minute and still
+ * answer (the review of #431, finding 8), so the row must also print this fixture's home and
+ * away pairing and the Brooklyn time of its UTC kickoff.
  */
 function fixtureRowFor(fixture: Fixture) {
-  const { brooklyn } = fixtureTimes(fixture.kickoffUtc, fixture.venueTz)
-  return screen.getByRole('button', {
-    name: (name) => name.startsWith(brooklyn.time) && name.includes(`${fixture.home.name} vs ${fixture.away.name}`),
-  })
+  const row = document.querySelector<HTMLElement>(`[data-fixture-id="${fixture.id}"]`)
+  if (!row) throw new Error(`Missing fixture row ${fixture.id}`)
+  const scope = within(row)
+  expect(scope.getByText(`${fixture.home.name} v ${fixture.away.name}`)).toBeTruthy()
+  expect(scope.getByText(brooklynClock(fixture.kickoffUtc))).toBeTruthy()
+  return row
 }
 
 describe('synthetic frozen snapshot through the real selector and clock wiring', () => {
@@ -61,12 +77,14 @@ describe('synthetic frozen snapshot through the real selector and clock wiring',
       wake(new Date(kickoff + LIVE_WINDOW_MS + 60_000))
       expect(scope.queryByText('LIVE')).toBeNull()
       const pill = scope.getByText('KICKED OFF')
-      expect(pill.className).toContain('border-floodlight-strong')
+      expect(pill.dataset.voice).toBe('amber')
       expect(pill.closest('[data-hot]')).toBeNull()
-      expect(within(pill.closest('button')!).getByText('1–0').className).toContain('text-pitch')
+      expect(scope.getByText('1–0').dataset.voice).toBe('amber')
       expect(fixture.status).toBe('in_play')
-      fireEvent.click(pill.closest('button')!)
-      expect(pill.closest('button')?.getAttribute('aria-expanded')).toBe('true')
+      // After LIVE expires the same row still prints this fixture's clubs and Brooklyn time.
+      expect(fixtureRowFor(fixture)).toBe(row)
+      expect(row.querySelector('button, [aria-expanded]')).toBeNull()
+      expect(scope.getByText(/local$/)).toBeTruthy()
     })
   }
 
@@ -92,8 +110,13 @@ describe('synthetic frozen snapshot through the real selector and clock wiring',
     render(<WeekView weekStart={startOfWeek(today)} active={active} today={today} lens="ledger" />)
     // The query row 28 broke on must still be ambiguous here, or this case proves nothing.
     expect(() => screen.getByText('LIVE')).toThrow(/multiple elements/)
+    // Same kickoff, so the two rows print one Brooklyn time; the pairings must tell them apart.
+    expect(`${fixture.home.name} v ${fixture.away.name}`).not.toBe(`${preexisting.home.name} v ${preexisting.away.name}`)
     const row = fixtureRowFor(fixture)
-    expect(row).not.toBe(fixtureRowFor(preexisting))
+    const other = fixtureRowFor(preexisting)
+    expect(row).not.toBe(other)
+    expect(within(row).queryByText(`${preexisting.home.name} v ${preexisting.away.name}`)).toBeNull()
+    expect(within(other).queryByText(`${fixture.home.name} v ${fixture.away.name}`)).toBeNull()
     const scope = within(row)
     expect(scope.getByText('LIVE')).toBeTruthy()
     expect(scope.getByText('1–0')).toBeTruthy()
@@ -101,7 +124,12 @@ describe('synthetic frozen snapshot through the real selector and clock wiring',
     wake(new Date(kickoff + LIVE_WINDOW_MS + 60_000))
     expect(() => screen.getByText('KICKED OFF')).toThrow(/multiple elements/)
     expect(scope.queryByText('LIVE')).toBeNull()
-    expect(scope.getByText('KICKED OFF').className).toContain('border-floodlight-strong')
+    expect(scope.getByText('KICKED OFF').dataset.voice).toBe('amber')
+    // Past LIVE each row is still its own fixture: its clubs, its Brooklyn time, its score.
+    expect(fixtureRowFor(fixture)).toBe(row)
+    expect(fixtureRowFor(preexisting)).toBe(other)
+    expect(scope.getByText('1–0')).toBeTruthy()
+    expect(within(other).getByText('0–0')).toBeTruthy()
   })
 })
 
@@ -136,7 +164,7 @@ describe('an unset kickoff is never a clock on a hero', () => {
     expect(slots).toHaveLength(4)
     for (const slot of slots) {
       expect(slot.className).toContain('italic')
-      expect(slot.className).toContain('text-floodlight-strong')
+      expect(slot.dataset.voice).toBe('amber')
     }
     expect(container.textContent).toContain(`+1 more today · ${day[4]!.home.name} v ${day[4]!.away.name}`)
     expect(container.textContent).not.toMatch(CLOCK)
@@ -145,12 +173,13 @@ describe('an unset kickoff is never a clock on a hero', () => {
   it('Poster: the slate row reads TBC, and the sub-line counts it without a FIRST or KICKOFF time', () => {
     const [only] = placeholderDay(1)
     release = primeClock(new Date(only!.kickoffUtc))
-    const { container } = render(<TonightSlate today={brooklynDate(only!.kickoffUtc)} active={active} />)
-    const slot = screen.getByText('TBC')
-    expect(slot.className).toContain('italic')
-    expect(slot.className).toContain('text-floodlight-strong')
-    expect(screen.getByText('1 REMAINING · 1 TBC')).toBeTruthy()
-    expect(container.textContent).toContain(`${only!.home.name} v ${only!.away.name}`)
+    const date = brooklynDate(only!.kickoffUtc)
+    const books = posterBooks([{ date, fixtures: [only!] }], active)
+    const { container } = render(<PosterRack books={books} resting={date} now={only!.kickoffUtc} />)
+    expect(screen.getByText('FIRST KICKOFF NOT SET').dataset.voice).toBe('amber')
+    expect(screen.getByText('1 kickoff, time not yet set by the league').dataset.voice).toBe('amber')
+    expect(screen.getByText('1 MATCH')).toBeTruthy()
+    expect(container.querySelector('[data-band-fixture]')).toBeNull()
     expect(container.textContent).not.toMatch(CLOCK)
   })
 })
@@ -170,8 +199,12 @@ it('a later-day NEXT carries its Brooklyn day on both heroes, not the UTC or sta
   expect(ledger.container.textContent).toContain('8:30')
   expect(ledger.container.textContent).not.toMatch(/2 days|Today/)
   ledger.unmount()
-  const poster = render(<TonightSlate today="2026-09-05" active={active} />)
-  expect(screen.getByText('Next matchday — nothing left today')).toBeTruthy()
-  expect(screen.getByText('Sun 6 Sep')).toBeTruthy()
-  expect(poster.container.textContent).toContain('KICKOFF 8:30 PM')
+  const date = brooklynDate(next.kickoffUtc)
+  const books = posterBooks([{ date, fixtures: [next] }], active)
+  const now = '2026-09-05T23:00:00.000Z'
+  const resting = restingBook(books, startOfWeek(date), '2026-09-05', now)
+  const poster = render(<PosterRack books={books} resting={resting} now={now} />)
+  expect(poster.container.querySelector('[data-position="center"]')?.getAttribute('data-date')).toBe('2026-09-06')
+  expect(screen.getByText('SUN 6 SEP')).toBeTruthy()
+  expect(poster.container.textContent).toContain('FIRST 8:30 PM ET')
 })

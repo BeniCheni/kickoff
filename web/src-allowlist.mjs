@@ -7,8 +7,7 @@ import { fileURLToPath } from 'node:url'
  *  src/main.tsx, src/App.tsx, Moments session/player/YouTube modules and studio/
  *  are absent on purpose. */
 export const SRC_ALLOWLIST = [
-  'src/components/AppHeader.tsx',
-  'src/components/CompetitionChip.tsx', // chip ink and competition colour, shared by the filter bar and the table
+  'src/components/ImprintBand.tsx',
   'src/components/FilterBar.tsx', // the Fixtures competition filter
   'src/components/FixtureRow.tsx', // one fixture, including TBC and unsettled status
   'src/components/FixturesPage.tsx', // the Fixtures tab
@@ -21,11 +20,10 @@ export const SRC_ALLOWLIST = [
   'src/components/StalenessBanner.tsx',
   'src/components/TabNav.tsx',
   'src/components/TablePage.tsx', // the Table tab
-  'src/components/TonightSlate.tsx', // today's slate on the Fixtures tab
+  'src/components/BookCover.tsx', // Next's closed and cannot-close server specimens
   'src/components/ViewBoundary.tsx',
   'src/components/WeekView.tsx', // week dispatch into Ledger or Poster
   'src/lib/RequestClock.tsx',
-  'src/lib/chipInk.ts', // readable text colour on a competition chip
   'src/lib/clock.ts',
   'src/lib/competitions.ts', // competition names, colours, groups and table leagues
   'src/lib/fixtures.ts',
@@ -34,12 +32,15 @@ export const SRC_ALLOWLIST = [
   'src/lib/matchdays.ts', // matchday windows for the row labels
   'src/lib/momentsReferences.ts', // a saved id is a non-empty untrimmed string; the gallery must not spell that check again
   'src/lib/momentsSaved.ts', // kickoff-moments-saved-v1, the visit-only refusal included
+  'src/lib/photographicMotion.ts', // the evidence runner checks every permitted animated crop row
   'src/lib/schema.ts', // fixture and standings validation
   'src/lib/standings.ts', // table rows from the committed standings snapshot
+  'src/lib/motion.ts',
   'src/lib/theme.ts',
   'src/lib/time.ts',
   'src/lib/urlCodecs.ts',
   'src/lib/useNow.ts',
+  'src/lib/useMotionController.ts',
   'src/lib/useThemeController.ts',
   'src/lib/useUrlState.ts',
   'tests/fixtures/edgeFixtures.ts', // synthetic in-play, postponed, suspended, missing-venue and TBC rows shared with the root test

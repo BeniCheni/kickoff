@@ -55,7 +55,8 @@ src/lib/schema.ts          Zod schemas + the Fixture type. Identity lives here.
 src/lib/time.ts            Timezone rendering. Formats instants; never parses wall-clock.
 src/lib/competitions.ts    Competition metadata: colours, zones, codes.
 src/lib/fixtures.ts        Loads and validates the snapshot; grouping, the shared "still to
-                           kick off" gate, the Next-up and Tonight's-slate planners.
+                           kick off" gate, the Next-up planner. `planSlate`, the planner of
+                           the retired Tonight's slate, is still exported; no view calls it.
 src/lib/standings.ts       The league tables, same provenance rules.
 src/lib/clock.ts           The one ticking clock: minute-aligned, catches up on focus.
 src/lib/useNow.ts          The hook that reads it (useSyncExternalStore).
@@ -118,7 +119,7 @@ jsdom component-test rig (v0.2.4) now sits beside the node suite and why "extrac
 
 The fixture list is one component tree. A **lens** (`?lens=`) may change four things:
 atmosphere (the lens accent), day-header scale, row density, and the hero at the top of
-Fixtures — Poster's Tonight's slate or Ledger's Next-up strip. (A third lens, Broadcast, with
+Fixtures — Poster's Rack or Ledger's Next-up strip. (A third lens, Broadcast, with
 its own dark-first theme and a ticker, has been retired; `?lens=broadcast` opens Poster.)
 Everything else is invariant, and the Table's markup is untouched by lens entirely. The lens
 is applied twice by design: once by a classic inline head script compiled from

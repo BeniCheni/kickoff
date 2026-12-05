@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 import { addDays } from '../lib/time'
 import { useNow } from '../lib/useNow'
-import { FIXTURES, fixturesOn, totalOn } from '../lib/fixtures'
-import { hotFixtureIds, staleLiveIds, planPosterWeek, type DayInfo } from '../lib/lensSelectors'
+import { BY_DATE, FIXTURES, META, fixturesOn, totalOn } from '../lib/fixtures'
+import { inCoverage, isFinal, hotFixtureIds, nextKickoffId, staleLiveIds, type DayInfo } from '../lib/lensSelectors'
 import { LedgerWeek } from './LedgerWeek'
 import { PosterWeek } from './PosterWeek'
 import type { CompetitionKey } from '../lib/competitions'
@@ -25,7 +25,7 @@ export function WeekView({
 }) {
   const days: DayInfo[] = Array.from({ length: 7 }, (_, i) => {
     const date = addDays(weekStart, i)
-    return { date, shown: fixturesOn(date, active), total: totalOn(date), isToday: date === today }
+    return { date, shown: fixturesOn(date, active), total: totalOn(date), isToday: date === today, closed: lens === 'poster' && BY_DATE.get(date)?.every(isFinal), covered: inCoverage(date, META.window) }
   })
 
   // Retain LIVE + next-kickoff data-hot markers for the next design iteration.
@@ -33,6 +33,7 @@ export function WeekView({
   const stale = useMemo(() => staleLiveIds(FIXTURES, nowUtcIso), [nowUtcIso])
   const hot = useMemo(() => hotFixtureIds(FIXTURES, nowUtcIso), [nowUtcIso])
 
-  if (lens === 'poster') return <PosterWeek blocks={planPosterWeek(days)} stale={stale} />
-  return <LedgerWeek days={days} hot={hot} stale={stale} />
+  const next = useMemo(() => nextKickoffId(FIXTURES, nowUtcIso), [nowUtcIso])
+  if (lens === 'poster') return <PosterWeek days={days} stale={stale} next={next} nowUtcIso={nowUtcIso} />
+  return <LedgerWeek days={days} hot={hot} stale={stale} nowUtcIso={nowUtcIso} />
 }
