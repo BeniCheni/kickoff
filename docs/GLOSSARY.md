@@ -74,7 +74,10 @@ The default **lens**, big and loud. Its Fixtures hero is **The Rack**, and each 
 of the week below it is a **book**.
 
 **Ledger**:
-The dense, fast **lens**. Its Fixtures hero is the Next-up strip.
+The dense, fast **lens**. Its Fixtures hero is the Next-up strip. Since v0.6.0 it lists every
+fixture of the filtered week and closes on "END OF WEEK" with the count, or on "END OF WEEK ·
+OUTSIDE THE SNAPSHOT" for a week the **snapshot** does not cover, and `?lens=ledger` opens it
+([`LedgerWeek.tsx`](../src/components/LedgerWeek.tsx); [CHANGELOG](../CHANGELOG.md) `[0.6.0]`).
 
 **URL contract**:
 The meaning and behaviour of `?only=`, a comma-separated list of **competition** keys that filters
@@ -178,10 +181,11 @@ live in [`index.css`](../src/index.css), with what it imports, and
 reverse ([design rules](../.claude/rules/design-system.md)).
 
 **Second edition**:
-The next version of **Fergie Time**, which Claude Design wrote from the design **boards**. It
-gives the app the look of Fergie Time Books, a 1980s horror paperback imprint that never existed
-([design record](design/README.md); [handoff](design/5-handoff/second-edition-handoff.md),
-section 1).
+The version of **Fergie Time** the app wears since v0.6.0, which Claude Design wrote from the design
+**boards**. It gives the app the look of Fergie Time Books, a 1980s horror paperback imprint that
+never existed ([design record](design/README.md);
+[handoff](design/5-handoff/second-edition-handoff.md), section 1; [CHANGELOG](../CHANGELOG.md)
+`[0.6.0]`).
 
 **Token**:
 A named design value, such as a colour, a typeface or a measure. Today's palette is in
@@ -238,6 +242,69 @@ time. Since v0.6.0 it sits inside the **imprint band**
 ([`ProvenanceLine.tsx`](../src/components/ProvenanceLine.tsx); [plan](design-overhaul-plan.md),
 section 1.1).
 
+**Motion control**:
+The **imprint band**'s motion button, which reads "Stop motion" or "Start motion" and stops or
+starts the Rack's rotation and the decorative effects eligible to run on Fixtures and Table. Its
+name is the action a press takes, with no pressed state. The choice is kept in the browser under
+`kickoff-motion`. With no saved choice, a device set to reduce motion starts with motion off. On
+such a device "Start motion" lasts for the visit and is not saved, and it starts the Rack's
+rotation while the decorative effects stay off
+([`MotionControl.tsx`](../src/components/MotionControl.tsx);
+[`useMotionController.ts`](../src/lib/useMotionController.ts);
+[`posterScene.ts`](../src/lib/posterScene.ts); [CHANGELOG](../CHANGELOG.md) `[0.6.0]`).
+
+**Hold**:
+In **The Rack**'s automatic pass, the time it rests on a cover: nine seconds before its first
+**crossing** and seven on each cover after that. Choosing another cover keeps what is left of the
+current hold, and the Rack waits while a pointer, a finger or keyboard focus is on it
+([`rackRotation.ts`](../src/lib/rackRotation.ts); [CHANGELOG](../CHANGELOG.md) `[0.6.0]`).
+
+**Crossing**:
+**The Rack**'s move from one cover to the next. In the automatic pass each crossing takes 1.8
+seconds; the Rack crosses to each cover in turn, ends on its resting cover as that stands at the
+end, which can differ from the one it began on, and stops. A horizontal drag follows the reader's
+finger. On lift it selects the neighbouring cover in that direction if the drag went far or fast
+enough, or springs back ([`rackRotation.ts`](../src/lib/rackRotation.ts);
+[`PosterRack.tsx`](../src/components/PosterRack.tsx)).
+
+**Still**:
+A surface as it stands without the **decorative layer**: before the layer starts, while motion is
+off, or after the layer stops. A photographic cover's still is its photograph, the static foil and
+live text; the offline and single files, and a photograph that fails to load, show flat black stock
+instead. Every failure of the decorative layer ends on the still ([plan](design-overhaul-plan.md),
+section 5.1; [CHANGELOG](../CHANGELOG.md) `[0.6.0]`).
+
+**Decorative layer**:
+The effects drawn over the **still** on the surfaces that allow them while motion is on: for example
+fog and a rift of light in a cover's sky, a slow push-in on a photograph whose crop allows it, a
+foil sweep across a title and, in the dark theme, torchlight on the Poster's next fixture. It starts
+only when motion is on and its region is in view on a visible tab; a canvas that misses its frame
+budget in its first second stops (the **governor**). Every effect is drawn around live text
+([plan](design-overhaul-plan.md), section 5; [`posterScene.ts`](../src/lib/posterScene.ts);
+[CHANGELOG](../CHANGELOG.md) `[0.6.0]`).
+
+**Governor**:
+The check each canvas of the **decorative layer** makes of its own first second. If its frames are
+over budget, it stops and leaves the **still** for the rest of the visit, and nothing is stored
+([plan](design-overhaul-plan.md), section 5.3, gap 20;
+[`posterScene.ts`](../src/lib/posterScene.ts)).
+
+**Flash gate**:
+Kickoff's measurement of whether recorded motion on the page flashes, including a swipe from the
+moment the finger lifts. [`flash-gate.mjs`](../web/scripts/flash-gate.mjs) reads the **evidence
+runner**'s captures against WCAG 2.3.1's frequency and area thresholds and against Kickoff's own
+marks: a change of 10% across more than half a face takes a third of a second or more, and the
+saturated-red area mark is a quarter of the 341 × 256 px field. Two older motions sit outside the
+half-face mark, and ideas row 146 tracks them ([plan](design-overhaul-plan.md), section 5.2; [PR 8
+record](design-overhaul-pr8-review-prompt.md), Beni's calls "Quarter" and "Later";
+[CHANGELOG](../CHANGELOG.md) `[0.6.0]`).
+
+**Phone bench**:
+A page outside the shipped app, `tests/harness/bench.html`, that runs fixed Poster scenarios on a
+phone (a hold on the Rack, automatic and swiped crossings, a scroll and the shelf) and reports their
+frame times against the sitting sheet's marks. Beni's iPhone sittings use it ([sitting
+sheet](design-overhaul-pr8-phone-sitting.md); [plan](design-overhaul-plan.md), section 5.3, gap 20).
+
 ## Building kickoff
 
 kickoff runs no elenchus: it has no elenchus configuration or workflow, and its review skill posts
@@ -274,6 +341,22 @@ no equivalent term.
 The **prompt ladder**'s adversarial review brief, `docs/vX.Y.Z-review-prompt.md`. The method
 lives in the `/kickoff-pr-review` skill and the prompt is the part for one pull request; in **the
 360**, **Pass 0** writes it. Elenchus: [**Brief**][elenchus].
+
+**Integration branch**:
+`overhaul/second-edition`, where the **second edition** was built one pull request at a time before
+it reached `main` once, as the v0.6.0 release ([plan](design-overhaul-plan.md), sections 2 and 3;
+[the release's record](design-overhaul-pr9-review-prompt.md)). Elenchus has no equivalent term.
+
+**The clearing**:
+v0.5.5, which retired the Broadcast lens, Where to Watch and the Monthly view before the **second
+edition** was built ([CHANGELOG](../CHANGELOG.md) `[0.5.5]`). Its two-app matrix of 96 cells is what
+[`clearing.mjs`](../web/scripts/clearing.mjs) still reproduces. Elenchus has no equivalent term.
+
+**Evidence runner**:
+[`evidence.mjs`](../web/scripts/evidence.mjs), the script the overhaul's pull requests extended to
+capture both apps in Chrome and measure what the tests cannot, such as contrast and the **flash
+gate**. By default its captures and receipt go outside the repository, and `--enforce` makes a
+missed mark fail the run. Elenchus has no equivalent term.
 
 **Tier**:
 A pull request's review depth: 0 Generated, 1 Docs, 2 Code or 3 Sensitive.
