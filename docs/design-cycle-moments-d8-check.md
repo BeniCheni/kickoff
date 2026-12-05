@@ -197,18 +197,18 @@ The 12 predecessor test groups (restored report lines 237–249) remain, updated
 
 ### Evidence index and reproduction
 
-All paths are under ~/kickoff-d6-review; fresh runnable scripts are in probes. Prior lost evidence numbers are historical references only.
+All paths are under /Users/benicheni/kickoff-d6-review; fresh runnable scripts are in probes. Prior lost evidence numbers are historical references only.
 
 - **P-40** pins/provenance metadata, main/live PR and D7/D8 preservation: evidence/P-40-pins.json; d8-folder-manifest-run2.sha256. Manifests checked with shasum -c; whole-folder diff against PM empty.
 - **P-41** complete canvas/spec/data/runtime/deck diffs and semantic COPY comparison. Runtime diff empty; semantic geo difference comment only. Git main code-drift check empty.
 - **P-42** dedicated process/server/Chrome launch logs, full request log, full DOM and environment/version. `node probes/d8-network.mjs`.
-- **P-43** real-codec harness output; `node --import ~/Documents/Claude/Projects/Kickoff/node_modules/tsx/dist/loader.mjs probes/d8-url-contract.mjs`.
+- **P-43** real-codec harness output; `node --import /Users/benicheni/Documents/Claude/Projects/Kickoff/node_modules/tsx/dist/loader.mjs probes/d8-url-contract.mjs`.
 - **P-44** all-frame label/control/live-region inventory, Chrome AX trees/summary and real Tab sequences; `node probes/d8-a11y-labels.mjs`.
 - **P-45** seven isolated-frame screenshots, all viewed; viewport1400×1000/DPR1/fonts-ready. Produced by the P-44 script.
 - **P-46** independent visible text contrast, background/opacity/classification and quantized-ratio arithmetic; `node probes/d8-contrast.mjs`; P-46-rounded-opacity.json.
 - **P-47** request-to-manifest comparison and explicit dormant Babel branch analysis, runtime1176–1213; no external JSX import in canvas.
 - **P-48** exact ST1 source reads at6609df9; evidence/P-48-ST1-source.json.
-- **P-49** immutable source snapshot/hash index, focused upstream test JSON and independent eight-case contract output. From probes/ST1-6609/studio: existing vitest binary run test/engine.test.ts with -t 'publishes through the four steps|maps each site-copy outcome|withdraws before deleting files'. Fresh independent harness: `node --import ~/kickoff-st1-cursor/studio/node_modules/tsx/dist/loader.mjs probes/d8-studio-contract.mjs` from the review root (or its probes directory). No network/install.
+- **P-49** immutable source snapshot/hash index, focused upstream test JSON and independent eight-case contract output. From probes/ST1-6609/studio: existing vitest binary run test/engine.test.ts with -t 'publishes through the four steps|maps each site-copy outcome|withdraws before deleting files'. Fresh independent harness: `node --import /Users/benicheni/kickoff-st1-cursor/studio/node_modules/tsx/dist/loader.mjs probes/d8-studio-contract.mjs` from the review root (or its probes directory). No network/install.
 - **P-50** live PR head and exact later contract-file diffs, read only; no other Pass2b issue assessed.
 - **P-51** illustrative hash/PR example check and live PR181 identity; no external write.
 - **P-52** full regression state/copy/live-slot inventory; `node probes/d8-regression.mjs`.
@@ -230,15 +230,15 @@ Blocks completed: **4/4**. No block omitted. Teardown/backup verification follow
 
 All 18 D8 manifest entries pass again. The final whole-folder manifest is byte-identical to the initial/PM manifest, SHA-256 d91c28be1029bccc3794cbc4f49e6aa3a5a9e46d711aeda918e722095ab855f4. Restored D7 still hashes to c519479f2b71dd2dd3dd84c30d9a7f6c31021b4590458774adecc85c054aa38e. The stopped first-run report and all earlier reports were left untouched.
 
-The review worktree was clean before the requested `git -C ~/Documents/Claude/Projects/Kickoff worktree remove --force ~/kickoff-d8-check-codex`; removal succeeded, path is absent and no longer listed. Original checkout status equals the pre-fetch status: only the same two existing untracked skill directories, no tracked changes. Live #187 still OPEN/draft at 9d6a1896a47e3e8db4836ac2a1e7ab19e502f52d.
+The review worktree was clean before the requested `git -C /Users/benicheni/Documents/Claude/Projects/Kickoff worktree remove --force /Users/benicheni/kickoff-d8-check-codex`; removal succeeded, path is absent and no longer listed. Original checkout status equals the pre-fetch status: only the same two existing untracked skill directories, no tracked changes. Live #187 still OPEN/draft at 9d6a1896a47e3e8db4836ac2a1e7ab19e502f52d.
 
 At final teardown, the recorded server/Chrome PIDs were already absent; this run does not infer who or what ended them. Both dedicated ports 8765 and 9227 reject connections, and the dedicated Chrome profile has zero processes. No unrelated process or existing worktree was terminated/removed. Independent PGlite clients were closed and that harness's own temporary media directories removed. Review scripts, source snapshots and evidence remain locally for reproduction.
 
-**Execution deviation, not authorized by the read-only scope:** the focused upstream Vitest run wrote an ignored results cache through the dependency symlink to `~/kickoff-st1-cursor/studio/node_modules/.vite/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json`. The cache mtime follows this run's focused engine-test end by about 1 ms and its engine duration exactly matches this run (7465.421208 ms), establishing attribution. P-57-dependency-cache-observation.json records the evidence. This should have been redirected into the isolated review directory; calling the dependency symlink “read-only” was inaccurate. The file contains pre-existing result entries plus this run's engine result; its prior bytes were not captured, so it was left untouched after discovery rather than deleting other-seat results. No tracked Studio/design/source file was edited. The independent custom P-49 harness and browser/codec evidence are separate from this cache. This deviation does not change the design findings, but it means the strict no-repository-file-write boundary was not perfectly met.
+**Execution deviation, not authorized by the read-only scope:** the focused upstream Vitest run wrote an ignored results cache through the dependency symlink to `/Users/benicheni/kickoff-st1-cursor/studio/node_modules/.vite/vitest/da39a3ee5e6b4b0d3255bfef95601890afd80709/results.json`. The cache mtime follows this run's focused engine-test end by about 1 ms and its engine duration exactly matches this run (7465.421208 ms), establishing attribution. P-57-dependency-cache-observation.json records the evidence. This should have been redirected into the isolated review directory; calling the dependency symlink “read-only” was inaccurate. The file contains pre-existing result entries plus this run's engine result; its prior bytes were not captured, so it was left untouched after discovery rather than deleting other-seat results. No tracked Studio/design/source file was edited. The independent custom P-49 harness and browser/codec evidence are separate from this cache. This deviation does not change the design findings, but it means the strict no-repository-file-write boundary was not perfectly met.
 
 No commit/push/branch/PR/issue/review/comment/release/tag/settings/provider/Google API/account/key/spend/sync/audit-fix operation occurred. No dependency package was installed. _ds and uploads were never copied into a repository. No other seat was messaged or adjudicated. Fresh artifacts and the requested backup are local only.
 
-The completed report is copied **unchanged** to `~/kickoff-s55-run/backups/d8-delta-check-run2.md`; byte equality and final report SHA-256 are recorded separately in evidence/P-57-backup.json so the report does not need a self-referential hash. All work for this delta check is complete; stop.
+The completed report is copied **unchanged** to `/Users/benicheni/kickoff-s55-run/backups/d8-delta-check-run2.md`; byte equality and final report SHA-256 are recorded separately in evidence/P-57-backup.json so the report does not need a self-referential hash. All work for this delta check is complete; stop.
 
 # Moments D8 independent delta check — stopped at preflight
 
@@ -255,7 +255,7 @@ This report records an unavailable review prerequisite, not a design defect. No 
 
 ## Preflight evidence — P-39
 
-Before report creation, `cat ~/kickoff-d6-review/d7-synthesis.md` returned `No such file or directory`. Reads of `probes/` and `evidence/` failed identically. An explicit `ls -ld ~/kickoff-d6-review` confirmed the entire directory was absent. These checks occurred before this run created the report directory.
+Before report creation, `cat /Users/benicheni/kickoff-d6-review/d7-synthesis.md` returned `No such file or directory`. Reads of `probes/` and `evidence/` failed identically. An explicit `ls -ld /Users/benicheni/kickoff-d6-review` confirmed the entire directory was absent. These checks occurred before this run created the report directory.
 
 A bounded filename search of the D7 and D8 exports, `kickoff-s55-run`, existing `.codex/worktrees`, and the selected Kickoff repository found no `d7-synthesis.md`. The only synthesis-named match was the PM's `d7-codex-synthesis-prompt.md`; a prompt is not the missing report. No files under `~/s4b` or `~/kickoff-s4b` were accessed.
 

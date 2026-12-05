@@ -4,7 +4,7 @@ Every version of Kickoff moves through a ladder of up to four documents, and wha
 wrote is archived here — receipts and all, and honestly incomplete where a cycle skipped a
 rung. This is the back office: the front door is [README.md](../README.md), the house rules
 are [HONESTY.md](HONESTY.md), and what follows is the paper trail from a hand-typed dashboard
-to here, filed by release. Three things a cold reader needs first:
+to here, filed by release. Four things a cold reader needs first:
 
 - **The words.** [GLOSSARY.md](GLOSSARY.md) defines them and maps the review's words to elenchus's.
 - **Doc-cycle names and release numbers diverge on purpose.** The v0.1.0 release shipped
@@ -18,6 +18,11 @@ to here, filed by release. Three things a cold reader needs first:
   `/kickoff-pr-review` (`.claude/skills/kickoff-pr-review/`) plus a per-PR appendix. Precedence
   when they disagree: design template, then brief, then build spec. The
   [README tiers and seats](../README.md#-how-it-gets-built) give the current routing.
+- **Home paths.** Since #440 (Dec 2026) the archive writes the home-folder prefix as `~`, its
+  hyphen-encoded form as `-Users-USER-` and its one `file:///` example as `file:///Users/USER/`.
+  Where an archived file calls its text verbatim, byte-identical, unchanged or as delivered,
+  the claim holds for the text before that rewrite, which `861ea6f` keeps. Eight files whose
+  bytes a recorded hash pins were left as they were.
 
 ## 📖 Reader-facing pages
 
