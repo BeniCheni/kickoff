@@ -51,7 +51,7 @@ adjudicate on evidence re-run at the tip.
 
 | Pass | When Claude builds (default) | When Codex builds | Leaves behind |
 |---|---|---|---|
-| **0 — brief the cold review** | Codex | PM seat | Pass 1 prompt from a fresh read of the PR and repo, with tailored context, `/kickoff-pr-review <N> --pass 1` and the sealed appendix (§8). Its own text, not the appendix, quotes word for word, with dates, the build-spec lines and Beni's rulings that no tracked file holds, or says "none". When another seat writes the brief, the PM seat hands it those lines in its opener (§0, "Brief the receiving seat") |
+| **0 — brief the cold review** | Codex | PM seat | Pass 1 prompt from a fresh read of the PR and repo, with tailored context and `/kickoff-pr-review <N> --pass 1`, and the sealed appendix as a separate block for a second paste (§8). Its own text, not the appendix, quotes word for word, with dates, the build-spec lines and Beni's rulings that no tracked file holds, or says "none". When another seat writes the brief, the PM seat hands it those lines in its opener (§0, "Brief the receiving seat") |
 | **1 — cold review** | Fresh Codex session | Fresh Claude Code session | One report-only PR comment with reproduced findings in two groups, against the spec and then against the standards, and the smallest change for each (§5) |
 | **1.5 — rebuttal brief** | Codex | PM seat | Pass 2 prompt with each finding, under its number and group, and its reproduction for the builder to accept, contest, or accept but contest the characterisation. Attribute Beni's rulings to him and quote them word for word. When another seat writes the brief, the PM seat hands it any ruling that no tracked file holds in its opener (§0) |
 | **2 — rebuttal** | Claude Code builder | Codex builder | A disposition for each finding, under its number, in one PR comment with any fix SHA. This seat owns every fix round and prepares a release only with Beni's ruling on the number |
@@ -393,6 +393,14 @@ parentheses. Rows are renumbered, so cite the file with the row. See §9 for pro
 If the invoking prompt carries prior findings, treat them as suspicions to re-derive
 independently, never as conclusions. If one doesn't reproduce, say so rather than fixing
 ghosts. **A no-finding review of a real diff is a finding about the review.**
+
+In the 360 the appendix arrives as a second paste, after the findings, as elenchus PR 9's
+Pass 2.5 received its own. The Pass 1 prompt carries no sealed claim. The reviewer writes its
+findings, keeps them in a file and says they are written. Only then is the appendix pasted. The
+reviewer records each sealed claim as reproduced, not reproduced or not checked, with the
+command, in the comment's "Sealed appendix" section (`pr-comment.md`), and adds any finding the
+appendix leads to below the findings it already wrote, under the next unused number. It changes
+no earlier finding because of the appendix.
 
 ## 9. Retro, when this skill was the method
 

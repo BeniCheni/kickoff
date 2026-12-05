@@ -26,6 +26,16 @@ Hosted checks: `verify` <result>, `tier` <summary link and computed tier>, previ
 |---|---|---|---|---|
 | 2 | high / medium / low | one sentence, file:line | command or probe, expected and observed | smallest change that addresses it |
 
+### Sealed appendix
+
+Written after the findings above, which the appendix did not change. "None received" where the pass had no appendix.
+
+| Sealed claim | Result | Command or probe |
+|---|---|---|
+| A1, as the appendix words it | reproduced / not reproduced / not checked | the command and what it showed, or why it was not checked |
+
+Findings the appendix led to: <their numbers, each added below the findings already written, or "none">.
+
 ### Killed as unreproducible
 - <lead> — <what was tried, what was observed instead>. A rejected finding is information.
 
@@ -120,6 +130,12 @@ The builder's rebuttal comment records one disposition per finding, under the fi
 accept, contest, or accept but contest the characterisation. Give the reproduction or
 counter-evidence, any fix SHA, and verification at the new tip. Pass 2.5's comment records the
 corroboration, any findings it adds under the next unused numbers, and the escalation.
+
+**The sealed appendix has its own section, after the findings.** In the 360, Pass 1 writes and
+keeps its findings first and receives the appendix as a second paste (`SKILL.md` §8). It then
+records each sealed claim as reproduced, not reproduced or not checked, with the command. A
+finding the appendix leads to goes below the findings already written, under the next unused
+number, and the section names it. A pass that received no appendix writes "None received".
 
 **On a Tier 3 PR the comment ends with the seat record** (`SKILL.md` §10): one fenced `json`
 block, the comment's last, with nothing after it and no other `json` fence in the comment. The
