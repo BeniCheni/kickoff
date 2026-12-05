@@ -13,3 +13,8 @@ seat rules, and `CLAUDE.md` outrank the procedure. Use the README's seats table 
 Use the equivalent tools for your runtime. Builders use their own commit identity
 (`Codex <noreply@openai.com>`, or Cursor's agent address) for fixes. The other vendor does the
 cold read. In Tier 3, if your vendor built the pull request, you hold Pass 2 at most.
+
+On a Tier 3 pull request every pass ends the comment it posts with a seat record. Follow §10 of
+that file, "Seat records — Tier 3 only": who posts which record, what goes in it, the command
+that validates it before posting, and the pinned `elenchus status` and `check` to run after.
+A Codex seat names `Codex` or `codex exec` as its runtime.

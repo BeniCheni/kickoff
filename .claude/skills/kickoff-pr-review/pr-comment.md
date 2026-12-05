@@ -1,9 +1,10 @@
 # The one PR comment — shape
 
 One comment per review pass. Verdict first; everything else is evidence for it. Written for
-a reader who did not watch the session.
+a reader who did not watch the session. On a Tier 3 PR the comment ends with the pass's seat
+record.
 
-```markdown
+````markdown
 ## Review — <Mergeable now / Mergeable after fixes / Not mergeable, and why>
 
 Reviewed `<full tip sha>` on <date, `TZ=America/New_York`>. Tier <N> (<rule and source>).
@@ -45,7 +46,38 @@ Hosted checks: `verify` <result>, `tier` <summary link and computed tier>, previ
 
 ### Retro
 - <What the method got right or wrong, with evidence.> (*check* | *standard*)
+
+### Seat record
+
+```json
+{
+  "seat_record": 1,
+  "schema_version": "1.2",
+  "pr": 123,
+  "pass": "1",
+  "runtime": "Codex",
+  "runtime_version": "0.171.0",
+  "model": { "requested": "gpt-6.2-astra", "observed": "gpt-6.2-astra", "source": "session log, turn_context.model" },
+  "effort": { "requested": "xhigh", "observed": null, "source": "not reported" },
+  "route": { "recommended_by": "README seats table", "confirmed_by": "Beni", "by_hand": true },
+  "posted_by": "BeniCheni",
+  "input_sha": "4f1c2e9a7b3d5c8e0f6a1b2c3d4e5f60718293a4",
+  "output_sha": "4f1c2e9a7b3d5c8e0f6a1b2c3d4e5f60718293a4",
+  "commits": [],
+  "findings": [
+    { "id": "1", "severity": "blocking", "status": "open", "path": "src/lib/time.ts", "start_line": 10, "end_line": 12 },
+    { "id": "2", "severity": "note", "status": "open" }
+  ],
+  "coverage": {
+    "total": 3,
+    "reviewed": 2,
+    "skipped": [{ "path": "package-lock.json", "reason": "generated; read through package.json" }]
+  },
+  "not_verified": ["the browser matrix at 360 px: the sandbox refused listen"],
+  "verdict": "Mergeable after fixes"
+}
 ```
+````
 
 **Findings come in two groups, the spec group first.** Neither group outranks the other:
 severity stays per finding. One numbering runs through both groups, and every later comment on
@@ -88,6 +120,13 @@ The builder's rebuttal comment records one disposition per finding, under the fi
 accept, contest, or accept but contest the characterisation. Give the reproduction or
 counter-evidence, any fix SHA, and verification at the new tip. Pass 2.5's comment records the
 corroboration, any findings it adds under the next unused numbers, and the escalation.
+
+**On a Tier 3 PR the comment ends with the seat record** (`SKILL.md` §10): one fenced `json`
+block, the comment's last, with nothing after it and no other `json` fence in the comment. The
+block above is a Pass 1 record with illustrative values, valid under schema v1.2. Its findings
+are the comment's findings, under the same numbers, and its verdict is the comment's verdict.
+Passes 2, 2.5 and 3 end their comments the same way, and the short comments that carry Pass 0's
+and Pass 1.5's records hold nothing else. A Tier 1 or Tier 2 read leaves the section out.
 
 Mark each Retro lesson *check* or *standard*. A lesson a machine can enforce is a check: it
 becomes a test, a lint rule or a workflow step. A lesson that takes judgement is a standard: it

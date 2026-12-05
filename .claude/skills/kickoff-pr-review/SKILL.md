@@ -83,6 +83,8 @@ Rules the cycle runs on:
 - **Archive the cycle.** Passes 0 and 1.5 deliver their prompts in chat in a fenced block
   and archive them under `docs/`. The PM seat archives the Executive Summary Brief with
   the cycle's record.
+- **Every pass posts a seat record.** Each of the six passes ends the PR comment it posts with
+  one seat record, and reads it back with the pinned elenchus (§10).
 
 ### Score the merge gate
 
@@ -332,7 +334,7 @@ parentheses. Rows are renumbered, so cite the file with the row. See §9 for pro
    (§9). Name the reviewed SHA and any checks you could not run. The verdict is
    **Mergeable now**, **Mergeable after fixes** with the required fixes identified, or
    **Not mergeable** with the blocker. Pass 2.5 also delivers the Executive Summary Brief and
-   its scored gate.
+   its scored gate. On Tier 3 the comment ends with the pass's seat record (§10).
 3. **Answer Beni's human-review items** from the invoking prompt in the review comment. Give a
    one-line answer to each "correct me if I'm wrong". The builder applies accepted changes
    and records the resolutions and accepted costs in the spec of record, or in the rebuttal
@@ -404,3 +406,97 @@ take it up. The PM seat files the lessons, with their marks, in the ideas file's
 fix round. That edit makes the PR Tier 3. List the change in the rebuttal for the next
 reviewer.
 The PM seat carries changes to the cycle into the owning instructions.
+
+## 10. Seat records — Tier 3 only
+
+On a Tier 3 PR every pass ends the one PR comment it posts with one **seat record**: the
+comment's last fenced `json` block, with nothing after it and no other `json` fence in the
+comment. [elenchus](https://github.com/BeniCheni/elenchus/blob/9daa76e8742c0daccce878e5438fd0abb031186c/README.md)
+reads the records back from the PR. Its README says what each field means and what each rule of
+`check` holds a record to; this section says only what Kickoff's seats do.
+[`tools/elenchus/`](../../../tools/elenchus/README.md) pins the tool,
+[`.elenchus.json`](../../../.elenchus.json) names the passes, vendors, runtimes, models and
+efforts it accepts, and [`pr-comment.md`](pr-comment.md) shows a record.
+
+**Who posts which.**
+
+- **Pass 0 and Pass 1.5.** The seat that writes the brief posts a short comment that carries
+  only its record, never the brief, the lines it quotes or the sealed appendix.
+- **Pass 1 and Pass 2.5.** The seat ends its review comment with its record (§7 step 2).
+- **Pass 2.** The builder ends its rebuttal comment with its record, which lists every commit
+  the pass pushed.
+- **Pass 3.** The PM seat posts the record for Beni, in a comment that quotes his words with
+  their date and names him as the one who ruled. `route.confirmed_by` is `"Beni"`, and
+  `findings` gives every id the status he ruled. The runtime, model and effort are those of the
+  session that posts it, which must be ones `.elenchus.json` lists.
+- The build and the pre-read are not passes and post no record.
+
+**What Kickoff puts in it.**
+
+- `schema_version` is `"1.2"` and every SHA has all 40 hex digits. `input_sha` is the head the
+  pass started from, which is the previous pass's `output_sha`. `output_sha` is the head when the
+  pass ended. A pass that pushed nothing gives the same SHA twice and `"commits": []`.
+- `runtime` is a name `.elenchus.json` lists for the seat's vendor. `model` and `effort` each
+  give `requested`, as the route names it in the CLI's own id (`claude-fable-5-2`,
+  `gpt-6.2-astra`), and `observed`, as the session itself reports it, with `source` saying where
+  the seat read it: Claude Code's `/status` or its session transcript, for example, or
+  `turn_context` in a Codex session log. An observed value the seat cannot see is `null` with
+  `"source": "not reported"`, never a copy of the request.
+- `posted_by` is the login that posts the comment. Every seat posts through Beni's `gh`, so it
+  is `"BeniCheni"`.
+- Finding ids are Pass 1's numbers, as strings, in the numbering `pr-comment.md` already uses.
+  Passes 2, 2.5 and 3 repeat every one, and a pass that adds a finding gives it the next unused
+  number. Passes 0 and 1.5 write `"findings": []`. `severity` is `blocking` for high,
+  `should-fix` for medium and `note` for low, as the [glossary](../../../docs/GLOSSARY.md) maps
+  them. Pass 2's `disposition` is `accept`, `contest`, or `accept-observation-contest-severity`
+  for "accept but contest the characterisation".
+- Passes 1 and 2.5 give `coverage`. It accounts for every path in
+  `git diff --name-status --no-renames origin/<base>...<input_sha>`: each is counted in
+  `reviewed` or listed in `skipped` with a reason.
+- A re-read is a later record of the same pass with `"reread": true` and a later `output_sha`.
+  Pass 2.5's re-read of a fix round is one, and so is the builder's record of a second round.
+
+**Validate, post, read back.** Run these from the repository root, with Node 24 or later.
+Install the pin, then validate the comment file with the pinned package's own schema before
+posting it:
+
+```bash
+npm ci --no-audit --no-fund --prefix tools/elenchus
+```
+
+```bash
+node --input-type=module -e '
+import { readFileSync } from "node:fs";
+import { extractRecord, hasUnreadJsonFence } from "./tools/elenchus/node_modules/elenchus/dist/records.js";
+import { validateSeatRecord } from "./tools/elenchus/node_modules/elenchus/dist/schema.js";
+const body = readFileSync(process.argv[1], "utf8");
+const raw = extractRecord(body);
+if (raw === null) throw new Error("the comment does not end with one json block");
+if (hasUnreadJsonFence(body)) throw new Error("the comment holds a second json fence");
+const record = JSON.parse(raw);
+if (record.schema_version !== "1.2") throw new Error("schema_version is not 1.2");
+const result = validateSeatRecord(record);
+if (!result.ok) throw new Error(result.reason);
+console.log("valid v1.2 seat record: pr " + record.pr + ", pass " + record.pass);
+' <comment file>
+```
+
+Post the comment (`gh pr comment <N> --repo BeniCheni/kickoff --body-file <comment file>`), then
+run both commands and put both outputs in the chat report:
+
+```bash
+tools/elenchus/node_modules/.bin/elenchus status 'BeniCheni/kickoff#<N>'
+tools/elenchus/node_modules/.bin/elenchus check 'BeniCheni/kickoff#<N>'
+```
+
+`status` and `check` read `.elenchus.json` from the PR's base branch. Where the base has none,
+or the PR changes it (the PR that added this section did both), add `--config .elenchus.json`
+from a checkout of the tip and say so in the report. `check` exits 1 when it prints a `FAIL`.
+Fix a `FAIL` in your record before the next pass starts, with a new, short comment that names
+the comment it corrects and carries the whole corrected record. Never edit a posted comment:
+`check` counts a seat's rejected records from the comments, and after the third the record goes
+to Beni. Name any `UNVERIFIED` line in the chat report.
+
+**Tier 1 and Tier 2 reads post no record.** `.elenchus.json` describes the six passes of the
+360, so `check` would fail a lone cold-read record for the passes it skipped, and what those
+tiers record waits for the design of the gate on `main` (Beni, 5 Dec 2026).
