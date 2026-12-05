@@ -244,13 +244,14 @@ section 1.1).
 
 **Motion control**:
 The **imprint band**'s motion button, which reads "Stop motion" or "Start motion" and stops or
-starts the Rack's rotation and every decorative effect on Fixtures and Table. Its name is the action
-a press takes, with no pressed state. The choice is kept in the browser under `kickoff-motion`. With
-no saved choice, a device set to reduce motion starts with motion off, and on such a device "Start
-motion" lasts for the visit and is not saved
+starts the Rack's rotation and the decorative effects eligible to run on Fixtures and Table. Its
+name is the action a press takes, with no pressed state. The choice is kept in the browser under
+`kickoff-motion`. With no saved choice, a device set to reduce motion starts with motion off. On
+such a device "Start motion" lasts for the visit and is not saved, and it starts the Rack's
+rotation while the decorative effects stay off
 ([`MotionControl.tsx`](../src/components/MotionControl.tsx);
-[`useMotionController.ts`](../src/lib/useMotionController.ts); [CHANGELOG](../CHANGELOG.md)
-`[0.6.0]`).
+[`useMotionController.ts`](../src/lib/useMotionController.ts);
+[`posterScene.ts`](../src/lib/posterScene.ts); [CHANGELOG](../CHANGELOG.md) `[0.6.0]`).
 
 **Hold**:
 In **The Rack**'s automatic pass, the time it rests on a cover: nine seconds before its first
@@ -261,8 +262,9 @@ current hold, and the Rack waits while a pointer, a finger or keyboard focus is 
 **Crossing**:
 **The Rack**'s move from one cover to the next. In the automatic pass each crossing takes 1.8
 seconds; the Rack crosses to each cover in turn, ends on its resting cover as that stands at the
-end, which can differ from the one it began on, and stops. A swipe follows the reader's finger and
-chooses the next cover when the finger lifts ([`rackRotation.ts`](../src/lib/rackRotation.ts);
+end, which can differ from the one it began on, and stops. A horizontal drag follows the reader's
+finger. On lift it selects the neighbouring cover in that direction if the drag went far or fast
+enough, or springs back ([`rackRotation.ts`](../src/lib/rackRotation.ts);
 [`PosterRack.tsx`](../src/components/PosterRack.tsx)).
 
 **Still**:
