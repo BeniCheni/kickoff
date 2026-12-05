@@ -78,7 +78,7 @@ STOP AND REPORT if: the model is not Grok 4.7 High; elenchus already exists; the
 ## Continuation, Mon 16 Nov 2026, about 1 PM
 
 Beni ran the brief above with `agent --model grok-4.7-high --workspace
-/Users/benicheni/code/elenchus --trust`. Cursor confirmed Grok 4.7 256K High on the Super tier
+~/code/elenchus --trust`. Cursor confirmed Grok 4.7 256K High on the Super tier
 (CLI `2026.11.13-eacade1`), found that `BeniCheni/elenchus` already existed, and stopped before
 any write, as Step 1 required. Beni had created the repository himself at 12:40 PM. The Planner
 checked its state and wrote this continuation for the same Cursor session. Delivered in chat;
@@ -87,7 +87,7 @@ archive copy.
 ````text
 Continuation — Beni created BeniCheni/elenchus himself; adopt it and go on (the Planner, Mon 16 Nov 2026)
 
-Your stop was right: the brief said to stop if the repository existed. Beni created it at 12:40 PM EST, and it is the repository to use. The Planner checked it at about 1 PM: public; default branch main; one commit, 11d9e53 "first commit" by Benjamin Chen, whose README.md is the single line "# elenchus"; no other branch, no pull request, no ruleset, no licence, and Pages off. Your workspace, /Users/benicheni/code/elenchus, is a clean clone of it on main.
+Your stop was right: the brief said to stop if the repository existed. Beni created it at 12:40 PM EST, and it is the repository to use. The Planner checked it at about 1 PM: public; default branch main; one commit, 11d9e53 "first commit" by Benjamin Chen, whose README.md is the single line "# elenchus"; no other branch, no pull request, no ruleset, no licence, and Pages off. Your workspace, ~/code/elenchus, is a clean clone of it on main.
 
 STEP 1 IS REPLACED BY THIS. First confirm the repository still matches every item above; if anything differs (another commit, branch, pull request or ruleset, or a visibility other than public), stop and report. Then push nothing to main: 11d9e53 stays its only commit until Beni merges your sprint-1 pull request. The default branch is already main, which is what the layout's first condition needs, so the replay branches may be pushed when Step 3 reaches them. Everything Step 1 would have put on main (the README's text, the MIT LICENSE, .gitignore, package.json and package-lock.json) goes on sprint-1 instead, branched from 11d9e53, so the sprint-1 pull request carries all of it for review. Keep the README's first line, "# elenchus", as Beni wrote it.
 

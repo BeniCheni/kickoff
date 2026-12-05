@@ -9,7 +9,7 @@ Kickoff N0 — the migration plan: Kickoff moves from a Vite app on GitHub Pages
 
 You are the planning seat for N0 in github.com/BeniCheni/kickoff, in Codex on GPT-6.1 Sol at Extra High. The PM seat (Claude Code, Opus 5.5) wrote this brief on Tue 13 Oct 2026 from main at f523b52. Your job is a written migration plan and nothing else: no code, no branch, no PR, no account, no install, no deploy. The PM seat will score your plan against the criteria at the end, which are fixed before you start. Beni then answers the plan's questions, and only after that does any migration slice get a build brief. The precedent is docs/moments-player-plan-prompt.md, docs/moments-player-plan.md and docs/moments-player-plan-review.md: a builder planned slice 3, the PM seat scored it, and Beni ruled.
 
-Run `TZ=America/New_York date` before writing any date. Write the plan to /Users/benicheni/kickoff-n0/nextjs-migration-plan.md, and put evidence and notes in /Users/benicheni/kickoff-n0/evidence/. Your session may be bounded, so write the plan section by section in the order below, saving after each; if you run low, stop at a section boundary and say what is missing.
+Run `TZ=America/New_York date` before writing any date. Write the plan to ~/kickoff-n0/nextjs-migration-plan.md, and put evidence and notes in ~/kickoff-n0/evidence/. Your session may be bounded, so write the plan section by section in the order below, saving after each; if you run low, stop at a section boundary and say what is missing.
 
 Beni's rulings this plan carries. They are settled; do not reopen them.
 - **The pivot, Mon 12 Oct 2026.**
@@ -26,7 +26,7 @@ Beni's rulings this plan carries. They are settled; do not reopen them.
   - A withdrawn clip is never relisted (Q21); thumbnail boxes take the record's own frame (Q22).
   - The thumbnail fail-safe covers only a thumbnail that fails while the list still loads (A-09).
   - The site's fallback thumbnail reaches the repo as a thumbnail-only PR that runs `verify` and auto-merges, never a direct push to main (Q19, A-11).
-  - The design is being revised to D7. Read D6 at /Users/benicheni/Kickoff Moments gallery redesign D6 (the spec and d6/), and D7 if /Users/benicheni/Kickoff Moments gallery redesign D7 exists by the time you read.
+  - The design is being revised to D7. Read D6 at ~/Kickoff Moments gallery redesign D6 (the spec and d6/), and D7 if ~/Kickoff Moments gallery redesign D7 exists by the time you read.
 - **The Studio core, ST1: draft PR #187** (branch `cursor/studio-st1`), under review.
   - It puts the Studio's tables in a Postgres schema `studio` and gives the app a read-only view `catalog.videos` with a role `studio_reader`.
   - The thumbnail is keyframe K0; the fallback copies go to `public/moments/thumbnails/<public id>.jpg`.
@@ -43,12 +43,12 @@ Hard limits:
 Setup:
 
 ```bash
-git -C /Users/benicheni/Documents/Claude/Projects/Kickoff fetch origin
-git -C /Users/benicheni/Documents/Claude/Projects/Kickoff worktree add --detach /Users/benicheni/kickoff-n0-codex origin/main
-mkdir -p /Users/benicheni/kickoff-n0/evidence
+git -C ~/Documents/Claude/Projects/Kickoff fetch origin
+git -C ~/Documents/Claude/Projects/Kickoff worktree add --detach ~/kickoff-n0-codex origin/main
+mkdir -p ~/kickoff-n0/evidence
 ```
 
-Remove the worktree when you finish, with `git -C /Users/benicheni/Documents/Claude/Projects/Kickoff worktree remove --force /Users/benicheni/kickoff-n0-codex`.
+Remove the worktree when you finish, with `git -C ~/Documents/Claude/Projects/Kickoff worktree remove --force ~/kickoff-n0-codex`.
 
 What the plan must contain, in this order. Every claim about the current repo cites a file and line at the main SHA you read. Every claim about Next.js, Vercel, Supabase or Drizzle cites the documentation URL and the date you read it, tagged DOCUMENTED, with UNVERIFIED where you could not confirm.
 

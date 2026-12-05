@@ -9,7 +9,7 @@ $kickoff-design-review
 
 Moments D7 — Pass 2.5 synthesis: re-check Claude Design's D7 and its answers against your own D6 findings D-46 to D-57, and against Beni's answers to Q13–Q22 and A-09–A-11 (Codex, GPT-6.1 Sol High)
 
-You are the Pass 2.5 synthesis seat for a design in github.com/BeniCheni/kickoff, in Codex on GPT-6.1 Sol at High. On Mon 12 Oct a Codex session gave D6 its Pass 1 cold review (/Users/benicheni/kickoff-d6-review/d6-cold-review.md): 12 findings, D-46 to D-57 (3 high, 7 medium, 2 low), and adjudication items. That chat is closed. Beni then answered every open question, all as recommended: Q13 Native, Q14 Theater, Q15 Keep, Q16 On (you had recommended Off), Q17 Key, Q18 Remove, Q19 PR, Q20 Query, Q21 No, Q22 Record, A-09 Scoped, A-10 Pause, A-11 Preserve. The PM seat (Claude Code) sent Claude Design a Pass 1.5 brief carrying your findings and his answers (/Users/benicheni/kickoff-s55-run/d6-rebuttal-brief.md). Claude Design (Fable 5.1 Extra, the builder) answered with D7: all 12 accepted, every answer folded in.
+You are the Pass 2.5 synthesis seat for a design in github.com/BeniCheni/kickoff, in Codex on GPT-6.1 Sol at High. On Mon 12 Oct a Codex session gave D6 its Pass 1 cold review (~/kickoff-d6-review/d6-cold-review.md): 12 findings, D-46 to D-57 (3 high, 7 medium, 2 low), and adjudication items. That chat is closed. Beni then answered every open question, all as recommended: Q13 Native, Q14 Theater, Q15 Keep, Q16 On (you had recommended Off), Q17 Key, Q18 Remove, Q19 PR, Q20 Query, Q21 No, Q22 Record, A-09 Scoped, A-10 Pause, A-11 Preserve. The PM seat (Claude Code) sent Claude Design a Pass 1.5 brief carrying your findings and his answers (~/kickoff-s55-run/d6-rebuttal-brief.md). Claude Design (Fable 5.1 Extra, the builder) answered with D7: all 12 accepted, every answer folded in.
 
 Read the kickoff-design-review skill (.agents/skills/kickoff-design-review/SKILL.md and references/browser-evidence.md) by hand first. This is its "2.5 synthesis": re-run every fixed claim against the new revision, keep the IDs, and surface what is unresolved to Beni. Earlier conclusions stay unproven until you check them here. You do not redesign, edit the artifact or write product code, and you answer nothing for Beni. D7's response file is the builder describing its own work: use it to find the changes, then judge each by your own Pass 1 acceptance test.
 
@@ -20,17 +20,17 @@ Hard limits, as in Pass 1. Nothing under ~/s4b or ~/kickoff-s4b. The folder's _d
 Setup:
 
 ```bash
-git -C /Users/benicheni/Documents/Claude/Projects/Kickoff fetch origin
-git -C /Users/benicheni/Documents/Claude/Projects/Kickoff worktree add --detach /Users/benicheni/kickoff-d7-review-codex origin/main
-git -C /Users/benicheni/kickoff-d7-review-codex log --oneline -3
-cd "/Users/benicheni/Kickoff Moments gallery redesign D7" && shasum -a 256 -c "Kickoff Moments - D7 manifest.sha256"
-shasum -a 256 "/Users/benicheni/Kickoff Moments gallery redesign D7/Kickoff Moments - D7 manifest.sha256"
-cd "/Users/benicheni/Kickoff Moments gallery redesign D7" && find . -type f ! -name '.DS_Store' -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 > /Users/benicheni/kickoff-d6-review/d7-folder-manifest.sha256
-diff /Users/benicheni/kickoff-s55-run/d7-folder-manifest.sha256 /Users/benicheni/kickoff-d6-review/d7-folder-manifest.sha256
+git -C ~/Documents/Claude/Projects/Kickoff fetch origin
+git -C ~/Documents/Claude/Projects/Kickoff worktree add --detach ~/kickoff-d7-review-codex origin/main
+git -C ~/kickoff-d7-review-codex log --oneline -3
+cd "~/Kickoff Moments gallery redesign D7" && shasum -a 256 -c "Kickoff Moments - D7 manifest.sha256"
+shasum -a 256 "~/Kickoff Moments gallery redesign D7/Kickoff Moments - D7 manifest.sha256"
+cd "~/Kickoff Moments gallery redesign D7" && find . -type f ! -name '.DS_Store' -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 > ~/kickoff-d6-review/d7-folder-manifest.sha256
+diff ~/kickoff-s55-run/d7-folder-manifest.sha256 ~/kickoff-d6-review/d7-folder-manifest.sha256
 gh pr view 187 --repo BeniCheni/kickoff --json state,headRefOid,headRefName
 ```
 
-The target. /Users/benicheni/Kickoff Moments gallery redesign D7. Its fingerprint is the SHA-256 of "Kickoff Moments - D7 manifest.sha256" itself: ae87dd042c7629dbf88c63ae8dfebdc487e2c1033c92a3304b25589bae85cb2c. The manifest's 14 files are the D7 canvas, spec and response, d7/data.js, d7/image-slot.js, d7/spec.md, d7/support.js, and the seven _ds files the canvas links. On Tue 13 Oct at 01:14 ET the PM seat checked:
+The target. ~/Kickoff Moments gallery redesign D7. Its fingerprint is the SHA-256 of "Kickoff Moments - D7 manifest.sha256" itself: ae87dd042c7629dbf88c63ae8dfebdc487e2c1033c92a3304b25589bae85cb2c. The manifest's 14 files are the D7 canvas, spec and response, d7/data.js, d7/image-slot.js, d7/spec.md, d7/support.js, and the seven _ds files the canvas links. On Tue 13 Oct at 01:14 ET the PM seat checked:
 - all 14 lines pass, and the fingerprint reproduces;
 - the folder holds 108 files; its whole-folder manifest is ~/kickoff-s55-run/d7-folder-manifest.sha256, SHA-256 584a0e176e16fc8c3570bc92b745eaba5ae1324cdd06731383708e77f599e901;
 - every D6 file is byte-identical to the reviewed D6 folder, except .thumbnail and github.md;
@@ -75,7 +75,7 @@ The blocks, in order. Every claim needs a probe you ran or a page you read.
    - **The verdict:** ready for the build plan, ready after named fixes, or blocked.
    - **The test list.** The implementation-plan tests that stay open, merged from Pass 1's Not verified and this pass: playback and the single element, the autoplay policy in Safari and iOS, the screen-reader announcement count, the server's read-only views, Storage Range and delete, the fallback PR protocol, the privacy audit at migration, and any you add.
 
-Output. One report at /Users/benicheni/kickoff-d6-review/d7-synthesis.md; leave d6-cold-review.md untouched. Head it with your seat, the date, the D7 fingerprint, the folder-manifest hash you computed, the worktree SHA, PR #187's head, and the Chrome version. Then:
+Output. One report at ~/kickoff-d6-review/d7-synthesis.md; leave d6-cold-review.md untouched. Head it with your seat, the date, the D7 fingerprint, the folder-manifest hash you computed, the worktree SHA, PR #187's head, and the Chrome version. Then:
 - the evidence index (P-22 onward);
 - an outcome table;
 - new findings in the Pass 1 shape;
@@ -85,7 +85,7 @@ Output. One report at /Users/benicheni/kickoff-d6-review/d7-synthesis.md; leave 
 - the blocks completed;
 - the verdict and the test list.
 
-Nothing goes to GitHub. Then, in chat, for Beni: the verdict in one line; one line per open or new finding; any new question, one per line. Remove the worktree with `git -C /Users/benicheni/Documents/Claude/Projects/Kickoff worktree remove /Users/benicheni/kickoff-d7-review-codex` (add `--force` only if you built the acceptance app inside it), stop the servers, close Chrome, and stop.
+Nothing goes to GitHub. Then, in chat, for Beni: the verdict in one line; one line per open or new finding; any new question, one per line. Remove the worktree with `git -C ~/Documents/Claude/Projects/Kickoff worktree remove ~/kickoff-d7-review-codex` (add `--force` only if you built the acceptance app inside it), stop the servers, close Chrome, and stop.
 
 Appendix PM: the PM seat's pre-read of D7, Tue 13 Oct 2026, from the response file and spot reads of d7/data.js. Claims to verify, not findings.
 - PM-7 (block 3, D-50). The hidden status region announces when a countdown starts and when it is cancelled. The PM seat found no announcement for the moment the next video actually starts by itself: the h1 changes and focus stays put. Judge whether a screen-reader user is told that playback moved to the next video (WCAG 4.1.3, status messages), and whether that is a gap in D7 or acceptable as designed.

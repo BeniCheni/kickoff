@@ -14,11 +14,11 @@ Delivered in chat in a fenced block, one line per paragraph. This copy is the ar
 ````text
 Kickoff — #370, re-read after the changelog line (the cold reader, Claude Code, Opus 5.5 High)
 
-FIRST: a pasted prompt can lose lines, so work from the archived copy: git -C /Users/benicheni/code/kickoff show claude/track-a-archive-8:docs/test-git-env-reread-3-prompt.md. Your first brief, claude/track-a-archive-8:docs/test-git-env-review-prompt.md, still binds you: read-only, one PR comment, no /kickoff-pr-review, no merge.
+FIRST: a pasted prompt can lose lines, so work from the archived copy: git -C ~/code/kickoff show claude/track-a-archive-8:docs/test-git-env-reread-3-prompt.md. Your first brief, claude/track-a-archive-8:docs/test-git-env-review-prompt.md, still binds you: read-only, one PR comment, no /kickoff-pr-review, no merge.
 
 WHAT CHANGED. Beni ruled on your round 2's finding 4 on Tue 24 Nov 2026 at about 9:00 AM EST: "Reader's line". Cursor on Grok 4.7 Medium (a third vendor, chosen by Beni for this one docs line) pushed cd48aa8a73ce605f9c6c332a1cab5063e913f7e3 on codex/test-git-env, one commit over 6015fe0, marked the PR ready and posted a comment headed "Changelog line — Cursor (Grok 4.7 Medium)". Its claims are leads, not findings: verify each yourself.
 
-WHERE. Your worktree /Users/benicheni/code/kickoff-pr370-read: git -C /Users/benicheni/code/kickoff fetch origin, then git -C /Users/benicheni/code/kickoff-pr370-read checkout --detach cd48aa8, then npm ci. Receipts under /Users/benicheni/code/kickoff-receipts/pr370-read/round-3/. Run TZ=America/New_York date before writing any date.
+WHERE. Your worktree ~/code/kickoff-pr370-read: git -C ~/code/kickoff fetch origin, then git -C ~/code/kickoff-pr370-read checkout --detach cd48aa8, then npm ci. Receipts under ~/code/kickoff-receipts/pr370-read/round-3/. Run TZ=America/New_York date before writing any date.
 
 CHECK. This round is small, so keep the read small.
 - Scope: git diff --stat 6015fe0 cd48aa8 is one insertion in CHANGELOG.md; git log --format='%an <%ae>' 6015fe0..cd48aa8 names Cursor; nothing under tests/, vite.config.ts or any tier 3 path moved.

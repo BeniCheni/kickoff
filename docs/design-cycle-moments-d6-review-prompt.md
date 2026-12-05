@@ -29,17 +29,17 @@ Hard limits. Nothing under ~/s4b or ~/kickoff-s4b. The design folder's _ds/ is t
 Setup:
 
 ```bash
-git -C /Users/benicheni/Documents/Claude/Projects/Kickoff fetch origin
-git -C /Users/benicheni/Documents/Claude/Projects/Kickoff worktree add --detach /Users/benicheni/kickoff-d6-review-codex origin/main
-git -C /Users/benicheni/kickoff-d6-review-codex log --oneline -3
-mkdir -p /Users/benicheni/kickoff-d6-review/evidence /Users/benicheni/kickoff-d6-review/probes
-cd "/Users/benicheni/Kickoff Moments gallery redesign D6" && shasum -a 256 -c "Kickoff Moments - D6 manifest.sha256"
-shasum -a 256 "/Users/benicheni/Kickoff Moments gallery redesign D6/Kickoff Moments - D6 manifest.sha256"
-cd "/Users/benicheni/Kickoff Moments gallery redesign D6" && find . -type f ! -name '.DS_Store' -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 > /Users/benicheni/kickoff-d6-review/folder-manifest.sha256
-diff /Users/benicheni/kickoff-s55-run/d6-folder-manifest.sha256 /Users/benicheni/kickoff-d6-review/folder-manifest.sha256
+git -C ~/Documents/Claude/Projects/Kickoff fetch origin
+git -C ~/Documents/Claude/Projects/Kickoff worktree add --detach ~/kickoff-d6-review-codex origin/main
+git -C ~/kickoff-d6-review-codex log --oneline -3
+mkdir -p ~/kickoff-d6-review/evidence ~/kickoff-d6-review/probes
+cd "~/Kickoff Moments gallery redesign D6" && shasum -a 256 -c "Kickoff Moments - D6 manifest.sha256"
+shasum -a 256 "~/Kickoff Moments gallery redesign D6/Kickoff Moments - D6 manifest.sha256"
+cd "~/Kickoff Moments gallery redesign D6" && find . -type f ! -name '.DS_Store' -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 > ~/kickoff-d6-review/folder-manifest.sha256
+diff ~/kickoff-s55-run/d6-folder-manifest.sha256 ~/kickoff-d6-review/folder-manifest.sha256
 ```
 
-The target. /Users/benicheni/Kickoff Moments gallery redesign D6 is a new Claude Design project; D1–D5 are not in it. The D6 fingerprint, the SHA-256 of "Kickoff Moments - D6 manifest.sha256" itself, is c3812bf334aeb68832d9c3e1821a163440cda0446c8b92044a6142d7f2c77478, over 6 files: the canvas `Kickoff Moments - D6 design canvas.dc.html`, the spec (byte-identical to d6/spec.md), d6/data.js, d6/image-slot.js and d6/support.js. On Mon 12 Oct the PM seat checked:
+The target. ~/Kickoff Moments gallery redesign D6 is a new Claude Design project; D1–D5 are not in it. The D6 fingerprint, the SHA-256 of "Kickoff Moments - D6 manifest.sha256" itself, is c3812bf334aeb68832d9c3e1821a163440cda0446c8b92044a6142d7f2c77478, over 6 files: the canvas `Kickoff Moments - D6 design canvas.dc.html`, the spec (byte-identical to d6/spec.md), d6/data.js, d6/image-slot.js and d6/support.js. On Mon 12 Oct the PM seat checked:
 - all 6 lines pass, and the fingerprint reproduces;
 - the folder holds 30 files; its whole-folder manifest is ~/kickoff-s55-run/d6-folder-manifest.sha256, SHA-256 57192aa44739272b5482cb1fc9f776cb80e39b866952bb95c282475b21a2fda1;
 - the four files under docs/ are byte-identical to main's at f523b52, copied there for reference, and not D6 outputs;
@@ -47,7 +47,7 @@ The target. /Users/benicheni/Kickoff Moments gallery redesign D6 is a new Claude
 
 If any check differs, stop and report. Main is f523b52 or later; record the head you read.
 
-Render. Serve the folder: `python3 -m http.server 8765 --bind 127.0.0.1 --directory "/Users/benicheni/Kickoff Moments gallery redesign D6"`. Open the canvas over 127.0.0.1 with the tab visible; it needs unpkg for React, so say if that fails. Use your browser surface, or the installed Chrome headless over CDP from scripts in ~/kickoff-d6-review/probes (your Pass 2.5 scripts in ~/kickoff-d2-review/probes are there to adapt). Measure with computed styles, rects and the accessibility tree, not with the canvas's own printed probes. Its "expected" values are computed by d6/data.js `geo()`, so they are the canvas agreeing with itself. Number evidence from P-01 in this new folder, and findings from D-46: D-01 to D-45 belong to earlier Moments design cycles and are never reused. Stop the server and close Chrome at the end.
+Render. Serve the folder: `python3 -m http.server 8765 --bind 127.0.0.1 --directory "~/Kickoff Moments gallery redesign D6"`. Open the canvas over 127.0.0.1 with the tab visible; it needs unpkg for React, so say if that fails. Use your browser surface, or the installed Chrome headless over CDP from scripts in ~/kickoff-d6-review/probes (your Pass 2.5 scripts in ~/kickoff-d2-review/probes are there to adapt). Measure with computed styles, rects and the accessibility tree, not with the canvas's own printed probes. Its "expected" values are computed by d6/data.js `geo()`, so they are the canvas agreeing with itself. Number evidence from P-01 in this new folder, and findings from D-46: D-01 to D-45 belong to earlier Moments design cycles and are never reused. Stop the server and close Chrome at the end.
 
 The blocks, in order. Every claim needs a probe you ran or a page you read.
 
@@ -81,7 +81,7 @@ The blocks, in order. Every claim needs a probe you ran or a page you read.
    - **Motion.** The inventory in no-preference and reduce, with Emulation.setEmulatedMedia: no new motion beyond the lens switcher's existing 180 ms token.
    - **Accessible names.** Compute them on the gallery, watch, privacy and Studio frames, independently of H3.
 
-Output. One report at /Users/benicheni/kickoff-d6-review/d6-cold-review.md. Head it with your seat, the date, the D6 fingerprint, your folder-manifest hash, the worktree SHA and the browser and version. Then:
+Output. One report at ~/kickoff-d6-review/d6-cold-review.md. Head it with your seat, the date, the D6 fingerprint, your folder-manifest hash, the worktree SHA and the browser and version. Then:
 - an evidence index (P-01 onward);
 - findings from D-46, each with severity (high when a builder or reader would ship or meet something false, non-compliant or inaccessible; medium for recoverable friction or a gap the builder must guess around; low for local polish), its location, expected and observed, the probe, the impact, and an acceptance or overturn test;
 - verified facts; design interpretation; proposed improvements;
@@ -90,7 +90,7 @@ Output. One report at /Users/benicheni/kickoff-d6-review/d6-cold-review.md. Head
 - the Appendix PM ledger;
 - the blocks completed, and the verdict: ready for adjudication and the build plan, ready after named design fixes, or blocked.
 
-Nothing goes to GitHub. Then, in chat, for Beni: the verdict in one line; one line per high or medium finding; the count of lows; and the adjudication list, one line per question. Remove the worktree with `git -C /Users/benicheni/Documents/Claude/Projects/Kickoff worktree remove /Users/benicheni/kickoff-d6-review-codex`, stop the server, close Chrome, and stop.
+Nothing goes to GitHub. Then, in chat, for Beni: the verdict in one line; one line per high or medium finding; the count of lows; and the adjudication list, one line per question. Remove the worktree with `git -C ~/Documents/Claude/Projects/Kickoff worktree remove ~/kickoff-d6-review-codex`, stop the server, close Chrome, and stop.
 
 Appendix PM: the PM seat's pre-read of D6, Mon 12 Oct 2026. Claims to verify, not findings.
 - PM-1 (block 1). The canvas runs a root `support.js` outside the manifest; it is byte-identical to the manifested d6/support.js today, but the fingerprint would not notice if it changed. Decide whether that is a pin gap worth a finding.

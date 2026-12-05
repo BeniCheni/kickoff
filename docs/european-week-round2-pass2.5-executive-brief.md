@@ -159,7 +159,7 @@ test -n "$MERGE_SHA"
 test "$(git rev-parse origin/main)" = "$MERGE_SHA"
 git tag -a v0.5.0 -m "v0.5.0 — Kickoff learns the European week" "$MERGE_SHA"
 git push origin v0.5.0
-MAIN_CHECKOUT=/Users/benicheni/Documents/Claude/Projects/Kickoff
+MAIN_CHECKOUT=~/Documents/Claude/Projects/Kickoff
 test "$(git -C "$MAIN_CHECKOUT" branch --show-current)" = main
 test -z "$(git -C "$MAIN_CHECKOUT" status --porcelain)"
 git -C "$MAIN_CHECKOUT" pull --ff-only

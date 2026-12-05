@@ -23,19 +23,19 @@ What the PM seat found at 2:09 PM EST:
 The PM seat read the PR body, the `CLAUDE.md` and pointer diffs, and the head's `SKILL.md` to
 its line 120. It ran no test.
 
-The worktree: `git worktree add --detach /Users/benicheni/code/kickoff-pr388-review 26da6db…`
+The worktree: `git worktree add --detach ~/code/kickoff-pr388-review 26da6db…`
 ran at 2:10 PM EST. Delivered in chat in a four-backtick fenced block, one line per paragraph.
 This copy is the archive.
 
 ```bash
-cd /Users/benicheni/code/kickoff-pr388-review && claude --model claude-fable-5-2 --effort xhigh
+cd ~/code/kickoff-pr388-review && claude --model claude-fable-5-2 --effort xhigh
 ```
 
 ````text
 You are Pass 1, the cold reviewer of Kickoff PR #388, a fresh Claude Code session on `claude-fable-5-2` at xhigh, report-only. If you are not, stop and say so.
-FIRST: read this whole brief from its archive with `git -C /Users/benicheni/code/kickoff show claude/review-skill-review-archive:docs/review-skill-tiers-review-prompt.md`. A long paste can drop lines without telling you, and the archive copy is the one of record. If what you see here differs from it, follow the archive and say so.
+FIRST: read this whole brief from its archive with `git -C ~/code/kickoff show claude/review-skill-review-archive:docs/review-skill-tiers-review-prompt.md`. A long paste can drop lines without telling you, and the archive copy is the one of record. If what you see here differs from it, follow the archive and say so.
 Kickoff PR #388 (workstream 2: the review skill and `CLAUDE.md:33` catch up with the tiers): Pass 1, cold review
-You are Pass 1 of the 360 cycle for PR #388 in github.com/BeniCheni/kickoff, branch `codex/review-skill-tiers` into `main`. You wrote none of this PR. Beni started you in `/Users/benicheni/code/kickoff-pr388-review`, a detached worktree at the head `26da6db42898617b0f70e08fd9b0c328ea1f83bc`. Name the model and effort that actually ran at the top of your comment. The PM seat (Claude Code, Opus 5.5) wrote this at 2:12 PM EST on Wed 25 Nov 2026. Treat the repository as ground truth and this brief as a map of it. Run `TZ=America/New_York date` before you write any date.
+You are Pass 1 of the 360 cycle for PR #388 in github.com/BeniCheni/kickoff, branch `codex/review-skill-tiers` into `main`. You wrote none of this PR. Beni started you in `~/code/kickoff-pr388-review`, a detached worktree at the head `26da6db42898617b0f70e08fd9b0c328ea1f83bc`. Name the model and effort that actually ran at the top of your comment. The PM seat (Claude Code, Opus 5.5) wrote this at 2:12 PM EST on Wed 25 Nov 2026. Treat the repository as ground truth and this brief as a map of it. Run `TZ=America/New_York date` before you write any date.
 THE METHOD, AND WHY IT IS NOT THE SKILL. This PR rewrites `/kickoff-pr-review`, the method a review would normally load. So this review does not run under the skill at either base or head, and you should not type `/kickoff-pr-review`. The method is `CLAUDE.md`, `AGENTS.md` ("Review tiers" and "Tier 3 paths"), the README's "🤖 How it gets built", and this brief. The skill at `bafb1f1` and at `26da6db` are your subject. Read all of `CLAUDE.md`, those two sections of `AGENTS.md` and that README section first; they are the source the PR must conform to.
 OUTPUT STYLE. If this session runs in the Learning output style, keep it out of the deliverable: no Learn-by-Doing request, no TODO(human), and no insight box in the PR comment.
 WHO BUILT IT. Codex built #388 on `gpt-6.2-sol` at xhigh. Its first commit, `4f5339c`, is the PM seat's brief, cherry-picked from the local branch `claude/review-skill-archive`; confirm only that `git diff 1d81af1 4f5339c` prints nothing. Your subject is `1aed6fc` and `26da6db`, measured against that brief, and against `AGENTS.md` and the README, which win wherever the brief disagrees with them. Beni ruled the workstream Tier 3 on Tue 24 Nov at 11:48 AM EST. Pass 1 is report-only. Codex holds Pass 2 and every fix. Pass 2.5 is a fresh Claude Code session on `claude-opus-5-5` that writes nothing, and Beni's word merges.
@@ -92,14 +92,14 @@ Codex works in `~/code/kickoff-review-skill` on `codex/review-skill-tiers`. Deli
 a four-backtick fenced block, one line per paragraph. This copy is the archive.
 
 ```bash
-codex -m gpt-6.2-sol -c model_reasoning_effort=xhigh -s workspace-write -a on-request -C /Users/benicheni/code/kickoff-review-skill
+codex -m gpt-6.2-sol -c model_reasoning_effort=xhigh -s workspace-write -a on-request -C ~/code/kickoff-review-skill
 ```
 
 ````text
 You are Codex, the builder of Kickoff PR #388, on `gpt-6.2-sol` at xhigh. If you are not, stop and say so.
-FIRST: read this whole brief from its archive with `git -C /Users/benicheni/code/kickoff show claude/review-skill-review-archive:docs/review-skill-tiers-review-prompt.md`, the section headed "Pass 1.5". A long paste can drop lines without telling you, and the archive copy is the one of record. If what you see here differs from it, follow the archive and say so.
+FIRST: read this whole brief from its archive with `git -C ~/code/kickoff show claude/review-skill-review-archive:docs/review-skill-tiers-review-prompt.md`, the section headed "Pass 1.5". A long paste can drop lines without telling you, and the archive copy is the one of record. If what you see here differs from it, follow the archive and say so.
 Kickoff PR #388 (workstream 2: the review skill and the tiers): Pass 2, the builder's rebuttal and fix round
-You are the builder of #388 in github.com/BeniCheni/kickoff, branch `codex/review-skill-tiers` into `main`, working in `/Users/benicheni/code/kickoff-review-skill`. This is Pass 2 of the six-pass 360: you answer Pass 1's cold review finding by finding, and you make the fixes. The PR rewrites the review skill, so the skill is your subject, not your method: the method is `CLAUDE.md`, `AGENTS.md` ("Review tiers" and "Tier 3 paths"), the README's "🤖 How it gets built", your implementation brief (`docs/review-skill-tiers-implementation-prompt.md`) and this brief. You may use the head's `pr-comment.md` for the comment's shape. The PM seat (Claude Code, Opus 5.5) wrote this at 2:54 PM EST on Wed 25 Nov 2026, with the head at `26da6db`. Treat the repository as ground truth and this brief as a map of it. Run `TZ=America/New_York date` before you write any date.
+You are the builder of #388 in github.com/BeniCheni/kickoff, branch `codex/review-skill-tiers` into `main`, working in `~/code/kickoff-review-skill`. This is Pass 2 of the six-pass 360: you answer Pass 1's cold review finding by finding, and you make the fixes. The PR rewrites the review skill, so the skill is your subject, not your method: the method is `CLAUDE.md`, `AGENTS.md` ("Review tiers" and "Tier 3 paths"), the README's "🤖 How it gets built", your implementation brief (`docs/review-skill-tiers-implementation-prompt.md`) and this brief. You may use the head's `pr-comment.md` for the comment's shape. The PM seat (Claude Code, Opus 5.5) wrote this at 2:54 PM EST on Wed 25 Nov 2026, with the head at `26da6db`. Treat the repository as ground truth and this brief as a map of it. Run `TZ=America/New_York date` before you write any date.
 READ PASS 1 FIRST. Fetch it with `gh api repos/BeniCheni/kickoff/issues/comments/7172450302 --jq .body` and read all of it, the collapsed classification of removed lines and the out-of-scope list included, before you change anything. It was written by Claude Code on `claude-fable-5-2` at xhigh in a fresh session, report-only, not under the skill. Its verdict was "Mergeable after fixes": findings 1 and 2 medium, 3 to 11 low. This brief uses its numbers.
 BENI'S RULINGS, Wed 25 Nov 2026, about 2:53 PM EST, each a Yes. These are his and are not yours to contest. Make each change, and in your comment mark the findings they settle "fixed per Beni's Qn" with the commit. Where a ruling leaves the wording to you, choose it, and say what you chose.
 Q1, Yes (Pass 1's call 1, and finding 6). The skill keeps its eight-clause checklist as a Tier 2 condition for merging, on top of `AGENTS.md`'s "Mergeable now" and `verify` green at the tip. Say in the skill, once, that the checklist is the skill's own discipline and that `AGENTS.md`'s two conditions stay the floor. Then make finding 6's change: an unmet clause that describes Tier 3 ground (Pass 1 names 1, 2, 6, 7 and 8; check its mapping against `AGENTS.md` and say if you disagree) means the PR is Tier 3, and the reviewer raises it rather than only declining to merge.
@@ -147,21 +147,21 @@ What the PM seat checked at 3:27 PM EST:
 - The PM seat read the fix diff for `CLAUDE.md`, both `.agents` skills and `releases.md`, and
   Codex's comment. It read the skill's fix diff only through the PR body.
 
-The worktree exists: `git worktree add --detach /Users/benicheni/code/kickoff-pr388-synthesis
+The worktree exists: `git worktree add --detach ~/code/kickoff-pr388-synthesis
 298790b…` ran at 3:28 PM EST. Pass 2.5 is a fresh session that wrote neither the build, the
 fixes, Pass 1 nor the briefs. Like Pass 1, it does not run under the skill this PR rewrites.
 Delivered in chat in a four-backtick fenced block, one line per paragraph. This copy is the
 archive.
 
 ```bash
-cd /Users/benicheni/code/kickoff-pr388-synthesis && claude --model claude-opus-5-5 --effort xhigh
+cd ~/code/kickoff-pr388-synthesis && claude --model claude-opus-5-5 --effort xhigh
 ```
 
 ````text
 You are Pass 2.5, the synthesis seat for Kickoff PR #388, a fresh Claude Code session on `claude-opus-5-5` at xhigh that writes nothing. If you are not, stop and say so.
-FIRST: read this whole brief from its archive with `git -C /Users/benicheni/code/kickoff show claude/review-skill-review-archive:docs/review-skill-tiers-review-prompt.md`, the section headed "Pass 2.5". A long paste can drop lines without telling you, and the archive copy is the one of record. If what you see here differs from it, follow the archive and say so.
+FIRST: read this whole brief from its archive with `git -C ~/code/kickoff show claude/review-skill-review-archive:docs/review-skill-tiers-review-prompt.md`, the section headed "Pass 2.5". A long paste can drop lines without telling you, and the archive copy is the one of record. If what you see here differs from it, follow the archive and say so.
 Kickoff PR #388 (workstream 2: the review skill and the tiers): Pass 2.5, the synthesis
-You are Pass 2.5 of the 360 cycle for PR #388 in github.com/BeniCheni/kickoff, branch `codex/review-skill-tiers` into `main`. You wrote none of this PR: not the build, the fixes, Pass 1 or the briefs. Beni started you in `/Users/benicheni/code/kickoff-pr388-synthesis`, a detached worktree at the Pass 2 head `298790b7d7c1a02aad8120fba36f4e421364aa83`. Name the model and effort that actually ran at the top of your comment. The PM seat (Claude Code, Opus 5.5) wrote this at 3:29 PM EST on Wed 25 Nov 2026. Treat the repository as ground truth and this brief as a map of it. Run `TZ=America/New_York date` before you write any date.
+You are Pass 2.5 of the 360 cycle for PR #388 in github.com/BeniCheni/kickoff, branch `codex/review-skill-tiers` into `main`. You wrote none of this PR: not the build, the fixes, Pass 1 or the briefs. Beni started you in `~/code/kickoff-pr388-synthesis`, a detached worktree at the Pass 2 head `298790b7d7c1a02aad8120fba36f4e421364aa83`. Name the model and effort that actually ran at the top of your comment. The PM seat (Claude Code, Opus 5.5) wrote this at 3:29 PM EST on Wed 25 Nov 2026. Treat the repository as ground truth and this brief as a map of it. Run `TZ=America/New_York date` before you write any date.
 THE METHOD, AND WHY IT IS NOT THE SKILL. This PR rewrites `/kickoff-pr-review`, so this pass does not run under the skill at either end, and you should not type `/kickoff-pr-review`. The method is `CLAUDE.md`, `AGENTS.md` ("Review tiers" and "Tier 3 paths"), the README's "🤖 How it gets built", and this brief. The skill at `bafb1f1` and at `298790b` is your subject. Read all of `CLAUDE.md`, those two sections of `AGENTS.md` and that README section first. You may use the head's `executive-brief.md` for the brief's shape and its `pr-comment.md` for the comment's, and say where you departed from either.
 OUTPUT STYLE. If this session runs in the Learning output style, keep it out of the deliverables: no Learn-by-Doing request, no TODO(human), and no insight box in the PR comment or the Executive Summary Brief.
 WHAT YOU MAY WRITE. One PR comment on #388, and the Executive Summary Brief delivered in chat. Nothing else. Push no commit, edit no file, and do not touch the PR body, labels or draft state. Put any retro point or ideas candidate in your comment. The PM seat archives the Executive Summary Brief with the cycle's record.
@@ -382,11 +382,11 @@ Questions for the CEO
 Handoff block
 
 # 0 · Before the word (human): the branch-side / menu check, in a fresh session at the PR tip
-cd /Users/benicheni/code/kickoff-pr388-synthesis && claude
+cd ~/code/kickoff-pr388-synthesis && claude
 #   Type /kickoff-pr-review. Confirm the entry and the hint "<PR#> [--pass 1|2.5] [--no-merge]" appear in the / menu. Press Esc without running it, then /exit.
 
 # 1 · The squash, pinned to the reviewed head
-cd /Users/benicheni/code/kickoff
+cd ~/code/kickoff
 git fetch origin
 git rev-parse origin/main   # expect bafb1f1fa53c30f9b0009abd76d793b43686ae1f; if it moved, stop
 git merge-tree --write-tree origin/main 298790b7d7c1a02aad8120fba36f4e421364aa83   # expect 958a9cd581c8c5d9602b0d7be1ab2a2244ef7daa

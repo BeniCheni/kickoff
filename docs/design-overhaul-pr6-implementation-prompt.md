@@ -50,7 +50,7 @@ the archive.
 
 **Re-archived Wed 25 Nov 2026, about 9:10 PM EST.** The first archive, local commit `1507939` on
 `claude/overhaul-pr6-brief-archive`, was lost unpushed when the main checkout
-`/Users/benicheni/code/kickoff` was deleted at about 8:02 PM. This copy is that commit's file, taken
+`~/code/kickoff` was deleted at about 8:02 PM. This copy is that commit's file, taken
 unchanged from the PM seat's working folder (last written 6:48 PM, before the commit), with only
 this paragraph added. The brief's FIRST line still names the lost path, as delivered; Codex worked
 from the paste after the loss, by Beni's word, and PR #393 says so.
@@ -58,16 +58,16 @@ from the paste after the loss, by Beni's word, and PR #393 says so.
 ````text
 Kickoff design overhaul — PR 6: the Rack turns (build brief; into overhaul/second-edition)
 
-FIRST: a pasted brief can lose lines, so work from the archived copy: git -C /Users/benicheni/code/kickoff show claude/overhaul-pr6-brief-archive:docs/design-overhaul-pr6-implementation-prompt.md (if that branch is not on origin yet, ask Beni for the copy before you start). Where the paste and the archive differ, the archive wins; say so in the PR.
+FIRST: a pasted brief can lose lines, so work from the archived copy: git -C ~/code/kickoff show claude/overhaul-pr6-brief-archive:docs/design-overhaul-pr6-implementation-prompt.md (if that branch is not on origin yet, ask Beni for the copy before you start). Where the paste and the archive differ, the archive wins; say so in the PR.
 
-SEAT: Codex builds this PR, in a fresh session on gpt-6.2-astra at xhigh, started by Beni with codex -m gpt-6.2-astra -c model_reasoning_effort=xhigh -s workspace-write -a on-request -C /Users/benicheni/code. Tier 3, the six-pass 360: this PR replaces the assertion at tests/dom/poster.test.tsx:98, which is on AGENTS.md's Tier 3 list, and it may touch src/lib/lensSelectors.ts, which is too. The review follows README.md's "When Codex builds" column: the PM seat writes Passes 0 and 1.5, a fresh Claude Code session on claude-fable-5-2 sits Pass 1 report-only, you answer Pass 2 and run every fix round, a fresh Claude Code session on claude-opus-5-5 sits Pass 2.5 and writes nothing, and Beni's word merges. Name your model and effort in the PR body.
+SEAT: Codex builds this PR, in a fresh session on gpt-6.2-astra at xhigh, started by Beni with codex -m gpt-6.2-astra -c model_reasoning_effort=xhigh -s workspace-write -a on-request -C ~/code. Tier 3, the six-pass 360: this PR replaces the assertion at tests/dom/poster.test.tsx:98, which is on AGENTS.md's Tier 3 list, and it may touch src/lib/lensSelectors.ts, which is too. The review follows README.md's "When Codex builds" column: the PM seat writes Passes 0 and 1.5, a fresh Claude Code session on claude-fable-5-2 sits Pass 1 report-only, you answer Pass 2 and run every fix round, a fresh Claude Code session on claude-opus-5-5 sits Pass 2.5 and writes nothing, and Beni's word merges. Name your model and effort in the PR body.
 
 You are building one PR in github.com/BeniCheni/kickoff: PR 6 of the overhaul that builds Fergie Time's second edition into Fixtures and Table. It goes into the integration branch overhaul/second-edition, not main. PR 5 drew the Poster's Rack, markers and spines in their motion-off state and operated none of them. PR 6 makes the Rack turn and lets a reader open a book, in CSS and DOM only. Read CLAUDE.md and AGENTS.md first; they bind you. Then read:
 - docs/design-overhaul-plan.md: 1.2 (the Rack, Spine and shelf rows); 1.7, rows 9 and 10; 3, PR 6's row and its evidence entry; 5.1, 5.2 and 5.3 entire; 8.1 to 8.3; 10.4, strings 4, 17, 32 and 33;
 - docs/design-overhaul-plan-review.md, Beni's rulings, above all 15, 16 and 17;
 - docs/design/5-handoff/second-edition-handoff.md: section 5's "The Rack" and "Spine", and section 8 entire;
 - the boards in docs/design/5-handoff/: 03 (the Rack at rest, with Stop, markers and the hint), 06 (an opened book), 09 (the Rack's frames and its "For the build" notes), 17 (motion, above all panel 03, "Enter. Open. Rest.") and 19 (the UEFA week's eight markers);
-- the Poster-pass addendum and PR 5's build brief, which are on no merged branch yet: git -C /Users/benicheni/code/kickoff show claude/track-a-archive-8:docs/design/5-handoff/poster-pass-addendum.md and the same for docs/design-overhaul-pr5-implementation-prompt.md. The addendum's rulings 30 to 39 bind you;
+- the Poster-pass addendum and PR 5's build brief, which are on no merged branch yet: git -C ~/code/kickoff show claude/track-a-archive-8:docs/design/5-handoff/poster-pass-addendum.md and the same for docs/design-overhaul-pr5-implementation-prompt.md. The addendum's rulings 30 to 39 bind you;
 - PR 5's review record on PR #377 (gh pr view 377 --repo BeniCheni/kickoff --comments): Pass 1's findings 2 (the scrollbar) and 6 (the Rack follows the clock), the Pass 2.5 synthesis's N1, N2, N4 and N5, and Beni's rulings 7 to 10.
 The Overall Planner seat (Claude Code, Opus 5.5 High) wrote this brief on Wed 25 Nov 2026 at about 7:00 PM EST, from overhaul/second-edition at 1f947af and main at 2bdf996. Treat the repository as ground truth and this brief as a map of it. Where they disagree, the repository wins: say so in the PR and carry on. Run TZ=America/New_York date before writing any date.
 
@@ -79,11 +79,11 @@ BEFORE YOU START. Any of these stops you.
 - Merge origin/main into your branch and run the suite before your evidence run. The daily sync moves main. After any merge, src/data/*.json must equal the tree of a commit on main, named in the PR. Never hand-merge a generated file, and never run npm run sync.
 - tests/setupGitEnv.ts is on the branch (git log --oneline -1 origin/overhaul/second-edition -- tests/setupGitEnv.ts prints bf7b82b), so plain npm test is safe. Still never run the root tests from inside a hook, a rebase or a bisect.
 
-WHERE TO WORK. A git worktree of your own: never Beni's checkout at /Users/benicheni/code/kickoff (it holds untracked files of his), and never another session's worktree.
-- Run git -C /Users/benicheni/code/kickoff fetch origin. Then git -C /Users/benicheni/code/kickoff worktree add -b codex/overhaul-pr6-rack /Users/benicheni/code/kickoff-pr6 origin/overhaul/second-edition, and confirm HEAD. For the base's evidence builds: git -C /Users/benicheni/code/kickoff worktree add --detach /Users/benicheni/code/kickoff-pr6-base origin/overhaul/second-edition. Git commands that write the repository's .git may need your sandbox widened; ask Beni for each.
+WHERE TO WORK. A git worktree of your own: never Beni's checkout at ~/code/kickoff (it holds untracked files of his), and never another session's worktree.
+- Run git -C ~/code/kickoff fetch origin. Then git -C ~/code/kickoff worktree add -b codex/overhaul-pr6-rack ~/code/kickoff-pr6 origin/overhaul/second-edition, and confirm HEAD. For the base's evidence builds: git -C ~/code/kickoff worktree add --detach ~/code/kickoff-pr6-base origin/overhaul/second-edition. Git commands that write the repository's .git may need your sandbox widened; ask Beni for each.
 - Run npm ci at the root and in web/ of each worktree.
 - Put the head's three servers on 7576, 7577 and 7578 and the base's on 7676, 7677 and 7678. Port 5173 is Beni's. Confirm each listener's cwd with lsof before you trust it, and do not stop a process you did not start.
-- Keep receipts under /Users/benicheni/code/kickoff-receipts/pr6-build/, never in /private/tmp, which a restart empties.
+- Keep receipts under ~/code/kickoff-receipts/pr6-build/, never in /private/tmp, which a restart empties.
 - Commit as git -c user.name=Codex -c user.email=noreply@openai.com commit, on every commit. Push with git push origin HEAD:codex/overhaul-pr6-rack, fast-forward only.
 
 WHAT THIS PR IS. The plan's row: rotation, the swipe, the tap that opens a book, the page after it opens, the carousel's roles and names, and the Rack's Stop as the motion control's mirror. CSS and DOM only: no WebGL, no canvas, no photograph. With motion off, the Rack is PR 5's, pixel for pixel, except for the controls this PR adds. All three shells mount the same FixturesPage (src/App.tsx, src/offline.tsx, web/app/shell.tsx), so all three get it.

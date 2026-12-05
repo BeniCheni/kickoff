@@ -14,13 +14,13 @@ publication approval. The architecture records Beni's five rulings. Production r
   Newer main was not merged or rebased.
 - Runtime: Chrome 154.0.8037.58, existing Playwright 1.62.1, headless, DPR 1, reduced motion.
   `localhost:5189` serves a frozen archive of application source `5d68da3` at
-  `/Users/benicheni/kickoff-pr128-pass2/frozen`. Ports 8863/8864 serve base/tip production builds.
+  `~/kickoff-pr128-pass2/frozen`. Ports 8863/8864 serve base/tip production builds.
   The frozen copy has two scratch probe entries; they are not production imports or committed.
 
 The [machine summary](pass2.json) records measurements and hashes of the underlying local
 receipts. Original builder and Pass 1 receipts remain historical. Detailed local evidence and
-adapted copies of Pass 1's probes are in `/Users/benicheni/kickoff-pr128-pass2`; the original
-`/Users/benicheni/kickoff-pr128-review` was not used as an execution/output directory.
+adapted copies of Pass 1's probes are in `~/kickoff-pr128-pass2`; the original
+`~/kickoff-pr128-review` was not used as an execution/output directory.
 
 ## Results
 
@@ -74,7 +74,7 @@ folders and serve their `dist` directories on the two loopback ports. No install
 The scripts abort provider hosts; do not remove that protection.
 
 ```sh
-RT=/Users/benicheni/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core/index.mjs
+RT=~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core/index.mjs
 CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 ORIGIN=http://localhost:5189
 OUT=/absolute/path/to/new-pass2-evidence
@@ -97,14 +97,14 @@ imports tests. Package files, index.html, workflows, generated data and curation
 
 All file swaps were in disposable scratch copies, never the served frozen app.
 
-- `python3 /Users/benicheni/kickoff-pr128-pass2/reproduce-pass1.py`: swaps the earlier adapter,
+- `python3 ~/kickoff-pr128-pass2/reproduce-pass1.py`: swaps the earlier adapter,
   host, recovery and session files under `76a0421` tests. F1/F9, F2, F4, F5 and F6 go red against
   their parents and green restored. Logs identify each source SHA.
-- `python3 /Users/benicheni/kickoff-pr128-pass2/reproduce-pass2.py`: in a fresh scratch archive,
+- `python3 ~/kickoff-pr128-pass2/reproduce-pass2.py`: in a fresh scratch archive,
   uses `git show 529af8c^:<path>` under new tests. R1/R4/R5 adapter, R2 storage, F12 keyboard,
   F20 host and reducer go red, then green at `529af8c`. It separately mutates the retired-state
   guard and proves the new F14 test fails. Script refuses reuse of its scratch destination.
-- `python3 /Users/benicheni/kickoff-pr128-pass2/f14-original.py`: the retired-guard mutant at
+- `python3 ~/kickoff-pr128-pass2/f14-original.py`: the retired-guard mutant at
   `f632e10` still passes all 21 original adapter tests. This confirms the old coverage gap.
 - Two additional tests in `tests/dom/momentsPlayer.test.ts` named `a second Play during an
   unsettled resume` fail at `529af8c` and pass at `5d68da3`, with/without retirement. They
@@ -117,7 +117,7 @@ All file swaps were in disposable scratch copies, never the served frozen app.
 The adapted copied probes use the same `$RT`, `$CHROME`, `$ORIGIN` arguments above:
 
 ```sh
-P=/Users/benicheni/kickoff-pr128-pass2/pass1
+P=~/kickoff-pr128-pass2/pass1
 E=/absolute/path/to/new-supplementary-evidence
 node "$P/cinema-probe.mjs" "$RT" "$CHROME" "$ORIGIN" "$E/cinema.json"
 node "$P/cinema-back.mjs" "$RT" "$CHROME" "$ORIGIN" > "$E/cinema-back.log"

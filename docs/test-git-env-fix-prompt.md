@@ -12,9 +12,9 @@ or a fresh one on the same model. This copy is the archive.
 ````text
 Kickoff — #370's fix round: a test for the setupFiles wiring (Codex, builder of #370)
 
-FIRST: a pasted prompt can lose lines, so work from the archived copy: git -C /Users/benicheni/code/kickoff show claude/track-a-archive-8:docs/test-git-env-fix-prompt.md. Where the two differ, the archive wins.
+FIRST: a pasted prompt can lose lines, so work from the archived copy: git -C ~/code/kickoff show claude/track-a-archive-8:docs/test-git-env-fix-prompt.md. Where the two differ, the archive wins.
 
-WHERE. PR #370 (codex/test-git-env), head 0b37b926d392640062ad45e1679e520fdece7864, in your worktree /private/tmp/kickoff-test-git-env. /private/tmp empties on a restart, so push each green commit and keep receipts under /Users/benicheni/code/kickoff-receipts/pr370-fix/. Commit as git -c user.name=Codex -c user.email=noreply@openai.com commit. Push with git push origin HEAD:codex/test-git-env, fast-forward only. Run TZ=America/New_York date before writing any date.
+WHERE. PR #370 (codex/test-git-env), head 0b37b926d392640062ad45e1679e520fdece7864, in your worktree /private/tmp/kickoff-test-git-env. /private/tmp empties on a restart, so push each green commit and keep receipts under ~/code/kickoff-receipts/pr370-fix/. Commit as git -c user.name=Codex -c user.email=noreply@openai.com commit. Push with git push origin HEAD:codex/test-git-env, fast-forward only. Run TZ=America/New_York date before writing any date.
 
 WHY. The cold read (the PR's comment headed "Cold read — Claude Code (Opus 5.5 High) — Mergeable after fixes") found one gap, finding 1, medium: no committed test covers the setupFiles wiring (vite.config.ts:79). tests/gitRepositoryEnv.test.ts calls clearGitRepositoryEnv() itself, so it proves the function, not that the suite runs it. With the setupFiles line deleted, npx vitest run --project node passes 55 files and 822 tests, so losing that line, or a second setupFiles entry that replaces the array, reopens the leak with nothing failing. Under an empty GIT_DIR decoy, the same break makes tests/vercelSmoke.test.ts fail at collection. Beni ruled "Yes, fix first" on Mon 23 Nov 2026 at about 10:21 PM EST.
 

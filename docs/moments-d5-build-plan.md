@@ -11,7 +11,7 @@ makes no ruling for Beni.
 ## 1 · What this plan is built from
 
 **The design.** D5, by Claude Design (Fable 5.1 Extra), exported to
-`/Users/benicheni/Moments Studio admin surface design D5`. Its fingerprint is the SHA-256 of
+`~/Moments Studio admin surface design D5`. Its fingerprint is the SHA-256 of
 `Kickoff Moments - D5 manifest.sha256` (13 files):
 `ada850417ec10ef382eed98d7daa897a87fb18a735f85c154d0989911ab4e29d`. The spec is archived
 verbatim as [design-cycle-moments-d5-spec.md](design-cycle-moments-d5-spec.md). The canvas,

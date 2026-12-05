@@ -12,11 +12,11 @@ Delivered in chat in a fenced block, one line per paragraph. This copy is the ar
 ````text
 Kickoff — #370, re-read after fix round 1 (the cold reader, Claude Code, Opus 5.5 High)
 
-FIRST: a pasted prompt can lose lines, so work from the archived copy: git -C /Users/benicheni/code/kickoff show claude/track-a-archive-8:docs/test-git-env-reread-prompt.md. Your first brief, claude/track-a-archive-8:docs/test-git-env-review-prompt.md, still binds you: read-only, one PR comment, no /kickoff-pr-review, no merge.
+FIRST: a pasted prompt can lose lines, so work from the archived copy: git -C ~/code/kickoff show claude/track-a-archive-8:docs/test-git-env-reread-prompt.md. Your first brief, claude/track-a-archive-8:docs/test-git-env-review-prompt.md, still binds you: read-only, one PR comment, no /kickoff-pr-review, no merge.
 
 WHAT CHANGED. Beni ruled "Yes, fix first" on your finding 1 (Mon 23 Nov 2026, about 10:21 PM EST). Codex pushed 6015fe057aac144529b3f15d23e0804d7d3dd0af on codex/test-git-env, one commit over 0b37b92 touching only tests/gitRepositoryEnv.test.ts (+27/−1), and posted a comment headed "Fix round 1 — Codex — finding 1". Its claims are leads, not findings: verify each yourself.
 
-WHERE. Your worktree /Users/benicheni/code/kickoff-pr370-read: git -C /Users/benicheni/code/kickoff fetch origin, then git -C /Users/benicheni/code/kickoff-pr370-read checkout --detach 6015fe0, then npm ci. Receipts under /Users/benicheni/code/kickoff-receipts/pr370-read/round-2/. Run TZ=America/New_York date before writing any date. Run decoys with mktemp -d, as before, and the base-code workaround only where you run base code.
+WHERE. Your worktree ~/code/kickoff-pr370-read: git -C ~/code/kickoff fetch origin, then git -C ~/code/kickoff-pr370-read checkout --detach 6015fe0, then npm ci. Receipts under ~/code/kickoff-receipts/pr370-read/round-2/. Run TZ=America/New_York date before writing any date. Run decoys with mktemp -d, as before, and the base-code workaround only where you run base code.
 
 CHECK.
 - Scope: git diff --stat 0b37b92 6015fe0 is one file under tests/; vite.config.ts, scripts, web, src, .github and package files are untouched; no assertion in a tier 3 file changed (#369's draft list at b5aba31), so tier 2 holds.

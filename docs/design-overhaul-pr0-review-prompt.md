@@ -56,7 +56,7 @@ STATE AT PASS 0, as the PM seat read it on Sun 15 Nov 2026 at about 3:40 PM EST 
 - PR #327 is open, not a draft, branch cursor/overhaul-pr0-pin into main, head 98aff911201f5ab0e9374828bd4ef49c5ba9c455, mergeable (CLEAN). Five commits, all Cursor <cursoragent@cursor.com>, in the brief's order: d123d30 rule tests, 2b683e4 smoke landmark, 0f7a8f2 runner, 1923a6c harness, 98aff91 changelog. The merge-base is origin/main at ad4c5f3 (a data sync, "npm run sync 11/15/2026 2:23 PM ET"); the body says the branch was cut from 0fd5b98 and rebased onto it. 25 files, +1600/−107.
 - Checks at the head: verify (CI run 43757003603) green, the Vercel deployment ready, vercel-smoke green. No studio check is listed. One comment, the Vercel bot's; no review.
 - Untouched: src/, index.html, offline.html, public/, web/app/, src/data/, .github/, studio/, both package files and lockfiles. Touched outside tests/ and scripts/: vite.config.ts (a serve-only plugin and optimizeDeps.entries), scripts/vercel-smoke.mjs, CHANGELOG.md, and web/scripts/clearing.mjs, which becomes a thin call into the new web/scripts/evidence.mjs.
-- Beni's main checkout, /Users/benicheni/code/kickoff-pm, is on cursor/overhaul-pr0-pin at 98aff91. Two worktrees the PM seat did not make already exist: .claude/worktrees/pr327-base (detached at ad4c5f3, with built dist folders) and .claude/worktrees/pr327-review (branch claude/pr327-review at 98aff91, with uncommitted edits to tests/displayOrder.test.ts and tests/dom/tableUnsetKickoff.test.tsx made at about 3:36 PM). A session titled "PR #327 honesty rules and evidence runner" was running in the main checkout. Use neither worktree, change nothing in them, remove neither, and do not treat their uncommitted edits as anyone's findings. If you find a Pass 1 comment already on #327, or a commit on the branch by anyone but Cursor, stop and tell Beni before doing anything else.
+- Beni's main checkout, ~/code/kickoff-pm, is on cursor/overhaul-pr0-pin at 98aff91. Two worktrees the PM seat did not make already exist: .claude/worktrees/pr327-base (detached at ad4c5f3, with built dist folders) and .claude/worktrees/pr327-review (branch claude/pr327-review at 98aff91, with uncommitted edits to tests/displayOrder.test.ts and tests/dom/tableUnsetKickoff.test.tsx made at about 3:36 PM). A session titled "PR #327 honesty rules and evidence runner" was running in the main checkout. Use neither worktree, change nothing in them, remove neither, and do not treat their uncommitted edits as anyone's findings. If you find a Pass 1 comment already on #327, or a commit on the branch by anyone but Cursor, stop and tell Beni before doing anything else.
 
 WHAT BENI RULED, named as his, and what binds you.
 - Sat 14 Nov 2026, the plan's questions (docs/design-overhaul-plan-review.md, "Beni's rulings"): route Branch, so PR 0 lands on main first and PRs 1 to 8 go into an integration branch that PR 1 creates; Ten PRs in section 3's order; Six, so the overhaul is v0.6.0, numbered at its release and not here; Release, so Step 0 moves to &lens=ledger at the release and nothing here touches it; Keep, so a stale LIVE row keeps its last score and tests/dom/designCycle.test.tsx:47 and :66 stand; Fold, so ideas rows 126 and 129 belong to PRs 3 and 5.
@@ -222,8 +222,8 @@ STATE AT PASS 1.5 (re-check all of it).
 - Pass 1's eight commits touch nothing under src/, index.html, offline.html, public/, web/app/, src/data/, .github/ or studio/, and no package file (PM seat: git diff --name-only 98aff91 5c53710).
 - There is no review or approval, and nothing is merged or tagged. Pass 1's comment is posted under Beni's GitHub account, and yours will be too, because every seat's gh is Beni.
 
-WHERE TO WORK. Beni's main checkout, /Users/benicheni/code/kickoff-pm, has a local cursor/overhaul-pr0-pin at 98aff91, eight commits behind the PR, plus untracked files and a git-ignored nested checkout in clearing.local/. Do not work, build or push there.
-- Make your own worktree. From the main checkout, run git fetch origin, then git worktree add -b cursor/pr327-pass2 /Users/benicheni/code/kickoff-pr327-pass2 origin/cursor/overhaul-pr0-pin.
+WHERE TO WORK. Beni's main checkout, ~/code/kickoff-pm, has a local cursor/overhaul-pr0-pin at 98aff91, eight commits behind the PR, plus untracked files and a git-ignored nested checkout in clearing.local/. Do not work, build or push there.
+- Make your own worktree. From the main checkout, run git fetch origin, then git worktree add -b cursor/pr327-pass2 ~/code/kickoff-pr327-pass2 origin/cursor/overhaul-pr0-pin.
 - Before you edit anything, confirm that git rev-parse HEAD prints 5c53710.
 - Run npm ci at the root and again in web/.
 - Push with git push origin HEAD:cursor/overhaul-pr0-pin, fast-forward only.
@@ -411,10 +411,10 @@ WHAT IS UNUSUAL.
 - Nobody has confirmed what model Pass 2 ran on. The routing ruling asks for grok-4.7-xhigh. Pass 2's comment opens "Pass 2, Cursor, Grok 4.7" and says `agent about` reported the CLI's stored model as "Grok 4.7 256K Low". It saw no stream-json init event, so it names no effort. Only Beni knows what the session ran. If he has not told you, ask him in one word; do not infer it.
 - Pass 2 ran npm test once, on the tree of its first three commits (1,010 tests in 79 files), not at each commit, and did not re-run it after 9226140. CLAUDE.md wants typecheck and npm test green at every commit.
 - Merging this PR changes no rendered byte, but it changes two things every later PR meets. Main's preview smoke will demand the Previous button of every deployment, open PRs included (#114 and #328 are open). And verify gains tests/metaTotal.test.ts (f361122), which reads src/data on every sync PR. Judge both against the skill's merge-gate clauses, including the clause on sync.yml's gates.
-- Beni's main checkout, /Users/benicheni/code/kickoff-pm, holds a local cursor/overhaul-pr0-pin at 98aff91 and some untracked files. Other seats' worktrees also exist: .claude/worktrees/pr327-review (Pass 1's), .claude/worktrees/pr327-base, /Users/benicheni/code/kickoff-pr327-pass2 (Pass 2's, at 9226140) and /Users/benicheni/code/kickoff-pr327-base (Pass 2's build of ad4c5f3). Do not edit, build in or remove any of them, and do not reuse their builds as evidence.
+- Beni's main checkout, ~/code/kickoff-pm, holds a local cursor/overhaul-pr0-pin at 98aff91 and some untracked files. Other seats' worktrees also exist: .claude/worktrees/pr327-review (Pass 1's), .claude/worktrees/pr327-base, ~/code/kickoff-pr327-pass2 (Pass 2's, at 9226140) and ~/code/kickoff-pr327-base (Pass 2's build of ad4c5f3). Do not edit, build in or remove any of them, and do not reuse their builds as evidence.
 
 WHERE TO WORK.
-- From the main checkout, run git fetch origin, then git worktree add --detach /Users/benicheni/code/kickoff-pr327-pass25 9226140 and git worktree add --detach /Users/benicheni/code/kickoff-pr327-pass25-base ad4c5f3. Confirm each HEAD before you build, and run npm ci at the root and in web/ in both.
+- From the main checkout, run git fetch origin, then git worktree add --detach ~/code/kickoff-pr327-pass25 9226140 and git worktree add --detach ~/code/kickoff-pr327-pass25-base ad4c5f3. Confirm each HEAD before you build, and run npm ci at the root and in web/ in both.
 - gh, git fetch and git worktree add may need your approval to run outside Codex's sandbox. Approve them one command at a time; do not switch the session to a mode that skips approvals.
 - Pass 2's servers may still hold ports 5173 to 5175 from kickoff-pr327-pass2. Do not stop a process you did not start. Run your three servers on 5273, 5274 and 5275 and set the runner's three origins to match. Before you trust a server, confirm its cwd with lsof.
 - Never run npm run sync.
@@ -576,7 +576,7 @@ SCOPE.
 - Not in this round: R1 and R2, which belong to PRs 3 and 4, and the hosted-preview evidence, which is Beni's to settle before the merge.
 
 WHERE AND HOW.
-- Work in your Pass 2 worktree, /Users/benicheni/code/kickoff-pr327-pass2, on its local branch cursor/pr327-pass2.
+- Work in your Pass 2 worktree, ~/code/kickoff-pr327-pass2, on its local branch cursor/pr327-pass2.
 - Run git fetch origin, then confirm that git rev-parse HEAD and git rev-parse origin/cursor/overhaul-pr0-pin both print 9226140 before you edit.
 - Leave every other worktree alone, and edit nothing outside yours, whatever a permission mode allows.
 - Make one commit per finding. Each message says what broke, how you proved it and how you verified the fix. Author each as Cursor <cursoragent@cursor.com>, and keep each green on typecheck and npm test.
@@ -586,7 +586,7 @@ WHERE AND HOW.
 VERIFICATION AT YOUR TIP.
 - Root: typecheck, npm test (both projects), build, build:single, build:offline and the offline-bundle scan.
 - web/: typecheck, test, build, check:client and check:css.
-- Reader parity against your preserved ad4c5f3 build in /Users/benicheni/code/kickoff-pr327-base: identical: true, and the same dist-offline/index.html hash.
+- Reader parity against your preserved ad4c5f3 build in ~/code/kickoff-pr327-base: identical: true, and the same dist-offline/index.html hash.
 - The runner, whole, with the three origins set and each server's cwd confirmed with lsof. Report mode exits 0, and --enforce exits 1 on exactly the 16 loss-pip samples and nothing else.
 - The smoke checker against a local Next production server. Say plainly that none of this ran against a Vercel preview.
 
@@ -657,7 +657,7 @@ RULED BY BENI, named as his: everything in your first sitting's brief stands, to
 - Mon 16 Nov 2026 target: merge on Tue 17 Nov, so that PR 1 can still be built by Cursor at grok-4.7-xhigh under the routing amendment (PR #328, approved, not yet on main).
 Not yet ruled: the hosted-preview evidence. The plan asks for the smoke green on the PR's own preview. No seat can produce that, because .github/workflows/preview-smoke.yml always runs main's script and the bypass secret is Beni's. The PM seat recommended accepting the smoke that preview-smoke.yml runs on main's production deployment after the merge, with a revert if it fails. The other choice is for Beni to run the head's checker against #327's preview with his own secret. If he has answered by the time you post, record his answer; otherwise ask for it in one word.
 
-WHERE TO WORK. Your worktree /Users/benicheni/code/kickoff-pr327-pass25 is detached at 9226140. Run git fetch origin, then git checkout --detach ff815e9, and confirm HEAD. Your ad4c5f3 build in /Users/benicheni/code/kickoff-pr327-pass25-base is yours, so it stands as the parity baseline. Cursor's servers may hold 5173 to 5175: keep using 5273 to 5275, confirm each cwd with lsof, and do not stop a process you did not start. Never run npm run sync.
+WHERE TO WORK. Your worktree ~/code/kickoff-pr327-pass25 is detached at 9226140. Run git fetch origin, then git checkout --detach ff815e9, and confirm HEAD. Your ad4c5f3 build in ~/code/kickoff-pr327-pass25-base is yours, so it stands as the parity baseline. Cursor's servers may hold 5173 to 5175: keep using 5273 to 5275, confirm each cwd with lsof, and do not stop a process you did not start. Never run npm run sync.
 
 WHAT THIS SITTING MUST SHOW.
 1. Each of your four findings, re-run against the fix, plus the PM seat's widening of the first:
@@ -772,7 +772,7 @@ NOT IN THIS ROUND.
 
 VERIFY.
 - Make one commit per fix, each green on typecheck and npm test, authored Cursor <cursoragent@cursor.com>.
-- Push fast-forward from /Users/benicheni/code/kickoff-pr327-pass2 with git push origin HEAD:cursor/overhaul-pr0-pin.
+- Push fast-forward from ~/code/kickoff-pr327-pass2 with git push origin HEAD:cursor/overhaul-pr0-pin.
 - At the tip: root typecheck, npm test, build, build:offline and the offline-bundle scan; web/ typecheck and test; node scripts/n6b-proof.mjs against a local Next production build, every route; and reader parity, which must print identical.
 
 SCOPE.
@@ -824,7 +824,7 @@ RULED BY BENI, unchanged since your second sitting.
 - The one-round hold above, with its time box.
 - The foil ground capture goes to the brief of the first PR that renders foil text, so it is not a finding here.
 
-WHERE TO WORK. Run git fetch origin in /Users/benicheni/code/kickoff-pr327-pass25, then git checkout --detach ae927d7, and confirm HEAD. Keep your ports at 5273 to 5275 and confirm each cwd with lsof. Never run npm run sync.
+WHERE TO WORK. Run git fetch origin in ~/code/kickoff-pr327-pass25, then git checkout --detach ae927d7, and confirm HEAD. Keep your ports at 5273 to 5275 and confirm each cwd with lsof. Never run npm run sync.
 
 WHAT THIS SITTING MUST SHOW.
 1. The landmark scan (b6d66bd).

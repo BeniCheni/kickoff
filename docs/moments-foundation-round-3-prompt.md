@@ -27,7 +27,7 @@ Read these at the PR head, from the worktree step 0 creates, before acting: AGEN
 HARD LIMITS
 
 - You change no file and write no commit, anywhere. The only writes to GitHub are the merge and one PR comment.
-- Never work in /Users/benicheni/Documents/Claude/Projects/Kickoff itself. That checkout is detached and holds Beni's uncommitted files. Do not checkout, reset, stash, clean, pull or commit there; `git -C` with `fetch` or `worktree add` is fine.
+- Never work in ~/Documents/Claude/Projects/Kickoff itself. That checkout is detached and holds Beni's uncommitted files. Do not checkout, reset, stash, clean, pull or commit there; `git -C` with `fetch` or `worktree add` is fine.
 - No tag, no version bump, no CHANGELOG or README edit, no force-push, no rebase, no `gh pr merge --admin` or `--auto`, no branch or worktree deletion, no GitHub review, no label or setting change.
 - Never run `npm run sync`.
 - Keep Cursor's terminal approval on for `gh pr merge` and `gh pr comment`.
@@ -41,12 +41,12 @@ STEP 0 — A READ-ONLY WORKSPACE
 
 ```bash
 TZ=America/New_York date
-git -C /Users/benicheni/Documents/Claude/Projects/Kickoff fetch origin --tags
-git -C /Users/benicheni/Documents/Claude/Projects/Kickoff worktree add --detach /Users/benicheni/Documents/Claude/Projects/Kickoff-round3-pr113 origin/codex/moments-foundation
+git -C ~/Documents/Claude/Projects/Kickoff fetch origin --tags
+git -C ~/Documents/Claude/Projects/Kickoff worktree add --detach ~/Documents/Claude/Projects/Kickoff-round3-pr113 origin/codex/moments-foundation
 mkdir -p ~/kickoff-round3-pr113
 ```
 
-Open /Users/benicheni/Documents/Claude/Projects/Kickoff-round3-pr113 as the workspace and run every git command below from it. It is detached and you commit nothing in it, so it needs no `npm ci`: CI runs typecheck, tests and the build on the PR and again on main. Scratch output goes in ~/kickoff-round3-pr113/, never in the repo.
+Open ~/Documents/Claude/Projects/Kickoff-round3-pr113 as the workspace and run every git command below from it. It is detached and you commit nothing in it, so it needs no `npm ci`: CI runs typecheck, tests and the build on the PR and again on main. Scratch output goes in ~/kickoff-round3-pr113/, never in the repo.
 
 STEP 1 — PRECONDITIONS (all must hold)
 

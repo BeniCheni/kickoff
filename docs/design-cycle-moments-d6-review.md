@@ -10,7 +10,7 @@ Seat: Codex, requested GPT-6.1 Sol Extra High; independent reviewer, no implemen
 Date: 2026-10-12, America/New_York.
 D6 fingerprint: `c3812bf334aeb68832d9c3e1821a163440cda0446c8b92044a6142d7f2c77478`.
 Whole-folder manifest: `57192aa44739272b5482cb1fc9f776cb80e39b866952bb95c282475b21a2fda1`.
-Review worktree: `/Users/benicheni/kickoff-d6-review-codex`, full head `f523b52eb2a18cfb8599aa9858b6f6a037ef465c` (detached, clean).
+Review worktree: `~/kickoff-d6-review-codex`, full head `f523b52eb2a18cfb8599aa9858b6f6a037ef465c` (detached, clean).
 Browser/version: Google Chrome 155.0.8059.40 over CDP; visible Codex in-app browser tab loaded independently. Node 24.15.0, DPR 1, fonts ready; actual viewport receipts at 360, 390 and 1000 × 1000.
 
 The artifact, repository and PM appendix are claims to verify. This report records a design atlas and source review, not production, provider, database or publication proof. Report and probes are outside the repo and design folder.
@@ -40,7 +40,7 @@ The artifact, repository and PM appendix are claims to verify. This report recor
 - P-20: Verbatim deck literal comparison, manual substitutions/absent-state classifications — `P-20-copy-deck-audit.json`.
 - P-21: End identity, unchanged source, cleanup receipt — `P-21-cleanup.txt` (recorded at teardown).
 
-All filenames above are relative to `/Users/benicheni/kickoff-d6-review/evidence`; reusable probes live beside them in `probes/`. Commands/methods and expected/observed/limits are described in the block citing each receipt.
+All filenames above are relative to `~/kickoff-d6-review/evidence`; reusable probes live beside them in `probes/`. Commands/methods and expected/observed/limits are described in the block citing each receipt.
 
 ## Block completion ledger
 
@@ -80,7 +80,7 @@ Amber interpretation: fallback provenance and missing-thumbnail explanation are 
 
 PM-3, checked after the independent fallback/list read: scoped fail-safe is explicit in §6 and unavailable copy—no cards if the database list fails; site copies survive only Storage-image failure while the live list is available. The privacy-page wording is broader and is addressed in block 4. A joint database/Storage outage is not a fallback gallery. No request to Supabase was made; no pause behavior empirically proved.
 
-Not verified: comparison with `/Users/benicheni/kickoff-d2-review/evidence/P-22-app-geometry.json` because that file and its directory are absent; a fresh current-app browser measurement was not substituted for it. Mixed 16:9/16:10 thumbnails, error-driven chain, live filtering, all-state matrix, and photo/clip subject quality require the named missing render/runtime tests.
+Not verified: comparison with `~/kickoff-d2-review/evidence/P-22-app-geometry.json` because that file and its directory are absent; a fresh current-app browser measurement was not substituted for it. Mixed 16:9/16:10 thumbnails, error-driven chain, live filtering, all-state matrix, and photo/clip subject quality require the named missing render/runtime tests.
 
 Blocks completed: 2/6.
 

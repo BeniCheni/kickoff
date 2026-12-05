@@ -15,7 +15,7 @@ waits for Beni's word. The PM seat merges nothing.
 Beni creates the worktree before opening it in Cursor:
 
 ```bash
-git -C /Users/benicheni/code/kickoff fetch origin && git -C /Users/benicheni/code/kickoff worktree add --detach /Users/benicheni/code/kickoff-pr370-changelog origin/codex/test-git-env
+git -C ~/code/kickoff fetch origin && git -C ~/code/kickoff worktree add --detach ~/code/kickoff-pr370-changelog origin/codex/test-git-env
 ```
 
 Delivered in chat in a fenced block, one line per paragraph. This copy is the archive.
@@ -23,13 +23,13 @@ Delivered in chat in a fenced block, one line per paragraph. This copy is the ar
 ````text
 Kickoff — #370's changelog line before the merge (Cursor, Grok 4.7 Medium)
 
-FIRST: a pasted prompt can lose lines, so work from the archived copy: git -C /Users/benicheni/code/kickoff show claude/track-a-archive-8:docs/test-git-env-changelog-prompt.md. Where the two differ, the archive wins.
+FIRST: a pasted prompt can lose lines, so work from the archived copy: git -C ~/code/kickoff show claude/track-a-archive-8:docs/test-git-env-changelog-prompt.md. Where the two differ, the archive wins.
 
 SEAT. You are Cursor on Grok 4.7 at Medium, chosen by Beni for this one docs line. PR #370 (github.com/BeniCheni/kickoff, branch codex/test-git-env) was built by Codex and cold-read by Claude Code. You add one line and change nothing else. Name the model and effort that ran in your PR comment. Run TZ=America/New_York date before writing any date.
 
 WHY. The cold reader's round 2 on #370 is "Mergeable now" at 6015fe057aac144529b3f15d23e0804d7d3dd0af. Beni ruled on its finding 4 on Tue 24 Nov 2026 at about 9:00 AM EST: "Reader's line".
 
-WHERE. Only the worktree /Users/benicheni/code/kickoff-pr370-changelog, detached at origin/codex/test-git-env. Never Beni's checkout at /Users/benicheni/code/kickoff, and never Codex's worktree at /private/tmp/kickoff-test-git-env, which has the branch checked out. Run git fetch origin and confirm git rev-parse HEAD and git rev-parse origin/codex/test-git-env both print 6015fe057aac144529b3f15d23e0804d7d3dd0af; if either differs, stop and say so. Run npm ci. Commit as git -c user.name=Cursor -c user.email=cursoragent@cursor.com commit. Push with git push origin HEAD:codex/test-git-env, fast-forward only.
+WHERE. Only the worktree ~/code/kickoff-pr370-changelog, detached at origin/codex/test-git-env. Never Beni's checkout at ~/code/kickoff, and never Codex's worktree at /private/tmp/kickoff-test-git-env, which has the branch checked out. Run git fetch origin and confirm git rev-parse HEAD and git rev-parse origin/codex/test-git-env both print 6015fe057aac144529b3f15d23e0804d7d3dd0af; if either differs, stop and say so. Run npm ci. Commit as git -c user.name=Cursor -c user.email=cursoragent@cursor.com commit. Push with git push origin HEAD:codex/test-git-env, fast-forward only.
 
 THE CHANGE, and nothing else:
 - In CHANGELOG.md, under ## [Unreleased], add this bullet under ### Fixed, after the existing bullet, word for word: "- Root tests clear Git's inherited repository variables (such as `GIT_DIR`), so fixture writes stay in their temporary repositories."

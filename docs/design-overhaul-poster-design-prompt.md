@@ -69,7 +69,7 @@ The week of 26 Oct holds 2, 3, 5, 2, 5, 22 and 16 matches, 55 in all. `meta.json
 snapshot was synced on 19 Nov 2026.
 
 ````text
-If this paste looks cut short, stop and tell Beni. The whole brief is archived: `git -C /Users/benicheni/code/kickoff show claude/track-a-archive-8:docs/design-overhaul-poster-design-prompt.md`. Its last line reads END OF BRIEF.
+If this paste looks cut short, stop and tell Beni. The whole brief is archived: `git -C ~/code/kickoff show claude/track-a-archive-8:docs/design-overhaul-poster-design-prompt.md`. Its last line reads END OF BRIEF.
 
 Fergie Time second edition — the Poster before it is built: a book closes only on finals, no cycles, one fixed title per day type, the all-hidden day, and no rule in a competition's hue
 

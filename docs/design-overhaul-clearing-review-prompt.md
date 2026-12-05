@@ -60,13 +60,13 @@ GROUND TRUTH — read fresh.
   Every number you report says which SHA it came from.
 - You are in a worktree Beni made with `git worktree add -b claude/pr320-review <path>
   origin/codex/clearing`. Confirm `git branch --show-current` and `git rev-parse HEAD`. Edit
-  nothing outside it: Beni's main checkout is /Users/benicheni/code/kickoff-pm. Run `npm ci` at
+  nothing outside it: Beni's main checkout is ~/code/kickoff-pm. Run `npm ci` at
   the root and in web/ if node_modules is absent. Never run `npm run sync`.
 - In zsh, `$VAR:path` is a history modifier: write "${R}:path" when you `git show` a ref and a
   path.
 - Spec lineage, which is not on main: the PM seat's uncommitted spike worktree holds it, so
   read it from disk.
-  /Users/benicheni/code/kickoff-pm/.claude/worktrees/design-overhaul-spike/docs/design-overhaul-proposal.md
+  ~/code/kickoff-pm/.claude/worktrees/design-overhaul-spike/docs/design-overhaul-proposal.md
   ("The clearing", "Sequence, and a conflict to rule on", and D3 under "Rulings received") and
   docs/design-overhaul-clearing-implementation-prompt.md in the same folder. Precedence: Beni's
   rulings, then the template, then the implementation prompt. The template, Fergie Time Design

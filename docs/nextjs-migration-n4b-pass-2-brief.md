@@ -20,10 +20,10 @@ The verdict you are answering is **blocked**: two findings are confident lies to
 Setup, in a worktree of your own. Cursor's worktree `~/kickoff-n4b-cursor` holds the branch `cursor/n4b-moments-reader` checked out, so git will refuse a second checkout of that name: work on a local branch of your own that tracks the remote branch, and push with the remote name spelled out. Never work in `~/kickoff-n4b-cursor`, `~/kickoff-n4b-base` or Beni's main checkout.
 
 ```bash
-cd /Users/benicheni/Documents/Claude/Projects/Kickoff
+cd ~/Documents/Claude/Projects/Kickoff
 git fetch origin
-git worktree add -b codex/n4b-pass-2 /Users/benicheni/kickoff-n4b-codex origin/cursor/n4b-moments-reader
-cd /Users/benicheni/kickoff-n4b-codex
+git worktree add -b codex/n4b-pass-2 ~/kickoff-n4b-codex origin/cursor/n4b-moments-reader
+cd ~/kickoff-n4b-codex
 git log --oneline -1          # expect aa3840a
 npm ci --no-audit --no-fund
 npm --prefix web ci --no-audit --no-fund

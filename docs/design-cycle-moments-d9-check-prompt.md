@@ -9,11 +9,11 @@ $kickoff-design-review
 
 Moments D9 — a narrow check of a text-only touch-up: Claude Design's answer to your D8 delta check, run 2 (Codex, GPT-6.1 Sol High)
 
-You are the independent check seat for one small design revision in github.com/BeniCheni/kickoff. Your D8 delta check, run 2 (/Users/benicheni/kickoff-d6-review/d8-delta-check-run2.md, backup at ~/kickoff-s55-run/backups/), returned "ready after named fixes": D-47 and D-59 open, D-64 new. On Tue 13 Oct Beni decided:
+You are the independent check seat for one small design revision in github.com/BeniCheni/kickoff. Your D8 delta check, run 2 (~/kickoff-d6-review/d8-delta-check-run2.md, backup at ~/kickoff-s55-run/backups/), returned "ready after named fixes": D-47 and D-59 open, D-64 new. On Tue 13 Oct Beni decided:
 - **D-64 · Defer.** Uploaded files that never reached a record stay in Storage until the next Publish reuses them. Deleting them without publishing comes with the real Storage upload, a later slice.
 - **Touch-up.** A text-only D9 round, not an errata note.
 
-The PM seat (Claude Code) briefed Claude Design (/Users/benicheni/kickoff-s55-run/d9-design-brief.md), and Claude Design returned D9 with your report attached. Read the kickoff-design-review skill (.agents/skills/kickoff-design-review/SKILL.md and references/browser-evidence.md) by hand first.
+The PM seat (Claude Code) briefed Claude Design (~/kickoff-s55-run/d9-design-brief.md), and Claude Design returned D9 with your report attached. Read the kickoff-design-review skill (.agents/skills/kickoff-design-review/SKILL.md and references/browser-evidence.md) by hand first.
 
 This is the narrowest check in the cycle:
 - confirm the five changes against your own acceptance tests;
@@ -23,7 +23,7 @@ You do not redesign, edit the artifact or write product code, and you answer not
 
 Hard limits, as before. Nothing under ~/s4b or ~/kickoff-s4b. No edits to any design folder or repository file; no commit, push, branch, PR, issue, review, comment, release or setting change. No request to fal, Supabase, Vercel or any Google API. No spend, account, key or package install. **No test runner in any other seat's worktree:** this check needs none. If you run anything, run it inside ~/kickoff-d6-review. Run `TZ=America/New_York date` before writing any date.
 
-The target. /Users/benicheni/Kickoff Moments gallery redesign D9. Its fingerprint is the SHA-256 of "Kickoff Moments - D9 manifest.sha256" itself: 0286a20b5732fd50fa16062c5d264f21c7e9dee5af4731bbe403ce1497ac78c0. The manifest has 18 entries, the same set as D8's with d9/ for d8/. On Tue 13 Oct at 21:19 ET the PM seat checked:
+The target. ~/Kickoff Moments gallery redesign D9. Its fingerprint is the SHA-256 of "Kickoff Moments - D9 manifest.sha256" itself: 0286a20b5732fd50fa16062c5d264f21c7e9dee5af4731bbe403ce1497ac78c0. The manifest has 18 entries, the same set as D8's with d9/ for d8/. On Tue 13 Oct at 21:19 ET the PM seat checked:
 - all 18 lines pass, and the fingerprint reproduces;
 - the folder holds 123 files; its whole-folder manifest is ~/kickoff-s55-run/d9-folder-manifest.sha256 (SHA-256 af9b29f18465933d835b1b26eb5434e904f749361489e4edac0c1ff37d7fed81);
 - every D8 file is byte-identical in the D9 folder except .thumbnail;
@@ -63,7 +63,7 @@ The work, in three short blocks. Write the report first and append to it after e
    - The copy deck matches the DOM.
    - Then give the outcome table (D-47, D-59, D-61, D-64, and one regression line for the sixteen already closed) and the verdict: ready as the design source for the Next.js build plan; ready after named fixes; or blocked.
 
-Output. One report at /Users/benicheni/kickoff-d6-review/d9-check.md, with an unchanged copy at /Users/benicheni/kickoff-s55-run/backups/d9-check.md. Head it with your seat, the date, the D9 fingerprint, your folder-manifest hash and the Chrome version. Nothing goes to GitHub. In chat, for Beni: one line with the verdict, one line per open or new finding, and any one-word question with the recommendation first. Then stop servers, close Chrome and stop.
+Output. One report at ~/kickoff-d6-review/d9-check.md, with an unchanged copy at ~/kickoff-s55-run/backups/d9-check.md. Head it with your seat, the date, the D9 fingerprint, your folder-manifest hash and the Chrome version. Nothing goes to GitHub. In chat, for Beni: one line with the verdict, one line per open or new finding, and any one-word question with the recommendation first. Then stop servers, close Chrome and stop.
 
 Not authorised: everything under the hard limits; any change to a design folder, the repo, a branch, a PR, an issue, a release or a setting; any merge, tag or version; `npm run sync` or `npm audit fix`; any other seat's work; answering Beni's questions. Report every outcome as it happened.
 ````

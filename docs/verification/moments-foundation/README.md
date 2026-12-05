@@ -5,7 +5,7 @@ head is recorded in the PR body; `browser-receipt.json` identifies the tested so
 without attempting to embed a commit's own hash inside itself.
 
 - Base: `c108e6894a28902e585a3099bd6b3efcf9b9e186`, refreshed from origin/main.
-- Isolated worktree: `/Users/benicheni/.codex/worktrees/moments-foundation/Kickoff`.
+- Isolated worktree: `~/.codex/worktrees/moments-foundation/Kickoff`.
 - Branch: `codex/moments-foundation`.
 - Original checkout: detached `f124e150e91df86504fda2f62ae0033fe66bde8c` with existing tracked
   package/lock, generated data, competitions and ESPN-test changes plus untracked files.

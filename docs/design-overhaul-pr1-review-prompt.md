@@ -150,13 +150,13 @@ STATE AT PASS 1.5 (re-check all of it).
 - main is at e6fe22f. A separate Claude Code session, started from Pass 1's proposal, is fixing the slow test's cause on main, in scripts/evidence-weeks.mjs, through a PR into main that Beni merges. Leave that file and main alone, and do not merge main into this branch during your pass. If main moves while you work, say so in your comment.
 - Pass 1's comment is posted under Beni's GitHub account, and yours will be too, because every seat's gh is Beni.
 
-WHERE TO WORK. Beni's main checkout, /Users/benicheni/code/kickoff-pm, has the PR branch checked out locally at e34e032, six commits behind, plus untracked files. Do not work, build or push there.
-- Make your own worktree. From the main checkout, run git fetch origin, then git worktree add -b cursor/pr330-pass2 /Users/benicheni/code/kickoff-pr330-pass2 origin/cursor/overhaul-pr1-tokens.
+WHERE TO WORK. Beni's main checkout, ~/code/kickoff-pm, has the PR branch checked out locally at e34e032, six commits behind, plus untracked files. Do not work, build or push there.
+- Make your own worktree. From the main checkout, run git fetch origin, then git worktree add -b cursor/pr330-pass2 ~/code/kickoff-pr330-pass2 origin/cursor/overhaul-pr1-tokens.
 - Before you edit anything, confirm that git rev-parse HEAD prints b9ce065.
-- For the base, run git worktree add --detach /Users/benicheni/code/kickoff-pr330-base e6fe22f.
+- For the base, run git worktree add --detach ~/code/kickoff-pr330-base e6fe22f.
 - Run npm ci at the root and in web/ of each.
 - Push with git push origin HEAD:cursor/overhaul-pr1-tokens, fast-forward only.
-- Leave /Users/benicheni/code/kickoff-pr1-main (the build's base worktree) and everything under .claude/worktrees/ alone, and reuse no other seat's build as evidence.
+- Leave ~/code/kickoff-pr1-main (the build's base worktree) and everything under .claude/worktrees/ alone, and reuse no other seat's build as evidence.
 - Run the head's three servers on 5473, 5474 and 5475, and the base's on 5573, 5574 and 5575; port 5173 is shared with Beni's checkout. Before you trust a server, confirm it serves your worktree (lsof -iTCP:<port> -sTCP:LISTEN, then that process's cwd). Do not stop a process you did not start.
 - Treat Cursor's permission modes as seatbelts, not walls: edit nothing outside your two worktrees, whatever the mode allows.
 - Never run npm run sync.
@@ -290,7 +290,7 @@ Five things from that read shape the opener:
   when no measured page selects the file.
 - The vendors differ on one of Beni's questions. Pass 1 recommended shipping the unicode-range
   fallback in a follow-up; Pass 2 recommends leaving it, its conditions unmet.
-- Pass 2 worked in a clone at `/Users/benicheni/code/kickoff-pr330-pass2`, with the base as that
+- Pass 2 worked in a clone at `~/code/kickoff-pr330-pass2`, with the base as that
   clone's worktree, not in worktrees of Beni's checkout as its brief asked. That changes only
   where not to build.
 - The squash onto the integration branch carries #329's docs (10 files), because the branch
@@ -330,17 +330,17 @@ WHAT IS UNUSUAL.
 - Pass 2 did not diff captures and did not re-run the layout shift. Pass 1's shift figures, and its account of the body's two pixel exceptions, therefore rest on Pass 1 alone. Two of Beni's questions (the fallback, and the body's statements for the squash) turn on them.
 - Pass 2 says its commits change no byte a page receives except RECORD.md. But 5d4ae0e rewrites scripts/inline-faces.ts, which builds the offline and single files, and web/scripts/copy-faces.mjs, which feeds the Next build. Check the claim on built output.
 - Workspaces you must not touch, build in or reuse as evidence:
-  - Beni's main checkout, /Users/benicheni/code/kickoff-pm (it holds cursor/overhaul-pr1-tokens at e34e032, and untracked files);
-  - everything under /Users/benicheni/code/kickoff-pm/.claude/worktrees/, Pass 1's pr330-pass1-359ea5 included;
-  - /Users/benicheni/code/kickoff-pr1-main, the build's base;
-  - Pass 2's separate clone, /Users/benicheni/code/kickoff-pr330-pass2, and its worktree /Users/benicheni/code/kickoff-pr330-base;
+  - Beni's main checkout, ~/code/kickoff-pm (it holds cursor/overhaul-pr1-tokens at e34e032, and untracked files);
+  - everything under ~/code/kickoff-pm/.claude/worktrees/, Pass 1's pr330-pass1-359ea5 included;
+  - ~/code/kickoff-pr1-main, the build's base;
+  - Pass 2's separate clone, ~/code/kickoff-pr330-pass2, and its worktree ~/code/kickoff-pr330-base;
   - the four kickoff-pr327-* worktrees left from #327's cycle.
 
 WHERE TO WORK.
 - From the main checkout, run git fetch origin, then:
-  - git worktree add --detach /Users/benicheni/code/kickoff-pr330-pass25 d1a7ec0
-  - git worktree add --detach /Users/benicheni/code/kickoff-pr330-pass25-base e6fe22f
-  - git worktree add --detach /Users/benicheni/code/kickoff-pr330-pass25-b9 b9ce065 (for the built-output comparison)
+  - git worktree add --detach ~/code/kickoff-pr330-pass25 d1a7ec0
+  - git worktree add --detach ~/code/kickoff-pr330-pass25-base e6fe22f
+  - git worktree add --detach ~/code/kickoff-pr330-pass25-b9 b9ce065 (for the built-output comparison)
 - Confirm each HEAD before you build, and run npm ci at the root and in web/ of each.
 - gh, git fetch and git worktree add may need your approval to run outside Codex's sandbox. Approve them one command at a time; do not switch the session to a mode that skips approvals.
 - Run the head's three servers on 5673, 5674 and 5675 and the base's on 5773, 5774 and 5775. Port 5173 is Beni's. Before you trust a server, confirm its cwd with lsof. Do not stop a process you did not start.
@@ -543,13 +543,13 @@ WHAT BENI RULED, named as his.
 - Pass 2.5's second Medium finding, the Previous-button check, is not in this round. Its rule (scripts/vercel-smoke.mjs:179, pageLandmarks) is unchanged from main: it shipped with #327, and it goes to PR 3's brief, which carries R3. Do not touch pageLandmarks.
 
 WHERE TO WORK.
-- From Beni's main checkout, /Users/benicheni/code/kickoff-pm, run git fetch origin. Then make two worktrees: git worktree add -b cursor/pr330-fix1 /Users/benicheni/code/kickoff-pr330-fix1 origin/cursor/overhaul-pr1-tokens, and git worktree add --detach /Users/benicheni/code/kickoff-pr330-fix1-base d1a7ec0 for the comparison builds. Do not work, build or push in the main checkout.
+- From Beni's main checkout, ~/code/kickoff-pm, run git fetch origin. Then make two worktrees: git worktree add -b cursor/pr330-fix1 ~/code/kickoff-pr330-fix1 origin/cursor/overhaul-pr1-tokens, and git worktree add --detach ~/code/kickoff-pr330-fix1-base d1a7ec0 for the comparison builds. Do not work, build or push in the main checkout.
 - Before you edit anything, confirm that git rev-parse HEAD prints d1a7ec0 in both. Run npm ci at the root and in web/ of each.
 - Push once with git push origin HEAD:cursor/overhaul-pr1-tokens, fast-forward only.
 - Leave every other workspace alone, and reuse none of their builds:
-  - Pass 2's clone /Users/benicheni/code/kickoff-pr330-pass2 and its worktree kickoff-pr330-base;
+  - Pass 2's clone ~/code/kickoff-pr330-pass2 and its worktree kickoff-pr330-base;
   - Codex's kickoff-pr330-pass25, kickoff-pr330-pass25-base and kickoff-pr330-pass25-b9;
-  - /Users/benicheni/code/kickoff-pr1-main;
+  - ~/code/kickoff-pr1-main;
   - the kickoff-pr327-* worktrees;
   - everything under the main checkout's .claude/worktrees/.
 - Run the fix head's servers on 5873, 5874 and 5875, and d1a7ec0's on 5973, 5974 and 5975. Port 5173 is Beni's. Confirm each listener's cwd with lsof before you trust it, and do not stop a process you did not start.
@@ -682,7 +682,7 @@ RULED BY BENI, named as his. Everything your first sitting's brief carried stand
 - Mon 16 Nov 2026, about 9:25 PM EST: the split lands in a PR 1b of its own, after PR 1, and covers all ten font files. This is amended into docs/design-overhaul-plan.md section 4.2, not yet on main.
 Not yet answered: the fix round's effort. Its comment says the picker recorded grok-4.7 with maxMode=false and no effort field, and that agent about printed the CLI's stored "Grok 4.7 256K Low". If Beni has answered by the time you post, record his answer; otherwise ask him in one word.
 
-WHERE TO WORK. Your worktree /Users/benicheni/code/kickoff-pr330-pass25 is detached at d1a7ec0.
+WHERE TO WORK. Your worktree ~/code/kickoff-pr330-pass25 is detached at d1a7ec0.
 - This sitting's baseline is a d1a7ec0 build. Keep the one you have: copy its built output to a folder outside every worktree before you move, or check out d1a7ec0 in kickoff-pr330-pass25-b9 and build it there.
 - Then run git fetch origin, then git checkout --detach b421e13 in kickoff-pr330-pass25, and confirm HEAD.
 - Cursor's servers may hold 5873 to 5875 and 5973 to 5975. Keep using 5673 to 5675 and 5773 to 5775, confirm each cwd with lsof, and do not stop a process you did not start.
@@ -780,7 +780,7 @@ PREFACE from the PM seat (Mon 16 Nov 2026, about 11:30 PM EST). Read it before t
 
 That note has been run once already, in a Cursor session on grok-4.7. It posted https://github.com/BeniCheni/kickoff/pull/330#issuecomment-6938154606 at 11:17 PM EST, headed "Pass 2.5, second sitting, grok-4.7". Cursor built PR 1 and ran Pass 2 and the fix round, so that comment is the builder's vendor re-checking its own fix round. It is not the Pass 2.5 the cycle counts, and Beni's ruling 7 gave this re-check to you. Treat every number in it as a claim to re-derive, and never cite it. Where your result differs from it, say so. The first lines of your comment say that yours is the second sitting of record, and that 6938154606 was run by the builder's vendor.
 
-That session worked in your worktrees. /Users/benicheni/code/kickoff-pr330-pass25 is now at b421e13 with a build from about 10:31 PM, and kickoff-pr330-pass25-b9 is at d1a7ec0 with a build from 8:08 PM, which predates that checkout. It also wrote /private/tmp/pr330-pass25* and /private/tmp/pr330-old-faces. Reuse none of those builds or files as evidence. Confirm each HEAD with git status, then rebuild the head and the d1a7ec0 baseline yourself, or make fresh detached worktrees at both SHAs. Do not delete what that session left.
+That session worked in your worktrees. ~/code/kickoff-pr330-pass25 is now at b421e13 with a build from about 10:31 PM, and kickoff-pr330-pass25-b9 is at d1a7ec0 with a build from 8:08 PM, which predates that checkout. It also wrote /private/tmp/pr330-pass25* and /private/tmp/pr330-old-faces. Reuse none of those builds or files as evidence. Confirm each HEAD with git status, then rebuild the head and the d1a7ec0 baseline yourself, or make fresh detached worktrees at both SHAs. Do not delete what that session left.
 ```
 
 **Ruled: "Hold, re-run in Codex."** Recorded on Tue 17 Nov 2026 at about 9:10 AM EST. #330 is
@@ -901,7 +901,7 @@ recorded, #330 was still open at `b421e13`, and the integration branch was at `2
 ### After the merge: the root lockfile's audit advisories, folded into #332 (Tue 17 Nov 2026, about 11:50 AM EST)
 
 #330 merged at 11:23 AM EST as `3733fd9`, the new tip of `overhaul/second-edition`. Beni ran
-the handoff from a new worktree, `/Users/benicheni/code/kickoff-second-edition`, and the chain
+the handoff from a new worktree, `~/code/kickoff-second-edition`, and the chain
 ran through to `npm run build`. Its `npm ci` reported six vulnerabilities, two moderate and four
 high. The PM seat traced them to the root lockfile, which `main` shares, because #330 changed no
 package file:
@@ -937,7 +937,7 @@ cover both changes. The merge stays Beni's.
 - `studio/`'s `drizzle-kit`, for which npm only suggests a downgrade.
 
 **Housekeeping found on the way:**
-- The checkout moved from `kickoff-pm` to `/Users/benicheni/code/kickoff`, and the review
+- The checkout moved from `kickoff-pm` to `~/code/kickoff`, and the review
   worktrees under `.claude/worktrees/` are no longer registered.
 - This checkout's git identity is set to Cursor, so the PM seat's archive commits from
   `3b7520c` to `1bdffd4` had been authored as Cursor. None of them had been pushed. They were
@@ -947,4 +947,4 @@ cover both changes. The merge stays Beni's.
   rewrote the `.git` pointer file of each of the six Codex worktrees under `~/.codex/worktrees/`
   to the moved repository, where the old pointers no longer led. Nothing in those working trees
   changed. The archive branch now lives in
-  `/Users/benicheni/code/kickoff/.claude/worktrees/track-a-archive`.
+  `~/code/kickoff/.claude/worktrees/track-a-archive`.

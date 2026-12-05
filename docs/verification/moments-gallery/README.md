@@ -12,10 +12,10 @@ references, spoiler-light, and refusal/no-results states. There is no player.
 
 ## Identity and inputs
 
-- Working checkout: `/Users/benicheni/.codex/worktrees/moments-gallery/Kickoff`, branch `codex/moments-gallery`.
+- Working checkout: `~/.codex/worktrees/moments-gallery/Kickoff`, branch `codex/moments-gallery`.
 - Fresh fetched base: `9a91a4543e97c692ae239b2c98df3f73fc77eef3` (`origin/main`).
 - Tested implementation: `721fb3104b1070aa231bac66337d0fb2474c46da`. The subsequent receipt commit changes documentation/evidence only; the PR body records the final head.
-- Initial calling checkout: `/Users/benicheni/.codex/worktrees/f3ab/Kickoff`, detached at that base, with untracked `.codex/`; left intact.
+- Initial calling checkout: `~/.codex/worktrees/f3ab/Kickoff`, detached at that base, with untracked `.codex/`; left intact.
 - Archive prompt `f47b888` cherry-picked first with Codex authorship as `4e8d2ad`; row 58 is separate commit `52f8e51`.
 - Design inputs extracted read-only from `wip/main-checkout-2026-09-27` into `/tmp/kickoff-moments-inputs.qxAdt8`. No main-checkout operations or copied sealed inputs in this worktree.
 - R3 seal: **56 OK, 0 failed**. `index.html` SHA-256 `c5eb8a4bb5bcffcf8fe3f29ad06831e76f1a92413a31ac2e0dfce666ec80117c`; `REVISION.sha256` SHA-256 `f6e2cf704f35c8cf4bfe700276a97312f4f60eefe58f50ceb44f7e1853e9a349`.
@@ -55,7 +55,7 @@ The existing empty-edition, time, fixture, URL and pure data-honesty assertions 
 Google Chrome **154.0.8037.58**, headless Chromium driver, device scale 1, reduced-motion
 preference, real browser keyboard `Tab`/`Enter`/`Space`. No dependency was added. Existing runtime:
 
-- Playwright: `/Users/benicheni/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core/index.mjs`
+- Playwright: `~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core/index.mjs`
 - Chrome: `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`
 
 The in-app Browser also displayed the actual harness at 360 × 844 for an initial smoke check.
@@ -140,11 +140,11 @@ directories on the ports above, and serve head Vite on port 8852. Then:
 
 ```sh
 node docs/verification/moments-foundation/check-browser.mjs \
-  /Users/benicheni/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core/index.mjs \
+  ~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core/index.mjs \
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' \
   http://127.0.0.1:8853 http://127.0.0.1:8854 /tmp/moments-inert-rerun
 node docs/verification/moments-gallery/check-gallery.mjs \
-  /Users/benicheni/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core/index.mjs \
+  ~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core/index.mjs \
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' \
   http://127.0.0.1:8852 /tmp/moments-gallery-rerun
 ```

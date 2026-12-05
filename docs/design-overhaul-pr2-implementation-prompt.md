@@ -75,8 +75,8 @@ BEFORE YOU START. Any of these stops you.
 - If PR 1b is being built at the same time, its brief owns the font files and the font tooling. Read FILES YOU OWN below, and stay inside them.
 - Merge origin/main into your branch and run the suite before your evidence run (the plan review's adjustment 1). The daily sync moves main.
 
-WHERE TO WORK. Work in a git worktree of your own, never in Beni's checkout at /Users/benicheni/code/kickoff (it holds untracked files of his) and never in another session's worktree. PR 1b may be building at the same time in its own worktree, so the two of you share nothing but the repository.
-- Run git -C /Users/benicheni/code/kickoff fetch origin. Then run git -C /Users/benicheni/code/kickoff worktree add -b cursor/overhaul-pr2-chrome /Users/benicheni/code/kickoff-pr2 origin/overhaul/second-edition, and confirm HEAD. For the base's evidence builds, run git -C /Users/benicheni/code/kickoff worktree add --detach /Users/benicheni/code/kickoff-pr2-base origin/overhaul/second-edition.
+WHERE TO WORK. Work in a git worktree of your own, never in Beni's checkout at ~/code/kickoff (it holds untracked files of his) and never in another session's worktree. PR 1b may be building at the same time in its own worktree, so the two of you share nothing but the repository.
+- Run git -C ~/code/kickoff fetch origin. Then run git -C ~/code/kickoff worktree add -b cursor/overhaul-pr2-chrome ~/code/kickoff-pr2 origin/overhaul/second-edition, and confirm HEAD. For the base's evidence builds, run git -C ~/code/kickoff worktree add --detach ~/code/kickoff-pr2-base origin/overhaul/second-edition.
 - Run npm ci at the root and in web/ of each worktree.
 - Put the head's three servers on 6273, 6274 and 6275 and the base's on 6373, 6374 and 6375. Port 5173 is Beni's. Confirm each listener's cwd with lsof before you trust it, and do not stop a process you did not start.
 - Push with git push origin HEAD:cursor/overhaul-pr2-chrome, fast-forward only.

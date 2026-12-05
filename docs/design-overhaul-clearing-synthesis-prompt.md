@@ -36,14 +36,14 @@ WHAT IS UNUSUAL.
 - A Pass 2.5 was started earlier today in another session, on Opus 5.5, and stopped before it posted anything. Its scratch worktree, on branch `claude/pr320-pass25` in that session's scratchpad, may still exist. Do not use it and do not remove it; make your own. If you find a comment or a commit from it on the PR, stop and tell Beni.
 
 WHERE TO WORK.
-- Beni's main checkout, /Users/benicheni/code/kickoff-pm, is on `codex/clearing` at `0faf606`, behind the PR. It holds an untracked `.agents/skills/kickoff-pr-review/` copy, which does not govern you. Change nothing there.
+- Beni's main checkout, ~/code/kickoff-pm, is on `codex/clearing` at `0faf606`, behind the PR. It holds an untracked `.agents/skills/kickoff-pr-review/` copy, which does not govern you. Change nothing there.
 - Make your own scratch worktree at `09324fb` in your scratchpad, and run every re-run in it.
-- Install with `npm ci` at the root and again in `web/`. Or borrow the installed packages, read-only, from Cursor's worktree at /Users/benicheni/code/kickoff-pr320-pass2-fresh, which is at the same commit.
+- Install with `npm ci` at the root and again in `web/`. Or borrow the installed packages, read-only, from Cursor's worktree at ~/code/kickoff-pr320-pass2-fresh, which is at the same commit.
 - In this environment the sandbox blocks `git worktree add`, `git fetch` and `gh`; the last two fail a TLS check through its proxy. Run those outside the sandbox.
 - Never run `npm run sync`.
 - The skill you loaded comes from the main checkout at `0faf606`. The head's copy differs only in pr-comment.md, which asks for four 390 px captures, not six. Follow the head's copy.
 
-WHERE THE RECORD LIVES. The spec lineage is not on main. Read it from the PM seat's uncommitted spike worktree, /Users/benicheni/code/kickoff-pm/.claude/worktrees/design-overhaul-spike/docs/:
+WHERE THE RECORD LIVES. The spec lineage is not on main. Read it from the PM seat's uncommitted spike worktree, ~/code/kickoff-pm/.claude/worktrees/design-overhaul-spike/docs/:
 - design-overhaul-proposal.md: "The clearing", D3 under "Rulings received", and the PR #320 entries at the end of that list;
 - design-overhaul-clearing-implementation-prompt.md: the build spec;
 - design-overhaul-clearing-review-prompt.md: Pass 0's brief;

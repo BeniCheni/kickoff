@@ -193,7 +193,7 @@ merging it; the pre-authorisation covers that merge's decision, and Beni still c
 5. **There is no private preview of the demo.** `pages.yml` deploys every push to `main`, and
    `sync.yml` dispatches it after each bot merge. Merging an edition is publishing it.
 6. **Two receipts cannot be re-run from the repo.** The real-adapter stub and the 180-box
-   layout probe live in `/Users/benicheni/kickoff-pr128-pass2/pass1`, and the stub needs a
+   layout probe live in `~/kickoff-pr128-pass2/pass1`, and the stub needs a
    copied dev entry (`docs/verification/moments-player/pass2.md`, “Regression and
    supplementary probes”). The 1,260-cell matrix, the six mutations and the 72-cell inert
    comparison are in the repo.

@@ -456,7 +456,7 @@ decision list; see "Rulings received". The list below is kept as it was put to B
   and 390, the escaped spellings, and the number.
 - **Pass 1.5 for PR #320, 14 Nov 2026.** The rebuttal brief is archived as
   `docs/design-overhaul-clearing-rebuttal-prompt.md`, for Cursor on Grok 4.7 at Extra High, in
-  a fresh worktree, `/Users/benicheni/code/kickoff-pr320-pass2-fresh`. The worktree's local
+  a fresh worktree, `~/code/kickoff-pr320-pass2-fresh`. The worktree's local
   branch is `codex/pr320-pass2-fresh`, and it pushes with `HEAD:codex/clearing`. The routing
   moved six times that day; the archive's header gives each step and its reasons. In order:
   Codex as the builder; Cursor on Grok; Codex again in its own worktree; Cursor on Grok 4.7 at

@@ -11,7 +11,7 @@ $kickoff-design-review
 
 Moments D8 — delta check: Claude Design's last design revision (five open fixes, and Beni's Q23–Q27 answers that reconcile the design with the Studio build), against D7 and your Pass 2.5 (Codex, GPT-6.1 Sol High)
 
-You are the independent check seat for one design revision in github.com/BeniCheni/kickoff, in Codex on GPT-6.1 Sol at High. A Codex session ran Pass 2.5 on D7 earlier today (/Users/benicheni/kickoff-d6-review/d7-synthesis.md). Its verdict was "ready after named fixes": eight findings closed; D-47, D-48, D-51 and D-57 still open; D-58 new against the canvas; and D-59 to D-63, where D7 and the Studio build in PR #187 disagreed, sent to Beni. On Tue 13 Oct Beni answered, first-hand to the PM seat, all as recommended except Q26, where you had recommended Frame and the PM seat recommended Keyframe:
+You are the independent check seat for one design revision in github.com/BeniCheni/kickoff, in Codex on GPT-6.1 Sol at High. A Codex session ran Pass 2.5 on D7 earlier today (~/kickoff-d6-review/d7-synthesis.md). Its verdict was "ready after named fixes": eight findings closed; D-47, D-48, D-51 and D-57 still open; D-58 new against the canvas; and D-59 to D-63, where D7 and the Studio build in PR #187 disagreed, sent to Beni. On Tue 13 Oct Beni answered, first-hand to the PM seat, all as recommended except Q26, where you had recommended Frame and the PM seat recommended Keyframe:
 - Q23 Stored
 - Q24 Nested
 - Q25 Public
@@ -19,8 +19,8 @@ You are the independent check seat for one design revision in github.com/BeniChe
 - Q27 Withdraw
 
 The PM seat (Claude Code) then sent two hand-offs:
-- a D8 brief to Claude Design (Fable 5.1 Extra, the builder): /Users/benicheni/kickoff-s55-run/d8-design-brief.md;
-- the same answers to Cursor for #187's Pass 2: /Users/benicheni/kickoff-s55-run/pr187-design-contract-addendum.md, folded into /Users/benicheni/kickoff-s55-run/pr187-pass2-cursor-brief.md.
+- a D8 brief to Claude Design (Fable 5.1 Extra, the builder): ~/kickoff-s55-run/d8-design-brief.md;
+- the same answers to Cursor for #187's Pass 2: ~/kickoff-s55-run/pr187-design-contract-addendum.md, folded into ~/kickoff-s55-run/pr187-pass2-cursor-brief.md.
 
 Both came back today. Claude Design returned D8, and Cursor's Pass 2 (Grok 4.7) moved #187 to 6609df9, "mergeable, and left unmerged". **Your report was not attached to Claude Design's chat**, and D8's response says so: D8 answers the brief's one-line statement of each finding, not your block-3 acceptance tests. Judge it by your tests.
 
@@ -38,18 +38,18 @@ Hard limits, as in Pass 2.5. Nothing under ~/s4b or ~/kickoff-s4b. The folder's 
 Setup:
 
 ```bash
-git -C /Users/benicheni/Documents/Claude/Projects/Kickoff fetch origin
-git -C /Users/benicheni/Documents/Claude/Projects/Kickoff worktree add --detach /Users/benicheni/kickoff-d8-check-codex origin/main
-git -C /Users/benicheni/kickoff-d8-check-codex log --oneline -3
-git -C /Users/benicheni/kickoff-d8-check-codex diff --stat f523b52 HEAD -- src public index.html package.json
-cd "/Users/benicheni/Kickoff Moments gallery redesign D8" && shasum -a 256 -c "Kickoff Moments - D8 manifest.sha256"
-shasum -a 256 "/Users/benicheni/Kickoff Moments gallery redesign D8/Kickoff Moments - D8 manifest.sha256"
-cd "/Users/benicheni/Kickoff Moments gallery redesign D8" && find . -type f ! -name '.DS_Store' -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 > /Users/benicheni/kickoff-d6-review/d8-folder-manifest.sha256
-diff /Users/benicheni/kickoff-s55-run/d8-folder-manifest.sha256 /Users/benicheni/kickoff-d6-review/d8-folder-manifest.sha256
+git -C ~/Documents/Claude/Projects/Kickoff fetch origin
+git -C ~/Documents/Claude/Projects/Kickoff worktree add --detach ~/kickoff-d8-check-codex origin/main
+git -C ~/kickoff-d8-check-codex log --oneline -3
+git -C ~/kickoff-d8-check-codex diff --stat f523b52 HEAD -- src public index.html package.json
+cd "~/Kickoff Moments gallery redesign D8" && shasum -a 256 -c "Kickoff Moments - D8 manifest.sha256"
+shasum -a 256 "~/Kickoff Moments gallery redesign D8/Kickoff Moments - D8 manifest.sha256"
+cd "~/Kickoff Moments gallery redesign D8" && find . -type f ! -name '.DS_Store' -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256 > ~/kickoff-d6-review/d8-folder-manifest.sha256
+diff ~/kickoff-s55-run/d8-folder-manifest.sha256 ~/kickoff-d6-review/d8-folder-manifest.sha256
 gh pr view 187 --repo BeniCheni/kickoff --json state,isDraft,headRefOid,headRefName
 ```
 
-The target. /Users/benicheni/Kickoff Moments gallery redesign D8. Its fingerprint is the SHA-256 of "Kickoff Moments - D8 manifest.sha256" itself: 305e99072a6c9307ce3be080b98e777db7d81b668a35ce2013bbf981b41c1784. The manifest has 18 files:
+The target. ~/Kickoff Moments gallery redesign D8. Its fingerprint is the SHA-256 of "Kickoff Moments - D8 manifest.sha256" itself: 305e99072a6c9307ce3be080b98e777db7d81b668a35ce2013bbf981b41c1784. The manifest has 18 files:
 - the D8 canvas, spec and response;
 - d8/data.js, d8/spec.md and d8/support.js;
 - the six _ds stylesheets the canvas links;
@@ -115,7 +115,7 @@ The blocks, in order. Every claim needs a probe you ran or a page you read.
    - Give the verdict: ready as the design source for the Next.js build plan; ready after named fixes; or blocked.
    - Finish with your block-7 implementation-plan test list from d7-synthesis.md, updated for D8 and ST1 at 6609df9.
 
-Output. One report at /Users/benicheni/kickoff-d6-review/d8-delta-check.md; leave the earlier reports untouched. Head it with:
+Output. One report at ~/kickoff-d6-review/d8-delta-check.md; leave the earlier reports untouched. Head it with:
 - your seat and the date;
 - the D8 fingerprint and your folder-manifest hash;
 - the worktree SHA and #187's head SHA;
@@ -127,7 +127,7 @@ Evidence goes in evidence/ under P-numbered names. Nothing goes to GitHub. Then,
 - any one-word question a new D8 choice created, with the recommendation first.
 
 Then:
-- remove the worktree with `git -C /Users/benicheni/Documents/Claude/Projects/Kickoff worktree remove --force /Users/benicheni/kickoff-d8-check-codex`;
+- remove the worktree with `git -C ~/Documents/Claude/Projects/Kickoff worktree remove --force ~/kickoff-d8-check-codex`;
 - stop the servers and close Chrome;
 - stop.
 
@@ -145,7 +145,7 @@ Appendix PM: the PM seat's pre-read of D8, Tue 13 Oct 2026, 14:08 ET. The PM sea
   - **Build side:** the README and port fix went to ST1 through the PM's addendum, and Cursor's Pass 2 reports it done in 8064741.
 
   Judge whether D-61 closes on the two together. The response's mislabel is a paperwork error.
-- **PM-13 (block 3, D-59).** ST1 at 6609df9 writes keys **with** extensions: `<public id>/video-<sha8>.mp4` and `<public id>/thumbnail-<sha8>.jpg` (studio/storage/stub.ts:22–24), and `putVideo` and `putThumbnail` take the MIME type. #187's Pass 2 brief asked for this (/Users/benicheni/kickoff-s55-run/pr187-pass2-cursor-brief.md:222–224). That brief was written after the D8 brief went out, and the D8 brief described ST1 at 0831550, so D8 draws the shape **without** extensions.
+- **PM-13 (block 3, D-59).** ST1 at 6609df9 writes keys **with** extensions: `<public id>/video-<sha8>.mp4` and `<public id>/thumbnail-<sha8>.jpg` (studio/storage/stub.ts:22–24), and `putVideo` and `putThumbnail` take the MIME type. #187's Pass 2 brief asked for this (~/kickoff-s55-run/pr187-pass2-cursor-brief.md:222–224). That brief was written after the D8 brief went out, and the D8 brief described ST1 at 0831550, so D8 draws the shape **without** extensions.
   - Under Q23 Stored the site never builds a path, so readers are unaffected. The drift is in D8's stated shape and its ILLUSTRATIVE examples.
   - The PM seat's position: keep ST1's extensions, and carry D8's shape as a one-line erratum into the Next.js plan rather than re-exporting the design.
 
@@ -162,7 +162,7 @@ Not authorised: everything under the hard limits; any change to a design folder,
 ````text
 Resume the D8 delta check. Your preflight stop was right: the prerequisite was missing. It has been restored, with the provenance below. Run blocks 1–4 of the original prompt, with these changes. Hard limits, scope and the not-authorised list are unchanged.
 
-1. **d7-synthesis.md is back**, at /Users/benicheni/kickoff-d6-review/d7-synthesis.md: 47,976 bytes, 261 lines, SHA-256 c519479f2b71dd2dd3dd84c30d9a7f6c31021b4590458774adecc85c054aa38e. It is a rebuild, not the original file; read d7-synthesis.RESTORED.txt beside it. On Beni's word "Recover", a PM seat rebuilt it by replaying, in order, the nine literal writes, appends and replacements recorded in your own D7 session log (~/.codex/sessions/2026/10/13/rollout-2026-10-13T12-37-40-01a13620-7b26-7492-a182-34edb9bfd15d.jsonl). No logged code was run.
+1. **d7-synthesis.md is back**, at ~/kickoff-d6-review/d7-synthesis.md: 47,976 bytes, 261 lines, SHA-256 c519479f2b71dd2dd3dd84c30d9a7f6c31021b4590458774adecc85c054aa38e. It is a rebuild, not the original file; read d7-synthesis.RESTORED.txt beside it. On Beni's word "Recover", a PM seat rebuilt it by replaying, in order, the nine literal writes, appends and replacements recorded in your own D7 session log (~/.codex/sessions/2026/10/13/rollout-2026-10-13T12-37-40-01a13620-7b26-7492-a182-34edb9bfd15d.jsonl). No logged code was run.
 
    A second PM seat compared the rebuild with what it had read from the original at 13:02 and 14:06 ET:
    - **Byte-identical:** lines 168–187 and 236–250, which hold D-59 to D-63 and your block-7 test list.
@@ -171,7 +171,7 @@ Resume the D8 delta check. Your preflight stop was right: the prerequisite was m
 
    Lines 1–93 and 133–159 were checked only by the heading index. If you want more certainty, check the rebuild against your own log yourself. Then use it as your Pass 2.5 report, saying in your header that it is a rebuild.
 2. **Gone for good:** evidence P-22 to P-38 and your probes/ scripts. The folder was deleted between 14:08 and 14:20 ET today; it is not in the Trash, and no Claude Code, Codex or Cursor log shows the deletion. Write fresh probes in ~/kickoff-d6-review/probes. Cite no lost P-number as evidence you can reopen; where the D7 report relies on one (P-36's engine 703–725 counterexample, P-09's URL harness), re-run the check at today's heads. The D6 cold review survives as uploads/d6-cold-review.md in the D8 folder.
-3. **Numbering and output.** Your preflight used P-39, so continue from P-40, with new findings from D-64. Write the new report to /Users/benicheni/kickoff-d6-review/d8-delta-check-run2.md, and leave the stopped report d8-delta-check.md as the record of the first run. When the report is final, also copy it, unchanged, to /Users/benicheni/kickoff-s55-run/backups/d8-delta-check-run2.md, so one deletion cannot lose it again.
+3. **Numbering and output.** Your preflight used P-39, so continue from P-40, with new findings from D-64. Write the new report to ~/kickoff-d6-review/d8-delta-check-run2.md, and leave the stopped report d8-delta-check.md as the record of the first run. When the report is final, also copy it, unchanged, to ~/kickoff-s55-run/backups/d8-delta-check-run2.md, so one deletion cannot lose it again.
 4. **Main has moved since f523b52**, to d3190a3:
    - e97b696 is `npm run sync`, which changed src/data/ only;
    - d3190a3 is #188, which changed docs only.

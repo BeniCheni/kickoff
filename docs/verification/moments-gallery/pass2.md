@@ -71,7 +71,7 @@ Fresh builds of `9a91a45` and `0e462ae`, served by Vite preview at
 
 ```sh
 node docs/verification/moments-foundation/check-browser.mjs \
-  /Users/benicheni/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core/index.mjs \
+  ~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core/index.mjs \
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' \
   http://localhost:8891 http://localhost:8892 /tmp/pr118-inert
 ```
@@ -87,7 +87,7 @@ Raw matrix and captures: `~/kickoff-pr118-pass2/inert-0e462ae/`.
 
 ```sh
 node docs/verification/moments-gallery/pass2-scrollbars.mjs \
-  /Users/benicheni/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core/index.mjs \
+  ~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright-core/index.mjs \
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' \
   http://localhost:5188 /tmp/pr118-scrollbars.json
 ```
