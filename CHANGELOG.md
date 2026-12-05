@@ -8,7 +8,7 @@ releases.
 
 ## [Unreleased]
 
-## [0.6.0] — 2026-12-04
+## [0.6.0] — 2026-12-05
 
 Fergie Time's second edition: Fixtures and Table are rebuilt as a horror paperback imprint in which every matchday is a book, with both clocks on every row and one control that stops their motion.
 

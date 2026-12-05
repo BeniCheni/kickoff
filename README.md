@@ -218,9 +218,9 @@ They were taken with motion off and without the photographs, so each cover shows
 stock the app falls back to.
 
 <p align="center">
-  <img src="docs/screenshots/2026-12-04/football-poster-light.jpg" width="230" alt="The Poster lens on a phone, light theme, from the snapshot synced 4 December 2026: under the band, the Rack's centre cover is The Fifth Minute for Friday 4 December, four matches, the first at 2:30 PM ET, with Bayern Munich v SC Paderborn 07 marked LIVE, on flat black stock with no photograph. Below it are the week row for 30 November to 6 December and the opener of Part One, Monday.">
+  <img src="docs/screenshots/2026-12-05/football-poster-light.jpg" width="230" alt="The Poster lens on a phone, light theme, from the snapshot synced 4 December 2026 at 9:34 PM Brooklyn time, which the band prints as 2026-12-05 02:34 UTC: under the band, the Rack's centre cover is The Valley Doors for Saturday 5 December, 25 matches, the first at 7:30 AM ET, with Chelsea v Liverpool and Racing Santander v Deportivo La Coruña marked KICKED OFF and Monza v Como at 9:00 AM ET, 15:00 local, on flat black stock with no photograph. Below it are the week row for 30 November to 6 December and the opener of Part One, Monday.">
   &nbsp;
-  <img src="docs/screenshots/2026-12-04/football-ledger-light.jpg" width="230" alt="The Ledger lens on a phone, light theme, from the same snapshot: a Next up strip of four fixtures, one for 4 December and three for 5 December, each with the Brooklyn time and the local time, above the week of 30 November to 6 December, where Monday 30 November lists three finished matches with their scores.">
+  <img src="docs/screenshots/2026-12-05/football-ledger-light.jpg" width="230" alt="The Ledger lens on a phone, light theme, from the same snapshot: a Next up strip of four fixtures, all for 5 December, each with the Brooklyn time and the local time, and a line counting 19 more that day, above the week of 30 November to 6 December, where Monday 30 November lists three finished matches with their scores.">
 </p>
 
 What the app refuses to do is the feature:
@@ -236,7 +236,7 @@ What the app refuses to do is the feature:
 - **The table says what it can't compare.** "2 clubs have a game in hand — sort by PPG."
 
 <p align="center">
-  <img src="docs/screenshots/2026-12-04/football-table-1000.jpg" width="720" alt="La Liga's table at desktop width, light theme, from the snapshot synced 4 December 2026: The Register's cover on flat black stock with no photograph, reading as of matchday 15 of 38, then six league tabs, a note that 16 clubs have a game in hand, the Zones and key bar, and rows with European qualification bands, points per game, form and each club's next fixture in both clocks.">
+  <img src="docs/screenshots/2026-12-05/football-table-1000.jpg" width="720" alt="La Liga's table at desktop width, light theme, from the same snapshot: The Register's cover on flat black stock with no photograph, reading as of matchday 15 of 38, then six league tabs, a note that 14 clubs have a game in hand, the Zones and key bar, and rows with European qualification bands, points per game, form and each club's next fixture in both clocks, or KICKED OFF where it has started.">
 </p>
 
 The full argument is in **[docs/HONESTY.md](docs/HONESTY.md)**.
@@ -478,7 +478,7 @@ this repo's signature issue; there's a
 
 One subject line per release. The honours board:
 
-- **v0.6.0** *(Fri 4 Dec 2026)* — Fergie Time's second edition: Fixtures and Table are rebuilt as a horror paperback imprint in which every matchday is a book.
+- **v0.6.0** *(Sat 5 Dec 2026)* — Fergie Time's second edition: Fixtures and Table are rebuilt as a horror paperback imprint in which every matchday is a book.
 - **v0.5.5** *(Sat 14 Nov 2026)* — the clearing: the Broadcast lens, Where to Watch and the Monthly view are retired, and the fixtures start higher on the page.
 - **v0.5.4** *(Sat 14 Nov 2026)* — a match decided in extra time or on penalties is stored as its own final, so one such result can no longer refuse the snapshot for every league.
 - **v0.5.3** *(27 Oct 2026)* — one suspended or abandoned match can no longer freeze every league's table.
