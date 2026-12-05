@@ -12,10 +12,16 @@ selects Tier 3 synthesis. The reviewer reports and the builder commits fixes. On
 allows a reviewer to merge (§7). `--no-merge` leaves the merge to Beni and preserves the pass's
 reporting deliverables.
 
-**Who can invoke it, and when.** `disable-model-invocation: true` means a human types
-`/kickoff-pr-review <N>` as the message. A prompt that says "invoke the skill" cannot make the
-session load it, and the description's trigger phrases are never in the model's context — the
-description is for the `/` menu. Skill directories are watched live, but a `.claude/skills/`
+**Who can invoke it, and when.** `disable-model-invocation: true` stops the model from loading
+this skill by itself. It does not stop a prompt that is the command. A human typing
+`/kickoff-pr-review <N>` as the message loads it, and so does a headless run whose whole prompt
+is the command, `claude -p "/kickoff-pr-review <N>"`. A prompt that asks the session to invoke
+the skill does not load it. Observed on Claude Code 2.1.332 on 5 Dec 2026, in a scratch copy of
+this skill with no tools: the command as the prompt answered in one turn with this method's
+steps, and a prompt asking for the skill answered that it could not load it. So a runner that
+composes the command starts a pass as a human would. The description's trigger phrases are
+never in the model's context — the description is for the `/` menu. Skill directories are
+watched live, but a `.claude/skills/`
 that did not exist when the session started is not watched, and a fresh worktree of a branch
 that carries this skill has exactly that shape: check the branch out, *then* start (or restart)
 the session in that worktree. Proved in the v0.2.1 review — this skill and a plain probe skill
