@@ -6,19 +6,24 @@ at `xhigh` built it and answered Pass 2 and every fix round; Codex on `gpt-6.2-a
 wrote Passes 0 and 1.5, and a fresh Astra session sat Pass 1; Codex on `gpt-6.2-sol` at `xhigh` with
 `--sandbox read-only` sat Pass 2.5 and its re-pin; Beni sat Pass 3, ran the merge and holds the tag.
 The PM seat wrote the prompts below, checked each builder round and put Beni's calls to him on
-cards. Local paths and the bench's private address are replaced with bracketed placeholders. Vendor
-briefs that went to Beni in their own sessions are not copied here; each pass's public comment on
-#431 is linked instead.
+cards. The archived prompts are as delivered except that workstation paths (the home folder and the
+project folders under it) and the bench's private address are replaced with bracketed placeholders,
+and the Codex app's binary path is shortened to `codex`. Generic locations such as Codex's session
+folder and the system temp folder are kept. Vendor briefs that went to Beni in their own sessions
+are not copied here; each pass's public comment on #431 is linked instead. The Pass 0 and Pass 1.5
+prompts below say the PM seat archives the opener and the brief they produced; it did not, and those
+two outputs went only to their sessions in chat.
 
 ## The PM seat's check before Pass 0, and Beni's rulings (Fri 4 Dec 2026, TZ=America/New_York)
 
 The Kickoff Overall Planner wrote this from the PM seat (Claude Code, `claude-opus-5-5`) at 9:35 AM
 EST on Fri 4 Dec 2026, after checking the builder's first head, `357e411`. It carries Beni's nine
-rulings of about 9:35 AM. The builder's round reached `2356d0c` at about 10:30 AM with CI green. At
-about 10:45 AM Beni ruled the round's three questions: A "Yes" (keep the two further `GLOSSARY.md`
-edits), B "Yes" (keep `heaviestWholeWeek` and its test) and C "Approve" (the
-`docs/roadmap-pointers.md` amendment). The PM seat's finding F1 was its own misread: it had read the
-CHANGELOG only to line 135, and the line it sought is at 136.
+rulings of about 9:35 AM. The builder's round pushed `2356d0c` at 9:44 AM, its checks were green by
+9:48 AM, and the builder updated the body for it at about 10:28 AM. At about 10:45 AM Beni ruled the
+round's three questions: A "Yes" (keep the two further `GLOSSARY.md` edits), B "Yes" (keep
+`heaviestWholeWeek` and its test) and C "Approve" (the `docs/roadmap-pointers.md` amendment). The PM
+seat's finding F1 was its own misread: it had read the CHANGELOG only to line 135, and the line it
+sought is at 136.
 
 Delivered in chat. This copy is the archive.
 
@@ -69,7 +74,7 @@ Delivered in chat. This copy is the archive.
 
 ```text
 You are Codex on gpt-6.2-astra at xhigh, writing Pass 1.5 for Kickoff PR #431: the rebuttal brief that opens Pass 2 for the builder. Use the session that wrote Pass 0 if it is still open. Do not use the session that sat Pass 1. Confirm the model and effort from your own session record and put them on the brief's first line. You write the brief only. You review nothing, post nothing, push nothing and edit no file in the repository. Run TZ=America/New_York date before writing any date.
-WHERE THINGS STAND (re-check each). #431 is a draft at head 2356d0c, with main at 9fe7712, both as of 1:15 PM EST on Fri 4 Dec 2026. A fresh Codex Astra session sat Pass 1 and posted "Not mergeable" with twelve findings: https://github.com/BeniCheni/kickoff/pull/431#issuecomment-7419940088. Read it in full. Read the PR body, your Pass 0 opener, the build brief at <the build brief, archived as design-overhaul-pr9-implementation-prompt.md> and the pre-Pass-0 round beside it (69-pr431-pre-pass0-round.md), all read-only. The seats are those of docs/design-overhaul-plan.md section 3, "When Claude builds". Claude Code on claude-fable-5-2 at xhigh built #431 and answers Pass 2 and every fix round. Codex Sol (gpt-6.2-sol, xhigh, read-only) sits Pass 2.5. Beni rules at Pass 3, merges and tags. The repository is ground truth over Pass 1, over the body and over this prompt.
+WHERE THINGS STAND (re-check each). #431 is a draft at head 2356d0c, with main at 9fe7712, both as of 1:15 PM EST on Fri 4 Dec 2026. A fresh Codex Astra session sat Pass 1 and posted "Not mergeable" with twelve findings: https://github.com/BeniCheni/kickoff/pull/431#issuecomment-7419940088. Read it in full. Read the PR body, your Pass 0 opener, the build brief at <the build brief, archived as design-overhaul-pr9-implementation-prompt.md> and the pre-Pass-0 round beside it (<the pre-Pass-0 round, archived in this file's first section>), all read-only. The seats are those of docs/design-overhaul-plan.md section 3, "When Claude builds". Claude Code on claude-fable-5-2 at xhigh built #431 and answers Pass 2 and every fix round. Codex Sol (gpt-6.2-sol, xhigh, read-only) sits Pass 2.5. Beni rules at Pass 3, merges and tags. The repository is ground truth over Pass 1, over the body and over this prompt.
 BENI'S RULING SINCE PASS 1, Fri 4 Dec 2026 at about 1:14 PM EST, on finding 2: "Carry, plain words". Every line inherited from [Unreleased] stays in [0.6.0], because .claude/rules/releases.md empties [Unreleased] into the release and v0.5.4 and v0.5.5 printed lines of this kind. Each line is reworded to drop code names such as GIT_DIR and the hook's name. The browser key kickoff-motion stays, because it is a privacy fact for readers. The ideas-row numbers stay, because both earlier releases cite rows. This settles the tension Pass 1 named between the brief's "user-visible only" and its "empty [Unreleased] into it". Pass 2 does not reopen it.
 FINDING 1'S RECEIPT. Pass 1's failing --enforce run (exit 1, '1000 auto sun to mon', 52.706% at frames 76 to 95) was in macOS temp. The PM seat copied it unchanged to <the PM seat's copy of Pass 1's failing run>/. That folder holds enforce/ (all 610 captures and its flash-windows.csv), enforce.log, enforce.extract and enforce.exit, the report run's log and CSV, Pass 1's five diagnostic frames (76, 77, 94, 95 and 108), its two repeat traces and the scripts that made them, and pass1.md. The builder reads it there and changes nothing in it. Nothing in that folder goes into the repository or a public comment.
 WHAT THE BRIEF MUST GIVE PASS 2. Write it for the builder, in the repo's review-prompt style, one numbered item per Pass 1 finding. For each, say what Pass 2 must do: fix it, or rebut it with evidence the builder reran. The reason behind each must be one a cold reader can check. Add what you judge Pass 1 missed or got wrong, marked as yours. At least these:
@@ -81,6 +86,10 @@ WHAT THE BRIEF MUST GIVE PASS 2. Write it for the builder, in the repo's review-
 (f) The output is the body rewritten for the new head, with section 16 carrying Beni's ruling above. Then one Pass 2 comment on #431 that answers each finding, gives the new head, the gates with real counts, and both runner runs' counts, and lists anything for Beni as a one-word question. No local path, private address or private material goes in the body or the comment. Then the builder stops and reports in chat.
 YOUR OUTPUT. Put the brief in chat as one fenced block, one line per paragraph, with a four-backtick outer fence if it holds fences. Below the block, list in a few lines anything in Pass 1 you think is wrong or overstated, and anything in this prompt the repository contradicts. Then stop. The PM seat archives the brief in the PR's record.
 ```
+
+A note on the prompt's "all 610 captures": the count is of files. The copied `enforce/` folder holds
+610 files, Pass 1's 606 PNG captures plus its `flash-windows.csv`, `receipt.json` and two
+accessibility JSON files, and Pass 1's comment reports 606 PNGs.
 
 ## Pass 2, and Beni's rulings on its three questions (Fri 4 Dec 2026, TZ=America/New_York)
 
@@ -154,12 +163,13 @@ DELIVERABLES. Two only. One PR comment on #431 per pr-comment.md, recording the 
 
 Sol's first brief came back incomplete: it stopped with `npm ci` waiting for approval, and ran no
 build, runner or browser check. Its read-only checks found no defect in Pass 2's fixes. It added
-finding 13 (Low: `git diff --check` over the whole range fails on 98 inherited lines of the five OFL
-font notices and on main's digest, while every commit passes alone) and finding 14 (Medium: the body
-understated what a squash takes from a newer `main`). Its merge block read `FETCH_HEAD` after
-fetching `main` and the PR head together, which returns `main`; the PM seat reproduced that in a
-scratch repository. At about 8:36 PM EST Beni ruled "Resume", and finding 13 "Preserve": the notices
-stay byte for byte, as `public/fonts/RECORD.md` hashes them.
+finding 13 (Low: `git diff --check` from the merge base `3b0dab5` to `6b3ead6` flags 98 inherited
+lines in the five OFL font notices, `2356d0c..6b3ead6` flags 10 lines of main's
+`docs/sync-digest.md`, and every commit passes alone) and finding 14 (Medium: the body understated
+what a squash takes from a newer `main`). Its merge block read `FETCH_HEAD` after fetching `main`
+and the PR head together, which returns `main`; the PM seat reproduced that in a scratch repository.
+At about 8:36 PM EST Beni ruled "Resume", and finding 13 "Preserve": the notices stay byte for byte,
+as `public/fonts/RECORD.md` hashes them.
 
 Delivered in chat. This copy is the archive.
 
@@ -180,19 +190,20 @@ exited 0, with all sixteen automatic shares the same in both and Sunday to Monda
 `0d2c090` during the sitting.
 
 The PM seat's check found two defects in Pass 2.5's merge block, both fail-safe but after the merge:
-it ran no `npm ci` after pulling `main`, although `6b3ead6` adds `sharp` and the root tests import
-it; and its trailer pick, Claude and Codex, left out Cursor, which co-authored overhaul PRs 1, 1b
-and 2 (`3733fd9`, `8173066`, `d9b97d4`). At about 10:20 PM EST Beni ruled "Three" (the squash
-carries Codex, Claude and Cursor, in v0.5.5's order) and "After Pass 3" for the merge-day brief.
+it ran no `npm ci` after pulling `main`, although the release brings `sharp` to `main` (overhaul PR
+7, `ae2f985`, added it; `0d2c090` lacks it) and the root tests import it; and its trailer pick,
+Claude and Codex, left out Cursor, which co-authored overhaul PRs 1, 1b and 2 (`3733fd9`, `8173066`,
+`d9b97d4`). At about 10:20 PM EST Beni ruled "Three" (the squash carries Codex, Claude and Cursor,
+in v0.5.5's order) and "After Pass 3" for the merge-day brief.
 
 ## Pass 3: Beni's sitting (Fri 4 and Sat 5 Dec 2026, TZ=America/New_York)
 
-The PM seat wrote the sitting sheet below at about 10:25 PM EST and, on Beni's "Serve it", served
-`6b3ead6`'s production build read-only on the bench's private address for his iPhone. Beni's
-screenshots stay out of the repo.
+The PM seat wrote the sitting sheet below at about 10:25 PM EST (the sheet's own "10:40 PM" was
+written without running `date`) and, on Beni's "Serve it", served `6b3ead6`'s production build
+read-only on the bench's private address for his iPhone. Beni's screenshots stay out of the repo.
 
 ```text
-PASS 3 FOR KICKOFF #431, THE v0.6.0 RELEASE. Beni's sitting sheet, written by the PM seat on Fri 4 Dec 2026 at about 10:25 PM EST (the copy delivered in chat said 10:40, written without running date).
+PASS 3 FOR KICKOFF #431, THE v0.6.0 RELEASE. Beni's sitting sheet, written by the PM seat on Fri 4 Dec 2026 at about 10:40 PM EST.
 You are Beni, Pass 3 and the release owner. Pass 3 is your sitting and your rulings at head 6b3ead6, which stays on hold under your P2-3 ruling. It merges nothing. Because the CHANGELOG and the README's Lineage line say 2026-12-04, a merge on any later day needs the builder's merge-day round, then Sol's re-pin of the new head, then your word. Before you start, check that the head is still 6b3ead6: gh pr view 431 --json headRefOid,isDraft. If it is not, stop and tell the PM seat.
 WHERE IT STANDS. Pass 1 found "Not mergeable", with twelve findings (https://github.com/BeniCheni/kickoff/pull/431#issuecomment-7419940088). Pass 2 accepted all twelve and fixed them at 6b3ead6 (#issuecomment-7424014804). Pass 2.5 found "Mergeable after the merge-day refresh" (#issuecomment-7430532430), with both runner runs exiting 0, so Pass 1's High is closed. No vendor dispute is open. Your rulings so far: the nine of 9:35 AM; A Yes, B Yes, C Approve; finding 2 "Carry, plain words"; P2-1 No, P2-2 Yes, P2-3 Hold; "Resume"; finding 13 "Preserve"; trailers "Three" (Codex, Claude, Cursor); merge-day brief "After Pass 3".
 WHAT THIS SITTING IS FOR. No reviewer could check these, so they are yours: a physical iPhone in Safari, VoiceOver, and the release notes as a reader meets them. The live Pages site can be checked only after the merge. The phone build is 6b3ead6's production build, served on the bench on your word by the PM seat. Your screenshots stay out of the repo. If a Fix needs one, send it to the PM seat.
@@ -208,19 +219,28 @@ MERGE DAY. Name the day you want to merge. The builder's round runs that day, be
 YOUR ANSWER, in one line in the PM seat's session, for example: "Notes Pass, Poster Pass, Rack Pass, Motion Pass, Ledger Pass, Table Pass, VO-iOS Pass, Disk Pass, Merge Sat 5 Dec". A Fix names what you saw, and it joins the merge-day round's brief. An item you did not sit is "Skip", and the record says so.
 ```
 
+Two of the sheet's expectations are looser than the build. The Ledger prints a hidden count only on
+a day where the filters hide a fixture (`src/components/LedgerWeek.tsx`), not on every day. The
+motion control has no pressed state: its name is the action a press takes, "Stop motion" or "Start
+motion" (`src/components/MotionControl.tsx` and its caller), so VoiceOver would read that name
+rather than a state.
+
 Beni answered at about 10:33 PM EST: Notes, Poster, Rack, Motion, Ledger and Table **Pass**. On a
 card he ruled Disk "Skip" (Pass 2.5's six automated disk opens stand) and the merge day "Sat 5 Dec".
 On Sat 5 Dec at about 7:58 AM EST he ruled VoiceOver "Skip, keep it": he does not use VoiceOver and
 first asked for its code to be removed; the PM seat answered that the app has no separate VoiceOver
-feature, only its standard accessibility markup (107 lines under `src/` at `6b3ead6`, used by 48
-test files), and he kept it. VoiceOver was not sat for v0.6.0.
+feature, only its standard accessibility markup, and he kept it. At `6b3ead6`, `git grep -nE
+'aria-|role=|sr-only' -- src` finds 107 lines, and `git grep -lE 'aria-|role=|getByRole' -- tests`
+finds 48 files: 45 test files and three harness components. Neither count measures what VoiceOver
+announces. VoiceOver was not sat for v0.6.0.
 
 ## The merge-day round (Sat 5 Dec 2026, TZ=America/New_York)
 
 The Kickoff Overall Planner wrote this from the PM seat (Claude Code, `claude-opus-5-5`) at about
 8:10 AM EST on Sat 5 Dec 2026. It carries the PM seat's third fix to the merge block: the squash
-message is a short file in v0.5.5's form (1,362 characters at `026f9f9`), not the 65,000-character
-PR body.
+message is a short file in v0.5.5's form (`git show -s --format=%B 026f9f9` prints 1,362 bytes,
+newline included), not the PR body of about 65,000 characters. The brief below says "1,362
+characters" for the same count.
 
 Delivered in chat. This copy is the archive.
 
@@ -239,9 +259,9 @@ round](https://github.com/BeniCheni/kickoff/pull/431#issuecomment-7439211100) at
 `d6be55b`. The PM seat checked it: `f0bd753` has parents `6b3ead6` and `0d2c090` and brings only the
 four generated files, each equal to `main`'s; `d6be55b` changes only the CHANGELOG heading
 (`2026-12-05`), the README's Lineage line, the three pictures and their alt text; `src/` changes
-only by the snapshot; CI was green; the body is 65,434 characters. The builder kept the README's "as
-of 4 December 2026", because the snapshot synced at 9:34 PM on 4 Dec in Brooklyn, and the PM seat
-agreed.
+only by the snapshot; CI was green; the body is 65,433 characters, as the builder's comment gives
+it. The builder kept the README's "as of 4 December 2026", because the snapshot synced at 9:34 PM on
+4 Dec in Brooklyn, and the PM seat agreed.
 
 ## Pass 2.5's re-pin (Sat 5 Dec 2026, TZ=America/New_York)
 
@@ -287,9 +307,11 @@ squash, and only then tagged it: the annotated tag `v0.6.0` names `e070884`. The
 push went green, and at 10:35 AM EST the live site's band read "V0.6.0 · 1363 FIXTURES · SYNCED
 2026-12-05 02:34 UTC", with `&lens=ledger` opening the Ledger.
 
-Then the PM seat handed Beni the Step 0 lines that add `&lens=ledger`, for the three copies outside
-this repository, as plan section 6.3 orders. All three carried it by about 10:57 AM EST, with Beni's
-acknowledgement. Rollback is a revert of `e070884`; v0.5.5 already reads `&lens=ledger`.
+Then, at about 10:45 AM EST, the PM seat handed Beni the Step 0 lines that add `&lens=ledger`, for
+the three copies outside this repository, as plan section 6.3 orders. At his request the PM seat
+made two of the edits, and Beni put the third in place himself; at about 10:57 AM EST he confirmed
+it was done. This record does not quote them. Rollback is a revert of `e070884`; v0.5.5 already
+reads `&lens=ledger`.
 
 **What moved to later work.**
 
