@@ -27,7 +27,8 @@ releases.
   first and receives the builder's sealed claims as a second paste. The review comment has a
   section for what each claim did when re-run.
 - **The review skill says what starts it.** A headless `claude -p "/kickoff-pr-review <N>"`
-  loads the skill as a typed command does. A prompt that asks a session to invoke it does not.
+  loads the skill as a typed command does. A prompt that asks a session to invoke it does not:
+  the Skill tool refuses it.
 
 ## [0.6.0] — 2026-12-05
 

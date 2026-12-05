@@ -15,6 +15,7 @@ Use the equivalent tools for your runtime. Builders use their own commit identit
 cold read. In Tier 3, if your vendor built the pull request, you hold Pass 2 at most.
 
 On a Tier 3 pull request every pass ends the comment it posts with a seat record. Follow §10 of
-that file, "Seat records — Tier 3 only": who posts which record, what goes in it, the command
-that validates it before posting, and the pinned `elenchus status` and `check` to run after.
-A Codex seat names `Codex` or `codex exec` as its runtime.
+`.claude/skills/kickoff-pr-review/SKILL.md`, "Seat records — Tier 3 only": who posts which
+record, what goes in it, the command that validates it before posting, and the pinned
+`elenchus status` and `check` to run before the pass and after posting. A Codex seat names
+`Codex` or `codex exec` as its runtime.
