@@ -240,9 +240,11 @@ section 1.1).
 
 ## Building kickoff
 
-kickoff runs no elenchus: it has no elenchus configuration or workflow, and its review skill posts
-no seat records. This section only translates words: each entry gives a word's meaning in kickoff,
-then the term the [elenchus glossary][elenchus] uses for it, or says that none fits.
+kickoff runs a pinned elenchus by hand on **Tier** 3 pull requests: each pass of **the 360**
+posts a **seat record**, and the seat reads it back with `status` and `check`. kickoff has no
+elenchus workflow and no gate on `main`. This section only translates words: each entry gives a
+word's meaning in kickoff, then the term the [elenchus glossary][elenchus] uses for it, or says
+that none fits.
 [`CLAUDE.md`](../CLAUDE.md), [`AGENTS.md`](../AGENTS.md#review-tiers) and the
 [review skill](../.claude/skills/kickoff-pr-review/SKILL.md) own what each step does, and the
 [README seats table](../README.md#-how-it-gets-built) says who holds each **seat**.
@@ -314,8 +316,8 @@ follows them.
 **The 360**:
 The six-pass cycle a **Tier** 3 pull request takes across two vendors and one human: **Pass 0**,
 **Pass 1**, **Pass 1.5**, **Pass 2**, **Pass 2.5** and **Pass 3**. Elenchus: the nearest is
-[**Review**][elenchus], the ordered list of passes a repository configures; kickoff sets its list
-out in prose, not in elenchus configuration.
+[**Review**][elenchus], the ordered list of passes a repository configures; kickoff's list is in
+[`.elenchus.json`](../.elenchus.json) as well as in prose.
 
 **Pass 0 (brief)**:
 The **review prompt** for **Pass 1**, written from a fresh read of the pull request and the repo,
@@ -346,6 +348,12 @@ Elenchus: [**Synthesis**][elenchus], which elenchus's [**Lead**][elenchus] gives
 The **CEO** rules on what is still contested and gives the word to merge. Elenchus:
 [**Ruling**][elenchus]. kickoff has no pass for elenchus's [**Execution**][elenchus] and no
 [**Executor**][elenchus] seat.
+
+**Seat record**:
+The JSON block that ends the pull-request comment each pass of **the 360** posts, saying what
+the **seat** was asked to run, what it ran, which commits it read and wrote and what it found
+([review skill](../.claude/skills/kickoff-pr-review/SKILL.md), §10). Only **Tier** 3 pull
+requests carry them. Elenchus: [**Seat record**][elenchus].
 
 **Executive brief**:
 The Executive Summary Brief that **Pass 2.5** writes for the **CEO**, decision first, with every

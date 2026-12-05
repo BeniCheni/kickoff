@@ -8,6 +8,27 @@ releases.
 
 ## [Unreleased]
 
+### Added
+
+- **Seat records on Tier 3 reviews.** Each pass of the six-pass review now ends its pull-request
+  comment with a seat record: a small JSON block saying which model and effort the seat was
+  asked to run and which it observed, which commits it read and wrote, and what it found. The
+  review skill says who posts which record and gives the command that validates one before it
+  is posted. Tier 1 and Tier 2 reads post none yet.
+- **A pinned elenchus.** `tools/elenchus/` pins
+  [elenchus](https://github.com/BeniCheni/elenchus), the controller that reads the records
+  back, at one commit in a folder with its own manifest and lockfile, and `.elenchus.json`
+  describes Kickoff's passes, vendors, models and efforts to it. Seats run its `status` and
+  `check` by hand. The app, its tests, its build and CI do not install it.
+
+### Changed
+
+- **The sealed appendix arrives after the findings.** A cold reviewer writes its findings
+  first and receives the builder's sealed claims as a second paste. The review comment has a
+  section for what each claim did when re-run.
+- **The review skill says what starts it.** A headless `claude -p "/kickoff-pr-review <N>"`
+  loads the skill as a typed command does. A prompt that asks a session to invoke it does not.
+
 ## [0.6.0] — 2026-12-05
 
 Fergie Time's second edition: Fixtures and Table are rebuilt as a horror paperback imprint in which every matchday is a book, with both clocks on every row and one control that stops their motion.
