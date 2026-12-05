@@ -74,7 +74,9 @@ The default **lens**, big and loud. Its Fixtures hero is **The Rack**, and each 
 of the week below it is a **book**.
 
 **Ledger**:
-The dense, fast **lens**. Its Fixtures hero is the Next-up strip.
+The dense, fast **lens**. Its Fixtures hero is the Next-up strip. Since v0.6.0 it lists every
+fixture of the filtered week and closes on "END OF WEEK" with the count, and `?lens=ledger` opens it
+([CHANGELOG](../CHANGELOG.md) `[0.6.0]`).
 
 **URL contract**:
 The meaning and behaviour of `?only=`, a comma-separated list of **competition** keys that filters
@@ -178,10 +180,10 @@ live in [`index.css`](../src/index.css), with what it imports, and
 reverse ([design rules](../.claude/rules/design-system.md)).
 
 **Second edition**:
-The next version of **Fergie Time**, which Claude Design wrote from the design **boards**. It
-gives the app the look of Fergie Time Books, a 1980s horror paperback imprint that never existed
-([design record](design/README.md); [handoff](design/5-handoff/second-edition-handoff.md),
-section 1).
+The version of **Fergie Time** the app wears since v0.6.0, which Claude Design wrote from the design
+**boards**. It gives the app the look of Fergie Time Books, a 1980s horror paperback imprint that
+never existed ([design record](design/README.md);
+[handoff](design/5-handoff/second-edition-handoff.md), section 1).
 
 **Token**:
 A named design value, such as a colour, a typeface or a measure. Today's palette is in
@@ -238,6 +240,55 @@ time. Since v0.6.0 it sits inside the **imprint band**
 ([`ProvenanceLine.tsx`](../src/components/ProvenanceLine.tsx); [plan](design-overhaul-plan.md),
 section 1.1).
 
+**Motion control**:
+The **imprint band**'s one button, which reads "Stop motion" or "Start motion" and stops or starts
+the Rack's rotation and the **decorative layer** together. Its name is the action a press takes,
+with no pressed state. The choice is kept in the browser under `kickoff-motion`, and a device set to
+reduce motion starts with motion off ([`MotionControl.tsx`](../src/components/MotionControl.tsx);
+[plan](design-overhaul-plan.md), section 5.2).
+
+**Hold**:
+The time **The Rack** rests on one cover: nine seconds on the cover it starts from and seven on each
+cover after it. The Rack also waits while a pointer, a finger or keyboard focus is on it
+([`rackRotation.ts`](../src/lib/rackRotation.ts); [CHANGELOG](../CHANGELOG.md) `[0.6.0]`).
+
+**Crossing**:
+**The Rack**'s move from one cover to the next, 1.8 seconds long, made by the Rack after a **hold**
+or by a reader's swipe. The Rack makes one pass by itself: it crosses to each cover in turn, then
+back to the cover it rested on, and stops ([`rackRotation.ts`](../src/lib/rackRotation.ts);
+[CHANGELOG](../CHANGELOG.md) `[0.6.0]`).
+
+**Still**:
+What a surface shows with motion off: its photograph, the static foil and live text. The server's
+HTML and the first paint are always the still, and every failure of the **decorative layer** ends on
+it ([plan](design-overhaul-plan.md), section 5.1).
+
+**Decorative layer**:
+The effects drawn over the **still** while motion is on: fog and a rift of light on the Rack's
+centre cover, a slow push-in on its photograph and one foil sweep across its title, and, in the dark
+theme, torchlight on the Poster's next fixture. It mounts only when motion is on, its region is in
+view, the tab is visible and the device keeps its frame rate, and every effect is drawn around live
+text ([plan](design-overhaul-plan.md), section 5; [CHANGELOG](../CHANGELOG.md) `[0.6.0]`).
+
+**Governor**:
+The check each canvas of the **decorative layer** makes of its own first second. If its frames are
+over budget, it stops and leaves the **still** for the rest of the visit, and nothing is stored
+([plan](design-overhaul-plan.md), section 5.3, gap 20;
+[`posterScene.ts`](../src/lib/posterScene.ts)).
+
+**Flash gate**:
+The test that no **crossing** or effect flashes. Under WCAG 2.3.1 nothing may flash more than three
+times a second over a quarter of a 341 × 256 px area, and no flash may involve saturated red; the
+**handoff**'s tighter rule adds that a change of 10% across most of a face takes a third of a second
+or more. [`flash-gate.mjs`](../web/scripts/flash-gate.mjs) measures it on the **evidence runner**'s
+captures ([plan](design-overhaul-plan.md), section 5.2).
+
+**Phone bench**:
+A page outside the shipped app, `tests/harness/bench.html`, that runs fixed Rack scenarios on a
+phone and reports their frame times against the plan's marks. Beni's iPhone sittings use it
+([plan](design-overhaul-plan.md), section 5.3, gap 20; [sitting
+sheet](design-overhaul-pr8-phone-sitting.md)).
+
 ## Building kickoff
 
 kickoff runs no elenchus: it has no elenchus configuration or workflow, and its review skill posts
@@ -274,6 +325,23 @@ no equivalent term.
 The **prompt ladder**'s adversarial review brief, `docs/vX.Y.Z-review-prompt.md`. The method
 lives in the `/kickoff-pr-review` skill and the prompt is the part for one pull request; in **the
 360**, **Pass 0** writes it. Elenchus: [**Brief**][elenchus].
+
+**Integration branch**:
+`overhaul/second-edition`, where the **second edition** was built one pull request at a time before
+it reached `main` once, as the v0.6.0 release ([plan](design-overhaul-plan.md), section 2). Elenchus
+has no equivalent term.
+
+**The clearing**:
+v0.5.5, which retired the Broadcast lens, Where to Watch and the Monthly view before the **second
+edition** was built, and the two-app matrix it was measured on, which
+[`clearing.mjs`](../web/scripts/clearing.mjs) still reproduces ([CHANGELOG](../CHANGELOG.md)
+`[0.5.5]`). Elenchus has no equivalent term.
+
+**Evidence runner**:
+[`evidence.mjs`](../web/scripts/evidence.mjs), the script the overhaul's pull requests extended to
+capture both apps in Chrome and measure what the tests cannot, such as contrast and the **flash
+gate**. Its captures and receipt stay outside the repository, and `--enforce` makes a missed mark
+fail the run. Elenchus has no equivalent term.
 
 **Tier**:
 A pull request's review depth: 0 Generated, 1 Docs, 2 Code or 3 Sensitive.
