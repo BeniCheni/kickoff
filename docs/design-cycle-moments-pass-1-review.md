@@ -8,7 +8,7 @@ Written by Codex (GPT-6.1 Sol Extra High) on Thu 8 Oct 2026 against the D2 expor
 
 Seat: Codex, GPT-6.1 Sol Extra High (requested seat; model configuration not independently observable).
 Date: Thu Oct  8 19:39:31 EDT 2026
-Target: ~/Moments Studio admin surface design/
+Target: /Users/benicheni/Moments Studio admin surface design/
 Manifest SHA-256: `9e5663a3ff4f879aba354f01e951757feb45d02ceb1c73b57ff6d59b5dc83748` (42 files, identical to PM manifest; no changed files).
 Worktree SHA: `0e66bad69314aba5e6b4bdc0266732aa3fe9bfa5`.
 Browser: Codex in-app browser, viewport 1000 × 900, DPR 1; engine version not exposed by its read-only DOM API. Supplementary disposable headless Chrome155.0.8059.40 (CDP pipe) for scratch media and reduced-motion confirmation.
@@ -318,4 +318,4 @@ PM seat: turn this report into the **Pass1.5 rebuttal brief** for the unchanged 
 
 - **P-18** — Final target/integrity check and cleanup. Recomputed all42 SHA-256 lines: manifest hash unchanged9e5663a3ff4f879aba354f01e951757feb45d02ceb1c73b57ff6d59b5dc83748; detached worktree git status empty before removal. Ran requested worktree remove from the primary repository; verified directory absent and worktree unregistered. Stopped the Python server with SIGINT; port8765 no longer accepts a connection. Reset IAB viewport and closed the temporary tab. Disposable Chrome instances closed. Capture: evidence/P-18-final-integrity.json and P-18-cleanup.json. No prohibited directory, account, package install, spend, provider/player/Google API request or GitHub mutation was performed.
 
-Only local report, evidence, probe scripts and their disposable browser profiles remain under ~/kickoff-d2-review/. Nothing sent to another seat or GitHub. This is the end of Pass1.
+Only local report, evidence, probe scripts and their disposable browser profiles remain under /Users/benicheni/kickoff-d2-review/. Nothing sent to another seat or GitHub. This is the end of Pass1.

@@ -38,7 +38,7 @@ Beni's rulings.
 - The Pen file, through the pencil MCP. Read the pen-dev skill first with read_skill (SKILL.md,
   then execute.md, pen-schema.md and scripts-and-shaders.md). Mechanics that cost earlier
   sessions time: execute needs a uri argument
-  (~/.pencil/documents/kickoff-revamp-b1/kickoff-revamp-b1.pen); output
+  (file:///Users/USER/.pencil/documents/kickoff-revamp-b1/kickoff-revamp-b1.pen); output
   comes from Print(); Get() on the whole document needs a visitor function; exports render
   shaders at time zero only. The boards sit in one row at y 1340: B0 · world bible (node KMQWH;
   its rules note bYeE3 holds rules 1 to 11, which bind every board), B1 jAjFv, B2 dsa04, B3

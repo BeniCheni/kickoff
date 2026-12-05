@@ -187,7 +187,7 @@ You are Pass 1 of elenchus PR #8, the cold review, resumed in a new session. The
 
 CONFIRM YOUR MODEL FIRST. Beni starts you in the Claude desktop app on Fable 5.2 at Extra High, in an empty folder of your own. State the model id your environment gives you and your Claude Code version. If the model is not claude-fable-5-2, stop and say so. You cannot observe your own effort, so the record carries it as before: requested xhigh, observed null, source "not reported".
 
-ONE FILE UNDER ~/.claude. Your old transcript is ~/.claude/projects/-Users-benicheni-Code-Kickoff/9214a84c-51e2-4dda-be94-318cf96a6d03.jsonl. Read only that file there: no other transcript, no memory folder, nothing else under ~/.claude, because other files there may hold the sealed appendix. Do not open it whole, since it is 3.8 MB; extract what you need with a script. Some lines repeat, so take each tool call once, by its id.
+ONE FILE UNDER ~/.claude. Your old transcript is ~/.claude/projects/-Users-USER-Code-Kickoff/9214a84c-51e2-4dda-be94-318cf96a6d03.jsonl. Read only that file there: no other transcript, no memory folder, nothing else under ~/.claude, because other files there may hold the sealed appendix. Do not open it whole, since it is 3.8 MB; extract what you need with a script. Some lines repeat, so take each tool call once, by its id.
 
 YOUR BRIEF. Your original brief is that transcript's only user message, a paste of 15,536 characters. Read it there in full and follow it; every rule in it still holds except where this message changes one. Never read the brief's archive copy (docs/review-loop-sprint-3-review-prompt.md in Kickoff), because it holds the sealed appendix.
 

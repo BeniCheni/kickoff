@@ -11,7 +11,7 @@ You are the planning seat for N4 in github.com/BeniCheni/kickoff, in Cursor on G
 
 Your job is a written plan and nothing else: no code, no branch, no commit, no PR, no account, no deploy. The PM seat scores it against the criteria at the end, which are fixed before your run. Beni then answers its questions, and only after that does the PM seat write N4's build briefs. This step exists because the migration plan says the public data contract must be settled with ST1's owner before N4's build brief (docs/nextjs-migration-plan.md §6), and because D9 needs data the public views do not yet carry.
 
-Run `TZ=America/New_York date` before writing any date. Write the plan to ~/kickoff-n4-plan/n4-plan.md, and put evidence and notes in ~/kickoff-n4-plan/evidence/. Write it section by section in the order below, saving after each; if you run low, stop at a section boundary and say what is missing.
+Run `TZ=America/New_York date` before writing any date. Write the plan to /Users/benicheni/kickoff-n4-plan/n4-plan.md, and put evidence and notes in /Users/benicheni/kickoff-n4-plan/evidence/. Write it section by section in the order below, saving after each; if you run low, stop at a section boundary and say what is missing.
 
 Rulings this plan carries. They are settled; do not reopen them. Read them in docs/moments-pivot-record.md (§1 to §3b) and docs/nextjs-migration-plan-review.md.
 - **The pivot (12 Oct).** Moments shows only Kickoff's own generated videos (Fenway and Frankenstein, made in the local Studio through fal). The whole app moves to Next.js on Vercel. Drizzle reads on the server only. Videos and thumbnails come from Supabase Storage, with the site's fallback copy of each thumbnail. Publication is a Studio action that writes to the database. Autoplay-next stays; there are no likes, comments or view counts.
@@ -45,12 +45,12 @@ Hard limits:
 Setup:
 
 ```bash
-git -C ~/Documents/Claude/Projects/Kickoff fetch origin
-git -C ~/Documents/Claude/Projects/Kickoff worktree add --detach ~/kickoff-n4-plan-tree origin/main
-mkdir -p ~/kickoff-n4-plan/evidence
+git -C /Users/benicheni/Documents/Claude/Projects/Kickoff fetch origin
+git -C /Users/benicheni/Documents/Claude/Projects/Kickoff worktree add --detach /Users/benicheni/kickoff-n4-plan-tree origin/main
+mkdir -p /Users/benicheni/kickoff-n4-plan/evidence
 ```
 
-When you finish, remove the worktree with `git -C ~/Documents/Claude/Projects/Kickoff worktree remove --force ~/kickoff-n4-plan-tree`.
+When you finish, remove the worktree with `git -C /Users/benicheni/Documents/Claude/Projects/Kickoff worktree remove --force /Users/benicheni/kickoff-n4-plan-tree`.
 
 Read, at main:
 - **The design.** docs/design-cycle-moments-d9-spec.md, with its chain to docs/design-cycle-moments-d6-spec.md and d5-spec.md for the provenance rows.
