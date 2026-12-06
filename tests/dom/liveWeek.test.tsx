@@ -6,7 +6,7 @@ import { WeekView } from '../../src/components/WeekView'
 import { COMPETITIONS, COMPETITION_KEYS, type CompetitionKey } from '../../src/lib/competitions'
 import { BY_DATE } from '../../src/lib/fixtures'
 import { isFinal } from '../../src/lib/lensSelectors'
-import { fixturesFileSchema, type Fixture } from '../../src/lib/schema'
+import type { Fixture } from '../../src/lib/schema'
 import { addDays, weekdayShort } from '../../src/lib/time'
 import { edgeFixture } from '../fixtures/edgeFixtures'
 
@@ -18,7 +18,10 @@ import { edgeFixture } from '../fixtures/edgeFixtures'
  * data instead of the app's index, and holds the index and both rendered views to that, in
  * whatever window the latest sync wrote: a week with a finished row when the snapshot has one,
  * and the empty presentation when it has no rows at all. Each case says by its name and the
- * runner's skip which of the two it is.
+ * runner's skip which of the two it is. The expected rows are the raw JSON, typed by a cast and
+ * never run through the app's schema or any other parser of the app's, so a parser that drops
+ * rows on the way to the index cannot drop them from the expectation too (#442, review
+ * finding 11).
  */
 type Index = Map<string, Fixture[]>
 const nyDate = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(iso))
@@ -50,7 +53,7 @@ function pickWeek(index: Index, from: string, to: string): string | undefined {
     .reduce<string | undefined>((best, monday) => best === undefined || outranks(rank(monday), rank(best)) ? monday : best, undefined)
 }
 
-const rows = fixturesFileSchema.parse(rawFixtures)
+const rows = rawFixtures as Fixture[]
 const { from, to } = rawMeta.window
 const byDate = groupByBrooklynDate(rows)
 const week = pickWeek(byDate, from, to)
