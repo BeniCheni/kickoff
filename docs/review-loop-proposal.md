@@ -885,6 +885,33 @@ lines below are kept as planned and marked where they changed.
   `main` is green (run `45676793642`). The tag list is empty: elenchus's numbering is Beni's, before
   its first tag; `sprint-4`, `replay/main` and `replay/gate` are unmoved; PRs 1, 3 and 6 stay open
   and locked as fixtures. Kickoff's half of Sprint 4 is next.
+- *Landed, Kickoff's half (Beni, Sun 6 Dec 2026, 11:25 AM EST):* #438 landed as `2d29d8f` and
+  v0.6.1. T1, T3, T9 and T13 ran at Pass 2 and again at both Pass 2.5 reads, on the PR's own
+  records. The cycle's prompts, results and rulings are in
+  [`review-loop-sprint-4-kickoff-build-prompt.md`](review-loop-sprint-4-kickoff-build-prompt.md) and
+  [`review-loop-sprint-4-kickoff-review-prompt.md`](review-loop-sprint-4-kickoff-review-prompt.md);
+  the rulings are under "Rulings received" ("Kickoff's half of Sprint 4").
+- *elenchus follow-ups from #438, not filed:* the builder named eight, each a gate, check or
+  status rule that elenchus owns, with the hand-run text in Kickoff's `SKILL.md` §10 as the
+  stand-in until then. Round one's seven are in
+  [comment 7458968981](https://github.com/BeniCheni/kickoff/pull/438#issuecomment-7458968981) and
+  round two's one in
+  [comment 7460154320](https://github.com/BeniCheni/kickoff/pull/438#issuecomment-7460154320). None
+  is filed in `BeniCheni/elenchus`.
+  - From 2: let a correction replace a re-read at the same SHAs.
+  - From 4: do not let a record replace a standing one when it drops that record's finding ids.
+  - From 5: require a source with a non-null observed value, and coverage where the
+    configuration asks for it.
+  - From 6: have `check`, not only `status`, report a head past the last read-only record's
+    `output_sha`.
+  - From 7: have `status` name the synthesis pass while a later Pass 2 re-read stands past the
+    standing synthesis.
+  - From 8: hold the ruling pass to the carried finding ids, and allow a per-pass route and a
+    no-commits rule for read-only seats.
+  - From 9: say in the error that a merged PR's configuration is read from the merge's first
+    parent.
+  - From 13 (round two): follow every finding id from the record that first carries it, whichever
+    pass that is, into every later Pass 2, Pass 2.5 and ruling record, earlier rounds included.
 
 **Sprint 5 — Kickoff phase 2: the gate on `main` (after Sprint 3 passes).**
 - *Scope:* the `kickoff/360` ruleset on `main`, applied by Beni; `loop authorize`; the sync
@@ -2014,6 +2041,30 @@ for Cursor (S7).
   `bafb1f1`, 130 commits already carried the same address, all of them as author and 16 also
   as committer. The Planner asked whether to accept it or rewrite the branch's history. Beni
   accepted it: the commit stays as it is, and no history is rewritten.
+- **Kickoff's half of Sprint 4 (Beni, Sat 5 and Sun 6 Dec 2026, on the Planner's cards and once on
+  the builder's).** #438's six passes. Each label is Beni's, word for word, and each was the
+  Planner's recommendation, or on the builder's own card the builder's. The record is #438's
+  [Pass 3](https://github.com/BeniCheni/kickoff/pull/438#issuecomment-7460453629).
+  - **Sat 5 Dec, about 11:10 AM EST, the Planner's card.** On who builds: "Claude, Fable 5.2 high
+    (Recommended)". On where Kickoff pins elenchus: "Own folder, tools/elenchus (Recommended)". On
+    which PRs post seat records in this sprint: "Tier 3 only (Recommended)".
+  - **Sat 5 Dec, about 12:13 PM EST, the Planner's card.** On Pass 1's seat kind in
+    `.elenchus.json`: "Read-only, fix it now (Recommended)". On which model the PM seat runs when
+    it posts Pass 3's record: "Keep: Opus 5.5 only (Recommended)". On whether `tools/elenchus/**`
+    and `.elenchus.json` join `AGENTS.md`'s Tier 3 list: "Yes, with Sprint 5 (Recommended)".
+  - **Sat 5 Dec, 12:39 PM EST, the Planner's card.** On where the PM seat posts every record it
+    owes: "Claude Code, Opus 5.5 (Recommended)".
+  - **Sun 6 Dec, about 10:24 AM EST, the Planner's card.** On the seven rulings as relayed:
+    "Confirmed (Recommended)". On finding 1's scope: "Keep, Pass 1 only (Recommended)". On finding
+    13: "Yes, round two (Recommended)". On D8's patch: "v0.6.1 in round two (Recommended)".
+  - **Sun 6 Dec, about 10:36 AM EST, the builder's card.** On the four test pins that hold the
+    literal `0.6.0`: "Move the four pins (Recommended)".
+  - **Sun 6 Dec, about 11:07 AM EST, the Planner's card, Pass 3.** "Mergeable now (Recommended)".
+    On finding 14: "Defer to records PR (Recommended)". On what Pass 2.5 left unverified:
+    "Accept the limits (Recommended)". On the effort the Pass 3 record requests: "high, this
+    session (Recommended)".
+  - **Landing.** Beni squash-merged #438 as `2d29d8f` at 11:25 AM EST and tagged v0.6.1, the number
+    that "v0.6.1 in round two (Recommended)" had set.
 
 D4 is withdrawn, and D12 is Pilot (17 Nov).
 
