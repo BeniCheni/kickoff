@@ -84,45 +84,7 @@ export function withFixtures(fixtures: readonly Fixture[], syncedAt: string): vo
   Object.assign(META, { lastSyncAt: syncedAt, window: { from: addDays(today, -30), to: addDays(today, 150) }, counts, total: rows.length })
 }
 
-/** The first specimen Monday, and a sync on the Sunday evening before it whose window holds every specimen week. */
-export const SPECIMEN_MONDAY = '2030-01-07'
-export const SPECIMEN_SYNC = '2030-01-06T23:00:00.000Z'
-
-/** Day of the week (0 is Monday), competition and kickoffs: one European week, with its Monday empty. */
-const SPECIMEN_DAYS: readonly (readonly [number, CompetitionKey, number])[] = [
-  [1, 'ucl', 9], [2, 'ucl', 9], [3, 'uel', 9], [3, 'uecl', 6], [3, 'supercopa', 1],
-  [4, 'bundesliga', 1], [4, 'ligue1', 1], [4, 'laliga', 1], [4, 'seriea', 1],
-  [5, 'pl', 7], [5, 'bundesliga', 6], [5, 'laliga', 5], [5, 'seriea', 4], [5, 'ligue1', 4],
-  [6, 'pl', 2], [6, 'bundesliga', 2], [6, 'laliga', 3], [6, 'seriea', 4], [6, 'ligue1', 3],
-]
-const SPECIMEN_ZONES: Partial<Record<CompetitionKey, string>> = {
-  pl: 'Europe/London', laliga: 'Europe/Madrid', seriea: 'Europe/Rome', bundesliga: 'Europe/Berlin', ligue1: 'Europe/Paris', supercopa: 'Asia/Riyadh',
-}
-
-/**
- * Matchday weeks no sync wrote, one for each offset in `weeks` (0 is SPECIMEN_MONDAY's week, 1
- * the next): two Champions League nights, a Thursday of the other European cups and a supercup,
- * a Friday, a Saturday of 26 kickoffs in five leagues and a Sunday, 77 rows a week and none on
- * the Monday. An offset left out is a week with no fixtures. Every row is scheduled at a
- * league-set time between a pair of specimen clubs of its own, so no id or name repeats.
- */
-export function specimenWeeks(weeks: readonly number[]): Fixture[] {
-  let club = 0
-  return weeks.flatMap((week) => SPECIMEN_DAYS.flatMap(([day, competition, count]) => {
-    const date = addDays(SPECIMEN_MONDAY, week * 7 + day)
-    return Array.from({ length: count }, (_, i) => {
-      club += 2
-      return edgeFixture({
-        id: `specimen:${competition}:${date}:${i}`, competition,
-        kickoffUtc: `${date}T${12 + (i % 9)}:${i % 2 ? '30' : '00'}:00.000Z`,
-        venue: 'Specimen Ground', venueTz: SPECIMEN_ZONES[competition] ?? 'Europe/Amsterdam',
-        home: { name: `Specimen ${club - 1}`, sourceId: `specimen-club-${club - 1}` },
-        away: { name: `Specimen ${club}`, sourceId: `specimen-club-${club}` },
-        source: { provider: 'espn', sourceId: `specimen-${competition}-${date}-${i}`, fetchedAt: SPECIMEN_SYNC },
-      })
-    })
-  }))
-}
+export { SPECIMEN_MONDAY, SPECIMEN_SYNC, specimenWeeks } from './specimenSnapshot'
 
 export const specimenId = (rank: number) => `specimen-${rank}`
 
