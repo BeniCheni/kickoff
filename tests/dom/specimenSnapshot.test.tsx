@@ -48,6 +48,13 @@ describe('the specimen snapshot', () => {
   })
 
   it('is bucketed by the reader under each Brooklyn date, as the same row objects', () => {
+    // One row a week kicks off on the next UTC date: 01:00 UTC on Mon 14 Jan 2030 is 8 PM on
+    // Sunday the 13th in Brooklyn, so it belongs with Sunday and nowhere else (#442, review
+    // finding 9). A key taken from the UTC date would file it under the Monday.
+    const late = rawFixtures.filter(f => f.kickoffUtc.slice(0, 10) !== nyDate(f.kickoffUtc))
+    expect(late.map(f => [f.kickoffUtc, nyDate(f.kickoffUtc)])).toEqual([['2030-01-14T01:00:00.000Z', '2030-01-13']])
+    expect(BY_DATE.get('2030-01-13')!.map(f => f.id)).toContain(late[0]!.id)
+    expect(BY_DATE.has('2030-01-14')).toBe(false)
     const grouped = new Map<string, string[]>()
     for (const f of rawFixtures) grouped.set(nyDate(f.kickoffUtc), [...(grouped.get(nyDate(f.kickoffUtc)) ?? []), f.id])
     expect([...BY_DATE.keys()].sort()).toEqual([...grouped.keys()].sort())

@@ -45,7 +45,10 @@ const SPECIMEN_ZONES: Partial<Record<CompetitionKey, string>> = {
  * and none on the Monday (tests/dom/specimenSnapshot.test.tsx pins these numbers). An offset
  * left out is a week with no fixtures. Every row is scheduled at a league-set time between a
  * pair of specimen clubs of its own, and its id is the writer's, `fixtureId(competition,
- * sourceId)`, so no id or name repeats. `fetchedAt` is the provider's read.
+ * sourceId)`, so no id or name repeats. `fetchedAt` is the provider's read. Sunday's last Ligue 1
+ * kickoff is at 01:00 UTC on the Monday, 8 PM on the Sunday in Brooklyn, so each week has one row
+ * whose UTC date is not its Brooklyn date, and a date index keyed by UTC files it a day late
+ * (#442, review finding 9).
  */
 export function specimenWeeks(weeks: readonly number[], fetchedAt = SPECIMEN_SYNC): Fixture[] {
   let club = 0
@@ -54,9 +57,10 @@ export function specimenWeeks(weeks: readonly number[], fetchedAt = SPECIMEN_SYN
     return Array.from({ length: count }, (_, i) => {
       club += 2
       const sourceId = `specimen-${date}-${i}`
+      const lateSunday = day === 6 && competition === 'ligue1' && i === count - 1
       return edgeFixture({
         id: fixtureId(competition, sourceId), competition,
-        kickoffUtc: `${date}T${12 + (i % 9)}:${i % 2 ? '30' : '00'}:00.000Z`,
+        kickoffUtc: lateSunday ? `${addDays(date, 1)}T01:00:00.000Z` : `${date}T${12 + (i % 9)}:${i % 2 ? '30' : '00'}:00.000Z`,
         venue: 'Specimen Ground', venueTz: SPECIMEN_ZONES[competition] ?? 'Europe/Amsterdam',
         home: { name: `Specimen ${club - 1}`, sourceId: `specimen-club-${club - 1}` },
         away: { name: `Specimen ${club}`, sourceId: `specimen-club-${club}` },
