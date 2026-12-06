@@ -1,5 +1,5 @@
 import { act, fireEvent, render } from '@testing-library/react'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../src/App'
 import { FixturesPage } from '../../src/components/FixturesPage'
 import { PosterRack } from '../../src/components/PosterRack'
@@ -12,8 +12,15 @@ import { BY_DATE, META } from '../../src/lib/fixtures'
 import { COMPETITION_KEYS } from '../../src/lib/competitions'
 import { addDays, startOfWeek, weekdayShort } from '../../src/lib/time'
 import { hiddenTabRig, installMatchMedia, intersectionRig, popTo } from './rig'
+import { holdSnapshot, SPECIMEN_SYNC, specimenWeeks, withFixtures } from './tableSnapshots'
 
 const all = new Set(COMPETITION_KEYS)
+// Three specimen weeks in the snapshot's place, before anything below reads it: a day of 26
+// kickoffs in more than one competition, a Sunday, and two weeks running with Premier League
+// books are what the cases need, and a valid sync promises none of them, least of all in the
+// close season (#402).
+afterAll(holdSnapshot())
+withFixtures(specimenWeeks([0, 1, 2]), SPECIMEN_SYNC)
 const date = [...BY_DATE].find(([, day]) => day.length >= 26 && new Set(day.map(f => f.competition)).size > 1)![0]
 const books = posterBooks(bookWeek(startOfWeek(date), BY_DATE, META.window), all)
 function Rack() {

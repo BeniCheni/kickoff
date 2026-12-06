@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LEAGUE_TABLES, ZONES_SEASON } from '../../src/lib/competitions'
 import { META } from '../../src/lib/fixtures'
 import { STANDINGS } from '../../src/lib/standings'
 import { TablePage } from '../../src/components/TablePage'
 import { primeClock } from './rig'
+import { withZonesSeason } from './tableSnapshots'
 
 /**
  * Zones & key, closed and opened, and the season note (ruling 26). The words are the app's
@@ -13,6 +14,7 @@ import { primeClock } from './rig'
  */
 const season = STANDINGS.season
 let release: (() => void) | undefined
+beforeEach(withZonesSeason)
 afterEach(() => { cleanup(); release?.(); release = undefined; STANDINGS.season = season })
 
 function mount(league: string) {

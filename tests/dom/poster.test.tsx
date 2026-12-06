@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { FixturesPage } from '../../src/components/FixturesPage'
 import { BY_DATE } from '../../src/lib/fixtures'
@@ -11,6 +11,7 @@ import { BookShelf } from '../../src/components/BookShelf'
 import { PosterPart } from '../../src/components/PosterPart'
 import { PosterWeek } from '../../src/components/PosterWeek'
 import type { Fixture } from '../../src/lib/schema'
+import { holdSnapshot, SPECIMEN_SYNC, specimenWeeks, withFixtures } from './tableSnapshots'
 
 describe('Poster day-header wiring', () => {
   it('renders the extracted TBC segment without promoting filler times', () => {
@@ -76,7 +77,14 @@ describe('the lower band', () => {
   })
 })
 
+// Two tests below need weeks of a shape no sync promises: a Champions League night, and an
+// empty week before a matchday. They read specimen weeks in the snapshot's place (#402).
+let restore: (() => void) | undefined
+afterEach(() => { restore?.(); restore = undefined })
+
 it('reads the Rack week, shown counts and Register league from URL state, including popstate', () => {
+  restore = holdSnapshot()
+  withFixtures(specimenWeeks([0, 2]), SPECIMEN_SYNC)
   const uclDate = [...BY_DATE].find(([, day]) => day.some(f => f.competition === 'ucl'))![0]
   const monday = startOfWeek(uclDate)
   const query = '?date=' + monday + '&only=ucl&league=pl'
@@ -172,6 +180,8 @@ it('keeps only visible date spines and labels the next week with its filtered co
 })
 
 it('gives a genuinely empty week its quiet edition, a real next-volume link and the illustrative foot', () => {
+  restore = holdSnapshot()
+  withFixtures(specimenWeeks([0, 2]), SPECIMEN_SYNC)
   const dates = [...BY_DATE.keys()].sort()
   const next = dates.find((date, i) => i > 0 && startOfWeek(date) > addDays(startOfWeek(dates[i - 1]!), 7))!
   const start = addDays(startOfWeek(next), -7)
