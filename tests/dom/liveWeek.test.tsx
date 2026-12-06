@@ -5,7 +5,10 @@ import rawMeta from '../../src/data/meta.json'
 import { WeekView } from '../../src/components/WeekView'
 import { COMPETITIONS, COMPETITION_KEYS, type CompetitionKey } from '../../src/lib/competitions'
 import { BY_DATE } from '../../src/lib/fixtures'
+import { isFinal } from '../../src/lib/lensSelectors'
+import { fixturesFileSchema, type Fixture } from '../../src/lib/schema'
 import { addDays, weekdayShort } from '../../src/lib/time'
+import { edgeFixture } from '../fixtures/edgeFixtures'
 
 /**
  * Both weekly views against the committed snapshot itself (#442, review finding 1). The weekly
@@ -17,17 +20,21 @@ import { addDays, weekdayShort } from '../../src/lib/time'
  * and the empty presentation when it has no rows at all. Each case says by its name and the
  * runner's skip which of the two it is.
  */
-type Row = { id: string; competition: CompetitionKey; kickoffUtc: string; status: string }
-type Index = Map<string, Row[]>
+type Index = Map<string, Fixture[]>
 const nyDate = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(iso))
 const mondayOf = (date: string) => addDays(date, -((new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7))
-const groupByBrooklynDate = (list: readonly Row[]): Index => {
+const groupByBrooklynDate = (list: readonly Fixture[]): Index => {
   const index: Index = new Map()
   for (const row of list) index.set(nyDate(row.kickoffUtc), [...(index.get(nyDate(row.kickoffUtc)) ?? []), row])
   return index
 }
 const weekRows = (index: Index, monday: string) => Array.from({ length: 7 }, (_, i) => index.get(addDays(monday, i)) ?? []).flat()
-const finished = (index: Index, monday: string) => weekRows(index, monday).filter(row => row.status !== 'scheduled').length
+/**
+ * A finished row is a result: full time, after extra time or after penalties, as the app's own
+ * isFinal reads it. A postponed, cancelled, suspended, abandoned or live row is not one, and
+ * counts no more than a scheduled row (#442, review finding 10).
+ */
+const finished = (index: Index, monday: string) => weekRows(index, monday).filter(isFinal).length
 
 /**
  * The week to read: one with a finished row whenever the snapshot holds one, then one fully
@@ -43,7 +50,7 @@ function pickWeek(index: Index, from: string, to: string): string | undefined {
     .reduce<string | undefined>((best, monday) => best === undefined || outranks(rank(monday), rank(best)) ? monday : best, undefined)
 }
 
-const rows = rawFixtures as Row[]
+const rows = fixturesFileSchema.parse(rawFixtures)
 const { from, to } = rawMeta.window
 const byDate = groupByBrooklynDate(rows)
 const week = pickWeek(byDate, from, to)
@@ -59,14 +66,15 @@ it('indexes every row the sync wrote under its Brooklyn date, and nothing else',
 })
 
 it.skipIf(rows.length === 0)('reads a week with a finished row whenever the snapshot holds one', () => {
-  expect(finished(byDate, week!) > 0).toBe(rows.some(row => row.status !== 'scheduled'))
+  expect(finished(byDate, week!) > 0).toBe(rows.some(isFinal))
 })
+
+const row = (id: string, kickoffUtc: string, status: Fixture['status']) => edgeFixture({ id, competition: 'pl', kickoffUtc, status })
 
 it('picks the part-covered opening week when only it holds a finished row', () => {
   // A window from Tue 1 Dec 2026, as a sync on Thu 31 Dec writes it: its one result is on
   // Sat 5 Dec, in the week of Mon 30 Nov, and the fully covered weeks after it hold only
   // scheduled rows, more of them (#442, review finding 8).
-  const row = (id: string, kickoffUtc: string, status: string): Row => ({ id, competition: 'pl', kickoffUtc, status })
   const opening = [row('pl:a', '2026-12-05T15:00:00.000Z', 'full_time')]
   const later = [row('pl:b', '2026-12-12T15:00:00.000Z', 'scheduled'), row('pl:c', '2026-12-13T15:00:00.000Z', 'scheduled')]
   expect(pickWeek(groupByBrooklynDate([...opening, ...later]), '2026-12-01', '2027-05-30')).toBe('2026-11-30')
@@ -74,6 +82,22 @@ it('picks the part-covered opening week when only it holds a finished row', () =
   expect(pickWeek(groupByBrooklynDate([...opening, ...later, row('pl:d', '2026-12-12T18:00:00.000Z', 'full_time')]), '2026-12-01', '2027-05-30')).toBe('2026-12-07')
   // No finished row anywhere: the fully covered week with the most rows.
   expect(pickWeek(groupByBrooklynDate(later), '2026-12-01', '2027-05-30')).toBe('2026-12-07')
+})
+
+it('counts only a result as finished, so the opening week outranks one that holds a postponed row', () => {
+  // The same window from Tue 1 Dec 2026: its one result is on Sat 5 Dec, in the part-covered
+  // opening week, and the fully covered week of Mon 7 Dec holds a row that is not a result
+  // beside a scheduled one (#442, review finding 10).
+  const opening = row('pl:a', '2026-12-05T15:00:00.000Z', 'full_time')
+  for (const status of ['postponed', 'cancelled', 'suspended', 'abandoned', 'in_play'] as const) {
+    const later = [row('pl:b', '2026-12-12T15:00:00.000Z', status), row('pl:c', '2026-12-13T15:00:00.000Z', 'scheduled')]
+    expect(pickWeek(groupByBrooklynDate([opening, ...later]), '2026-12-01', '2027-05-30'), status).toBe('2026-11-30')
+  }
+  // A result after extra time or on penalties is one: the fully covered week that holds it is read.
+  for (const status of ['after_extra_time', 'after_penalties'] as const) {
+    const later = [row('pl:b', '2026-12-12T15:00:00.000Z', status), row('pl:c', '2026-12-13T15:00:00.000Z', 'scheduled')]
+    expect(pickWeek(groupByBrooklynDate([opening, ...later]), '2026-12-01', '2027-05-30'), status).toBe('2026-12-07')
+  }
 })
 
 describe.each(['poster', 'ledger'] as const)('the %s week of the committed snapshot', lens => {
