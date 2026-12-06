@@ -1,0 +1,11 @@
+{
+  "name": "@kickoff/elenchus-pin",
+  "private": true,
+  "description": "Pins elenchus, the review controller Kickoff's seats run. Not part of the app or its build.",
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "elenchus": "github:BeniCheni/elenchus#9daa76e8742c0daccce878e5438fd0abb031186c"
+  }
+}

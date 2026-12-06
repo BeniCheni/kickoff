@@ -1,0 +1,40 @@
+{
+  "passes": [
+    { "id": "0", "role": "brief the cold review", "seat": "briefing", "seat_kind": "read-only" },
+    { "id": "1", "role": "cold review", "seat": "reviewer", "seat_kind": "read-only", "coverage": true },
+    { "id": "1.5", "role": "rebuttal brief", "seat": "briefing", "seat_kind": "read-only" },
+    { "id": "2", "role": "rebuttal", "seat": "builder", "seat_kind": "writing" },
+    { "id": "2.5", "role": "synthesis", "seat": "synthesis", "seat_kind": "read-only", "coverage": true },
+    { "id": "3", "role": "adjudication", "seat": "CEO", "seat_kind": "none" }
+  ],
+  "vendors": {
+    "claude": {
+      "authors": ["Claude <noreply@anthropic.com>"],
+      "runtimes": ["Claude Code", "claude -p"],
+      "models": {
+        "claude-fable-5-2": ["claude-fable-5-2"],
+        "claude-opus-5-5": ["claude-opus-5-5"]
+      },
+      "efforts": {
+        "high": ["high"],
+        "xhigh": ["xhigh"]
+      }
+    },
+    "codex": {
+      "authors": ["Codex <noreply@openai.com>"],
+      "runtimes": ["Codex", "codex exec"],
+      "models": {
+        "gpt-6.2-astra": ["gpt-6.2-astra"],
+        "gpt-6.2-sol": ["gpt-6.2-sol"]
+      },
+      "efforts": {
+        "high": ["high"],
+        "xhigh": ["xhigh"]
+      }
+    }
+  },
+  "finding_flow": { "opens": "1", "carries": ["2", "2.5"], "ruling": "3" },
+  "escalate_to": "Beni",
+  "retry_cap": 2,
+  "record_authors": ["BeniCheni"]
+}
