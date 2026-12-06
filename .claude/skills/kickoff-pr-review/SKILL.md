@@ -160,6 +160,13 @@ The reviewer raises it. Tier 3 Pass 2.5 always escalates with the scored gate, t
 
 1. The PR (`gh pr view <N> --json title,body,headRefName,baseRefName,headRefOid,files,commits`).
    Record the full tip SHA and tier before verifying anything at that tip.
+   **Pass 1 of the 360 reads less first.** The body and the commit messages are the builder's
+   account of the build, and that lookup returns both. So its first lookup is
+   `gh pr view <N> --json title,headRefName,baseRefName,headRefOid,files`, and it lists the
+   commits without their messages (`git log --format=%H origin/<base>..<tip>`). It reads the
+   body and the commit messages only after its findings are saved and said to be written
+   (§8). The tier job, the tree, the diff and the spec are read up front as before. Every
+   other read, in every tier, keeps the lookup above.
 2. The spec lineage, tolerating missing rungs (no shipped cycle has archived all four):
    `docs/<version>-proposal.md` → `docs/<version>-design-prompt.md` →
    `docs/<version>-implementation-prompt.md`. **Precedence: template > design brief >
@@ -267,7 +274,8 @@ then Added / Changed / Fixed, then **Deliberately not done**.
 - **Re-run whatever the PR's own verification matrix promised.** Read it out of the spec: the
   proposal, another spec source, or a build spec the invoking prompt quotes (`pr-comment.md`).
   Do not trust the PR body's account of it. Where no spec line backs a check, run the check the
-  PR body promises and say in the comment that no spec backed that one.
+  PR body promises and say in the comment that no spec backed that one. Pass 1 of the 360 runs
+  the checks that only the body promises after its findings are saved (§1 step 1).
 - **Latent paths need synthetic data.** The snapshot usually holds zero postponed, cancelled or
   in-play fixtures, but a weekend sync writes live rows. A test that mutates a real-snapshot row
   must scope every query to that row (`within`), and must not pick its rows by `status` or
@@ -403,7 +411,8 @@ ghosts. **A no-finding review of a real diff is a finding about the review.**
 
 In the 360 the appendix arrives as a second paste, after the findings, as elenchus PR 9's
 Pass 2.5 received its own. The Pass 1 prompt carries no sealed claim. The reviewer writes its
-findings, keeps them in a file and says they are written. Only then is the appendix pasted. The
+findings, keeps them in a file and says they are written. Until then it has read neither the PR
+body nor a commit message (§1 step 1). Only then is the appendix pasted. The
 reviewer records each sealed claim as reproduced, not reproduced or not checked, with the
 command, in the comment's "Sealed appendix" section (`pr-comment.md`), and adds any finding the
 appendix leads to below the findings it already wrote, under the next unused number. It changes

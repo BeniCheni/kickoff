@@ -24,8 +24,9 @@ releases.
 ### Changed
 
 - **The sealed appendix arrives after the findings.** A cold reviewer writes its findings
-  first and receives the builder's sealed claims as a second paste. The review comment has a
-  section for what each claim did when re-run.
+  first and receives the builder's sealed claims as a second paste. On a Tier 3 pull request
+  it reads the pull request's body and commit messages only after that. The review comment has
+  a section for what each claim did when re-run.
 - **The review skill says what starts it.** A headless `claude -p "/kickoff-pr-review <N>"`
   loads the skill as a typed command does. A prompt that asks a session to invoke it does not:
   the Skill tool refuses it.
