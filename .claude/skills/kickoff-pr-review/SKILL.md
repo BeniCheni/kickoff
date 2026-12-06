@@ -12,10 +12,17 @@ selects Tier 3 synthesis. The reviewer reports and the builder commits fixes. On
 allows a reviewer to merge (§7). `--no-merge` leaves the merge to Beni and preserves the pass's
 reporting deliverables.
 
-**Who can invoke it, and when.** `disable-model-invocation: true` means a human types
-`/kickoff-pr-review <N>` as the message. A prompt that says "invoke the skill" cannot make the
-session load it, and the description's trigger phrases are never in the model's context — the
-description is for the `/` menu. Skill directories are watched live, but a `.claude/skills/`
+**Who can invoke it, and when.** `disable-model-invocation: true` stops the model from loading
+this skill by itself. It does not stop a prompt that is the command. A human typing
+`/kickoff-pr-review <N>` as the message loads it, and so does a headless run whose whole prompt
+is the command, `claude -p "/kickoff-pr-review <N>"`. A prompt that asks the session to invoke
+the skill does not load it. Observed on Claude Code 2.1.332 on 5 Dec 2026, in scratch copies
+of this skill with nothing posted. With no tools, the command as the prompt answered in one
+turn with this method's steps. With only the Skill tool, a prompt asking for the skill was
+refused by that tool, which named `disable-model-invocation`, and the same prompt loaded a
+control copy without the flag. So a runner that composes the command starts a pass as a human
+would. The description's trigger phrases are never in the model's context — the description is
+for the `/` menu. Skill directories are watched live, but a `.claude/skills/`
 that did not exist when the session started is not watched, and a fresh worktree of a branch
 that carries this skill has exactly that shape: check the branch out, *then* start (or restart)
 the session in that worktree. Proved in the v0.2.1 review — this skill and a plain probe skill
@@ -51,7 +58,7 @@ adjudicate on evidence re-run at the tip.
 
 | Pass | When Claude builds (default) | When Codex builds | Leaves behind |
 |---|---|---|---|
-| **0 — brief the cold review** | Codex | PM seat | Pass 1 prompt from a fresh read of the PR and repo, with tailored context, `/kickoff-pr-review <N> --pass 1` and the sealed appendix (§8). Its own text, not the appendix, quotes word for word, with dates, the build-spec lines and Beni's rulings that no tracked file holds, or says "none". When another seat writes the brief, the PM seat hands it those lines in its opener (§0, "Brief the receiving seat") |
+| **0 — brief the cold review** | Codex | PM seat | Pass 1 prompt from a fresh read of the PR and repo, with tailored context and `/kickoff-pr-review <N> --pass 1`, and the sealed appendix as a separate block for a second paste (§8). Its own text, not the appendix, quotes word for word, with dates, the build-spec lines and Beni's rulings that no tracked file holds, or says "none". When another seat writes the brief, the PM seat hands it those lines in its opener (§0, "Brief the receiving seat") |
 | **1 — cold review** | Fresh Codex session | Fresh Claude Code session | One report-only PR comment with reproduced findings in two groups, against the spec and then against the standards, and the smallest change for each (§5) |
 | **1.5 — rebuttal brief** | Codex | PM seat | Pass 2 prompt with each finding, under its number and group, and its reproduction for the builder to accept, contest, or accept but contest the characterisation. Attribute Beni's rulings to him and quote them word for word. When another seat writes the brief, the PM seat hands it any ruling that no tracked file holds in its opener (§0) |
 | **2 — rebuttal** | Claude Code builder | Codex builder | A disposition for each finding, under its number, in one PR comment with any fix SHA. This seat owns every fix round and prepares a release only with Beni's ruling on the number |
@@ -83,6 +90,8 @@ Rules the cycle runs on:
 - **Archive the cycle.** Passes 0 and 1.5 deliver their prompts in chat in a fenced block
   and archive them under `docs/`. The PM seat archives the Executive Summary Brief with
   the cycle's record.
+- **Every pass posts a seat record.** Each of the six passes ends the PR comment it posts with
+  one seat record, and reads it back with the pinned elenchus (§10).
 
 ### Score the merge gate
 
@@ -151,6 +160,13 @@ The reviewer raises it. Tier 3 Pass 2.5 always escalates with the scored gate, t
 
 1. The PR (`gh pr view <N> --json title,body,headRefName,baseRefName,headRefOid,files,commits`).
    Record the full tip SHA and tier before verifying anything at that tip.
+   **Pass 1 of the 360 reads less first.** The body and the commit messages are the builder's
+   account of the build, and that lookup returns both. So its first lookup is
+   `gh pr view <N> --json title,headRefName,baseRefName,headRefOid,files`, and it lists the
+   commits without their messages (`git log --format=%H origin/<base>..<tip>`). It reads the
+   body and the commit messages only after its findings are saved and said to be written
+   (§8). The tier job, the tree, the diff and the spec are read up front as before. Every
+   other read, in every tier, keeps the lookup above.
 2. The spec lineage, tolerating missing rungs (no shipped cycle has archived all four):
    `docs/<version>-proposal.md` → `docs/<version>-design-prompt.md` →
    `docs/<version>-implementation-prompt.md`. **Precedence: template > design brief >
@@ -258,7 +274,8 @@ then Added / Changed / Fixed, then **Deliberately not done**.
 - **Re-run whatever the PR's own verification matrix promised.** Read it out of the spec: the
   proposal, another spec source, or a build spec the invoking prompt quotes (`pr-comment.md`).
   Do not trust the PR body's account of it. Where no spec line backs a check, run the check the
-  PR body promises and say in the comment that no spec backed that one.
+  PR body promises and say in the comment that no spec backed that one. Pass 1 of the 360 runs
+  the checks that only the body promises after its findings are saved (§1 step 1).
 - **Latent paths need synthetic data.** The snapshot usually holds zero postponed, cancelled or
   in-play fixtures, but a weekend sync writes live rows. A test that mutates a real-snapshot row
   must scope every query to that row (`within`), and must not pick its rows by `status` or
@@ -332,7 +349,7 @@ parentheses. Rows are renumbered, so cite the file with the row. See §9 for pro
    (§9). Name the reviewed SHA and any checks you could not run. The verdict is
    **Mergeable now**, **Mergeable after fixes** with the required fixes identified, or
    **Not mergeable** with the blocker. Pass 2.5 also delivers the Executive Summary Brief and
-   its scored gate.
+   its scored gate. On Tier 3 the comment ends with the pass's seat record (§10).
 3. **Answer Beni's human-review items** from the invoking prompt in the review comment. Give a
    one-line answer to each "correct me if I'm wrong". The builder applies accepted changes
    and records the resolutions and accepted costs in the spec of record, or in the rebuttal
@@ -392,6 +409,15 @@ If the invoking prompt carries prior findings, treat them as suspicions to re-de
 independently, never as conclusions. If one doesn't reproduce, say so rather than fixing
 ghosts. **A no-finding review of a real diff is a finding about the review.**
 
+In the 360 the appendix arrives as a second paste, after the findings, as elenchus PR 9's
+Pass 2.5 received its own. The Pass 1 prompt carries no sealed claim. The reviewer writes its
+findings, keeps them in a file and says they are written. Until then it has read neither the PR
+body nor a commit message (§1 step 1). Only then is the appendix pasted. The
+reviewer records each sealed claim as reproduced, not reproduced or not checked, with the
+command, in the comment's "Sealed appendix" section (`pr-comment.md`), and adds any finding the
+appendix leads to below the findings it already wrote, under the next unused number. It changes
+no earlier finding because of the appendix.
+
 ## 9. Retro, when this skill was the method
 
 In their PR comment, reviewers say what the procedure got right and what it got wrong.
@@ -404,3 +430,185 @@ take it up. The PM seat files the lessons, with their marks, in the ideas file's
 fix round. That edit makes the PR Tier 3. List the change in the rebuttal for the next
 reviewer.
 The PM seat carries changes to the cycle into the owning instructions.
+
+## 10. Seat records — Tier 3 only
+
+On a Tier 3 PR every pass ends the one PR comment it posts with one **seat record**: the
+comment's last fenced `json` block, with nothing after it and no other `json` fence in the
+comment. [elenchus](https://github.com/BeniCheni/elenchus/blob/9daa76e8742c0daccce878e5438fd0abb031186c/README.md)
+reads the records back from the PR. Its README says what each field means and what each rule of
+`check` holds a record to; this section says only what Kickoff's seats do.
+[`tools/elenchus/`](../../../tools/elenchus/README.md) pins the tool,
+[`.elenchus.json`](../../../.elenchus.json) names the passes, vendors, runtimes, models and
+efforts it accepts, and [`pr-comment.md`](pr-comment.md) shows a record.
+
+**Who posts which.**
+
+- **Pass 0 and Pass 1.5.** The seat that writes the brief posts a short comment that carries
+  only its record, never the brief, the lines it quotes or the sealed appendix. The record
+  keeps them out of its free text too: it has `"findings": []`, no `not_verified` and the
+  verdict `"brief delivered"`.
+- **Pass 1 and Pass 2.5.** The seat ends its review comment with its record (§7 step 2).
+- **Pass 2.** The builder ends its rebuttal comment with its record, which lists every commit
+  the pass pushed.
+- **Pass 3.** The PM seat posts the record for Beni, in a comment that quotes his words with
+  their date and names him as the one who ruled. `route.confirmed_by` is `"Beni"`, and
+  `findings` gives every id the status he ruled. The runtime, model and effort are those of the
+  session that posts it.
+- **The PM seat's records.** The PM seat posts every record it owes from Claude Code on
+  Opus 5.5 (Beni, 5 Dec 2026). It owes Pass 3's always, and Pass 0's and Pass 1.5's when Codex
+  builds. Beni's ruling names no effort. `.elenchus.json` accepts `high` and `xhigh` there,
+  which is what `check` allows and not a request. The opener that starts the PM seat's session
+  names the effort it asks for: the record's `requested` is that word, and `observed` is what
+  the session itself reports.
+- The build and the pre-read are not passes and post no record.
+
+**What Kickoff puts in it.**
+
+- `schema_version` is `"1.2"` and every SHA has all 40 hex digits. `input_sha` is the head the
+  pass read, and `output_sha` is the head when the pass ended. A pass that pushed nothing gives
+  the same SHA twice and `"commits": []`. `check` requires each `input_sha` to be the previous
+  pass's `output_sha`. So before a pass starts, run `status` (below). If the head is not the
+  previous pass's `output_sha`, commits were pushed between the passes: stop and ask Beni, and
+  never copy the previous `output_sha` over a head the pass did not read. The head can also
+  move while a pass runs, and `check` passes a record that was true when the pass started. So
+  fetch the head again immediately before posting (below). If it is not the record's
+  `output_sha`, do not post: stop and ask Beni, and keep the real SHAs.
+- `runtime` is a name `.elenchus.json` lists for the seat's vendor. `model` and `effort` each
+  give `requested`, as the route names it in the CLI's own id (`claude-fable-5-2`,
+  `gpt-6.2-astra`), and `observed`, as the session itself reports it, with `source` saying where
+  the seat read it: Claude Code's `/status` or its session transcript, for example, or
+  `turn_context` in the Codex seat's own session log, found by its thread id. An observed value
+  the seat cannot see is `null` with
+  `"source": "not reported"`, never a copy of the request.
+- `posted_by` is the login that posts the comment. Every seat posts through Beni's `gh`, so it
+  is `"BeniCheni"`.
+- Finding ids are numbers, as strings, in the numbering `pr-comment.md` already uses. Pass 1's
+  come first. A later pass that adds a finding gives it the next number no record on the PR has
+  used, so one number never names two findings. Every Pass 2, Pass 2.5 and Pass 3 record
+  repeats every id in every record posted before it, the records of earlier rounds included:
+  Pass 1's ids, and each id a Pass 2 or a Pass 2.5 has added since. Only a record that a
+  correction replaced is left out. `check` holds a record to part of that and not the rest
+  (below). So before it posts, the seat reads the earlier records in the PR's comments, lists
+  their ids and compares the list with its own record.
+  `severity` is `blocking` for high, `should-fix` for medium and `note` for low, as the
+  [glossary](../../../docs/GLOSSARY.md) maps them. Pass 2's `disposition` is `accept`,
+  `contest`, or `accept-observation-contest-severity` for "accept but contest the
+  characterisation". Its `status` is `fixed` for a finding it fixed, `contested` for one it
+  contests and `open` for any other.
+- `verdict` is the comment's verdict line. For Pass 2 it says what the round did, and for
+  Pass 3 it is the ruling in one line.
+- Passes 1 and 2.5 give `coverage`. It accounts for every path in
+  `git diff --name-status --no-renames origin/<base>...<input_sha>`: each is counted in
+  `reviewed` or listed in `skipped` with a reason.
+- A re-read is a later record of the same pass with `"reread": true` and a later `output_sha`.
+  Pass 2.5's re-read of a fix round is one, and so is the builder's record of a second round.
+  `status` does not hold the cycle to Pass 2.5's re-read: once a second round's Pass 2 record
+  stands it names Pass 3, though the standing Pass 2.5 covers the earlier head. So after every
+  fix round the builder compares its `output_sha` with the latest Pass 2.5's, and where they
+  differ Pass 2.5 re-reads before anything goes to Beni.
+
+**What `check` does not hold a record to.** `check` compares what a record observed with what
+it requested and with `.elenchus.json`, which accepts either vendor and any listed model and
+effort for every pass. It does not compare a record with the README's seats table, and it does
+not hold a read-only pass to no commits. Pass 2.5 does both for the records posted when it
+runs, its own included: it compares each record's runtime, model, effort and commits with the
+README's column for the build, and says what it found in its comment.
+
+`check` follows finding ids only part of the way. The standing Pass 2 and Pass 2.5 records must
+repeat Pass 1's ids, and a Pass 2.5 re-read must repeat the ids of the Pass 2.5 records before
+it. `check` holds an id that a Pass 2 added to nothing: every later record can drop it. It does
+not require a later Pass 2 to repeat an id that a Pass 2.5 added. And it cannot tell two
+findings under one number apart. Each of those prints `ok`. So the comparison above is each
+seat's own, and Pass 2.5 makes it for the latest Pass 2 record as well as for its own: its
+comment names any id an earlier record gave that either one lacks.
+
+Pass 3's record comes after that, and no pass follows it. `check` holds it to neither Beni's
+ruling on the PM seat, nor no commits, nor the finding ids: Pass 3 is the ruling pass, and
+`check` requires only Passes 2 and 2.5 to repeat Pass 1's ids. So the PM seat checks its own
+record before posting it: Claude Code on Opus 5.5, `"commits": []`, and every id in every
+earlier record, each round's Pass 2 and Pass 2.5 records included, each with the status Beni
+ruled. It gives Beni that comparison with the readback.
+
+**Validate, post, read back.** Run these from the repository root, with Node 24 or later.
+Install the pin. Immediately before posting, fetch the PR's head
+(`gh api repos/BeniCheni/kickoff/pulls/<N> --jq .head.sha`) and validate the comment file,
+giving the PR's number, the pass you were assigned and that head. The command uses the pinned
+package's own extractor and schema, and then holds the record to what the schema leaves open:
+`pr` is the number; `pass` is the one you were assigned, not only one `.elenchus.json` lists;
+`output_sha` is the head just fetched; an observed model or effort names where the seat read
+it, and a `null` one says `not reported`; and a pass that `.elenchus.json` marks for coverage
+gives it. A record under another pass's id can replace that pass's standing record with no
+`FAIL`, and the schema alone accepts one.
+
+```bash
+npm ci --no-audit --no-fund --prefix tools/elenchus
+```
+
+```bash
+node --input-type=module -e '
+import { readFileSync } from "node:fs";
+import { extractRecord, hasUnreadJsonFence } from "./tools/elenchus/node_modules/elenchus/dist/records.js";
+import { validateSeatRecord } from "./tools/elenchus/node_modules/elenchus/dist/schema.js";
+const body = readFileSync(process.argv[1], "utf8");
+const raw = extractRecord(body);
+if (raw === null) throw new Error("the comment does not end with one json block");
+if (hasUnreadJsonFence(body)) throw new Error("the comment holds a second json fence");
+const record = JSON.parse(raw);
+if (record.schema_version !== "1.2") throw new Error("schema_version is not 1.2");
+const result = validateSeatRecord(record);
+if (!result.ok) throw new Error(result.reason);
+const [pr, pass, head] = process.argv.slice(2);
+if (!pr || !pass || !head) throw new Error("give the comment file, the PR number, the assigned pass and the PR head");
+if (String(record.pr) !== pr) throw new Error("pr is " + record.pr + ", not " + pr);
+const passes = JSON.parse(readFileSync(".elenchus.json", "utf8")).passes;
+const configured = passes.find((entry) => entry.id === record.pass);
+if (!configured) throw new Error("pass " + record.pass + " is not one of " + passes.map((entry) => entry.id).join(", "));
+if (record.pass !== pass) throw new Error("pass is " + record.pass + ", not the assigned pass " + pass);
+if (record.output_sha.toLowerCase() !== head.toLowerCase()) throw new Error("output_sha is " + record.output_sha + ", not the PR head " + head);
+for (const name of ["model", "effort"]) {
+  const { observed, source } = record[name];
+  if (observed === null && source !== "not reported") throw new Error(name + ": a null observed value needs the source \"not reported\"");
+  if (observed !== null && (typeof source !== "string" || source.trim() === "" || source === "not reported")) throw new Error(name + ": an observed value needs the source the seat read it from");
+}
+if (configured.coverage === true && record.coverage === undefined) throw new Error("pass " + record.pass + " needs coverage");
+console.log("valid v1.2 seat record: pr " + record.pr + ", pass " + record.pass + ", output_sha " + record.output_sha);
+' <comment file> <N> <pass> <head>
+```
+
+If it throws on the head, the branch moved during the pass: do not post.
+
+Post the comment (`gh pr comment <N> --repo BeniCheni/kickoff --body-file <comment file>`), then
+run both commands and put both outputs in the chat report. `status`'s `head:` line must still
+be the record's `output_sha`. If it is not, or `status` says commits were pushed after your
+pass, the head moved while you posted: say so and ask Beni.
+
+```bash
+tools/elenchus/node_modules/.bin/elenchus status 'BeniCheni/kickoff#<N>'
+tools/elenchus/node_modules/.bin/elenchus check 'BeniCheni/kickoff#<N>'
+```
+
+`status` and `check` read `.elenchus.json` from the PR's base, so that a PR cannot loosen its
+own check. For an open PR that is the base branch's head as it is now. For a merged PR it is
+the merge commit's first parent, the base as it was before the merge. Only where that commit
+has no file, add `--config <file>` and say so in the report. The PR that added this section is
+the case, open and merged alike: its first parent never has the file, so reading its records
+always needs the override, with the `.elenchus.json` its review read (from a checkout of its
+tip while it is open, and `git show <its last reviewed head>:.elenchus.json` afterwards).
+Where the PR changes the file, run `check` both ways and report both.
+
+`check` exits 1 when it prints a `FAIL`. A new comment replaces your record only when it gives
+the same `input_sha` and `output_sha`, carries no `reread`, and no later pass has a standing
+record, one from an earlier round included. So fix a `FAIL` before the next pass starts, with a
+new, short comment that names the comment it corrects and carries the whole corrected record
+without `reread`, even where the record it corrects is a re-read: with the flag, `check` rejects
+the correction for want of a later `output_sha` and keeps the first `FAIL`. Two cases cannot be
+corrected that way: a `FAIL` that needs another SHA, and a record with a later pass standing,
+which is every second-round Pass 2 record, since the first round's Pass 2.5 stands. For either,
+stop and ask Beni. Never edit a posted comment. `check` counts from the comments the records it
+rejected as invalid, and a pass with three of them and no valid record goes to Beni. Name any
+`UNVERIFIED` line in the chat report.
+
+**Tier 1 and Tier 2 reads post no record.** `.elenchus.json` describes the six passes of the
+360, so `check` would fail a lone cold-read record for the passes it skipped, and what those
+tiers record waits for the design of elenchus's gate on `main` (Beni, 5 Dec 2026).
