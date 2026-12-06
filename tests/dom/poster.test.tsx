@@ -93,7 +93,8 @@ it('reads the Rack week, shown counts and Register league from URL state, includ
   expect(slides().map(el => el.dataset.date)).toEqual([...expected, 'register'])
   for (const el of slides().slice(0, -1)) {
     const count = BY_DATE.get(el.dataset.date!)!.filter(f => f.competition === 'ucl').length
-    expect(el.querySelector('.book-date')?.textContent).toContain(count + (count === 1 ? ' MATCH ·' : ' MATCHES ·'))
+    // The whole count token, so a wrong number cannot end in the right digits (#442, review finding 5).
+    expect(el.querySelectorAll('.book-date > span')[1]?.textContent).toBe(count + (count === 1 ? ' MATCH' : ' MATCHES'))
   }
   expect(slides().at(-1)?.textContent).toContain('Premier League')
   const rack = screen.getByRole('region', { name: 'The Rack' })
