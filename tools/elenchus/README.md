@@ -76,7 +76,7 @@ commit.
   packages elenchus runs on are in this folder's lockfile with their integrity values; the ones
   npm installs to build it are not.
 - **No CI job installs this folder.** None of today's jobs needs it. A job that runs
-  `elenchus check` on a pull request would, and that waits for the gate on `main`.
+  `elenchus check` on a pull request would, and that waits for elenchus's gate on `main`.
 - **Only `status` and `check`.** `.elenchus.json` has no gate, prep or handoff fields, so
   `prep`, `authorize` and `handoff` are not set up for Kickoff.
 - **Other platforms.** The checks ran on one Mac, with the Node and npm versions above.

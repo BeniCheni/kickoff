@@ -242,9 +242,9 @@ section 1.1).
 
 kickoff runs a pinned elenchus by hand on **Tier** 3 pull requests: each pass of **the 360**
 posts a **seat record**, and the seat reads it back with `status` and `check`. kickoff has no
-elenchus workflow and no gate on `main`. This section only translates words: each entry gives a
-word's meaning in kickoff, then the term the [elenchus glossary][elenchus] uses for it, or says
-that none fits.
+elenchus workflow and no elenchus gate on `main`. This section only translates words: each entry
+gives a word's meaning in kickoff, then the term the [elenchus glossary][elenchus] uses for it,
+or says that none fits.
 [`CLAUDE.md`](../CLAUDE.md), [`AGENTS.md`](../AGENTS.md#review-tiers) and the
 [review skill](../.claude/skills/kickoff-pr-review/SKILL.md) own what each step does, and the
 [README seats table](../README.md#-how-it-gets-built) says who holds each **seat**.

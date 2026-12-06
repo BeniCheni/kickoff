@@ -597,4 +597,4 @@ rejected as invalid, and a pass with three of them and no valid record goes to B
 
 **Tier 1 and Tier 2 reads post no record.** `.elenchus.json` describes the six passes of the
 360, so `check` would fail a lone cold-read record for the passes it skipped, and what those
-tiers record waits for the design of the gate on `main` (Beni, 5 Dec 2026).
+tiers record waits for the design of elenchus's gate on `main` (Beni, 5 Dec 2026).
