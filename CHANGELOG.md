@@ -46,7 +46,8 @@ Every pass of a Tier 3 review now ends its comment with a seat record, and a pin
 - Changes to elenchus itself. Where its `check` passes a record the skill does not, the skill
   says so and gives the seat a check to make by hand.
 - The body-last lookup for any read but Pass 1 of the six-pass review.
-- Anything in the app. Its only visible change is the version in the header.
+- Anything in the app. Its only visible changes are the version in the header and the version the
+  Next app's `GET /api/snapshot` reports.
 
 ## [0.6.0] — 2026-12-05
 
