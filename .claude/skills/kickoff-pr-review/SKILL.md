@@ -456,8 +456,11 @@ efforts it accepts, and [`pr-comment.md`](pr-comment.md) shows a record.
   `findings` gives every id the status he ruled. The runtime, model and effort are those of the
   session that posts it.
 - **The PM seat's records.** The PM seat posts every record it owes from Claude Code on
-  Opus 5.5 at `high` or `xhigh`, which `.elenchus.json` lists (Beni, 5 Dec 2026). It owes
-  Pass 3's always, and Pass 0's and Pass 1.5's when Codex builds.
+  Opus 5.5 (Beni, 5 Dec 2026). It owes Pass 3's always, and Pass 0's and Pass 1.5's when Codex
+  builds. Beni's ruling names no effort. `.elenchus.json` accepts `high` and `xhigh` there,
+  which is what `check` allows and not a request. The opener that starts the PM seat's session
+  names the effort it asks for: the record's `requested` is that word, and `observed` is what
+  the session itself reports.
 - The build and the pre-read are not passes and post no record.
 
 **What Kickoff puts in it.**
@@ -467,7 +470,10 @@ efforts it accepts, and [`pr-comment.md`](pr-comment.md) shows a record.
   the same SHA twice and `"commits": []`. `check` requires each `input_sha` to be the previous
   pass's `output_sha`. So before a pass starts, run `status` (below). If the head is not the
   previous pass's `output_sha`, commits were pushed between the passes: stop and ask Beni, and
-  never copy the previous `output_sha` over a head the pass did not read.
+  never copy the previous `output_sha` over a head the pass did not read. The head can also
+  move while a pass runs, and `check` passes a record that was true when the pass started. So
+  fetch the head again immediately before posting (below). If it is not the record's
+  `output_sha`, do not post: stop and ask Beni, and keep the real SHAs.
 - `runtime` is a name `.elenchus.json` lists for the seat's vendor. `model` and `effort` each
   give `requested`, as the route names it in the CLI's own id (`claude-fable-5-2`,
   `gpt-6.2-astra`), and `observed`, as the session itself reports it, with `source` saying where
@@ -491,18 +497,35 @@ efforts it accepts, and [`pr-comment.md`](pr-comment.md) shows a record.
   `reviewed` or listed in `skipped` with a reason.
 - A re-read is a later record of the same pass with `"reread": true` and a later `output_sha`.
   Pass 2.5's re-read of a fix round is one, and so is the builder's record of a second round.
+  `status` does not hold the cycle to Pass 2.5's re-read: once a second round's Pass 2 record
+  stands it names Pass 3, though the standing Pass 2.5 covers the earlier head. So after every
+  fix round the builder compares its `output_sha` with the latest Pass 2.5's, and where they
+  differ Pass 2.5 re-reads before anything goes to Beni.
 
 **What `check` does not hold a record to.** `check` compares what a record observed with what
 it requested and with `.elenchus.json`, which accepts either vendor and any listed model and
 effort for every pass. It does not compare a record with the README's seats table, and it does
-not hold a read-only pass to no commits. Pass 2.5 does both: it compares every record's
-runtime, model, effort and commits with the README's column for the build, and says what it
-found in its comment.
+not hold a read-only pass to no commits. Pass 2.5 does both for the records posted when it
+runs, its own included: it compares each record's runtime, model, effort and commits with the
+README's column for the build, and says what it found in its comment.
+
+Pass 3's record comes after that, and no pass follows it. `check` holds it to neither Beni's
+ruling on the PM seat, nor no commits, nor the finding ids: Pass 3 is the ruling pass, and
+`check` requires only Passes 2 and 2.5 to repeat every id. So the PM seat checks its own record
+before posting it: Claude Code on Opus 5.5, `"commits": []`, and every id that stands in
+Passes 1, 2 and 2.5, each with the status Beni ruled. It gives Beni that comparison with the
+readback.
 
 **Validate, post, read back.** Run these from the repository root, with Node 24 or later.
-Install the pin, then validate the comment file before posting it, giving the PR's number. The
-command uses the pinned package's own extractor and schema, and checks the record's `pr` and
-`pass` against the number and `.elenchus.json`:
+Install the pin. Immediately before posting, fetch the PR's head
+(`gh api repos/BeniCheni/kickoff/pulls/<N> --jq .head.sha`) and validate the comment file,
+giving the PR's number, the pass you were assigned and that head. The command uses the pinned
+package's own extractor and schema, and then holds the record to what the schema leaves open:
+`pr` is the number; `pass` is the one you were assigned, not only one `.elenchus.json` lists;
+`output_sha` is the head just fetched; an observed model or effort names where the seat read
+it, and a `null` one says `not reported`; and a pass that `.elenchus.json` marks for coverage
+gives it. A record under another pass's id can replace that pass's standing record with no
+`FAIL`, and the schema alone accepts one.
 
 ```bash
 npm ci --no-audit --no-fund --prefix tools/elenchus
@@ -521,31 +544,54 @@ const record = JSON.parse(raw);
 if (record.schema_version !== "1.2") throw new Error("schema_version is not 1.2");
 const result = validateSeatRecord(record);
 if (!result.ok) throw new Error(result.reason);
-if (String(record.pr) !== process.argv[2]) throw new Error("pr is " + record.pr + ", not " + process.argv[2]);
-const passes = JSON.parse(readFileSync(".elenchus.json", "utf8")).passes.map((pass) => pass.id);
-if (!passes.includes(record.pass)) throw new Error("pass " + record.pass + " is not one of " + passes.join(", "));
-console.log("valid v1.2 seat record: pr " + record.pr + ", pass " + record.pass);
-' <comment file> <N>
+const [pr, pass, head] = process.argv.slice(2);
+if (!pr || !pass || !head) throw new Error("give the comment file, the PR number, the assigned pass and the PR head");
+if (String(record.pr) !== pr) throw new Error("pr is " + record.pr + ", not " + pr);
+const passes = JSON.parse(readFileSync(".elenchus.json", "utf8")).passes;
+const configured = passes.find((entry) => entry.id === record.pass);
+if (!configured) throw new Error("pass " + record.pass + " is not one of " + passes.map((entry) => entry.id).join(", "));
+if (record.pass !== pass) throw new Error("pass is " + record.pass + ", not the assigned pass " + pass);
+if (record.output_sha.toLowerCase() !== head.toLowerCase()) throw new Error("output_sha is " + record.output_sha + ", not the PR head " + head);
+for (const name of ["model", "effort"]) {
+  const { observed, source } = record[name];
+  if (observed === null && source !== "not reported") throw new Error(name + ": a null observed value needs the source \"not reported\"");
+  if (observed !== null && (typeof source !== "string" || source.trim() === "" || source === "not reported")) throw new Error(name + ": an observed value needs the source the seat read it from");
+}
+if (configured.coverage === true && record.coverage === undefined) throw new Error("pass " + record.pass + " needs coverage");
+console.log("valid v1.2 seat record: pr " + record.pr + ", pass " + record.pass + ", output_sha " + record.output_sha);
+' <comment file> <N> <pass> <head>
 ```
 
+If it throws on the head, the branch moved during the pass: do not post.
+
 Post the comment (`gh pr comment <N> --repo BeniCheni/kickoff --body-file <comment file>`), then
-run both commands and put both outputs in the chat report:
+run both commands and put both outputs in the chat report. `status`'s `head:` line must still
+be the record's `output_sha`. If it is not, or `status` says commits were pushed after your
+pass, the head moved while you posted: say so and ask Beni.
 
 ```bash
 tools/elenchus/node_modules/.bin/elenchus status 'BeniCheni/kickoff#<N>'
 tools/elenchus/node_modules/.bin/elenchus check 'BeniCheni/kickoff#<N>'
 ```
 
-`status` and `check` read `.elenchus.json` from the PR's base branch, so that a PR cannot
-loosen its own check. Only where the base has none, as for the PR that added this section, add
-`--config .elenchus.json` from a checkout of the tip and say so in the report. Where the PR
-changes the file, run `check` both ways and report both.
+`status` and `check` read `.elenchus.json` from the PR's base, so that a PR cannot loosen its
+own check. For an open PR that is the base branch's head as it is now. For a merged PR it is
+the merge commit's first parent, the base as it was before the merge. Only where that commit
+has no file, add `--config <file>` and say so in the report. The PR that added this section is
+the case, open and merged alike: its first parent never has the file, so reading its records
+always needs the override, with the `.elenchus.json` its review read (from a checkout of its
+tip while it is open, and `git show <its last reviewed head>:.elenchus.json` afterwards).
+Where the PR changes the file, run `check` both ways and report both.
 
 `check` exits 1 when it prints a `FAIL`. A new comment replaces your record only when it gives
-the same `input_sha` and `output_sha` and no later pass has recorded. So fix a `FAIL` before
-the next pass starts, with a new, short comment that names the comment it corrects and carries
-the whole corrected record. A `FAIL` that needs another SHA cannot be corrected that way: stop
-and ask Beni. Never edit a posted comment. `check` counts from the comments the records it
+the same `input_sha` and `output_sha`, carries no `reread`, and no later pass has a standing
+record, one from an earlier round included. So fix a `FAIL` before the next pass starts, with a
+new, short comment that names the comment it corrects and carries the whole corrected record
+without `reread`, even where the record it corrects is a re-read: with the flag, `check` rejects
+the correction for want of a later `output_sha` and keeps the first `FAIL`. Two cases cannot be
+corrected that way: a `FAIL` that needs another SHA, and a record with a later pass standing,
+which is every second-round Pass 2 record, since the first round's Pass 2.5 stands. For either,
+stop and ask Beni. Never edit a posted comment. `check` counts from the comments the records it
 rejected as invalid, and a pass with three of them and no valid record goes to Beni. Name any
 `UNVERIFIED` line in the chat report.
 
