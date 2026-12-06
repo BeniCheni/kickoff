@@ -53,13 +53,19 @@ it.each([
 })
 
 it('NEXT UP clock asks for the semibold mono face', () => {
-  const next = FIXTURES.find(f => f.status === 'scheduled' && f.timeConfidence === 'exact')!
-  const release = primeClock(new Date(Date.parse(next.kickoffUtc) - 60_000))
+  // Everything from choosing the row on runs inside the try, and real timers come back even if
+  // releasing the clock throws, so the next case in this file reads the real clock (#442, review
+  // finding 6).
+  let release: (() => void) | undefined
   try {
+    const next = FIXTURES.find(f => f.status === 'scheduled' && f.timeConfidence === 'exact')!
+    release = primeClock(new Date(Date.parse(next.kickoffUtc) - 60_000))
     const { container } = render(<NextUpStrip today={brooklynDate(next.kickoffUtc)} active={new Set(COMPETITION_KEYS)} />)
     const css = getComputedStyle(container.querySelector('.next-card .fixture-clock')!)
     expect([css.fontFamily, css.fontWeight]).toEqual(['FixtureMono', '600'])
-  } finally { release() }
+  } finally {
+    try { release?.() } finally { vi.useRealTimers() }
+  }
 })
 
 it.each([
