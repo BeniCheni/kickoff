@@ -34,9 +34,8 @@ Planner, Sat 5 Dec 2026, about 12:13 PM EST. Beni answered your two questions an
 ## The pre-read prompt (Sat 5 Dec 2026, about 12:13 PM EST)
 
 The Planner seat wrote this for a fresh Claude Code session on `claude-opus-5-5` at `xhigh`, the
-pre-read, which is not a pass and posts nothing. It read `d220fd1` from 12:19 to 12:30 PM EST: 0
-high, 3 medium, 7 low, nothing posted; all ten accepted and fixed in `e159b11`. Its findings
-reached only the builder, and they are not archived here.
+pre-read, which is not a pass and posts nothing. Its findings reached only the builder, and they
+are not archived here. Its result line is under "How it went".
 
 ````text
 Kickoff PR 438 — the pre-read (fresh Claude Code session, claude-opus-5-5, xhigh). Not a pass.
