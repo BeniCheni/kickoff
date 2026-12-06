@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { BY_DATE, FIXTURES } from '../../src/lib/fixtures'
 import type { Fixture } from '../../src/lib/schema'
@@ -9,6 +9,13 @@ import { WeekView } from '../../src/components/WeekView'
 import { NextUpStrip } from '../../src/components/NextUpStrip'
 import { PosterRack } from '../../src/components/PosterRack'
 import { primeClock, wake } from './rig'
+import { holdSnapshot, SPECIMEN_SYNC, specimenWeeks, withFixtures } from './tableSnapshots'
+
+// A specimen week in the snapshot's place, before the pristine copy below is taken. The cases
+// pick rows by position or by a league-set kickoff with no result, and override them in
+// memory; in the close season a valid sync can hold no such row, nor a day with two (#402).
+afterAll(holdSnapshot())
+withFixtures(specimenWeeks([0]), SPECIMEN_SYNC)
 
 let release: (() => void) | undefined
 const pristine = structuredClone(FIXTURES)

@@ -7,6 +7,7 @@ import { META } from '../../src/lib/fixtures'
 import { primeClock } from './rig'
 import { normalizeStandingEntry } from '../../scripts/providers/espn-standings'
 import recorded from '../fixtures/espn/ucl-standings.json'
+import { withZonesSeason } from './tableSnapshots'
 const original = structuredClone(STANDINGS)
 const degraded = META.standingsDegraded
 let release: (() => void) | undefined
@@ -15,6 +16,7 @@ let release: (() => void) | undefined
 beforeEach(() => {
   STANDINGS.leagues.ucl = recorded.children[0]!.standings.entries.map(entry => normalizeStandingEntry(entry)!)
   META.standingsDegraded = []
+  withZonesSeason()
 })
 afterEach(() => { cleanup(); release?.(); release = undefined; Object.assign(STANDINGS, structuredClone(original)); META.standingsDegraded = degraded })
 function mount(league = 'ucl') {

@@ -2,14 +2,35 @@ import { describe, expect, it } from 'vitest'
 import raw from '../src/curated/moments.json'
 import { FIXTURES } from '../src/lib/fixtures'
 import { MOMENT_CATEGORIES, momentsSchema, parseMoments, type Moment } from '../src/lib/moments'
+import { fixtureSchema, type Fixture } from '../src/lib/schema'
+import { edgeFixture } from './fixtures/edgeFixtures'
 
-const fixture = FIXTURES.find(f => f.id.startsWith('ucl:'))!
+/**
+ * The fixture this file curates against is its own (#402). It used to be the first `ucl:` row
+ * of the committed snapshot, read at module load, so a valid sync whose window held no
+ * Champions League fixture failed this file before it collected a test, and with it the sync's
+ * own verify step. The first run whose window can hold none is Sat 27 Feb 2027, the first to
+ * start after the last league-phase night. The specimen is a stored
+ * fixture in full, held to the real schema by the first test below, under an id no snapshot
+ * uses. Its clubs are named as specimens, as tests/dom/tableSnapshots.ts names its tables.
+ */
+const fixture: Fixture = edgeFixture({
+  id: 'ucl:specimen-402', competition: 'ucl', kickoffUtc: '2026-09-16T19:00:00.000Z',
+  venue: 'Specimen Ground', venueTz: 'Europe/Madrid',
+  home: { name: 'Specimen Home', sourceId: 'specimen-home' }, away: { name: 'Specimen Away', sourceId: 'specimen-away' },
+  status: 'scheduled', timeConfidence: 'exact',
+  source: { provider: 'espn', sourceId: 'specimen-402', fetchedAt: '2026-09-10T11:00:00.000Z' },
+})
 const moment: Moment = {
   id: 'illustrative-preview', category: 'prematch', fixtureId: fixture.id,
   title: 'Illustrative preview', source: { name: 'Rights holder', url: 'https://example.com/preview' },
   curatedAt: '2026-09-10T12:00:00Z', fixture,
 }
 describe('curated Moments boundary', () => {
+  it('curates against a specimen the fixture schema accepts whole, under an id no snapshot holds', () => {
+    expect(fixtureSchema.parse(fixture)).toEqual(fixture)
+    expect(FIXTURES.some(f => f.id === fixture.id)).toBe(false)
+  })
   it('validates the committed empty file against the committed fixtures', () => {
     expect(parseMoments(raw, FIXTURES)).toEqual([])
   })
