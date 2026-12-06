@@ -10,7 +10,8 @@ import { WeekView } from '../../src/components/WeekView'
 // A specimen week in the committed files' place, loaded by the reader before anything below
 // reads it: a whole week of 40 or more fixtures inside the window is what these accounts need,
 // and a valid sync in the close season can hold none (#402). It keeps a fixtureless Monday and a
-// supercup among its 78 rows (pinned in specimenSnapshot.test.tsx).
+// supercup among its 78 rows (pinned in specimenSnapshot.test.tsx). liveWeek.test.tsx holds both
+// views and the date index to the committed snapshot itself.
 vi.mock('../../src/data/fixtures.json', async () => ({ default: (await import('./specimenSnapshot')).specimenSnapshot([0]).fixtures }))
 vi.mock('../../src/data/meta.json', async () => ({ default: (await import('./specimenSnapshot')).specimenSnapshot([0]).meta }))
 
