@@ -483,9 +483,15 @@ efforts it accepts, and [`pr-comment.md`](pr-comment.md) shows a record.
   `"source": "not reported"`, never a copy of the request.
 - `posted_by` is the login that posts the comment. Every seat posts through Beni's `gh`, so it
   is `"BeniCheni"`.
-- Finding ids are Pass 1's numbers, as strings, in the numbering `pr-comment.md` already uses.
-  Passes 2, 2.5 and 3 repeat every one, and a pass that adds a finding gives it the next unused
-  number. `severity` is `blocking` for high, `should-fix` for medium and `note` for low, as the
+- Finding ids are numbers, as strings, in the numbering `pr-comment.md` already uses. Pass 1's
+  come first. A later pass that adds a finding gives it the next number no record on the PR has
+  used, so one number never names two findings. Every Pass 2, Pass 2.5 and Pass 3 record
+  repeats every id in every record posted before it, the records of earlier rounds included:
+  Pass 1's ids, and each id a Pass 2 or a Pass 2.5 has added since. Only a record that a
+  correction replaced is left out. `check` holds a record to part of that and not the rest
+  (below). So before it posts, the seat reads the earlier records in the PR's comments, lists
+  their ids and compares the list with its own record.
+  `severity` is `blocking` for high, `should-fix` for medium and `note` for low, as the
   [glossary](../../../docs/GLOSSARY.md) maps them. Pass 2's `disposition` is `accept`,
   `contest`, or `accept-observation-contest-severity` for "accept but contest the
   characterisation". Its `status` is `fixed` for a finding it fixed, `contested` for one it
@@ -509,12 +515,20 @@ not hold a read-only pass to no commits. Pass 2.5 does both for the records post
 runs, its own included: it compares each record's runtime, model, effort and commits with the
 README's column for the build, and says what it found in its comment.
 
+`check` follows finding ids only part of the way. The standing Pass 2 and Pass 2.5 records must
+repeat Pass 1's ids, and a Pass 2.5 re-read must repeat the ids of the Pass 2.5 records before
+it. `check` holds an id that a Pass 2 added to nothing: every later record can drop it. It does
+not require a later Pass 2 to repeat an id that a Pass 2.5 added. And it cannot tell two
+findings under one number apart. Each of those prints `ok`. So the comparison above is each
+seat's own, and Pass 2.5 makes it for the latest Pass 2 record as well as for its own: its
+comment names any id an earlier record gave that either one lacks.
+
 Pass 3's record comes after that, and no pass follows it. `check` holds it to neither Beni's
 ruling on the PM seat, nor no commits, nor the finding ids: Pass 3 is the ruling pass, and
-`check` requires only Passes 2 and 2.5 to repeat every id. So the PM seat checks its own record
-before posting it: Claude Code on Opus 5.5, `"commits": []`, and every id that stands in
-Passes 1, 2 and 2.5, each with the status Beni ruled. It gives Beni that comparison with the
-readback.
+`check` requires only Passes 2 and 2.5 to repeat Pass 1's ids. So the PM seat checks its own
+record before posting it: Claude Code on Opus 5.5, `"commits": []`, and every id in every
+earlier record, each round's Pass 2 and Pass 2.5 records included, each with the status Beni
+ruled. It gives Beni that comparison with the readback.
 
 **Validate, post, read back.** Run these from the repository root, with Node 24 or later.
 Install the pin. Immediately before posting, fetch the PR's head
