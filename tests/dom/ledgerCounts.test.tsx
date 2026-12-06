@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, within } from '@testing-library/react'
 import { COMPETITIONS, COMPETITION_KEYS, type CompetitionKey } from '../../src/lib/competitions'
 import { FIXTURES, META } from '../../src/lib/fixtures'
@@ -6,13 +6,13 @@ import { addDays, brooklynDate, startOfWeek, weekdayShort } from '../../src/lib/
 import { LedgerWeek } from '../../src/components/LedgerWeek'
 import { PosterWeek } from '../../src/components/PosterWeek'
 import { WeekView } from '../../src/components/WeekView'
-import { holdSnapshot, SPECIMEN_SYNC, specimenWeeks, withFixtures } from './tableSnapshots'
 
-// A specimen week in the snapshot's place, before anything below reads it: a whole week of 40
-// or more fixtures inside the window is what these accounts need, and a valid sync in the close
-// season can hold none (#402). It keeps a fixtureless Monday and a supercup among its 77 rows.
-afterAll(holdSnapshot())
-withFixtures(specimenWeeks([0]), SPECIMEN_SYNC)
+// A specimen week in the committed files' place, loaded by the reader before anything below
+// reads it: a whole week of 40 or more fixtures inside the window is what these accounts need,
+// and a valid sync in the close season can hold none (#402). It keeps a fixtureless Monday and a
+// supercup among its 78 rows (pinned in specimenSnapshot.test.tsx).
+vi.mock('../../src/data/fixtures.json', async () => ({ default: (await import('./specimenSnapshot')).specimenSnapshot([0]).fixtures }))
+vi.mock('../../src/data/meta.json', async () => ({ default: (await import('./specimenSnapshot')).specimenSnapshot([0]).meta }))
 
 const byWeek = new Map<string, number>()
 for (const f of FIXTURES) {

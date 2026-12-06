@@ -7,17 +7,16 @@ import { addDays, brooklynDate, niceDate } from '../../src/lib/time'
 import { primeClock } from './rig'
 import * as fixtures from '../../src/lib/fixtures'
 import { edgeFixture } from '../fixtures/edgeFixtures'
-import { holdSnapshot, SPECIMEN_SYNC, specimenWeeks, withFixtures } from './tableSnapshots'
+
+// A specimen week in the committed files' place for this file: in the close season a valid sync
+// can hold no league-set kickoff still to come (#402). The fifth-row case brings its own rows.
+vi.mock('../../src/data/fixtures.json', async () => ({ default: (await import('./specimenSnapshot')).specimenSnapshot([0]).fixtures }))
+vi.mock('../../src/data/meta.json', async () => ({ default: (await import('./specimenSnapshot')).specimenSnapshot([0]).meta }))
 
 let release: (() => void) | undefined
-let restore: (() => void) | undefined
-afterEach(() => { release?.(); restore?.(); restore = undefined })
+afterEach(() => release?.())
 
 it('distinguishes filtered kickoffs from the end of the snapshot', () => {
-  // A specimen week in the snapshot's place: in the close season a valid sync can hold no
-  // league-set kickoff still to come (#402).
-  restore = holdSnapshot()
-  withFixtures(specimenWeeks([0]), SPECIMEN_SYNC)
   const next = FIXTURES.find(f => f.status === 'scheduled' && f.timeConfidence === 'exact')!
   release = primeClock(new Date(Date.parse(next.kickoffUtc) - 60_000))
   const view = render(<NextUpStrip today={brooklynDate(next.kickoffUtc)} active={new Set(COMPETITION_KEYS)} />)

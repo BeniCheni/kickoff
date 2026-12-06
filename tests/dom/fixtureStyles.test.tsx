@@ -1,6 +1,6 @@
 /// <reference types="node" />
 
-import { afterAll, beforeAll, expect, it } from 'vitest'
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { render } from '@testing-library/react'
 import { NextUpStrip } from '../../src/components/NextUpStrip'
 import { FixturesPage } from '../../src/components/FixturesPage'
@@ -11,7 +11,12 @@ import { primeClock } from './rig'
 import { FixtureRow } from '../../src/components/FixtureRow'
 import { readFileSync } from 'node:fs'
 import { edgeFixture } from '../fixtures/edgeFixtures'
-import { holdSnapshot, SPECIMEN_SYNC, specimenWeeks, withFixtures } from './tableSnapshots'
+
+// A specimen week in the committed files' place for this file: in the close season a valid sync
+// can hold no league-set kickoff still to come, which the NEXT UP case needs (#402). The window
+// cases read its window's ends; every other case brings its own row.
+vi.mock('../../src/data/fixtures.json', async () => ({ default: (await import('./specimenSnapshot')).specimenSnapshot([0]).fixtures }))
+vi.mock('../../src/data/meta.json', async () => ({ default: (await import('./specimenSnapshot')).specimenSnapshot([0]).meta }))
 
 const style = document.createElement('style')
 beforeAll(() => {
@@ -48,17 +53,13 @@ it.each([
 })
 
 it('NEXT UP clock asks for the semibold mono face', () => {
-  // A specimen week in the snapshot's place: in the close season a valid sync can hold no
-  // league-set kickoff still to come (#402).
-  const restore = holdSnapshot()
-  withFixtures(specimenWeeks([0]), SPECIMEN_SYNC)
   const next = FIXTURES.find(f => f.status === 'scheduled' && f.timeConfidence === 'exact')!
   const release = primeClock(new Date(Date.parse(next.kickoffUtc) - 60_000))
   try {
     const { container } = render(<NextUpStrip today={brooklynDate(next.kickoffUtc)} active={new Set(COMPETITION_KEYS)} />)
     const css = getComputedStyle(container.querySelector('.next-card .fixture-clock')!)
     expect([css.fontFamily, css.fontWeight]).toEqual(['FixtureMono', '600'])
-  } finally { release(); restore() }
+  } finally { release() }
 })
 
 it.each([

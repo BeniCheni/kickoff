@@ -1,8 +1,7 @@
 import { LEAGUE_TABLES, ZONES_SEASON, type CompetitionKey } from '../../src/lib/competitions'
-import { BY_DATE, FIXTURES, META, sortForDisplay } from '../../src/lib/fixtures'
-import { fixturesFileSchema, type Fixture, type StandingRow } from '../../src/lib/schema'
+import { FIXTURES, META } from '../../src/lib/fixtures'
+import type { Fixture, StandingRow } from '../../src/lib/schema'
 import { STANDINGS } from '../../src/lib/standings'
-import { addDays, brooklynDate } from '../../src/lib/time'
 import { edgeFixture } from '../fixtures/edgeFixtures'
 
 /**
@@ -14,31 +13,24 @@ import { edgeFixture } from '../fixtures/edgeFixtures'
  * supplies a Champions League table (once the league phase ends it returns none, and the sync
  * records `ucl` as degraded in both files), and how many finished results a club has inside
  * the window. A test of what the Table does may not lean on either being so today (the review
- * of PR #352, finding 2). The same holds for the Fixtures side (#402): which competitions, days
- * and kickoff states a rolling 181-day window holds moves with every sync, and the standings
- * season turns over on 1 July.
+ * of PR #352, finding 2), nor on the standings season, which turns over on 1 July (#402). The
+ * Fixtures side's specimen weeks are files the reader loads instead (specimenSnapshot.ts).
  */
 export function holdSnapshot(): () => void {
   const leagues = { ...STANDINGS.leagues }
   const hadDegraded = 'degraded' in STANDINGS
   const degraded = STANDINGS.degraded
   const season = STANDINGS.season
-  const meta = structuredClone(META)
+  const metaDegraded = META.standingsDegraded
   const fixtures = [...FIXTURES]
-  const days = new Map([...BY_DATE].map(([date, list]) => [date, [...list]]))
   return () => {
     for (const key of Object.keys(STANDINGS.leagues)) delete STANDINGS.leagues[key]
     Object.assign(STANDINGS.leagues, leagues)
     if (hadDegraded) STANDINGS.degraded = degraded
     else delete STANDINGS.degraded
     STANDINGS.season = season
-    const held = META as unknown as Record<string, unknown>
-    for (const key of Object.keys(held)) if (!(key in meta)) delete held[key]
-    Object.assign(META, structuredClone(meta))
+    META.standingsDegraded = metaDegraded
     FIXTURES.splice(0, FIXTURES.length, ...fixtures)
-    const byDate = BY_DATE as Map<string, Fixture[]>
-    byDate.clear()
-    for (const [date, list] of days) byDate.set(date, list)
   }
 }
 
@@ -59,32 +51,6 @@ export function withoutUclTable(): void {
 export function withZonesSeason(): void {
   STANDINGS.season = ZONES_SEASON
 }
-
-/**
- * Puts `fixtures` in the snapshot's place as a sync at `syncedAt` would have written them: every
- * row through the real fixtures schema (a row it refuses throws here, so no test can pass on
- * one), in the sync's order, grouped by Brooklyn date and ordered within a date as the app does,
- * and meta's instant, window (30 days back and 150 forward, as scripts/sync.ts asks for),
- * counts and total to match. Rows keep one identity in FIXTURES and BY_DATE, as in the app.
- */
-export function withFixtures(fixtures: readonly Fixture[], syncedAt: string): void {
-  const rows = fixturesFileSchema.parse(fixtures)
-    .sort((a, b) => a.kickoffUtc.localeCompare(b.kickoffUtc) || a.id.localeCompare(b.id))
-  FIXTURES.splice(0, FIXTURES.length, ...rows)
-  const byDate = BY_DATE as Map<string, Fixture[]>
-  byDate.clear()
-  for (const fixture of rows) {
-    const date = brooklynDate(fixture.kickoffUtc)
-    byDate.set(date, [...(byDate.get(date) ?? []), fixture])
-  }
-  for (const list of byDate.values()) sortForDisplay(list)
-  const today = brooklynDate(syncedAt)
-  const counts: Record<string, number> = {}
-  for (const fixture of rows) counts[fixture.competition] = (counts[fixture.competition] ?? 0) + 1
-  Object.assign(META, { lastSyncAt: syncedAt, window: { from: addDays(today, -30), to: addDays(today, 150) }, counts, total: rows.length })
-}
-
-export { SPECIMEN_MONDAY, SPECIMEN_SYNC, specimenWeeks } from './specimenSnapshot'
 
 export const specimenId = (rank: number) => `specimen-${rank}`
 
