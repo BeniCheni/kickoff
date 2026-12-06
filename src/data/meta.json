@@ -1,15 +1,15 @@
 {
-  "lastSyncAt": "2026-12-05T02:34:11.788Z",
+  "lastSyncAt": "2026-12-06T01:50:08.871Z",
   "provider": "espn",
   "window": {
-    "from": "2026-11-04",
-    "to": "2027-05-03"
+    "from": "2026-11-05",
+    "to": "2027-05-04"
   },
   "counts": {
     "supercoppa": 1,
     "supercopa": 2,
-    "ucl": 81,
-    "uel": 90,
+    "ucl": 72,
+    "uel": 89,
     "uecl": 72,
     "laliga": 231,
     "pl": 250,
@@ -17,6 +17,6 @@
     "ligue1": 189,
     "bundesliga": 207
   },
-  "total": 1363,
+  "total": 1353,
   "standingsDegraded": []
 }
