@@ -43,7 +43,7 @@ it.each(['hover', 'focus', 'touch'])('suspends the remaining hold while the read
   const v = render(<Rack />)
   const rack = v.getByRole('region')
   const marker = rack.querySelector<HTMLElement>('.rack-marker')!
-  advance(4000)
+  advance(1500)
   if (method === 'hover') fireEvent.pointerOver(rack)
   if (method === 'focus') fireEvent.focus(marker)
   if (method === 'touch') fireEvent.touchStart(rack)
@@ -54,8 +54,9 @@ it.each(['hover', 'focus', 'touch'])('suspends the remaining hold while the read
   expect(document.documentElement.dataset.motion).toBe('on')
   if (method === 'hover') fireEvent.pointerOut(rack)
   if (method === 'focus') fireEvent.blur(marker)
-  if (method === 'touch') { fireEvent.touchEnd(rack, { touches: [] }); advance(7000) }
-  advance(4999)
+  if (method === 'touch') { fireEvent.touchEnd(rack, { touches: [] }); advance(HOLD) }
+  // 2500 ms of the first hold were left when the reader arrived.
+  advance(FIRST_HOLD - 1500 - 1)
   expect(rack.querySelector('[data-crossing]')).toBeNull()
   advance(2)
   expect(rack.querySelector('[data-crossing]')).toBeTruthy()
@@ -88,7 +89,7 @@ it.each(['pointer', 'touch', 'focus'])('a single Pause stops the Rack for the vi
   expect(v.container.querySelector('[data-crossing]')).toBeNull()
 })
 
-it('Play resumes from the book shown, and a remount turns again', () => {
+it('Play resumes from the book shown with a fresh hold, and a remount turns again', () => {
   vi.useFakeTimers()
   const v = render(<Rack />)
   const stop = rackButton(v)
@@ -100,7 +101,10 @@ it('Play resumes from the book shown, and a remount turns again', () => {
   fireEvent.click(stop)
   expect(rackWord(v)).toBe('Pause')
   expect(markers[1]!.getAttribute('aria-current')).toBe('true')
-  advance(HOLD)
+  expect(v.container.querySelector<HTMLElement>('.rack-marker[aria-current] .rack-hold')?.style.animationDelay).toBe('0ms')
+  advance(HOLD - 1)
+  expect(v.container.querySelector('[data-crossing]')).toBeNull()
+  advance(2)
   expect(v.container.querySelector('[data-crossing]')).toBeTruthy()
   // Nothing was stored: a fresh Rack turns on its own.
   fireEvent.click(stop)
@@ -119,7 +123,7 @@ it('suspends mid-crossing while hidden or outside the viewport, resuming without
   const rack = v.getByRole('region')
   const marker = rack.querySelector('.rack-marker')!
   intersection.set(rack, true)
-  advance(9900)
+  advance(FIRST_HOLD + 900)
   expect(rack.querySelector('[data-crossing="auto"]')).toBeTruthy()
   visibility.set(true)
   advance(60000)
@@ -144,17 +148,17 @@ it('draws hold progress from active time and suspends the line outside the viewp
   const rack = v.getByRole('region')
   const line = () => rack.querySelector<HTMLElement>('.rack-marker[aria-current] .rack-hold')
   intersection.set(rack, true)
-  expect(line()?.style.animationDuration).toBe('9000ms')
+  expect(line()?.style.animationDuration).toBe(FIRST_HOLD + 'ms')
   advance(3000)
   intersection.set(rack, false)
   expect(line()?.style.animationPlayState).toBe('paused')
   advance(60000)
   intersection.set(rack, true)
   expect(line()?.style.animationDelay).toBe('-3000ms')
-  advance(6100)
+  advance(FIRST_HOLD - 3000 + 100)
   expect(line()).toBeNull()
-  advance(1800)
-  expect(line()?.style.animationDuration).toBe('7000ms')
+  advance(CROSS)
+  expect(line()?.style.animationDuration).toBe(HOLD + 'ms')
   fireEvent.focus(rack.querySelector('.rack-marker')!)
   expect(line()).toBeNull()
   visibility.restore()
@@ -235,7 +239,7 @@ it('follows a corrected request clock during the first hold and starts from that
   v.rerender(renderRack(1))
   const center = () => v.container.querySelector<HTMLElement>('.rack-slide[data-position="center"]')!.dataset.date
   expect(center()).toBe(books[1]!.date)
-  advance(8800)
+  advance(FIRST_HOLD - 200)
   expect(center()).toBe(books[1]!.date)
   advance(1600)
   expect(center()).toBe(books[2]?.date ?? 'register')
@@ -342,18 +346,35 @@ it('takes Register focus to the current Table tab and preserves the selected lea
   expect(new URLSearchParams(location.search).get('league')).toBe('pl')
 })
 
-it('honours a marker chosen during the final crossing, after the pass settles', () => {
+it('crosses from the last book back to the first and keeps turning', () => {
   vi.useFakeTimers()
   const v = render(<Rack />)
   const markers = v.container.querySelectorAll<HTMLButtonElement>('.rack-marker')
-  advance(FIRST_HOLD + (markers.length - 1) * (CROSS + HOLD) + 500)
-  const target = markers[1]!
-  fireEvent.focus(target)
+  const shown = () => [...markers].findIndex(marker => marker.hasAttribute('aria-current'))
+  advance(FIRST_HOLD + (markers.length - 1) * (CROSS + HOLD) - 1)
+  expect(shown()).toBe(markers.length - 1)
+  advance(1)
+  expect(v.container.querySelector('[data-crossing="auto"]')).toBeTruthy()
+  advance(CROSS)
+  expect(shown()).toBe(0)
+  // Two whole loops later it is still turning.
+  advance(2 * markers.length * (CROSS + HOLD) + HOLD + CROSS)
+  expect(shown()).toBe(1)
+})
+
+it('shows a chosen book with a fresh hold and loops on from it', () => {
+  vi.useFakeTimers()
+  const v = render(<Rack />)
+  const markers = v.container.querySelectorAll<HTMLButtonElement>('.rack-marker')
+  advance(FIRST_HOLD + 500)
+  const target = markers[markers.length - 1]!
   fireEvent.click(target)
   expect(target.getAttribute('aria-current')).toBe('true')
-  fireEvent.blur(target)
-  advance(30000)
+  expect(target.querySelector<HTMLElement>('.rack-hold')?.style.animationDuration).toBe(HOLD + 'ms')
+  advance(HOLD - 1)
   expect(target.getAttribute('aria-current')).toBe('true')
+  advance(1 + CROSS)
+  expect(markers[0]!.getAttribute('aria-current')).toBe('true')
 })
 
 it('waits for the strong ticket and the quiet interval before starting an automatic crossing', () => {
