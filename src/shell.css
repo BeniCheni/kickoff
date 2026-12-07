@@ -248,8 +248,8 @@ html {
  * two more rows under it. A standings row that takes focus while it lies under
  * them counts as in view, so the browser leaves it there. Each row's scroll
  * margin is what pins above it, below the band: the labels (44px), and the
- * divider in a zone long enough to pin one (29px: 8 and 6 of padding, and a
- * 10px label on a 1.5 line). The last half pixel is what a browser can lose
+ * divider in a zone long enough to pin one (32px: 8 and 6 of padding, and a
+ * 12px label on a 1.5 line). The last half pixel is what a browser can lose
  * when it rounds a scroll to a whole one. The ring itself needs no room: a
  * row draws it inside itself (see "Focus on the Table" below). The desktop
  * layout has no control in its rows; its sort buttons are in the pinned
@@ -259,7 +259,7 @@ html {
   scroll-margin-top: calc(44px + 0.5px);
 }
 .imprint-band ~ .page-measure [data-table='mobile'] [data-zone-divider].sticky ~ [data-table-row] > button {
-  scroll-margin-top: calc(44px + 29px + 0.5px);
+  scroll-margin-top: calc(44px + 32px + 0.5px);
 }
 .imprint-band[data-stock='black'] {
   background: var(--fb-cover-black);
@@ -300,6 +300,13 @@ html {
 .wordmark-type {
   min-width: 0;
 }
+/* At 12 px the strap is 89 px wide. Under 375 px the lockup, the +5 and the controls
+   meet the 44 px row only with tighter gaps: 6 px inside the lockup, 4 px before the
+   controls. Nothing is resized, and the strap stays on one line (F6). */
+@media (max-width: 374.98px) {
+  .imprint-controls { gap: 4px; }
+  .wordmark { gap: 6px; }
+}
 .wordmark-name {
   display: block;
   font-family: var(--fb-label);
@@ -317,7 +324,7 @@ html {
   margin-top: 1px;
   font-family: var(--fb-label);
   font-weight: 600;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--band-pitch);
@@ -440,7 +447,7 @@ html {
   cursor: pointer;
   font-family: var(--fb-label);
   font-weight: 600;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   transition: color 150ms ease;
@@ -567,11 +574,12 @@ html {
   align-items: baseline;
   min-height: 30px;
   margin: 0;
-  padding: 6.25px var(--fb-gutter);
+  /* 5 + 20 + 5: the lead sits 2 px above the chunks on their shared baseline. */
+  padding: 5px var(--fb-gutter);
   color: var(--fb-amber);
   font-family: var(--fb-mono);
   font-weight: 400;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -665,7 +673,7 @@ body:has(.page-measure[data-measure='moments']) {
   color: var(--fb-pulp-ink);
   font-family: 'Kickoff Mono', ui-monospace, 'SF Mono', monospace;
   font-weight: 600;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1;
 }
 .form-pip[data-result='W'] {
@@ -742,7 +750,7 @@ body:has(.page-measure[data-measure='register']) {
   margin: 0;
   font-family: var(--fb-label);
   font-weight: 600;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -758,7 +766,7 @@ body:has(.page-measure[data-measure='register']) {
   margin: 0;
   font-family: 'Kickoff Mono', ui-monospace, 'SF Mono', monospace;
   font-weight: 500;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -793,7 +801,7 @@ body:has(.page-measure[data-measure='register']) {
   cursor: pointer;
   font-family: var(--fb-label);
   font-weight: 600;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   transition: color 150ms ease;
@@ -851,7 +859,7 @@ body:has(.page-measure[data-measure='register']) {
   margin: 0;
   font-family: var(--fb-label);
   font-weight: 600;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -878,7 +886,7 @@ body:has(.page-measure[data-measure='register']) {
   border: 1px solid currentColor;
   font-family: 'Kickoff Mono', ui-monospace, 'SF Mono', monospace;
   font-weight: 600;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 14px;
 }
 
@@ -945,7 +953,7 @@ body:has(.page-measure[data-measure='register']) {
   cursor: pointer;
   font-family: var(--fb-label);
   font-weight: 600;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   text-align: left;
@@ -996,7 +1004,7 @@ body:has(.page-measure[data-measure='register']) {
   margin: 12px 0 4px;
   font-family: var(--fb-label);
   font-weight: 600;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -1023,7 +1031,7 @@ body:has(.page-measure[data-measure='register']) {
   grid-column: 2;
   font-family: var(--fb-label);
   font-weight: 600;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -1042,7 +1050,7 @@ body:has(.page-measure[data-measure='register']) {
 .zones-key-copy b {
   font-family: 'Kickoff Mono', ui-monospace, 'SF Mono', monospace;
   font-weight: 600;
-  font-size: 11px;
+  font-size: 12px;
 }
 @media (min-width: 48rem) {
   .zones-key-zone {
@@ -1085,7 +1093,7 @@ body:has(.page-measure[data-measure='register']) {
   color: var(--fb-pulp-muted);
   font-family: var(--fb-label);
   font-weight: 600;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1159,7 +1167,7 @@ button.register-row:focus-visible,
 .register-zone-range {
   font-family: 'Kickoff Mono', ui-monospace, 'SF Mono', monospace;
   font-weight: 500;
-  font-size: 10px;
+  font-size: 12px;
 }
 .register-zone-rule {
   flex: 1;
@@ -1205,7 +1213,7 @@ button.register-row {
   gap: 4px;
 }
 .register-move {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1;
 }
 .register-main {
@@ -1229,8 +1237,8 @@ button.register-row {
   border-radius: 3px;
   font-family: 'Kickoff Mono', ui-monospace, 'SF Mono', monospace;
   font-weight: 600;
-  font-size: 10px;
-  line-height: 15px;
+  font-size: 13px;
+  line-height: 17px;
   letter-spacing: 0.04em;
   text-align: center;
 }
@@ -1260,8 +1268,8 @@ button.register-row {
   text-align: center;
 }
 .register-sub {
-  font-size: 11px;
-  line-height: 16px;
+  font-size: 13px;
+  line-height: 18px;
 }
 .register-points {
   font-weight: 600;
@@ -1275,7 +1283,7 @@ button.register-row {
   overflow: hidden;
   font-family: 'Kickoff Mono', ui-monospace, 'SF Mono', monospace;
   font-weight: 500;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
   animation: register-open 150ms ease;
@@ -1283,7 +1291,7 @@ button.register-row {
 .register-more-label {
   font-family: var(--fb-label);
   font-weight: 600;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -1304,8 +1312,8 @@ button.register-row {
 }
 
 /*
- * The next-fixture cell. Kickoff Mono 500 12 for the day, the opponent and
- * the Brooklyn clock; the stadium clock is Kickoff Mono Text 400 11, always
+ * The next-fixture cell. Kickoff Mono 500 14 for the day, the opponent and
+ * the Brooklyn clock; the stadium clock is Kickoff Mono Text 400 13, always
  * the smaller of the two. Every unit is a no-break unit and the line wraps
  * between them, so a clock drops under the opponent where the line is short.
  * The not-set line is the one unit that may wrap: it is a sentence.
@@ -1317,7 +1325,7 @@ button.register-row {
   column-gap: 8px;
   font-family: 'Kickoff Mono', ui-monospace, 'SF Mono', monospace;
   font-weight: 500;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.5;
 }
 .next-cell > * {
@@ -1327,7 +1335,7 @@ button.register-row {
 .next-cell-unset {
   font-family: var(--fb-mono);
   font-weight: 400;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.4;
 }
 .next-cell-unset {
@@ -1477,7 +1485,7 @@ button.register-row {
   align-items: center;
   height: 16px;
   white-space: nowrap;
-  font: 700 10px/1 var(--fb-label);
+  font: 700 12px/1 var(--fb-label);
   color: var(--fb-pulp-ink);
 }
 .fixture-status-poster { border: 1px solid; border-radius: 2px; padding-inline: 4px; }
@@ -1507,8 +1515,8 @@ button.register-row {
   font: 600 12px/1.4 var(--font-mono);
 }
 .fixture-clock[data-voice='ink'] { color: var(--fb-pulp-ink); }
-.fixture-ledger .fixture-clock { min-width: 62px; font-size: 11.5px; line-height: 1.25; }
-.fixture-day-note { font: 400 10px/1.2 var(--fb-mono); color: var(--fb-pulp-muted); }
+.fixture-ledger .fixture-clock { min-width: 70px; font-size: 13px; line-height: 1.25; }
+.fixture-day-note { font: 400 12px/1.2 var(--fb-mono); color: var(--fb-pulp-muted); }
 .fixture-names { min-width: 0; overflow-wrap: anywhere; font: 400 15px/1.3 var(--fb-book); }
 .fixture-ledger .fixture-first { flex-wrap: wrap; }
 .fixture-ledger .fixture-outcome { margin-left: auto; }
@@ -1517,7 +1525,7 @@ button.register-row {
 .fixture-ledger .fixture-names { flex: 1 1 min-content; overflow-wrap: break-word; font-family: var(--fb-mono); font-size: 13px; }
 .fixture-poster .fixture-names { font-size: 17px; line-height: 1.25; }
 .fixture-poster .fixture-clock { margin-left: auto; font-weight: 500; font-size: 16px; line-height: 1.25; }
-.fixture-poster .stadium-clock { font-size: 11px; line-height: 1.4; }
+.fixture-poster .stadium-clock { font-size: 13px; line-height: 1.4; }
 .fixture-leader {
   flex: 1 1 12px;
   align-self: baseline;
@@ -1531,7 +1539,7 @@ button.register-row {
   flex-wrap: wrap;
   gap: 2px 5px;
   margin-top: 3px;
-  font: 400 10px/1.5 var(--fb-mono);
+  font: 400 13px/1.5 var(--fb-mono);
   color: var(--fb-pulp-muted);
 }
 .fixture-meta > span { white-space: nowrap; }
@@ -1571,7 +1579,7 @@ button.register-row {
 .filter-panel {
   padding: 4px 8px 9px;
   background: var(--fb-pulp); color: var(--fb-pulp-ink);
-  font: 600 10px/1.4 var(--fb-label); letter-spacing: .12em; text-transform: uppercase;
+  font: 600 12px/1.4 var(--fb-label); letter-spacing: .12em; text-transform: uppercase;
 }
 .filter-panel[data-lens='ledger'] { background: var(--fb-typescript); border-bottom: 1px solid var(--fb-rule); }
 .filter-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--fb-rule); }
@@ -1597,18 +1605,18 @@ button.register-row {
   font-family: var(--fb-mono);
 }
 .ledger-date { margin-top: 16px; padding-block: 4px; border-bottom: 1px solid var(--fb-rule-strong); text-transform: uppercase; font: 700 13px var(--fb-label); }
-.week-hidden, .week-gap, .week-count { color: var(--fb-pulp-muted); font: 400 11px/1.5 var(--fb-mono); }
+.week-hidden, .week-gap, .week-count { color: var(--fb-pulp-muted); font: 400 12px/1.5 var(--fb-mono); }
 .week-gap, .week-count { border-bottom: 1px solid var(--fb-rule); padding-block: 9px; }
 .week-count { color: var(--fb-pulp-ink); }
-.matchday-line { color: var(--fb-pulp-ink); font: 400 10.5px/1.5 var(--fb-mono); }
+.matchday-line { color: var(--fb-pulp-ink); font: 400 12px/1.5 var(--fb-mono); }
 .matchday-line[data-voice='amber'] { color: var(--fb-amber); }
 
 .next-up { background: var(--fb-typescript); color: var(--fb-pulp-ink); padding: 8px 0; }
-.next-heading, .next-day { font: 700 11px/1.4 var(--fb-label); letter-spacing: .1em; text-transform: uppercase; }
+.next-heading, .next-day { font: 700 12px/1.4 var(--fb-label); letter-spacing: .1em; text-transform: uppercase; }
 .next-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 5px; }
 .next-card { min-width: 0; padding: 5px; border: 1px solid var(--fb-rule); }
 .next-clocks { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 5px; }
-.next-card .stadium-clock { color: var(--fb-pulp-muted); font: 400 10px/1.3 var(--fb-mono); }
+.next-card .stadium-clock { color: var(--fb-pulp-muted); font: 400 13px/1.3 var(--fb-mono); }
 .next-card .stadium-clock[data-voice='amber'] { color: var(--fb-amber); }
 .next-pairing, .next-more, .next-empty { font: 400 12px/1.4 var(--fb-book); overflow-wrap: anywhere; }
 .next-more, .next-empty { margin-top: 5px; }
@@ -1623,15 +1631,16 @@ button.register-row {
 .week-prev .glyph, .week-next .glyph { width: 16px; height: 16px; }
 .week-filters { gap: 3px; }
 
-.book-date { font: 500 11px/1.5 var(--font-mono); letter-spacing: .04em; }
+.book-date { font: 500 13px/1.5 var(--font-mono); letter-spacing: .04em; }
 .book-date span { white-space: nowrap; }
 .book-date [data-voice='amber'], .band-unset { color: var(--fb-amber); }
 
-.cover-band { border-top: 1px solid var(--fb-rule); font: 400 11px/1.35 var(--fb-mono); }
+.cover-band { border-top: 1px solid var(--fb-rule); font: 400 13px/1.35 var(--fb-mono); }
 .band-entry { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-block: 4px; }
 .band-names { font: 400 13px/1.25 var(--fb-book); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .band-clocks, .band-result { flex: none; white-space: nowrap; }
-.band-clocks small { font-size: 10px; }
+/* The cover band is 13 px on every face, its stadium clocks too (F6). */
+.band-clocks small { font-size: 13px; }
 .band-clocks[data-day-note] small:last-child { display: block; text-align: right; }
 .cover-band [data-voice='pitch'] { color: var(--fb-pitch); }
 .cover-band [data-voice='muted'] { color: var(--fb-cover-muted); }
@@ -1670,7 +1679,7 @@ body:has(.poster-rack) { container-type: inline-size; }
 .photograph-caption {
   position: absolute; inset: 12px auto auto 12px; padding: 4px 7px; pointer-events: none;
   background: var(--fb-scrim); color: var(--fb-cover-muted);
-  font: 600 10px/1.4 var(--fb-mono); letter-spacing: .1em;
+  font: 600 12px/1.4 var(--fb-mono); letter-spacing: .1em;
 }
 .book-cover:has(> .photograph-picture) .book-scrim { position: relative; background: none; }
 .book-cover:has(> .photograph-picture) .book-title-block,
@@ -1685,7 +1694,7 @@ body:has(.poster-rack) { container-type: inline-size; }
 .book-scrim { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; padding: 16px; background: var(--fb-scrim); }
 .book-title { font: 400 36px/1.02 var(--fb-display); margin: 0 0 5px; }
 .book-tagline { font: italic 400 13.5px/1.3 var(--fb-book); margin: 7px 0; }
-.book-imprint { display: flex; justify-content: space-between; margin: 0 -16px -16px; padding: 5px 16px; background: var(--fb-blood); color: var(--fb-cover-ink); font: 400 10px/1.3 var(--fb-mono); }
+.book-imprint { display: flex; justify-content: space-between; margin: 0 -16px -16px; padding: 5px 16px; background: var(--fb-blood); color: var(--fb-cover-ink); font: 400 12px/1.3 var(--fb-mono); }
 .book-cover .matchday-line[data-voice='ink'] { color: var(--fb-cover-ink); }
 .poster-rack { display: flex; flex-direction: column; }
 .rack-faces { order: -1; }
@@ -1772,12 +1781,12 @@ body:has(.poster-rack) { container-type: inline-size; }
 .part-plate { height: 156px; padding: 16px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; background: linear-gradient(var(--fb-scrim),var(--fb-scrim)), var(--fb-cover-black); color: var(--fb-cover-ink); }
 .part-plate:has(> .photograph-picture) { position: relative; }
 .part-plate .photograph-picture img { object-position: center 25%; }
-.part-plate-text span { font: 700 11px/1.5 var(--fb-neon); letter-spacing: .32em; color: var(--fb-rift); }
+.part-plate-text span { font: 700 12px/1.5 var(--fb-neon); letter-spacing: .32em; color: var(--fb-rift); }
 .part-plate h2 { font: 700 36px/1 var(--fb-neon); letter-spacing: .04em; text-transform: uppercase; }
 .part-date { position: relative; padding: 9px 0 9px 10px; border-bottom: 1px solid var(--fb-rule); }
-.part-date .band-unset { font: 400 11px/1.5 var(--fb-mono); }
+.part-date .band-unset { font: 400 13px/1.5 var(--fb-mono); }
 .part-date::before { content: ''; position: absolute; top: 11px; left: 0; height: 12px; width: 3px; background: var(--fb-blood); }
-.more-stories { margin-block: 2px; width: 100%; min-height: 44px; padding: 7px 10px; text-align: left; color: var(--fb-pulp-ink); border-block: 1px solid var(--fb-rule-strong); font: 400 11px/1.5 var(--fb-mono); cursor: pointer; }
+.more-stories { margin-block: 2px; width: 100%; min-height: 44px; padding: 7px 10px; text-align: left; color: var(--fb-pulp-ink); border-block: 1px solid var(--fb-rule-strong); font: 400 12px/1.5 var(--fb-mono); cursor: pointer; }
 .more-stories em { font: italic 400 17px/1.3 var(--fb-book); }
 .more-rows { display: grid; grid-template-rows: 0fr; }
 .more-rows[data-open='true'] { grid-template-rows: 1fr; }
@@ -1793,14 +1802,14 @@ body:has(.poster-rack) { container-type: inline-size; }
 .poster-hidden .book-date { color: var(--fb-pulp-ink); }
 
 .book-shelf { margin-block: 20px; background: var(--fb-cover-black); color: var(--fb-cover-ink); padding-block: 12px; }
-.book-shelf h2 { padding: 0 9px 12px; font: 600 11px/1.4 var(--fb-label); letter-spacing: .1em; }
+.book-shelf h2 { padding: 0 9px 12px; font: 600 12px/1.4 var(--fb-label); letter-spacing: .1em; }
 .shelf-spines { overflow-x: auto; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(44px, 1fr); align-items: end; }
 .book-spine { container-type: inline-size; min-width: 44px; height: 176px; display: flex; flex-direction: column; align-items: stretch; text-align: center; border: 1px solid var(--fb-cover-muted); }
 .book-spine[data-reading] { height: 190px; border: 2px solid var(--fb-cover-ink); box-shadow: inset 0 -3px var(--fb-pitch); }
 .spine-head { background: var(--fb-blood); color: var(--fb-cover-ink); font: 600 12px/1.1 var(--fb-neon); padding: 4px 1px; }
-.spine-head small { display: block; font: 600 10px/1.1 var(--fb-label); }
+.spine-head small { display: block; font: 600 12px/1.1 var(--fb-label); }
 .spine-title { align-self: center; flex: 1; padding: 5px 0; writing-mode: vertical-rl; transform: rotate(180deg); font: 700 12px/1.15 var(--fb-neon); color: var(--fb-cover-ink); text-shadow: 0 0 2px var(--fb-rift); }
-.spine-foot { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; white-space: nowrap; padding: 3px 0 6px; border-top: 1px solid var(--fb-rule); font: 400 10px/1.2 var(--fb-mono); }
+.spine-foot { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; white-space: nowrap; padding: 3px 0 6px; border-top: 1px solid var(--fb-rule); font: 400 12px/1.2 var(--fb-mono); }
 /* Keep the catalogue and count on their own lines inside the 44px phone spine. */
 @container (width < 60px) {
   .spine-foot { letter-spacing: -.06em; }
@@ -1810,8 +1819,8 @@ body:has(.poster-rack) { container-type: inline-size; }
   .spine-foot span { transform: scaleX(.7); }
 }
 .book-spine[data-upcoming] { border-style: dashed; color: var(--fb-cover-muted); }
-.spine-next { margin: auto 0; font: 400 10px/1.35 var(--fb-mono); letter-spacing: -.02em; }
-.shelf-note { padding: 9px; font: 400 11px/1.5 var(--fb-mono); color: var(--fb-cover-muted); }
+.spine-next { margin: auto 0; font: 400 12px/1.35 var(--fb-mono); letter-spacing: -.02em; }
+.shelf-note { padding: 9px; font: 400 12px/1.5 var(--fb-mono); color: var(--fb-cover-muted); }
 @media (max-width: 400px) {
   .book-shelf:has(.book-spine:nth-child(8)) { width: calc(100cqw - 8px); margin-inline-start: calc(50% - 50cqw + 4px); }
 }
@@ -1868,3 +1877,25 @@ body:has(.poster-rack) { container-type: inline-size; }
 .rack-still-stock { clip-path:inset(0 0 23px); }
 .rack-faces[data-still-crossing] .rack-slide:is([data-position='left'],[data-position='right']) { opacity:1 !important; }
 /* Online Poster decoration ends. */
+
+/*
+ * The type floor (F6, 7 Dec 2026). No text is set under 12 px at any width; on a
+ * phone the fixture meta line, the stadium clocks, the cover band, the book date
+ * line and the Register's cells are 13 px or more. From 1024 px a desk is farther
+ * from the eye, so reading and data text take one step, about 2 px; labels keep
+ * their size. The Rack's faces stay 360 px wide, so cover type keeps its phone size.
+ */
+@media (min-width: 1024px) {
+  .fixture-poster .fixture-names { font-size: 19px; }
+  .fixture-ledger .fixture-names { font-size: 15px; }
+  .fixture-poster .fixture-clock { font-size: 18px; }
+  .fixture-ledger .fixture-clock { min-width: 80px; font-size: 15px; }
+  .fixture-meta,
+  .fixture-poster .stadium-clock,
+  .next-card .stadium-clock { font-size: 15px; }
+  .fixture-unset, .fixture-note { font-size: 14px; }
+  .register-name, .register-points { font-size: 18px; }
+  .register-pos, .register-figures, .register-num, .register-sub, .register-more { font-size: 15px; }
+  .next-cell { font-size: 16px; }
+  .next-cell-local, .next-cell-unset { font-size: 15px; }
+}

@@ -116,7 +116,7 @@ function ZoneDivider({
   return (
     <div data-zone-divider={zone.name} className={['register-zone flex items-center gap-2', wide ? 'pt-2.5 pb-1.5' : 'px-3.5 pt-2 pb-1.5', zone.to - zone.from + 1 > 8 ? `sticky z-[1] ${wide ? 'top-[44px]' : 'top-11'}` : ''].join(' ')}>
       <ZoneMark zone={zone} shape="square" />
-      <span className="register-zone-name text-[10px]">{zone.name}</span>
+      <span className="register-zone-name text-[12px]">{zone.name}</span>
       <span className="register-zone-range" data-voice="muted">· {zoneRange(zone)}</span>
       <span className="register-zone-rule" />
     </div>

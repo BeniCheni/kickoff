@@ -32,8 +32,9 @@ afterAll(() => style.remove())
 it.each([
   ['poster', '.fixture-names', '17px', '1.25'],
   ['poster', '.fixture-clock', '16px', '1.25'],
-  ['poster', '.stadium-clock', '11px', '1.4'],
-  ['ledger', '.fixture-clock', '11.5px', '1.25'],
+  // The type floor (7 Dec 2026): a phone's stadium clocks are 13 px or more.
+  ['poster', '.stadium-clock', '13px', '1.4'],
+  ['ledger', '.fixture-clock', '13px', '1.25'],
 ] as const)('%s %s uses the handoff scale', (lens, selector, size, leading) => {
   const { container } = render(<FixtureRow lens={lens} fixture={edgeFixture()} />)
   const css = getComputedStyle(container.querySelector(selector)!)
