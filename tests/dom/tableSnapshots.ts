@@ -1,4 +1,4 @@
-import { LEAGUE_TABLES, type CompetitionKey } from '../../src/lib/competitions'
+import { LEAGUE_TABLES, ZONES_SEASON, type CompetitionKey } from '../../src/lib/competitions'
 import { FIXTURES, META } from '../../src/lib/fixtures'
 import type { Fixture, StandingRow } from '../../src/lib/schema'
 import { STANDINGS } from '../../src/lib/standings'
@@ -13,12 +13,14 @@ import { edgeFixture } from '../fixtures/edgeFixtures'
  * supplies a Champions League table (once the league phase ends it returns none, and the sync
  * records `ucl` as degraded in both files), and how many finished results a club has inside
  * the window. A test of what the Table does may not lean on either being so today (the review
- * of PR #352, finding 2).
+ * of PR #352, finding 2), nor on the standings season, which turns over on 1 July (#402). The
+ * Fixtures side's specimen weeks are files the reader loads instead (specimenSnapshot.ts).
  */
 export function holdSnapshot(): () => void {
   const leagues = { ...STANDINGS.leagues }
   const hadDegraded = 'degraded' in STANDINGS
   const degraded = STANDINGS.degraded
+  const season = STANDINGS.season
   const metaDegraded = META.standingsDegraded
   const fixtures = [...FIXTURES]
   return () => {
@@ -26,6 +28,7 @@ export function holdSnapshot(): () => void {
     Object.assign(STANDINGS.leagues, leagues)
     if (hadDegraded) STANDINGS.degraded = degraded
     else delete STANDINGS.degraded
+    STANDINGS.season = season
     META.standingsDegraded = metaDegraded
     FIXTURES.splice(0, FIXTURES.length, ...fixtures)
   }
@@ -36,6 +39,17 @@ export function withoutUclTable(): void {
   delete STANDINGS.leagues.ucl
   STANDINGS.degraded = ['ucl']
   META.standingsDegraded = ['ucl']
+}
+
+/**
+ * The season the zone ranges describe, as the snapshot's own. The sync records the season from
+ * the date (July onwards is the new one), so the first sync from 1 July 2027 (UTC) records 2027,
+ * and the Table then hides every band until ZONES_SEASON moves with it (ruling 26). A test of
+ * the bands may not lean on the snapshot still being 2026-27 (#402); the season note's own
+ * tests set the other season themselves.
+ */
+export function withZonesSeason(): void {
+  STANDINGS.season = ZONES_SEASON
 }
 
 export const specimenId = (rank: number) => `specimen-${rank}`

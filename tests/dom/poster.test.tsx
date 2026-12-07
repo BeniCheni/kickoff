@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { FixturesPage } from '../../src/components/FixturesPage'
 import { BY_DATE } from '../../src/lib/fixtures'
@@ -11,6 +11,12 @@ import { BookShelf } from '../../src/components/BookShelf'
 import { PosterPart } from '../../src/components/PosterPart'
 import { PosterWeek } from '../../src/components/PosterWeek'
 import type { Fixture } from '../../src/lib/schema'
+
+// Two tests below need weeks of a shape no sync promises: a Champions League night, and an
+// empty week before a matchday. Two specimen weeks with an empty one between take the
+// committed files' place for this file (#402); every other case brings its own rows.
+vi.mock('../../src/data/fixtures.json', async () => ({ default: (await import('./specimenSnapshot')).specimenSnapshot([0, 2]).fixtures }))
+vi.mock('../../src/data/meta.json', async () => ({ default: (await import('./specimenSnapshot')).specimenSnapshot([0, 2]).meta }))
 
 describe('Poster day-header wiring', () => {
   it('renders the extracted TBC segment without promoting filler times', () => {
@@ -87,7 +93,8 @@ it('reads the Rack week, shown counts and Register league from URL state, includ
   expect(slides().map(el => el.dataset.date)).toEqual([...expected, 'register'])
   for (const el of slides().slice(0, -1)) {
     const count = BY_DATE.get(el.dataset.date!)!.filter(f => f.competition === 'ucl').length
-    expect(el.querySelector('.book-date')?.textContent).toContain(count + (count === 1 ? ' MATCH ·' : ' MATCHES ·'))
+    // The whole count token, so a wrong number cannot end in the right digits (#442, review finding 5).
+    expect(el.querySelectorAll('.book-date > span')[1]?.textContent).toBe(count + (count === 1 ? ' MATCH' : ' MATCHES'))
   }
   expect(slides().at(-1)?.textContent).toContain('Premier League')
   const rack = screen.getByRole('region', { name: 'The Rack' })

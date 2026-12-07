@@ -1,6 +1,6 @@
 /// <reference types="node" />
 
-import { afterAll, beforeAll, expect, it } from 'vitest'
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { render } from '@testing-library/react'
 import { NextUpStrip } from '../../src/components/NextUpStrip'
 import { FixturesPage } from '../../src/components/FixturesPage'
@@ -11,6 +11,12 @@ import { primeClock } from './rig'
 import { FixtureRow } from '../../src/components/FixtureRow'
 import { readFileSync } from 'node:fs'
 import { edgeFixture } from '../fixtures/edgeFixtures'
+
+// A specimen week in the committed files' place for this file: in the close season a valid sync
+// can hold no league-set kickoff still to come, which the NEXT UP case needs (#402). The window
+// cases read its window's ends; every other case brings its own row.
+vi.mock('../../src/data/fixtures.json', async () => ({ default: (await import('./specimenSnapshot')).specimenSnapshot([0]).fixtures }))
+vi.mock('../../src/data/meta.json', async () => ({ default: (await import('./specimenSnapshot')).specimenSnapshot([0]).meta }))
 
 const style = document.createElement('style')
 beforeAll(() => {
@@ -47,13 +53,19 @@ it.each([
 })
 
 it('NEXT UP clock asks for the semibold mono face', () => {
-  const next = FIXTURES.find(f => f.status === 'scheduled' && f.timeConfidence === 'exact')!
-  const release = primeClock(new Date(Date.parse(next.kickoffUtc) - 60_000))
+  // Everything from choosing the row on runs inside the try, and real timers come back even if
+  // releasing the clock throws, so the next case in this file reads the real clock (#442, review
+  // finding 6).
+  let release: (() => void) | undefined
   try {
+    const next = FIXTURES.find(f => f.status === 'scheduled' && f.timeConfidence === 'exact')!
+    release = primeClock(new Date(Date.parse(next.kickoffUtc) - 60_000))
     const { container } = render(<NextUpStrip today={brooklynDate(next.kickoffUtc)} active={new Set(COMPETITION_KEYS)} />)
     const css = getComputedStyle(container.querySelector('.next-card .fixture-clock')!)
     expect([css.fontFamily, css.fontWeight]).toEqual(['FixtureMono', '600'])
-  } finally { release() }
+  } finally {
+    try { release?.() } finally { vi.useRealTimers() }
+  }
 })
 
 it.each([

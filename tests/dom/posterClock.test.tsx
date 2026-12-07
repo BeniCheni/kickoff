@@ -16,8 +16,8 @@ vi.mock('../../src/data/fixtures.json', async () => {
   ] }
 })
 // The window these rows were written in, as a sync on Fri 20 Nov 2026 would record it: 30 days
-// back and 150 forward. Read from the committed meta.json, the week of Mon 9 Nov fell out of
-// the window, and lost its staking caption, from the first sync on Thu 10 Dec 2026 (#402).
+// back and 150 forward. Read from the committed meta.json, the week of Mon 9 Nov became
+// partially covered, and lost its staking caption, from the first sync on Thu 10 Dec 2026 (#402).
 vi.mock('../../src/data/meta.json', () => ({ default: {
   lastSyncAt: '2026-11-20T17:00:00.000Z', provider: 'espn', window: { from: '2026-10-21', to: '2027-04-19' },
   counts: { pl: 2, laliga: 1, ucl: 3 }, total: 6,

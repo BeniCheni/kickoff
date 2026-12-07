@@ -8,6 +8,11 @@ import { primeClock } from './rig'
 import * as fixtures from '../../src/lib/fixtures'
 import { edgeFixture } from '../fixtures/edgeFixtures'
 
+// A specimen week in the committed files' place for this file: in the close season a valid sync
+// can hold no league-set kickoff still to come (#402). The fifth-row case brings its own rows.
+vi.mock('../../src/data/fixtures.json', async () => ({ default: (await import('./specimenSnapshot')).specimenSnapshot([0]).fixtures }))
+vi.mock('../../src/data/meta.json', async () => ({ default: (await import('./specimenSnapshot')).specimenSnapshot([0]).meta }))
+
 let release: (() => void) | undefined
 afterEach(() => release?.())
 

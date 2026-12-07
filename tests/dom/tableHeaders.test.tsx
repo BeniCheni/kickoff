@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, within } from '@testing-library/react'
 import { LEAGUE_TABLES, type CompetitionKey } from '../../src/lib/competitions'
 import { META } from '../../src/lib/fixtures'
@@ -6,7 +6,7 @@ import { STANDINGS, tableFor, type TableRow } from '../../src/lib/standings'
 import { todayIso } from '../../src/lib/time'
 import { TablePage } from '../../src/components/TablePage'
 import { primeClock } from './rig'
-import { holdSnapshot, specimenTable, withoutUclTable } from './tableSnapshots'
+import { holdSnapshot, specimenTable, withoutUclTable, withZonesSeason } from './tableSnapshots'
 
 /**
  * The desktop table's head. Fifteen columns; six of them sort and each of those is a button;
@@ -15,7 +15,9 @@ import { holdSnapshot, specimenTable, withoutUclTable } from './tableSnapshots'
  */
 let release: (() => void) | undefined
 let restore: (() => void) | undefined
-afterEach(() => { cleanup(); release?.(); release = undefined; restore?.(); restore = undefined })
+const season = STANDINGS.season
+beforeEach(withZonesSeason)
+afterEach(() => { cleanup(); release?.(); release = undefined; restore?.(); restore = undefined; STANDINGS.season = season })
 
 function mount(league: CompetitionKey) {
   window.history.replaceState(null, '', `/?league=${league}`)

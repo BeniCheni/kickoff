@@ -3,6 +3,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import templates from '../docs/verification/moments-acceptance/edition.json'
 import { FIXTURES } from '../src/lib/fixtures'
+import { fixtureSchema } from '../src/lib/schema'
+import { edgeFixture } from './fixtures/edgeFixtures'
 import { availabilityObservationSchema, hasEmbedPermission, parseMoments, youtubeVideoIdSchema } from '../src/lib/moments'
 import { apiUrl, decideRequest, extractIds, fictionalIds, providerDomains, providerHost, type RequestInput } from '../docs/verification/moments-observation/policy'
 import { Refusal, stubAuthority, validateAuthority } from '../docs/verification/moments-observation/authority'
@@ -150,8 +152,11 @@ describe('authority and generated edition', () => {
     }
   })
   it('generator still refuses a fixture disagreement', () => {
-    const changed = structuredClone(templates); changed[0]!.fixtureId = FIXTURES[0]!.id
-    expect(() => generateEdition(authority(), changed, FIXTURES)).toThrow('disagrees with fixture')
+    // The template now names a stored fixture of the test's own, not the snapshot's first row,
+    // which a valid sync need not hold (#402). The two disagree on clubs and kickoff.
+    const live = fixtureSchema.parse(edgeFixture({ id: 'specimen:observation' }))
+    const changed = structuredClone(templates); changed[0]!.fixtureId = live.id
+    expect(() => generateEdition(authority(), changed, [live])).toThrow('disagrees with fixture')
   })
   it('bundle guard requires exact manifest, hooks, IDs and absence of fictional identities in live', () => {
     const make = (ids: string[]) => 'momentsAcceptance moments-observation-hook-v1 ' + ids.join(' ') + '<script type="application/json" id="moments-observation-manifest">' + JSON.stringify({ ids }) + '</script>'
