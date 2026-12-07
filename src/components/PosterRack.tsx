@@ -9,6 +9,7 @@ import { encodeLeague, parseLeague } from '../lib/urlCodecs'
 import { COVER_LIBRARY, type MatchdayBook } from '../lib/lensSelectors'
 import type { Motion } from '../lib/motion'
 import { bookCalendar } from '../lib/time'
+import { markerLabel } from '../lib/rackMarkers'
 import { BookCover } from './BookCover'
 import { Glyph } from './glyphs'
 
@@ -147,7 +148,7 @@ export function PosterRack({
         <button type="button" className="rack-marker" aria-label={names[i]} disabled={locked && i !== rest}
           onClick={() => rotation.select(i)} aria-current={i === index || undefined}
           data-resting={i === index || undefined} key={book?.date ?? 'register'}>
-          <span><b>{COVER_LIBRARY[book ? book.closed ? 'closed' : book.slot : 'register'][0]}</b>
+          <span><b>{markerLabel(book)}</b>
             {i === index && rotation.hold && <i aria-hidden="true" className="rack-hold" key={rotation.hold.elapsed}
               style={{ animationDuration: rotation.hold.duration + 'ms', animationDelay: -rotation.hold.elapsed + 'ms',
                 animationPlayState: rotation.hold.running ? 'running' : 'paused' }} />}

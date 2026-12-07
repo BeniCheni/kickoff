@@ -434,3 +434,17 @@ describe('after a ticket released on the real clock', () => {
     }
   })
 })
+
+it('labels each marker with its weekday or REG, and keeps the full title as its name', () => {
+  const v = render(<Rack />)
+  const markers = [...v.container.querySelectorAll<HTMLButtonElement>('.rack-marker')]
+  const labels = markers.map(marker => marker.textContent)
+  expect(labels.at(-1)).toBe('REG')
+  expect(new Set(labels).size).toBe(labels.length)
+  for (const marker of markers) {
+    expect(marker.textContent).toMatch(/^(MON|TUE|WED|THU|FRI|SAT|SUN|REG)$/)
+    // The printed word is inside the name a voice user would say (WCAG 2.5.3).
+    expect(marker.getAttribute('aria-label')!.toUpperCase()).toContain(marker.textContent!)
+    expect(marker.getAttribute('aria-label')).toMatch(/^The /)
+  }
+})

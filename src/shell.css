@@ -1703,12 +1703,13 @@ body:has(.poster-rack) { container-type: inline-size; }
 .rack-marker { flex: 0 0 44px; height: 44px; display: grid; place-items: center; }
 .rack-controls[data-many] { padding-inline: 0; }
 .rack-controls[data-many] .rack-marker { flex: 1 1 0; min-width: 0; max-width: 44px; }
-.rack-marker span { position: relative; display: grid; place-content: center; width: 34px; height: 22px; padding-inline: 1px; background: var(--fb-cover-black); color: var(--fb-cover-ink); font: 500 10px/1 var(--fb-label); text-align: center; }
+/* The weekday in three capitals, at 12 px and set as drawn, never squeezed (board B4). */
+.rack-marker span { position: relative; display: grid; place-content: center; width: 36px; height: 22px; background: var(--fb-cover-black); color: var(--fb-cover-ink); font: 600 12px/1 var(--fb-label); letter-spacing: 0.06em; text-align: center; }
 /* Give the hold its own row below the pitch underline, clear of two-line marker titles. */
 .rack-hold { position: absolute; inset: calc(100% + 4px) 0 auto; height: 1px; background: var(--fb-cover-ink); transform-origin: left;
   animation: rack-hold-progress linear both; }
 @keyframes rack-hold-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.rack-marker b { width: 54px; font-weight: inherit; transform: scaleX(.6); }
+.rack-marker b { font-weight: inherit; }
 .rack-marker[data-resting] span { box-shadow: 0 2px var(--fb-pitch); }
 @media (max-width: 360px) { .book-title { font-size: 33px; } }
 @container poster-rack (width < 900px) {
