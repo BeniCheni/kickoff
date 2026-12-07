@@ -1,6 +1,6 @@
 # PR #442 — the Moments test specimen review, Pass 0 to the merge (6–7 Dec 2026, TZ=America/New_York)
 
-Written by the Overall Planner seat (Claude Code, Opus 5.5) on Mon 7 Dec 2026 at about 11:15 AM EST, on Beni's "Yes, draft it". This is the cycle's record: every prompt the Planner wrote for #442 and its split #444, in order and as delivered, each under the result it answered, with Beni's rulings and the landing. The prompts are the Planner's receipts or, for the notes sent to the builder's session, the messages as sent. The one change to their text is that the home-folder prefix is written `~`. Codex's two briefs keep their Codex commits: the Pass 1 opener is [`moments-specimen-review-prompt.md`](moments-specimen-review-prompt.md) and the Pass 2 brief is [`moments-specimen-rebuttal-prompt.md`](moments-specimen-rebuttal-prompt.md). The build brief is [`moments-specimen-implementation-prompt.md`](moments-specimen-implementation-prompt.md).
+Written by the Overall Planner seat (Claude Code, Opus 5.5) on Mon 7 Dec 2026 at about 11:15 AM EST, on Beni's "Yes, draft it". This is the cycle's record: every prompt the Planner wrote for #442 and its split #444, in order and as delivered, each under the result it answered, with Beni's rulings and the landing. The prompts are the Planner's receipts or, for the notes sent to the builder's session, the messages as sent. The one change to their text is that the home-folder prefix is written `~`. Codex's two briefs were cherry-picked with Codex as author, so their patches, file bytes and authorship match Codex's commits, under new commit ids: the Pass 1 opener is [`moments-specimen-review-prompt.md`](moments-specimen-review-prompt.md) and the Pass 2 brief is [`moments-specimen-rebuttal-prompt.md`](moments-specimen-rebuttal-prompt.md). The build brief is [`moments-specimen-implementation-prompt.md`](moments-specimen-implementation-prompt.md).
 
 Seats, by the README seats table's "When Claude builds" column for Tier 3: the builder and Pass 2 were Claude Code on `claude-opus-5-5` at `xhigh`; Passes 0 and 1.5 were Codex on `gpt-6.2-sol` at `high`; Pass 1 was a fresh Codex on `gpt-6.2-astra` at `xhigh`, report-only; Pass 2.5 and its re-reads were Codex on `gpt-6.2-sol` at `high`; Pass 3 was Beni, with the record posted by the Planner. A Tier 3 PR that Beni starts on Opus gets no pre-read. Every pass ended its comment with a §10 seat record.
 
@@ -8,7 +8,7 @@ Seats, by the README seats table's "When Claude builds" column for Tier 3: the b
 
 - **#389** was already fixed by v0.6.0. The Planner checked six links on a production build of `598fafd` and closed it as completed, with the evidence in [comment 7459838739](https://github.com/BeniCheni/kickoff/issues/389#issuecomment-7459838739).
 - **The audit's find.** The builder opened draft #442 at 11:00 AM EST. Its audit found that `tests/dom/posterClock.test.tsx` fails on `main` from the first publishing sync dated Thu 10 Dec 2026, which the Planner reproduced, much earlier than #402's Sat 27 Feb 2027.
-- **Beni's rulings, just before 11:05 AM EST**, each the Planner's recommendation (the note below, sent at 11:05 AM, and the relabel comment say "about 11:10 AM", the Planner's estimate): "Split, Tier 2 fast lane (Recommended)", so the posterClock fix moved to its own PR, and only Beni can lower a tier; and "Yes, file it (Recommended)", so the season-turnover risk the audit found in `src/` became [#443](https://github.com/BeniCheni/kickoff/issues/443).
+- **Beni's rulings**, each the Planner's recommendation. The cards carry no timestamp. The note below left this session at about 11:05 AM EST (its transcript), #443 opened at 11:05:55 AM and #444 at 11:07:33 AM (GitHub), so the rulings came before 11:05 AM. The note, #444's relabel comment of 11:20 AM and the Pass 3 record say "about 11:10 AM": that was the Planner's estimate, and every time this record gives for a card is an estimate too. The rulings: "Split, Tier 2 fast lane (Recommended)", so the posterClock fix moved to its own PR, and only Beni can lower a tier; and "Yes, file it (Recommended)", so the season-turnover risk the audit found in `src/` became [#443](https://github.com/BeniCheni/kickoff/issues/443).
 
 ### The note to the builder on the split, as sent (about 11:05 AM EST)
 
@@ -41,7 +41,11 @@ THE COMMENT. Post one comment on #444 using the skill's pr-comment template, ver
 
 The cold read said "Mergeable now" with four nonblocking findings ([comment 7460837112](https://github.com/BeniCheni/kickoff/pull/444#issuecomment-7460837112)). Beni ruled "Fix body, merge now (Recommended)": the Planner fixed F1–F3 in the body ([comment 7461022856](https://github.com/BeniCheni/kickoff/pull/444#issuecomment-7461022856)) and carried F4, the test comment's wording, to #442's Pass 2. #444 landed as `9690971` at 11:47 AM EST, on `2d29d8f` (v0.6.1), and #442 dropped that file at `c3e7c03`.
 
-## The Pass 0 handoff, as delivered (Planner → Codex, `gpt-6.2-sol` high, about 11:21 AM EST)
+A note on the deadline in the split note and the cold-read prompt above: the "07:23 UTC cron" is the first scheduled slot on Thu 10 Dec, 2:23 AM EST, not the failure itself. #444's cold read (its F1) showed that a failure needed all three of: code without the fix, a run whose Brooklyn date is 10 Dec or later, and a run that reaches publishing verification. A slot can skip verification, a delayed run can cross Brooklyn midnight, and a queued run can still use the old code. The body correction is [comment 7461022856](https://github.com/BeniCheni/kickoff/pull/444#issuecomment-7461022856).
+
+## The Pass 0 handoff, as delivered (Planner → Codex, `gpt-6.2-sol` high, about 11:25 AM EST)
+
+The time is approximate: the receipt was first saved at 11:21 AM, and its leads carry the Planner's read at 11:25 AM, so it was delivered at or after 11:25.
 
 ```text
 You are the Pass 0 seat for Kickoff PR #442 (the six-pass review's cold-review brief), a fresh Codex session on gpt-6.2-sol at high, per the README seats table's "When Claude builds" column. If you are not that seat, or you built or reviewed any part of #442 or #444, stop and say so. Confirm the model and effort from your own session record in your first message.
@@ -214,6 +218,8 @@ THE COMMENT. One round-3 rebuttal comment ending with your §10 record: pass "2"
 THEN STOP and reply with the comment link, the final head, the commits, F10's evidence, CI on the final head, and the elenchus output. Pass 2.5 re-reads, then Beni's Pass 3. Don't mark the PR ready, change labels or merge.
 ```
 
+Two corrections to the note above: the provision for another round is in `README.md`'s "Rounds" paragraph (lines 407–409 at `a5ebeb7`), not in `AGENTS.md`; and the re-read graded F10 Medium against #402's spec, partly met, not against the standards.
+
 Round 3 fixed F10 at `5ba91ce` with the app's `isFinal` ([comment 7466539706](https://github.com/BeniCheni/kickoff/pull/442#issuecomment-7466539706), 5:54 PM EST).
 
 ## The second Pass 2.5 re-read, as delivered (about 5:57 PM EST)
@@ -229,6 +235,8 @@ LIMITS. That one comment is your only GitHub write: no push, no PR edit, no othe
 ```
 
 The re-read found F1–F10 fixed and opened F11 (Medium) at 6:34 PM EST ([comment 7467128519](https://github.com/BeniCheni/kickoff/pull/442#issuecomment-7467128519)). Round 3 had passed the test's expected rows through `fixturesFileSchema.parse`, the parser that builds the app's date index, so a parser fault would show on both sides of the comparison. The Planner reproduced it: with `src/lib/schema.ts:139` changed to drop Bundesliga full-time rows, `npx vitest run` passed in full at `5ba91ce` (139 files, 1,777 passed, 2 skipped), while the live-week test failed 7 cases at `3a85e92`. **Beni ruled, about 6:50 PM EST:** "Yes, round 4 for F11 (Recommended)".
+
+"All fifteen window runs", in the prompt above and the next one, means fourteen projected or season-only scenarios plus one run on the committed snapshot, as the round-four rebuttal lists them, not fifteen shifted windows.
 
 ### Fix round 4, as sent (about 6:50 PM EST)
 
