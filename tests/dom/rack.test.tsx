@@ -47,7 +47,8 @@ it.each(['hover', 'focus', 'touch'])('suspends the remaining hold while the read
   if (method === 'hover') fireEvent.pointerOver(rack)
   if (method === 'focus') fireEvent.focus(marker)
   if (method === 'touch') fireEvent.touchStart(rack)
-  expect(rack.querySelector('.rack-hint')?.hasAttribute('data-hidden')).toBe(true)
+  // A mouse resting on the Rack keeps the hint that names its inputs; focus and a finger put it away.
+  expect(rack.querySelector('.rack-hint')?.hasAttribute('data-hidden')).toBe(method !== 'hover')
   expect(rack.querySelector('.rack-faces')?.getAttribute('aria-live')).toBe('polite')
   advance(20000)
   expect(marker.getAttribute('aria-current')).toBe('true')
@@ -447,4 +448,79 @@ it('labels each marker with its weekday or REG, and keeps the full title as its 
     expect(marker.getAttribute('aria-label')!.toUpperCase()).toContain(marker.textContent!)
     expect(marker.getAttribute('aria-label')).toMatch(/^The /)
   }
+})
+
+describe('a Rack a mouse and a keyboard can drive', () => {
+  const shown = (v: ReturnType<typeof render>) =>
+    [...v.container.querySelectorAll('.rack-marker')].findIndex(marker => marker.hasAttribute('aria-current'))
+
+  it('steps with previous and next, each named for the book it will show', () => {
+    vi.useFakeTimers()
+    const v = render(<Rack />)
+    const count = v.container.querySelectorAll('.rack-marker').length
+    const previous = v.container.querySelector<HTMLButtonElement>('.rack-step[data-step="previous"]')!
+    const next = v.container.querySelector<HTMLButtonElement>('.rack-step[data-step="next"]')!
+    expect(previous.getAttribute('aria-label')).toBe('Previous book, The Register, La Liga table')
+    expect(next.getAttribute('aria-label')).toMatch(new RegExp(`^Next book, .*, 2 of ${count}$`))
+    fireEvent.click(previous)
+    expect(shown(v)).toBe(count - 1)
+    fireEvent.click(next)
+    fireEvent.click(next)
+    expect(shown(v)).toBe(1)
+    // A step is a choice: the book gets a fresh 5 s hold. The pointer is not over the Rack.
+    fireEvent.pointerLeave(v.getByRole('region'))
+    advance(HOLD - 1)
+    expect(shown(v)).toBe(1)
+    advance(1 + CROSS)
+    expect(shown(v)).toBe(2)
+  })
+
+  it('takes ← and → only while focus is inside the Rack, and leaves modified keys to the browser', () => {
+    const v = render(<><input aria-label="Search" /><Rack /></>)
+    const marker = v.container.querySelector<HTMLButtonElement>('.rack-marker')!
+    marker.focus()
+    expect(fireEvent.keyDown(marker, { key: 'ArrowRight' })).toBe(false)
+    expect(shown(v)).toBe(1)
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' })
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' })
+    expect(shown(v)).toBe(v.container.querySelectorAll('.rack-marker').length - 1)
+    expect(fireEvent.keyDown(marker, { key: 'ArrowRight', altKey: true })).toBe(true)
+    expect(fireEvent.keyDown(marker, { key: 'ArrowRight', metaKey: true })).toBe(true)
+    const field = v.getByRole('textbox', { name: 'Search' })
+    field.focus()
+    expect(fireEvent.keyDown(field, { key: 'ArrowRight' })).toBe(true)
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' })
+    expect(shown(v)).toBe(v.container.querySelectorAll('.rack-marker').length - 1)
+  })
+
+  it('steps one book per horizontal trackpad gesture, and never holds a vertical wheel', () => {
+    vi.useFakeTimers()
+    const v = render(<Rack />)
+    const faces = v.container.querySelector('.rack-faces')!
+    // A vertical scroll passes through to the page.
+    expect(fireEvent.wheel(faces, { deltaX: 4, deltaY: 60 })).toBe(true)
+    expect(shown(v)).toBe(0)
+    // One gesture: many small events, one step once the travel passes the threshold.
+    for (let i = 0; i < 12; i++) { expect(fireEvent.wheel(faces, { deltaX: 15, deltaY: 2 })).toBe(false); advance(16) }
+    expect(shown(v)).toBe(1)
+    advance(400)
+    for (let i = 0; i < 6; i++) { fireEvent.wheel(faces, { deltaX: -15 }); advance(16) }
+    expect(shown(v)).toBe(0)
+    // Travel under the threshold that settles steps nothing.
+    fireEvent.wheel(faces, { deltaX: 20 })
+    advance(400)
+    fireEvent.wheel(faces, { deltaX: 20 })
+    expect(shown(v)).toBe(0)
+  })
+
+  it('names the inputs each device has, and puts the hint away when the Rack is paused', () => {
+    const v = render(<Rack />)
+    const hint = v.container.querySelector('.rack-hint')!
+    expect(hint.querySelector('.rack-hint-touch')?.textContent).toBe('Tap to open · swipe')
+    expect(hint.querySelector('.rack-hint-fine')?.textContent).toBe('Click to open · drag or ← →')
+    fireEvent.pointerEnter(v.getByRole('region'), { pointerType: 'mouse' })
+    expect(hint.hasAttribute('data-hidden')).toBe(false)
+    fireEvent.click(v.container.querySelector('.rack-stop')!)
+    expect(hint.hasAttribute('data-hidden')).toBe(true)
+  })
 })

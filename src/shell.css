@@ -1698,6 +1698,44 @@ body:has(.poster-rack) { container-type: inline-size; }
 /* The glyph says the same as the word: pause while the Rack turns, play when it will start. */
 .rack-stop-label .glyph { display: inline-block; width: 12px; height: 12px; margin-inline-end: 5px; vertical-align: -2px; }
 .rack-hint { min-width: 0; max-width: 13ch; font: italic 13.5px/1.15 var(--fb-book); }
+/* The hint names the inputs this device has: a finger's, or a mouse's and a keyboard's. */
+.rack-hint-fine { display: none; }
+/*
+ * A mouse can drive the Rack (F5). Previous and next sit beside the markers, each a
+ * 44 × 44 hit area around a drawn chevron, only where a fine pointer can hover; a
+ * phone keeps its swipe and tap. The faces show a grab cursor, grabbing in a drag.
+ */
+.rack-step { display: none; flex: none; width: 44px; height: 44px; place-items: center; color: inherit; }
+.rack-step .glyph { width: 18px; height: 18px; }
+.rack-step[data-step='previous'] .glyph { transform: rotate(90deg); }
+.rack-step[data-step='next'] .glyph { transform: rotate(-90deg); }
+.rack-step:focus-visible { outline-offset: -2px; }
+.rack-step:disabled { opacity: .4; }
+@media (hover: hover) and (pointer: fine) {
+  .rack-step { display: grid; }
+  .rack-hint { max-width: 16ch; }
+  .rack-hint-touch { display: none; }
+  .rack-hint-fine { display: inline; }
+  .rack-face-hit { cursor: grab; }
+  .rack-faces[data-dragging] .rack-face-hit { cursor: grabbing; }
+  .rack-controls { flex-wrap: wrap; }
+  /* With room for eight markers and both arrows (440 px), the arrows flank the markers.
+     A full week's markers take their own row under Pause and the hint. */
+  @container poster-rack (width >= 480px) {
+    .rack-controls[data-many]::before { content: ''; order: 1; flex-basis: 100%; height: 0; }
+    .rack-controls[data-many] :is(.rack-step, .rack-markers) { order: 1; }
+    .rack-controls[data-many] .rack-markers { width: auto; }
+    .poster-rack .rack-controls[data-many] .rack-marker { flex: 0 0 44px; max-width: none; }
+  }
+  /* A narrow window keeps every marker 44 px wide on a row of its own, so the arrows
+     flank Pause and the hint on the row above. */
+  @container poster-rack (width < 480px) {
+    .rack-step[data-step='previous'] { order: -2; }
+    .rack-stop, .rack-hint { order: -1; }
+    .rack-markers { order: 1; width: 100%; }
+    .rack-controls .rack-marker { flex: 1 1 0; min-width: 0; max-width: 44px; }
+  }
+}
 .rack-hint[data-hidden], [data-motion='off'] .rack-hint { visibility: hidden; }
 .rack-markers { display: flex; justify-content: center; }
 .rack-marker { flex: 0 0 44px; height: 44px; display: grid; place-items: center; }

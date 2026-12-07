@@ -19,6 +19,9 @@ function lane(slide: number, center: number, count: number) {
   return offset === count - 1 ? -1 : 2
 }
 const positions = ['left', 'center', 'right', 'outside'] as const
+/** Trackpad travel, in CSS pixels, that steps one book, and the quiet that ends a gesture. */
+const WHEEL_THRESHOLD = 40
+const WHEEL_SETTLE = 180
 
 type RackProps = {
   books: MatchdayBook[]
@@ -116,6 +119,31 @@ export function PosterRack({
       rotation.select((index - Math.sign(dx) + slides.length) % slides.length)
     }
   }
+  const count = slides.length
+  const step = (by: number) => { if (!locked && count > 1) rotation.select((index + by + count) % count) }
+  // A horizontal trackpad gesture steps one book: its travel accumulates to a threshold,
+  // steps once, and the gesture must settle before it can step again. A vertical wheel
+  // scrolls the page as ever and is never prevented. React's wheel listener is passive.
+  const wheelStep = useRef(step)
+  useLayoutEffect(() => { wheelStep.current = step })
+  useEffect(() => {
+    const faces = root.current?.querySelector<HTMLElement>('.rack-faces')
+    if (!faces) return
+    let travel = 0, stepped = false, settle = 0
+    function wheel(event: WheelEvent) {
+      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return
+      event.preventDefault()
+      window.clearTimeout(settle)
+      settle = window.setTimeout(() => { travel = 0; stepped = false }, WHEEL_SETTLE)
+      if (stepped) return
+      travel += event.deltaX
+      if (Math.abs(travel) < WHEEL_THRESHOLD) return
+      stepped = true
+      wheelStep.current(Math.sign(travel))
+    }
+    faces.addEventListener('wheel', wheel, { passive: false })
+    return () => { faces.removeEventListener('wheel', wheel); window.clearTimeout(settle) }
+  }, [])
   const names = slides.map((book, i) => book
     ? `${COVER_LIBRARY[book.closed ? 'closed' : book.slot][0]}, ${bookCalendar(book.date).longDate}, ${i + 1} of ${slides.length}`
     : `The Register, ${COMPETITIONS[league].name} table`)
@@ -126,6 +154,13 @@ export function PosterRack({
     onTouchStart={touchStart} onTouchEnd={event => { if (!event.touches.length) touchEnd() }} onTouchCancel={touchEnd}
     onFocusCapture={event => setFocused(!touchInput.current || event.target.matches(':focus-visible'))}
     onKeyDownCapture={() => { touchInput.current = false; setFocused(true) }}
+    onKeyDown={event => {
+      // ← and → step one book while focus is inside the Rack. Modified keys are the browser's.
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      event.preventDefault()
+      step(event.key === 'ArrowLeft' ? -1 : 1)
+    }}
     onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}
     className="poster-rack" role="region" aria-roledescription="carousel" aria-label="The Rack">
     <div className="rack-controls" data-many={slides.length > 4 || undefined}>
@@ -144,6 +179,10 @@ export function PosterRack({
           <span className="motion-when-off"><Glyph name="play" />Start motion</span>
         </span>
       </button>
+      {/* Previous and next, for a mouse: shown where a fine pointer can hover. */}
+      {count > 1 && <button type="button" className="rack-step" data-step="previous" disabled={locked}
+        aria-label={'Previous book, ' + names[(index - 1 + count) % count]} onClick={() => step(-1)}>
+        <Glyph name="chevron" /></button>}
       <div className="rack-markers">{slides.map((book, i) =>
         <button type="button" className="rack-marker" aria-label={names[i]} disabled={locked && i !== rest}
           onClick={() => rotation.select(i)} aria-current={i === index || undefined}
@@ -154,7 +193,15 @@ export function PosterRack({
                 animationPlayState: rotation.hold.running ? 'running' : 'paused' }} />}
           </span>
         </button>)}</div>
-      {slides.length > 1 && <em className="rack-hint" data-hidden={!rotation.auto || undefined}>Tap to open · swipe</em>}
+      {count > 1 && <button type="button" className="rack-step" data-step="next" disabled={locked}
+        aria-label={'Next book, ' + names[(index + 1) % count]} onClick={() => step(1)}>
+        <Glyph name="chevron" /></button>}
+      {/* The hint names the inputs this device has. A mouse resting on the Rack keeps it;
+          a finger's pause and the Rack's own Pause put it away, as board B4 draws. */}
+      {count > 1 && <em className="rack-hint" data-hidden={(!rotation.auto && !hovered) || held || undefined}>
+        <span className="rack-hint-touch">Tap to open · swipe</span>
+        <span className="rack-hint-fine">Click to open · drag or ← →</span>
+      </em>}
     </div>
     <div className="rack-faces" onPointerDown={down} onPointerMove={move} onPointerUp={release} onPointerCancel={release}
       onClickCapture={event => { if (suppressTap.current && event.detail) { event.stopPropagation(); suppressTap.current = false } }}
