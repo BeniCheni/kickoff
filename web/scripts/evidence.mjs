@@ -344,7 +344,8 @@ const near = (a, b) => Math.abs(a - b) <= EPSILON
 /** The control row, then the tab row. `tabs` is the shell's own set: three online, two offline. */
 export function expectedControls(tabs = ['Fixtures', 'Table', 'Moments']) {
   return [
-    { name: /^(Stop|Start) motion$/, label: 'Stop motion | Start motion', row: 'controls', w: HIT },
+    // From 600 px the motion control prints its name beside the disc, so its width is the label's.
+    { name: /^(Stop|Start) motion$/, label: 'Stop motion | Start motion', row: 'controls', w: null },
     { name: /^(Dark|Light) mode$/, label: 'Dark mode | Light mode', row: 'controls', w: HIT },
     { name: /^Poster$/, label: 'Poster', row: 'controls', w: 57 },
     { name: /^Ledger$/, label: 'Ledger', row: 'controls', w: 57 },

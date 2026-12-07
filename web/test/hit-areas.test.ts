@@ -949,3 +949,14 @@ test('the empty page’s hit areas are its six tabs and nothing else', () => {
   expect(tableHitFaults([...tabs, at('key', 'Zones & key', 20, 388, 320)], { layout: 'empty', clubs: 0 })).toEqual(['1 key hit area, expected 0'])
   expect(tableHitFaults([...tabs, at('row', '160', 0, 520, 360, 91)], { layout: 'empty', clubs: 0 })).toEqual(['1 row hit area, expected 0'])
 })
+
+test('the motion control may widen to print its name, but never below 44 × 44', () => {
+  // From 600 px "Stop motion" is printed beside the disc: the hit area is the label's width.
+  const labelled = band()
+  labelled.controls[0] = { ...box('Stop motion', 100, 0, 150), row: 'controls' }
+  for (const [i, left] of [[1, 250], [2, 294], [3, 351]] as const) labelled.controls[i] = { ...labelled.controls[i]!, left, right: left + labelled.controls[i]!.w }
+  expect(bandFaults(labelled)).toEqual([])
+  const narrow = band()
+  narrow.controls[0] = { ...box('Stop motion', 116, 0, 40), row: 'controls' }
+  expect(bandFaults(narrow)).toContain('Stop motion 40.00×44.00')
+})

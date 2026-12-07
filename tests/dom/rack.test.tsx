@@ -61,16 +61,54 @@ it.each(['hover', 'focus', 'touch'])('suspends the remaining hold while the read
   expect(rack.querySelector('[data-crossing]')).toBeTruthy()
 })
 
-it.each(['pointer', 'touch', 'focus'])('a single Stop turns motion off after %s arrives first', method => {
+const rackButton = (v: ReturnType<typeof render>) => v.container.querySelector<HTMLButtonElement>('.rack-stop')!
+const rackWord = (v: ReturnType<typeof render>) => rackButton(v).querySelector('.motion-when-on')!.textContent
+
+it.each(['pointer', 'touch', 'focus'])('a single Pause stops the Rack for the visit after %s arrives first, and leaves motion on', method => {
+  vi.useFakeTimers()
   const v = render(<Rack />)
-  const stop = v.container.querySelector('.rack-stop')!
+  const stop = rackButton(v)
+  const shown = () => v.container.querySelector('.rack-marker[aria-current]')
+  const first = shown()
+  expect(rackWord(v)).toBe('Pause')
   if (method === 'pointer') fireEvent.pointerOver(stop)
   if (method === 'touch') fireEvent.touchStart(stop)
   if (method === 'focus') fireEvent.focus(stop)
   fireEvent.click(stop)
-  expect(v.getByText('Band off')).toBeTruthy()
-  expect(document.documentElement.dataset.motion).toBe('off')
-  expect(localStorage.getItem('kickoff-motion')).toBe('off')
+  expect(rackWord(v)).toBe('Play')
+  expect(v.getByText('Band on')).toBeTruthy()
+  expect(document.documentElement.dataset.motion).toBe('on')
+  expect(localStorage.getItem('kickoff-motion')).toBeNull()
+  // Nothing the reader does with the pointer, a finger or focus starts it again.
+  if (method === 'pointer') fireEvent.pointerOut(v.getByRole('region'))
+  if (method === 'touch') fireEvent.touchEnd(v.getByRole('region'), { touches: [] })
+  if (method === 'focus') fireEvent.blur(stop)
+  advance(60000)
+  expect(shown()).toBe(first)
+  expect(v.container.querySelector('[data-crossing]')).toBeNull()
+})
+
+it('Play resumes from the book shown, and a remount turns again', () => {
+  vi.useFakeTimers()
+  const v = render(<Rack />)
+  const stop = rackButton(v)
+  const markers = v.container.querySelectorAll<HTMLButtonElement>('.rack-marker')
+  advance(FIRST_HOLD + CROSS + 1000)
+  expect(markers[1]!.getAttribute('aria-current')).toBe('true')
+  fireEvent.click(stop)
+  advance(30000)
+  fireEvent.click(stop)
+  expect(rackWord(v)).toBe('Pause')
+  expect(markers[1]!.getAttribute('aria-current')).toBe('true')
+  advance(HOLD)
+  expect(v.container.querySelector('[data-crossing]')).toBeTruthy()
+  // Nothing was stored: a fresh Rack turns on its own.
+  fireEvent.click(stop)
+  v.unmount()
+  const again = render(<Rack />)
+  expect(rackWord(again)).toBe('Pause')
+  advance(FIRST_HOLD + 1)
+  expect(again.container.querySelector('[data-crossing]')).toBeTruthy()
 })
 
 it('suspends mid-crossing while hidden or outside the viewport, resuming without catch-up', () => {
@@ -123,24 +161,35 @@ it('draws hold progress from active time and suspends the line outside the viewp
   intersection.restore()
 })
 
-it.each([false, true])('mirrors motion in both directions and respects reduced motion (%s)', reduced => {
+it.each([false, true])('with motion off the button is the band’s Start motion, and reduced motion (%s) is respected', reduced => {
   installMatchMedia({ reducedMotion: reduced })
   vi.useFakeTimers()
   const v = render(<Rack />)
-  const stop = v.container.querySelector('.rack-stop')!
+  const stop = rackButton(v)
   expect(stop.hasAttribute('aria-pressed')).toBe(false)
+  expect(stop.querySelector('.motion-when-off')!.textContent).toBe('Start motion')
   if (reduced) {
+    expect(document.documentElement.dataset.motion).toBe('off')
     advance(18000)
     expect(v.container.querySelector('.rack-marker')?.getAttribute('aria-current')).toBe('true')
     fireEvent.click(stop)
+    // Start under reduced motion is the band's rule: for this visit, never stored.
+    expect(document.documentElement.dataset.motion).toBe('on')
     expect(localStorage.getItem('kickoff-motion')).toBeNull()
+  } else {
+    fireEvent.click(stop)
+    expect(rackWord(v)).toBe('Play')
+    fireEvent.click(v.getByText('Band on'))
+    expect(localStorage.getItem('kickoff-motion')).toBe('off')
+    advance(18000)
+    expect(v.container.querySelector('.rack-marker')?.getAttribute('aria-current')).toBe('true')
+    fireEvent.click(stop)
+    expect(localStorage.getItem('kickoff-motion')).toBe('on')
   }
   expect(v.getByText('Band on')).toBeTruthy()
-  fireEvent.click(stop)
-  expect(localStorage.getItem('kickoff-motion')).toBe('off')
-  fireEvent.click(v.getByText('Band off'))
-  expect(document.documentElement.dataset.motion).toBe('on')
-  advance(10600)
+  // Once motion is on, the Rack's button is Pause, whatever it read before motion stopped.
+  expect(rackWord(v)).toBe('Pause')
+  advance(FIRST_HOLD + 1600)
   expect(v.container.querySelector('.rack-marker')?.hasAttribute('aria-current')).toBe(false)
 })
 

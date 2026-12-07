@@ -374,6 +374,33 @@ html {
   height: 14px;
   display: block;
 }
+/*
+ * From 600 px the motion control prints its name beside the disc, as the tabs
+ * print theirs. The word shown is the button's accessible name, "Stop motion"
+ * or "Start motion", so the label a reader sees is the name a voice user says
+ * (WCAG 2.5.3). Below 600 px the name stays for assistive technology only.
+ */
+@media (min-width: 600px) {
+  .motion-control {
+    width: auto;
+    gap: 8px;
+    padding-inline: 9px 12px;
+  }
+  .motion-control .imprint-name {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    font-family: var(--fb-label);
+    font-weight: 600;
+    font-size: 12px;
+    line-height: 1;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+}
 .motion-glyph { display: none; }
 [data-motion='on'] .motion-glyph-on { display: grid; }
 [data-motion='off'] .motion-glyph-off { display: grid; }
@@ -1667,7 +1694,9 @@ body:has(.poster-rack) { container-type: inline-size; }
 .rack-controls[data-many] .rack-markers { order: 1; width: 100%; }
 .rack-stop:focus-visible, .rack-marker:focus-visible { outline-offset: -2px; }
 .rack-stop { flex: none; min-height: 44px; padding-inline: 4px; }
-.rack-stop-label { display: inline-flex; justify-content: center; min-width: 7.6em; align-items: center; height: 24px; white-space: nowrap; padding-inline: 4px; border: 1px solid currentColor; font: 600 11px/12px var(--fb-label); text-transform: uppercase; }
+.rack-stop-label { display: inline-flex; justify-content: center; min-width: 8.4em; align-items: center; height: 24px; white-space: nowrap; padding-inline: 6px; border: 1px solid currentColor; font: 600 12px/12px var(--fb-label); text-transform: uppercase; }
+/* The glyph says the same as the word: pause while the Rack turns, play when it will start. */
+.rack-stop-label .glyph { display: inline-block; width: 12px; height: 12px; margin-inline-end: 5px; vertical-align: -2px; }
 .rack-hint { min-width: 0; max-width: 13ch; font: italic 13.5px/1.15 var(--fb-book); }
 .rack-hint[data-hidden], [data-motion='off'] .rack-hint { visibility: hidden; }
 .rack-markers { display: flex; justify-content: center; }

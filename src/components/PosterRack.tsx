@@ -10,6 +10,7 @@ import { COVER_LIBRARY, type MatchdayBook } from '../lib/lensSelectors'
 import type { Motion } from '../lib/motion'
 import { bookCalendar } from '../lib/time'
 import { BookCover } from './BookCover'
+import { Glyph } from './glyphs'
 
 function lane(slide: number, center: number, count: number) {
   const offset = (slide - center + count) % count
@@ -52,7 +53,13 @@ export function PosterRack({
     window.clearTimeout(releaseTimer.current)
     releaseTimer.current = window.setTimeout(() => setTouchHeld(false), HOLD)
   }
-  const paused = hovered || focused || touchHeld
+  // The Rack's own pause, for this visit only: nothing is stored, and a reload turns it
+  // again. The band's motion preference still rules: with motion off the Rack never turns,
+  // and turning motion on again starts it unpaused.
+  const [held, setHeld] = useState(false)
+  const [heldUnder, setHeldUnder] = useState(motion)
+  if (heldUnder !== motion) { setHeldUnder(motion); setHeld(false) }
+  const paused = hovered || focused || touchHeld || held
   const rotation = useRackRotation(root, slides.length, rest, motion, paused || locked || opening)
   const index = locked ? rest : rotation.index
   const crossing = rotation.crossing
@@ -121,9 +128,19 @@ export function PosterRack({
     onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}
     className="poster-rack" role="region" aria-roledescription="carousel" aria-label="The Rack">
     <div className="rack-controls" data-many={slides.length > 4 || undefined}>
-      <button type="button" className="rack-stop" disabled={toggleMotion === null} onClick={toggleMotion ?? undefined}>
+      {/* With motion on, Pause and Play stop and restart this Rack. With motion off, the
+          button is the band's own Start motion, so a reader at the Rack can start it. The
+          name is the action the press will take; the attribute on <html> picks the state
+          before paint, as the band's control does. */}
+      <button type="button" className="rack-stop" disabled={motion === 'off' && !toggleMotion} onClick={() => {
+        if (motion === 'off') { toggleMotion?.(); return }
+        if (!held) { setHeld(true); return }
+        setHeld(false)
+        rotation.select(index)
+      }}>
         <span className="rack-stop-label">
-          <span className="motion-when-on">Stop rotation</span><span className="motion-when-off">Start rotation</span>
+          <span className="motion-when-on"><Glyph name={held ? 'play' : 'pause'} />{held ? 'Play' : 'Pause'}</span>
+          <span className="motion-when-off"><Glyph name="play" />Start motion</span>
         </span>
       </button>
       <div className="rack-markers">{slides.map((book, i) =>
