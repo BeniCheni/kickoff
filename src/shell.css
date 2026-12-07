@@ -289,9 +289,16 @@ html {
   padding-inline: var(--fb-gutter);
   gap: 8px;
 }
+/* The lockup: the name over its strap, and the +5 beside them as the imprint's mark. */
 .wordmark {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
   line-height: 1;
+}
+.wordmark-type {
+  min-width: 0;
 }
 .wordmark-name {
   display: block;
@@ -428,10 +435,9 @@ html {
   display: block;
   flex: none;
 }
+/* No outline: a framed tile read as a button. The lamp keeps its own black ground. */
 .plus-five-ground {
   fill: var(--fb-cover-black);
-  stroke: var(--fb-cover-ink);
-  stroke-width: 1;
 }
 .plus-five-lamp { fill: var(--fb-rift); }
 .plus-five-filament {

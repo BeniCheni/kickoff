@@ -52,9 +52,13 @@ export function ImprintBand({
       data-moments-background="header"
     >
       <div className="imprint-controls" data-imprint-row="controls">
+        {/* The +5 is the imprint's mark, set beside the name. It is a picture, not a control. */}
         <div className="wordmark">
-          <span className="wordmark-name">Kickoff</span>
-          <span className="wordmark-strap" data-voice="pitch">Brooklyn · ET</span>
+          <div className="wordmark-type">
+            <span className="wordmark-name">Kickoff</span>
+            <span className="wordmark-strap" data-voice="pitch">Brooklyn · ET</span>
+          </div>
+          <PlusFive />
         </div>
         <div className="imprint-tools">
           {onToggleMotion ? <MotionControl label={motionLabel} onToggle={onToggleMotion} />
@@ -64,7 +68,6 @@ export function ImprintBand({
             <span className="imprint-name">{themeLabel}</span>
           </button>
           <LensSwitcher lens={lens} onSelect={onSelectLens} />
-          <PlusFive />
         </div>
       </div>
       <TabNav tab={tab} onSelect={onSelectTab} tabs={tabs} />
