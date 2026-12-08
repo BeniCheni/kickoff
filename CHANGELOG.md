@@ -8,6 +8,67 @@ releases.
 
 ## [Unreleased]
 
+### Changed
+
+- **The band's motion control says what it does.** From 600 px wide it prints its name
+  beside the disc, "Stop motion" or "Start motion", and that printed name is also the name a
+  screen reader announces. It is still the one saved preference for the whole site. The
+  calibration plan proposed "Motion on" / "Motion off"; the control says what pressing it
+  will do instead, because a button's visible words should be the name it is spoken by.
+- **The Rack has its own Pause.** The Rack's button now reads "Pause" with a pause glyph and
+  stops the Rack for this visit only; "Play" turns it again with a fresh hold, and a reload
+  turns it too. With motion off for the site it reads "Start motion" and does what the band's
+  control does. This amends the 13 Nov 2026 ruling that the app has one motion control: the
+  band keeps the saved preference, the Rack gains a pause for the visit, and the preference
+  overrides the pause. A pointer resting on the Rack, a finger on it or keyboard focus inside
+  it still make it wait.
+- **The Rack loops and moves sooner.** It waits 4 seconds before its first turn (was 9) and
+  holds each book 5 seconds (was 7), then turns from the last book back to the first for as
+  long as it is on screen and the tab is visible. Choosing a book gives that book a fresh
+  5-second hold.
+- **The +5 sits in the wordmark.** The mark moved from the band's tools to beside the name,
+  as on the boards. It is a picture, not a control.
+- **The Rack's markers name the day.** Each marker prints its Brooklyn weekday, MON to SUN,
+  or REG for the Register, at 12 px with no squeeze. The full name of the book is still what
+  a screen reader announces.
+- **Larger type.** No text is set under 12 px on Fixtures or the Table at any width. On a
+  phone the fixture meta line, the stadium clocks, the cover band, the book's date line and
+  the Register's cells are 13 px or more. From 1024 px wide, reading and data text steps up
+  about 2 px; labels stay as they are. At 360 px the band is 136 px tall, as its lines now
+  wrap, and the pinned rows and the Table follow it.
+- **The evidence matrix covers wide desktops.** The two-app browser matrix runs at 1440 and
+  1920 px as well, 144 cells in all.
+
+### Added
+
+- **The Rack answers a mouse and a keyboard.** Where the pointer is a mouse or trackpad, a
+  previous and a next button flank the Rack, each named for the book it will show, and the
+  cursor shows the Rack can be dragged. The left and right arrow keys step it while focus is
+  inside it, and a sideways trackpad swipe steps one book per gesture; a vertical scroll still
+  scrolls the page. The hint reads "Click to open · drag or ← →" with a mouse and "Tap to open
+  · swipe" on a touch screen. A phone's swipe and tap are unchanged.
+- **The bench reports every governor's first second.** The frame bench now reports each
+  decorative governor's first-second samples, its p95 and any long animation frames that
+  overlapped it, whether or not the governor stilled the layer.
+
+### Fixed
+
+- **Motion was easy to miss.** A Rack that made one slow pass and stopped, behind a control
+  whose state had no visible words, read as a site with no motion at all. The changes above
+  are the fix.
+- **Small type on the phone and desktop alike.** Before, more than half the characters on the
+  Poster, the Ledger and the Table were set under 12 px, at 390 px and at 1440 px wide.
+
+### Deliberately not done
+
+- **The frame governor is unchanged.** On this Mac the decorative layer stayed live in every
+  bench run, with a first-second p95 of 16.7–16.8 ms against the 17.5 ms budget, even with the
+  CPU slowed six times. The startup stalls seen on a phone did not reproduce, so there was no
+  cause to fix; the phone needs its own run.
+- **Moments' own type.** Moments' pages keep their own stylesheets, and some of their text is
+  still under 12 px. Only the band it shares with Fixtures and the Table changed there.
+- No version number, release or tag.
+
 ## [0.6.1] — 2026-12-06
 
 Every pass of a Tier 3 review now ends its comment with a seat record, and a pinned elenchus reads the records back.
