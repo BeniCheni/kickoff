@@ -28,15 +28,21 @@ releases.
   long as it is on screen and the tab is visible. Choosing a book gives that book a fresh
   5-second hold.
 - **The +5 sits in the wordmark.** The mark moved from the band's tools to beside the name,
-  as on the boards. It is a picture, not a control.
+  as Beni ruled on 7 Dec 2026 (the boards set it at the end of the controls), and it is drawn
+  unframed, as on the boards. It is a picture, not a control. While the band's fonts load, or
+  where they are refused, the name and its strap keep to their one row beside it.
 - **The Rack's markers name the day.** Each marker prints its Brooklyn weekday, MON to SUN,
-  or REG for the Register, at 12 px with no squeeze. The full name of the book is still what
+  or REG for the Register, at 12 px with no squeeze, on the handoff's 34 × 22 face inside a
+  44 × 44 target. The full name of the book is still what
   a screen reader announces.
 - **Larger type.** No text is set under 12 px on Fixtures or the Table at any width. On a
-  phone the fixture meta line, the stadium clocks, the cover band, the book's date line and
-  the Register's cells are 13 px or more. From 1024 px wide, reading and data text steps up
-  about 2 px; labels stay as they are. At 360 px the band is 136 px tall, as its lines now
-  wrap, and the pinned rows and the Table follow it.
+  phone the fixture meta line and its score, the stadium clocks, the cover band, the book's
+  date line and the Register's cells, its move arrows and form letters included, are 13 px
+  or more. From 1024 px wide, reading and data text steps up about 2 px; labels stay as they
+  are. At 360 px the band is 136 px tall, as its lines now wrap, and the pinned rows and the
+  Table follow it. On a phone's shelf, the two words wider than a spine, READING and
+  "matches", are narrowed only as far as each needs; a spine's title loses its end padding
+  so that it stays inside the spine.
 - **The evidence matrix covers wide desktops.** The two-app browser matrix runs at 1440 and
   1920 px as well, 144 cells in all.
 

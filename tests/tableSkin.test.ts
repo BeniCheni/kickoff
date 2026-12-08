@@ -47,9 +47,9 @@ describe('form pips, as painted', () => {
     expect(pair('pulp-ink on dark pulp').ratio).toBeGreaterThanOrEqual(4.5)
   })
 
-  it('draws 12px letters in 15px squares and an empty slot as a hairline square', () => {
+  it('draws 13px letters in 15px squares and an empty slot as a hairline square', () => {
     const base = rule('.form-pip')
-    expect([base.width, base.height, base['font-size']]).toEqual(['15px', '15px', '12px'])
+    expect([base.width, base.height, base['font-size']]).toEqual(['15px', '15px', '13px'])
     const empty = rule(".form-pip[data-result='none']")
     expect(empty).toEqual({ border: '1px solid var(--fb-rule-strong)', color: 'var(--fb-pulp-muted)' })
   })

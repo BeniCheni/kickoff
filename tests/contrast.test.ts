@@ -76,7 +76,7 @@ describe('second-edition pairs, read from the tokens', () => {
     expect(paper['fb-display']).toBe("'Kickoff Display', Georgia, serif")
     expect(paper['fb-book']).toBe("'Libre Caslon Text', Palatino, serif")
     expect(paper['fb-neon']).toBe("'Chakra Petch', ui-sans-serif, sans-serif")
-    expect(paper['fb-label']).toBe("'Oswald', ui-sans-serif, sans-serif")
+    expect(paper['fb-label']).toBe("'Oswald', 'Oswald Fallback Condensed', 'Oswald Fallback Narrow', 'Oswald Fallback', ui-sans-serif, sans-serif")
     expect(paper['fb-mono']).toBe("'Kickoff Mono Text', ui-monospace, 'SF Mono', monospace")
     expect(paper['fb-gutter']).toBe('16px')
     expect(paper['fb-measure']).toBe('640px')

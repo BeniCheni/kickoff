@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { DESKTOP_TABLE_CONTROLS, DESKTOP_TABLE_SORTS, TABLE_FOOT_LAST, TABLE_LEAGUE_KEYS, bandFaults, dotFaults, firstFrameFaults, focusFaults, handoffFaults, heldResults, hitAreaFaults, leagueFaults, rackControlFaults, longestLeague, momentsPaintFaults, nextCellFaults, pinFaults, revealFaults, ringDepth, ringPaintFaults, ringPixels, sortFaults, sortOrder, sweepFaults, tabFaults, columnFaults, tableHitFaults, tableStateFaults } from '../scripts/evidence.mjs'
+import { DESKTOP_TABLE_CONTROLS, DESKTOP_TABLE_SORTS, TABLE_FOOT_LAST, TABLE_LEAGUE_KEYS, bandFaults, dotFaults, firstFrameFaults, focusFaults, handoffFaults, heldResults, hitAreaFaults, leagueFaults, rackControlFaults, typeFloorFaults, longestLeague, momentsPaintFaults, nextCellFaults, pinFaults, revealFaults, ringDepth, ringPaintFaults, ringPixels, sortFaults, sortOrder, sweepFaults, tabFaults, columnFaults, tableHitFaults, tableStateFaults } from '../scripts/evidence.mjs'
 
 const box = (name: string, left: number, top: number, w: number, h = 44) => ({ name, left, top, right: left + w, bottom: top + h, w, h })
 
@@ -999,4 +999,17 @@ test('the Rack’s Pause, arrows and markers are each 44 × 44, and none overlap
   expect(rackControlFaults({ ...rack, fine: false, controls: [rack.controls[0]!, ...markers] })).toEqual([])
   expect(rackControlFaults({ ...rack, controls: rack.controls.slice(0, 3) })).toContain('1 markers measured, 3 drawn')
   expect(rackControlFaults(null)).toEqual([])
+})
+
+test('no text under 12 px, and the data glyphs at 13 px on a phone and 15 px on a desk', () => {
+  const glyphs = (size: number) => ({ score: [size, size], move: [size], 'form letter': [size, size, size] })
+  expect(typeFloorFaults({ width: 390, under: [], glyphs: glyphs(13) })).toEqual([])
+  expect(typeFloorFaults({ width: 1440, under: [], glyphs: glyphs(15) })).toEqual([])
+  // Pass 1 #7: the empty Register's command, 12 px inherited and then .92em.
+  expect(typeFloorFaults({ width: 390, under: [{ name: 'code', size: 11.04, text: '?league=' }], glyphs: glyphs(13) }))
+    .toEqual(['code "?league=" is 11.04px, under the 12px floor'])
+  // Pass 1 #8: the glyphs left at 12 px while their data took the step.
+  expect(typeFloorFaults({ width: 1440, under: [], glyphs: { score: [15], move: [12], 'form letter': [12, 15] } }))
+    .toEqual(['move at 12px, expected 15px at 1440', 'form letter at 12px, expected 15px at 1440'])
+  expect(typeFloorFaults({ width: 1000, under: [], glyphs: glyphs(15) })[0]).toBe('score at 15px, expected 13px at 1000')
 })

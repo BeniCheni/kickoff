@@ -366,6 +366,43 @@ export function rackControlFaults(rack) {
   return faults
 }
 
+/**
+ * The type floor (F6) as the page draws it: no text under 12 px, and the data's own glyphs
+ * (the score, the Register's move and its form letters) at the data step, 13 px on a phone
+ * and 15 px from 1024 px. Pass 1 #7 found the empty Register's command at 11.04 px and #8
+ * those glyphs at 12 px. `type` comes from readType.
+ */
+export function typeFloorFaults(type) {
+  const faults = type.under.map(({ name, size, text }) => `${name} "${text}" is ${size}px, under the 12px floor`)
+  const step = type.width >= 1024 ? 15 : 13
+  for (const [name, sizes] of Object.entries(type.glyphs)) {
+    const off = [...new Set(sizes.filter(size => size !== step))]
+    if (off.length) faults.push(`${name} at ${off.join(', ')}px, expected ${step}px at ${type.width}`)
+  }
+  return faults
+}
+
+/** What readType reads: every visible text node's size, and the data glyphs' sizes.
+ *  Moments' own pages keep their own type until a later PR (Beni, 7 Dec 2026), so on
+ *  Moments only the shared band is read. The harness's caption is dev-only chrome. */
+export async function readType(page, tab = 'fixtures') {
+  return page.evaluate((tab) => {
+    const root = tab === 'moments' ? document.querySelector('.imprint-band') : document.body
+    const under = []
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const el = node.parentElement, text = node.textContent.trim()
+      if (!text || el.closest('.harness-caption') || !el.checkVisibility()) continue
+      const size = Number.parseFloat(getComputedStyle(el).fontSize)
+      if (size < 12) under.push({ name: el.className || el.tagName.toLowerCase(), size, text: text.slice(0, 40) })
+    }
+    const sizes = sel => [...root.querySelectorAll(sel)].filter(el => el.checkVisibility() && el.textContent.trim())
+      .map(el => Number.parseFloat(getComputedStyle(el).fontSize))
+    return { width: innerWidth, under: under.slice(0, 20),
+      glyphs: tab === 'moments' ? {} : { score: sizes('.fixture-score'), move: sizes('.register-move'), 'form letter': sizes('.form-pip') } }
+  }, tab)
+}
+
 /** The Rack's visible controls, measured. Null where the week has no Rack. */
 export async function rackControls(page) {
   return page.evaluate(() => {
@@ -576,6 +613,55 @@ async function bandGeometry(page) {
       ],
     }
   })
+}
+
+/**
+ * The band's lockup before and without its web fonts (Pass 1 #10): fonts held as a slow
+ * network holds them, then refused, at 360 and 375 in both themes. The band gate as a whole
+ * applies, with the strap on one line inside the 44px row and clear of the +5.
+ */
+export async function proveFallbackLockup(browser, origins) {
+  const rows = []
+  for (const [app, origin] of Object.entries(origins)) for (const state of ['held', 'refused'])
+    for (const theme of ['light', 'dark']) for (const width of [360, 375]) {
+      const id = `lockup-${app}-${state}-${theme}-${width}`
+      const context = await browser.createBrowserContext()
+      const page = await context.newPage()
+      const held = []
+      try {
+        await page.setViewport({ width, height: 844 })
+        await page.setRequestInterception(true)
+        page.on('request', request => {
+          if (request.resourceType() !== 'font') request.continue()
+          else if (state === 'held') held.push(request)
+          else request.abort()
+        })
+        await page.evaluateOnNewDocument(t => localStorage.setItem('kickoff-theme', t), theme)
+        await page.goto(`${origin}/`, { waitUntil: 'domcontentloaded', timeout: 30_000 })
+        await page.waitForSelector('.wordmark-strap')
+        await new Promise(resolve => setTimeout(resolve, 400))
+        const band = await bandGeometry(page)
+        const lockup = await page.evaluate(() => {
+          const rects = sel => { const r = document.createRange(); r.selectNodeContents(document.querySelector(sel)); return [...r.getClientRects()] }
+          const mark = document.querySelector('.plus-five').getBoundingClientRect()
+          const text = [...rects('.wordmark-name'), ...rects('.wordmark-strap')]
+          return { oswald: document.fonts.check('600 12px Oswald') && [...document.fonts].some(f => f.family === 'Oswald' && f.status === 'loaded'),
+            intoMark: Math.max(...text.map(r => r.right)) - mark.left, strapLines: rects('.wordmark-strap').length,
+            scroll: document.documentElement.scrollWidth - innerWidth }
+        })
+        assert.equal(lockup.oswald, false, `${id}: Oswald was drawn, so this is not the fallback`)
+        const faults = bandFaults(band)
+        if (lockup.intoMark > EPSILON) faults.push(`the lockup runs ${lockup.intoMark.toFixed(2)}px into the +5`)
+        if (lockup.scroll) faults.push(`the page is ${lockup.scroll}px wider than the window`)
+        assert.deepEqual(faults, [], `${id} ${faults.join('; ')}`)
+        rows.push({ id, held: held.length, strapLines: lockup.strapLines, bandHeight: band.height })
+      } finally {
+        await Promise.all(held.map(request => request.continue().catch(() => {})))
+        await context.close()
+      }
+    }
+  console.log(`fallback lockup: ${rows.length} cells passed`)
+  return rows
 }
 
 /** A tab as the URL names it, and as the band labels it. */
@@ -1761,7 +1847,7 @@ export async function captureTableStates(browser, out, cells = [], contrast = nu
       assert.equal(state.scrollWidth, state.innerWidth, id)
       assert.equal(state.theme, theme, id)
       assert.deepEqual(errors, [], id)
-      const faults = tableStateFaults(name, layout, state)
+      const faults = [...tableStateFaults(name, layout, state), ...typeFloorFaults(await readType(page))]
       assert.deepEqual(faults, [], `${id} ${faults.join('; ')}`)
       const drawn = await shoot(page, path.join(out, `${id}.png`), width)
       // The named states' inks as rendered: amber on the row, the opened row's labels, the note.
@@ -2167,6 +2253,8 @@ export async function runMatrix(browser, { origins, out, anchor, contrast = fals
               })),
             })
           }
+          const typeFaults = typeFloorFaults(await readType(page, tab))
+          assert.deepEqual(typeFaults, [], `${id} ${typeFaults.join('; ')}`)
           if (tab === 'fixtures' && lens === 'poster') {
             const faults = rackControlFaults(await rackControls(page))
             assert.deepEqual(faults, [], `${id} ${faults.join('; ')}`)
@@ -4187,7 +4275,7 @@ export async function provePoster(browser, origins, fixtures, out, results, cont
         assert.ok(metrics.markers.every((m, i) => m.width === 44 && m.height === 44 && m.y === metrics.markers[0].y && m.x === metrics.markers[0].x + 44 * i), id)
         assert.equal(metrics.markers[7].right - metrics.markers[0].left, 352, id)
         if (width === 360) assert.equal(metrics.markers[0].left, 4, id)
-        assert.deepEqual([metrics.markerArt.width, metrics.markerArt.height, metrics.opener.height, metrics.weekRow.height, metrics.reading.height], [36, 22, 156, 44, 190], id)
+        assert.deepEqual([metrics.markerArt.width, metrics.markerArt.height, metrics.opener.height, metrics.weekRow.height, metrics.reading.height], [34, 22, 156, 44, 190], id)
         assert.ok(metrics.spines.every(s => s.width >= 44 && [176, 190].includes(s.height)), id)
         const widths = metrics.spines.map(spine => spine.width)
         assert.ok(Math.max(...widths) - Math.min(...widths) <= 1 / 64, id + ' equal-width spines')
@@ -4400,6 +4488,7 @@ async function main() {
     steps.poster = []
     await provePoster(browser, origins, fixtures, out, steps.poster, weekRun.contrast)
     steps.chrome = await proveChrome(browser, origins)
+    steps.fallbackLockup = await proveFallbackLockup(browser, origins)
     steps.feedback = await proveFeedback(browser, origins)
     steps.banner = await proveBanner(browser, origins, out)
     steps.pins = await proveTablePins(browser, origins, anchor)

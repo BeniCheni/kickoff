@@ -7,9 +7,12 @@ function Spine({ book, reading, upcoming = false, onSelect }: { book: MatchdayBo
   // FT-1129 may break after its hyphen in the narrowest spine; line breaking forbids a break
   // between a hyphen and a digit, so the opportunity is marked. The text is unchanged.
   const [series, number] = catalogueNumber(book.date).split('-')
+  // Two words are wider than a phone spine: READING, and "matches" on the next week's spine.
+  // Each is its own element so that only the word is squeezed (shell.css); the copy is unchanged.
+  const [tally, noun] = count.toLowerCase().split(' ')
   return <button type="button" onClick={event => onSelect?.(book, event.currentTarget)} className="book-spine" data-date={book.date} data-reading={reading || undefined} data-upcoming={upcoming || undefined}>
-    <span className="spine-head">FT{reading && <small>NOW READING</small>}</span>
-    {upcoming ? <span className="spine-next">Next week · {posterDayTitle(book.date)} · {count.toLowerCase()}</span>
+    <span className="spine-head">FT{reading && <small>NOW <span className="spine-word" data-word="reading">READING</span></small>}</span>
+    {upcoming ? <span className="spine-next">Next week · {posterDayTitle(book.date)} · {tally} <span className="spine-word" data-word={noun}>{noun}</span></span>
       : <span className="spine-title">{title}</span>}
     <span className="spine-foot">{series}-<wbr />{number}{!upcoming && <>{' '}<span>{count}</span></>}</span>
   </button>
