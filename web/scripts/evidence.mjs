@@ -341,11 +341,56 @@ function overlaps(a, b) {
 
 const near = (a, b) => Math.abs(a - b) <= EPSILON
 
+/**
+ * The Rack's controls as a reader meets them: Pause, the two arrows where a fine pointer
+ * shows them, and every marker. Each is a full 44 × 44 hit area, no two overlap, and with a
+ * fine pointer both arrows are there. Pass 1 #9 narrowed the arrows to 20 px and the gates
+ * passed; they now measure them.
+ */
+export function rackControlFaults(rack) {
+  if (!rack) return []
+  const faults = hitAreaFaults(rack.controls)
+  const arrows = rack.controls.filter(box => box.kind === 'step').length
+  if (rack.fine && rack.markers > 1 && arrows !== 2) faults.push(`${arrows} arrows shown to a fine pointer, expected 2`)
+  if (!rack.fine && arrows) faults.push(`${arrows} arrows shown to a coarse pointer`)
+  const markerBoxes = rack.controls.filter(box => box.kind === 'marker')
+  if (markerBoxes.length !== rack.markers) faults.push(`${markerBoxes.length} markers measured, ${rack.markers} drawn`)
+  // Pass 1 #6: the arrows flank the markers wherever the markers and both arrows fit.
+  const steps = rack.controls.filter(box => box.kind === 'step')
+  if (rack.fine && steps.length === 2 && markerBoxes.length && (rack.markers + 2) * HIT <= rack.room + EPSILON) {
+    const [previous, next] = steps, first = markerBoxes[0], last = markerBoxes.at(-1)
+    const flank = near(previous.top, first.top) && near(next.top, first.top) &&
+      previous.right <= first.left + EPSILON && next.left >= last.right - EPSILON
+    if (!flank) faults.push(`the arrows leave the row of ${rack.markers} markers, which has room for them in ${rack.room.toFixed(2)} px`)
+  }
+  return faults
+}
+
+/** The Rack's visible controls, measured. Null where the week has no Rack. */
+export async function rackControls(page) {
+  return page.evaluate(() => {
+    const controls = document.querySelector('.rack-controls')
+    if (!controls) return null
+    const kinds = { 'rack-stop': 'stop', 'rack-step': 'step', 'rack-marker': 'marker' }
+    return {
+      fine: matchMedia('(hover: hover) and (pointer: fine)').matches,
+      markers: controls.querySelectorAll('.rack-marker').length,
+      room: controls.getBoundingClientRect().width,
+      controls: [...controls.querySelectorAll('.rack-stop, .rack-step, .rack-marker')].filter(el => el.checkVisibility()).map(el => {
+        const r = el.getBoundingClientRect()
+        const kind = kinds[el.classList[0]]
+        return { kind, name: kind + ' ' + (el.dataset.step ?? el.getAttribute('aria-label') ?? el.innerText.trim()), left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width, h: r.height }
+      }),
+    }
+  })
+}
+
 /** The control row, then the tab row. `tabs` is the shell's own set: three online, two offline. */
 export function expectedControls(tabs = ['Fixtures', 'Table', 'Moments']) {
   return [
-    // From 600 px the motion control prints its name beside the disc, so its width is the label's.
-    { name: /^(Stop|Start) motion$/, label: 'Stop motion | Start motion', row: 'controls', w: null },
+    // From 600 px the motion control prints its name beside the disc, so its width is the
+    // label's. Below 600 it is the 44 × 44 disc the handoff draws (bandFaults).
+    { name: /^(Stop|Start) motion$/, label: 'Stop motion | Start motion', row: 'controls', w: null, narrowW: HIT },
     { name: /^(Dark|Light) mode$/, label: 'Dark mode | Light mode', row: 'controls', w: HIT },
     { name: /^Poster$/, label: 'Poster', row: 'controls', w: 57 },
     { name: /^Ledger$/, label: 'Ledger', row: 'controls', w: 57 },
@@ -425,8 +470,9 @@ export function bandFaults(band, { tabs, current } = {}) {
       else if (row && (control.top < row.top - EPSILON || control.bottom > row.bottom + EPSILON)) {
         faults.push(`${control.name} at ${control.top.toFixed(2)} to ${control.bottom.toFixed(2)} leaves the ${want.row} row`)
       }
-      if (!near(control.h, HIT) || (want.w !== null && !near(control.w, want.w))) {
-        faults.push(`${control.name} hit area is ${control.w.toFixed(2)}×${control.h.toFixed(2)}, expected ${want.w ?? 'at least 44'}×${HIT}`)
+      const w = want.w ?? (band.innerWidth < 600 ? want.narrowW ?? null : null)
+      if (!near(control.h, HIT) || (w !== null && !near(control.w, w))) {
+        faults.push(`${control.name} hit area is ${control.w.toFixed(2)}×${control.h.toFixed(2)}, expected ${w ?? 'at least 44'}×${HIT}`)
       }
       const before = band.controls[i - 1]
       if (before && before.row === control.row && control.left < before.left) faults.push(`${control.name} is drawn before ${before.name}`)
@@ -2120,6 +2166,10 @@ export async function runMatrix(browser, { origins, out, anchor, contrast = fals
                 ...(box.drawn ? { drawn: { w: Math.round(box.drawn.w * 100) / 100, h: box.drawn.h, top: box.drawn.top, bottom: box.drawn.bottom, underline: box.drawn.underline } } : {}),
               })),
             })
+          }
+          if (tab === 'fixtures' && lens === 'poster') {
+            const faults = rackControlFaults(await rackControls(page))
+            assert.deepEqual(faults, [], `${id} ${faults.join('; ')}`)
           }
           if (tab === 'table') assert.ok(await page.$('[data-table-picker]'), id)
           if (tab === 'moments') {
@@ -4079,6 +4129,18 @@ export async function provePoster(browser, origins, fixtures, out, results, cont
     results.push({ id: app + '-first-marker', box: await proveFirstMarker(browser, inputUrl) })
     results.push({ id: app + '-rotation-switch', presses: await proveRackInput(browser, inputUrl) })
     results.push({ id: app + '-rack-gestures', ...await proveRackGestures(browser, origin + '/?date=' + heavy) })
+    // One competition's books on the full week: fewer markers, so the arrows flank them at
+    // phone widths too (Pass 1 #6). The full week's eight fall back at 360 and 390.
+    for (const width of [360, 390]) {
+      const { context, page } = await openPage(browser, origin + '/?only=ucl&date=' + heavy, 'light', width)
+      try {
+        const rack = await rackControls(page)
+        assert.ok(rack && rack.markers < 7, `${app} only=ucl ${width}: ${rack?.markers} markers`)
+        const faults = rackControlFaults(rack)
+        assert.deepEqual(faults, [], `${app} only=ucl ${width}: ${faults.join('; ')}`)
+        results.push({ id: `${app}-rack-few-${width}`, markers: rack.markers, controls: rack.controls.map(({ name, left, top, w, h }) => ({ name, left, top, w, h })) })
+      } finally { await context.close() }
+    }
     results.push({ id: app + '-accessibility-tree', ...await captureRackAccessibility(browser, origin, heavy, app, out) })
     for (const width of [390, 1000]) results.push({ id: app + '-title-swap-' + width,
       ...await proveRackCrossing(browser, origin, heavy, width) })
@@ -4135,6 +4197,8 @@ export async function provePoster(browser, origins, fixtures, out, results, cont
         assert.deepEqual(metrics.rackOrder, metrics.fine
           ? ['rack-stop', 'rack-step', ...markersInOrder, 'rack-step', 'rack-face-hit']
           : ['rack-stop', ...markersInOrder, 'rack-face-hit'], id)
+        const rackFaults = rackControlFaults(await rackControls(page))
+        assert.deepEqual(rackFaults, [], `${id} ${rackFaults.join('; ')}`)
         if (width === 360) for (const box of metrics.readingFooter.filter(box => box.width)) {
           assert.ok(box.left >= metrics.reading.left && box.right <= metrics.reading.right, id + ' reading footer')
         }

@@ -43,8 +43,10 @@ releases.
 ### Added
 
 - **The Rack answers a mouse and a keyboard.** Where the pointer is a mouse or trackpad, a
-  previous and a next button flank the Rack, each named for the book it will show, and the
-  cursor shows the Rack can be dragged. The left and right arrow keys step it while focus is
+  previous and a next button flank the markers, each named for the book it will show, and the
+  cursor shows the Rack can be dragged. On a narrow window the arrows stay beside the markers
+  whenever both fit on one row; a full week's markers take the row to themselves, and the
+  arrows move up beside Pause. The left and right arrow keys step it while focus is
   inside it; from the cover, focus moves with the book, so Enter opens the book now shown. A
   sideways trackpad swipe steps one book per gesture, even one that drifts up or down on the
   way, and a vertical scroll still scrolls the page. The hint reads "Click to open · drag or ← →" with a mouse and "Tap to open

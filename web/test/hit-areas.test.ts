@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { DESKTOP_TABLE_CONTROLS, DESKTOP_TABLE_SORTS, TABLE_FOOT_LAST, TABLE_LEAGUE_KEYS, bandFaults, dotFaults, firstFrameFaults, focusFaults, handoffFaults, heldResults, hitAreaFaults, leagueFaults, longestLeague, momentsPaintFaults, nextCellFaults, pinFaults, revealFaults, ringDepth, ringPaintFaults, ringPixels, sortFaults, sortOrder, sweepFaults, tabFaults, columnFaults, tableHitFaults, tableStateFaults } from '../scripts/evidence.mjs'
+import { DESKTOP_TABLE_CONTROLS, DESKTOP_TABLE_SORTS, TABLE_FOOT_LAST, TABLE_LEAGUE_KEYS, bandFaults, dotFaults, firstFrameFaults, focusFaults, handoffFaults, heldResults, hitAreaFaults, leagueFaults, rackControlFaults, longestLeague, momentsPaintFaults, nextCellFaults, pinFaults, revealFaults, ringDepth, ringPaintFaults, ringPixels, sortFaults, sortOrder, sweepFaults, tabFaults, columnFaults, tableHitFaults, tableStateFaults } from '../scripts/evidence.mjs'
 
 const box = (name: string, left: number, top: number, w: number, h = 44) => ({ name, left, top, right: left + w, bottom: top + h, w, h })
 
@@ -950,13 +950,53 @@ test('the empty page’s hit areas are its six tabs and nothing else', () => {
   expect(tableHitFaults([...tabs, at('row', '160', 0, 520, 360, 91)], { layout: 'empty', clubs: 0 })).toEqual(['1 row hit area, expected 0'])
 })
 
-test('the motion control may widen to print its name, but never below 44 × 44', () => {
+/** The band at a desktop width: the same rows and controls, in a 1000 px page. */
+function wideBand() {
+  const wide = band()
+  wide.box = { ...wide.box, width: 1000 }
+  wide.innerWidth = 1000
+  return wide
+}
+
+test('the motion control widens to print its name from 600 px, and is 44 × 44 below it', () => {
   // From 600 px "Stop motion" is printed beside the disc: the hit area is the label's width.
-  const labelled = band()
+  const labelled = wideBand()
   labelled.controls[0] = { ...box('Stop motion', 100, 0, 150), row: 'controls' }
   for (const [i, left] of [[1, 250], [2, 294], [3, 351]] as const) labelled.controls[i] = { ...labelled.controls[i]!, left, right: left + labelled.controls[i]!.w }
   expect(bandFaults(labelled)).toEqual([])
-  const narrow = band()
+  const narrow = wideBand()
   narrow.controls[0] = { ...box('Stop motion', 116, 0, 40), row: 'controls' }
   expect(bandFaults(narrow)).toContain('Stop motion 40.00×44.00')
+  // Below 600 the disc is the hit area: Pass 1 #17 widened only it to 56 px at 390.
+  const phone = band()
+  phone.box = { ...phone.box, width: 390 }
+  phone.innerWidth = 390
+  phone.controls[0] = { ...box('Stop motion', 104, 0, 56), row: 'controls' }
+  expect(bandFaults(phone)).toContain('Stop motion hit area is 56.00×44.00, expected 44×44')
+  phone.controls[0] = { ...box('Stop motion', 116, 0, 44), row: 'controls' }
+  expect(bandFaults(phone)).toEqual([])
+})
+
+test('the Rack’s Pause, arrows and markers are each 44 × 44, and none overlaps another', () => {
+  const at = (kind: string, name: string, left: number, top: number, w = 44, h = 44) => ({ kind, name: `${kind} ${name}`, left, right: left + w, top, bottom: top + h, w, h })
+  // Three markers flanked by both arrows under Pause, as a fine pointer shows them at 390.
+  const markers = [0, 1, 2].map(i => at('marker', String(i), 129 + 44 * i, 44))
+  const rack = { fine: true, markers: 3, room: 390, controls: [at('stop', 'Pause', 120, 0, 130), at('step', 'previous', 85, 44), ...markers, at('step', 'next', 261, 44)] }
+  expect(rackControlFaults(rack)).toEqual([])
+  // Pass 1 #6: the arrows on Pause's row, though the markers' row has room for them.
+  const above = { ...rack, controls: [at('stop', 'Pause', 120, 0, 130), at('step', 'previous', 76, 0), ...markers, at('step', 'next', 250, 0)] }
+  expect(rackControlFaults(above)).toEqual(['the arrows leave the row of 3 markers, which has room for them in 390.00 px'])
+  // Eight markers and two arrows need 440 px: at 390 the arrows may go above.
+  const eight = Array.from({ length: 8 }, (_, i) => at('marker', String(i), 19 + 44 * i, 44))
+  expect(rackControlFaults({ fine: true, markers: 8, room: 390, controls: [at('stop', 'Pause', 130, 0, 130), at('step', 'previous', 86, 0), ...eight, at('step', 'next', 260, 0)] })).toEqual([])
+  // Pass 1 #9's mutation: each arrow 20 px wide, pulled over its neighbour by a negative margin.
+  const narrow = { ...rack, controls: [rack.controls[0]!, at('step', 'previous', 109, 44, 20), ...markers, at('step', 'next', 261, 44, 20)] }
+  expect(rackControlFaults(narrow)).toEqual(['step previous 20.00×44.00', 'step next 20.00×44.00'])
+  const overlapping = { ...rack, controls: [rack.controls[0]!, at('step', 'previous', 100, 44), ...markers, at('step', 'next', 261, 44)] }
+  expect(rackControlFaults(overlapping)).toContain('step previous overlaps marker 0')
+  // An arrow hidden from a mouse is a fault; on touch there are none to measure.
+  expect(rackControlFaults({ ...rack, controls: rack.controls.slice(0, -1) })).toEqual(['1 arrows shown to a fine pointer, expected 2'])
+  expect(rackControlFaults({ ...rack, fine: false, controls: [rack.controls[0]!, ...markers] })).toEqual([])
+  expect(rackControlFaults({ ...rack, controls: rack.controls.slice(0, 3) })).toContain('1 markers measured, 3 drawn')
+  expect(rackControlFaults(null)).toEqual([])
 })

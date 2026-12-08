@@ -1741,13 +1741,56 @@ body:has(.poster-rack) { container-type: inline-size; }
     .rack-controls[data-many] .rack-markers { width: auto; }
     .poster-rack .rack-controls[data-many] .rack-marker { flex: 0 0 44px; max-width: none; }
   }
-  /* A narrow window keeps every marker 44 px wide on a row of its own, so the arrows
-     flank Pause and the hint on the row above. */
+  /* Under 480 px, Pause and the hint take the first row. The arrows flank the markers on
+     the second wherever the actual markers and both arrows fit, (markers + 2) × 44 px: up
+     to six markers at 360 px. */
   @container poster-rack (width < 480px) {
-    .rack-step[data-step='previous'] { order: -2; }
-    .rack-stop, .rack-hint { order: -1; }
-    .rack-markers { order: 1; width: 100%; }
-    .rack-controls .rack-marker { flex: 1 1 0; min-width: 0; max-width: 44px; }
+    .poster-rack .rack-controls[data-markers]::before { content: ''; order: 1; flex-basis: 100%; height: 0; }
+    .poster-rack .rack-controls[data-markers] :is(.rack-step, .rack-markers) { order: 1; }
+    .poster-rack .rack-controls[data-markers] .rack-markers { width: auto; }
+    .poster-rack .rack-controls[data-markers] .rack-marker { flex: 0 0 44px; max-width: none; }
+  }
+  /* Where they do not fit, every marker keeps its row of its own, and the arrows flank Pause
+     and the hint on the row above. */
+  @container poster-rack (width < 440px) {
+    .poster-rack .rack-controls[data-markers='8']::before { content: none; }
+    .poster-rack .rack-controls[data-markers='8'] .rack-step { order: 0; }
+    .poster-rack .rack-controls[data-markers='8'] .rack-step[data-step='previous'] { order: -2; }
+    .poster-rack .rack-controls[data-markers='8'] :is(.rack-stop, .rack-hint) { order: -1; }
+    .poster-rack .rack-controls[data-markers='8'] .rack-markers { order: 1; width: 100%; }
+    .poster-rack .rack-controls[data-markers='8'] .rack-marker { flex: 1 1 0; min-width: 0; max-width: 44px; }
+  }
+  @container poster-rack (width < 396px) {
+    .poster-rack .rack-controls[data-markers='7']::before { content: none; }
+    .poster-rack .rack-controls[data-markers='7'] .rack-step { order: 0; }
+    .poster-rack .rack-controls[data-markers='7'] .rack-step[data-step='previous'] { order: -2; }
+    .poster-rack .rack-controls[data-markers='7'] :is(.rack-stop, .rack-hint) { order: -1; }
+    .poster-rack .rack-controls[data-markers='7'] .rack-markers { order: 1; width: 100%; }
+    .poster-rack .rack-controls[data-markers='7'] .rack-marker { flex: 1 1 0; min-width: 0; max-width: 44px; }
+  }
+  @container poster-rack (width < 352px) {
+    .poster-rack .rack-controls[data-markers='6']::before { content: none; }
+    .poster-rack .rack-controls[data-markers='6'] .rack-step { order: 0; }
+    .poster-rack .rack-controls[data-markers='6'] .rack-step[data-step='previous'] { order: -2; }
+    .poster-rack .rack-controls[data-markers='6'] :is(.rack-stop, .rack-hint) { order: -1; }
+    .poster-rack .rack-controls[data-markers='6'] .rack-markers { order: 1; width: 100%; }
+    .poster-rack .rack-controls[data-markers='6'] .rack-marker { flex: 1 1 0; min-width: 0; max-width: 44px; }
+  }
+  @container poster-rack (width < 308px) {
+    .poster-rack .rack-controls[data-markers='5']::before { content: none; }
+    .poster-rack .rack-controls[data-markers='5'] .rack-step { order: 0; }
+    .poster-rack .rack-controls[data-markers='5'] .rack-step[data-step='previous'] { order: -2; }
+    .poster-rack .rack-controls[data-markers='5'] :is(.rack-stop, .rack-hint) { order: -1; }
+    .poster-rack .rack-controls[data-markers='5'] .rack-markers { order: 1; width: 100%; }
+    .poster-rack .rack-controls[data-markers='5'] .rack-marker { flex: 1 1 0; min-width: 0; max-width: 44px; }
+  }
+  @container poster-rack (width < 264px) {
+    .poster-rack .rack-controls[data-markers='4']::before { content: none; }
+    .poster-rack .rack-controls[data-markers='4'] .rack-step { order: 0; }
+    .poster-rack .rack-controls[data-markers='4'] .rack-step[data-step='previous'] { order: -2; }
+    .poster-rack .rack-controls[data-markers='4'] :is(.rack-stop, .rack-hint) { order: -1; }
+    .poster-rack .rack-controls[data-markers='4'] .rack-markers { order: 1; width: 100%; }
+    .poster-rack .rack-controls[data-markers='4'] .rack-marker { flex: 1 1 0; min-width: 0; max-width: 44px; }
   }
 }
 .rack-hint[data-hidden], [data-motion='off'] .rack-hint { visibility: hidden; }

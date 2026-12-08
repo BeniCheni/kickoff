@@ -194,7 +194,7 @@ export function PosterRack({
     }}
     onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}
     className="poster-rack" role="region" aria-roledescription="carousel" aria-label="The Rack">
-    <div className="rack-controls" data-many={slides.length > 4 || undefined}>
+    <div className="rack-controls" data-many={slides.length > 4 || undefined} data-markers={slides.length}>
       {/* With motion on, Pause and Play stop and restart this Rack. With motion off, the
           button is the band's own Start motion, so a reader at the Rack can start it. The
           name is the action the press will take; the attribute on <html> picks the state
