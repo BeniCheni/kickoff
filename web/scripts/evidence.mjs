@@ -2026,16 +2026,18 @@ export async function proveFirstFrame(browser, origins) {
       const later = [...(after.hydrated ? [] : ['the app never ran']), ...firstFrameFaults({ ...after, hydrated: false }), ...handoffFaults('hydrated', since(after))]
       assert.deepEqual(later, [], `${id} after hydration: ${later.join('; ')}`)
       assert.equal(after.scrollWidth, after.innerWidth, id)
-      // A wrap after the handoff. The page goes to the matrix width where the band stands
-      // at its other height, and the app's observer has to publish that by itself.
+      // A wrap after the handoff. The page goes to a width where the band stands at its other
+      // height, and the app's observer has to publish that by itself. Since the fix pack's type
+      // floor the band is one height through 390 and the other from 600, so 600 is the crossing
+      // for a phone width; the Table there is still its phone layout.
       let wrapped = null
-      for (const across of [390, 360]) {
+      for (const across of [390, 360, 600]) {
         if (across === width || wrapped) continue
         await page.setViewport({ width: across, height: 844, deviceScaleFactor: 1 })
         const state = await read(across)
         if (!near(state.band.bottom, after.band.bottom)) wrapped = { width: across, ...state }
       }
-      assert.ok(wrapped, `${id} the band stands ${after.band.bottom.toFixed(2)} tall at ${width}, at 390 and at 360: there was no wrap to cross`)
+      assert.ok(wrapped, `${id} the band stands ${after.band.bottom.toFixed(2)} tall at ${width}, at 390, at 360 and at 600: there was no wrap to cross`)
       const across = [...firstFrameFaults({ ...wrapped, hydrated: false }), ...handoffFaults('wrapped', since(wrapped))]
       assert.deepEqual(across, [], `${id} taken to ${wrapped.width} after hydration: ${across.join('; ')}`)
       assert.equal(wrapped.scrollWidth, wrapped.innerWidth, `${id} at ${wrapped.width}`)
@@ -2743,8 +2745,9 @@ export async function assertBundledDrawnText(page, id, index) {
     function inspect(node, text, values) {
       const parent = node.parentElement
       if (!parent || !values) return
-      // Weekday labels in fixture summaries can spell Table codes (SUN, MON).
-      if (weekdaySummary.test(text) && parent.closest('.more-stories, .week-count, .week-gap')) return
+      // Weekday labels in fixture summaries and on the Rack's markers can spell Table
+      // codes (SUN, MON). A marker prints markerLabel(): its book's Brooklyn weekday, never snapshot text.
+      if (weekdaySummary.test(text) && parent.closest('.more-stories, .week-count, .week-gap, .rack-marker')) return
       const css = getComputedStyle(parent)
       let box = parent
       // display:contents parents set the text style without having their own box.
@@ -3517,7 +3520,7 @@ export async function proveMotion(browser, origins, out) {
           const resting = await page.evaluate(() => {
             const cover = document.querySelector('.rack-slide[data-position="center"]')
             return { date: cover.dataset.date, title: cover.querySelector('.book-title').textContent,
-              marker: document.querySelector('.rack-marker[data-resting] b').textContent,
+              marker: document.querySelector('.rack-marker[data-resting]').getAttribute('aria-label').split(',')[0],
               reading: document.querySelector('.book-spine[data-reading]').dataset.date }
           })
           assert.deepEqual([resting.date, resting.reading, resting.marker], [nextBook, nextBook, resting.title], label)
@@ -3770,14 +3773,15 @@ async function proveRackInput(browser, url, disk = false) {
       const stop = await page.$('.rack-stop')
       const motion = () => page.evaluate(() => document.documentElement.dataset.motion)
       assert.equal(await motion(), disk ? 'off' : 'on')
+      const saved = await page.evaluate(() => localStorage.getItem('kickoff-motion'))
       const box = await pressRackControl(page, stop, method)
-      assert.equal(await motion(), 'off')
       if (disk) {
+        assert.equal(await motion(), 'off')
         assert.ok(await stop.evaluate(el => el.matches(':disabled')))
         const band = await page.$('.motion-control')
         assert.ok(await band.evaluate(el => el.matches(':disabled')))
         await pressRackControl(page, band, method)
-        for (const [control, name] of [[stop, 'START ROTATION'], [band, 'Start motion']]) {
+        for (const [control, name] of [[stop, 'START MOTION'], [band, 'Start motion']]) {
           const ax = await page.accessibility.snapshot({ root: control, interestingOnly: false })
           assert.deepEqual([ax.role, ax.name, ax.disabled], ['button', name, true])
         }
@@ -3789,6 +3793,16 @@ async function proveRackInput(browser, url, disk = false) {
         assert.equal(await page.evaluate(() => localStorage.getItem('kickoff-motion')), 'on')
         assert.deepEqual(await page.evaluate(() => window.diskMotionWrites), [])
       } else {
+        // The Rack's Pause holds the Rack for this visit (ruling 2, 7 Dec 2026): the site's
+        // motion and the saved choice stay as they were, and Play turns it again.
+        assert.equal(await motion(), 'on')
+        assert.match(await stop.evaluate(el => el.innerText.trim()), /^play$/i)
+        assert.equal(await page.evaluate(() => localStorage.getItem('kickoff-motion')), saved)
+        await pressRackControl(page, stop, method)
+        assert.match(await stop.evaluate(el => el.innerText.trim()), /^pause$/i)
+        // The band's control is the one saved preference.
+        await pressRackControl(page, await page.$('.motion-control'), method)
+        assert.equal(await motion(), 'off')
         assert.equal(await page.evaluate(() => localStorage.getItem('kickoff-motion')), 'off')
         assert.match(await page.$eval('.motion-control', el => el.innerText), /Start motion/i)
       }
@@ -3946,7 +3960,8 @@ export async function provePoster(browser, origins, fixtures, out, results, cont
             markers: all('.rack-marker'), markerArt: rect('.rack-marker span'), opener: rect('.part-plate'), weekRow: rect('.week-row'),
             spines: all('.book-spine'), reading: rect('.book-spine[data-reading]'), shelf: rect('.book-shelf'), rows: all('.poster-part .fixture-row').map(box => box.height),
             cover: document.querySelector('.rack-slide[data-position="center"]').dataset.date,
-            rackOrder: [...document.querySelectorAll('.poster-rack button')].filter(el => el.tabIndex >= 0 && !el.disabled).map(el => el.className),
+            rackOrder: [...document.querySelectorAll('.poster-rack button')].filter(el => el.tabIndex >= 0 && !el.disabled && el.offsetWidth).map(el => el.className),
+            fine: matchMedia('(hover: hover) and (pointer: fine)').matches,
             readingFooter: [...document.querySelector('.book-spine[data-reading] .spine-foot').childNodes].map(node => {
               const range = document.createRange()
               range.selectNodeContents(node)
@@ -3961,12 +3976,16 @@ export async function provePoster(browser, origins, fixtures, out, results, cont
         assert.ok(metrics.markers.every((m, i) => m.width === 44 && m.height === 44 && m.y === metrics.markers[0].y && m.x === metrics.markers[0].x + 44 * i), id)
         assert.equal(metrics.markers[7].right - metrics.markers[0].left, 352, id)
         if (width === 360) assert.equal(metrics.markers[0].left, 4, id)
-        assert.deepEqual([metrics.markerArt.width, metrics.markerArt.height, metrics.opener.height, metrics.weekRow.height, metrics.reading.height], [34, 22, 156, 44, 190], id)
+        assert.deepEqual([metrics.markerArt.width, metrics.markerArt.height, metrics.opener.height, metrics.weekRow.height, metrics.reading.height], [36, 22, 156, 44, 190], id)
         assert.ok(metrics.spines.every(s => s.width >= 44 && [176, 190].includes(s.height)), id)
         const widths = metrics.spines.map(spine => spine.width)
         assert.ok(Math.max(...widths) - Math.min(...widths) <= 1 / 64, id + ' equal-width spines')
         assert.ok(metrics.rows.length && metrics.rows.every(height => height >= 44), id + ' contents rows')
-        assert.deepEqual(metrics.rackOrder, ['rack-stop', ...Array(8).fill('rack-marker'), 'rack-face-hit'], id)
+        // With a mouse or trackpad the previous and next arrows flank the markers (F5); on touch they are hidden.
+        const markersInOrder = Array(8).fill('rack-marker')
+        assert.deepEqual(metrics.rackOrder, metrics.fine
+          ? ['rack-stop', 'rack-step', ...markersInOrder, 'rack-step', 'rack-face-hit']
+          : ['rack-stop', ...markersInOrder, 'rack-face-hit'], id)
         if (width === 360) for (const box of metrics.readingFooter.filter(box => box.width)) {
           assert.ok(box.left >= metrics.reading.left && box.right <= metrics.reading.right, id + ' reading footer')
         }
@@ -4025,9 +4044,11 @@ export async function provePoster(browser, origins, fixtures, out, results, cont
             date: d.dataset.weekDate ?? null,
             hidden: (said => said ? Number(said[1]) : null)(/^(\d+) hidden by filters$/.exec(d.querySelector('.week-hidden')?.textContent ?? '')) })) }))
         assert.deepEqual(hiddenWeekFaults(lens, week, weekDayCounts(fixtures, date)), [], id)
-        assert.ok(week.h <= (lens === 'poster' ? 510.5 : 450), id)
+        // Heights as measured at the fix pack's 12px floor (were 450 for the Ledger, and 35.5 or 52
+        // for a Poster day, at 10–11px): one line, or two where the line wraps at 360.
+        assert.ok(week.h <= (lens === 'poster' ? 510.5 : 462), id)
         if (lens === 'poster') {
-          assert.ok(week.days.length && week.days.every(d => /0 MATCHES.*hidden by filters/.test(d.line) && [35.5, 52].includes(d.h)), id)
+          assert.ok(week.days.length && week.days.every(d => /0 MATCHES.*hidden by filters/.test(d.line) && [38.5, 56.5].includes(d.h)), id)
           assert.equal(await page.$$eval('.rack-slide', els => els.map(el => el.dataset.date).join()), 'register', id)
           assert.equal(await page.$('.book-spine'), null, id)
         }
@@ -4072,7 +4093,8 @@ export async function proveBookStates(browser, out, results, contrasts) {
       const all = await page.$$eval(specimen + ' [data-book-case]', els => Object.fromEntries(els.map(el => [el.dataset.bookCase, el.textContent])))
       const note = await page.$eval('[data-book-case="day-note"] .band-clocks small', el =>
         [el.textContent, el.dataset.voice, getComputedStyle(el).fontSize, getComputedStyle(el).fontFamily])
-      assert.deepEqual(note.slice(0, 3), ['(Sun, next day)', 'muted', '10px'], id)
+      // The cover band's small clock is 13px on a phone since the fix pack's type floor (was 10px).
+      assert.deepEqual(note.slice(0, 3), ['(Sun, next day)', 'muted', '13px'], id)
       assert.match(note[3], /Mono/i, id)
       assert.match(all.singular, /1 MATCH · FIRST 3:00 PM ET/)
       assert.match(all.unset, /FIRST KICKOFF NOT SET/)
