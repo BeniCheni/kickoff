@@ -3501,6 +3501,10 @@ export async function proveMotion(browser, origins, out) {
           }, kickoff - 1000, dates[index])
           const entry = '.rack-slide[data-position="center"] [data-band-fixture="' + fixture.id + '"]'
           await page.waitForSelector(entry + ' .band-clocks')
+          // Before the kickoff the resting marker prints the book's own weekday.
+          const before = await page.evaluate(restingFacts)
+          assert.deepEqual([before.date, before.reading, before.legend, before.marker],
+            [dates[index], dates[index], printedWeekday(dates[index]), before.title], `${label} before the kickoff`)
           await page.evaluate(() => document.fonts.ready)
           await page.mouse.move(4, 600)
           await new Promise((resolve) => setTimeout(resolve, 400))
@@ -3517,14 +3521,11 @@ export async function proveMotion(browser, origins, out) {
           // The original slide keeps the result and the resting cover follows the clock.
           const state = '[data-band-fixture="' + fixture.id + '"] .band-result'
           await page.waitForFunction(sel => document.querySelector(sel)?.textContent === 'KICKED OFF', {}, state)
-          const resting = await page.evaluate(() => {
-            const cover = document.querySelector('.rack-slide[data-position="center"]')
-            return { date: cover.dataset.date, title: cover.querySelector('.book-title').textContent,
-              marker: document.querySelector('.rack-marker[data-resting]').getAttribute('aria-label').split(',')[0],
-              reading: document.querySelector('.book-spine[data-reading]').dataset.date }
-          })
-          assert.deepEqual([resting.date, resting.reading, resting.marker], [nextBook, nextBook, resting.title], label)
-          clockProof = { from: dates[index], resting, kickoff: fixture.kickoffUtc, pinned: new Date(kickoff - 1000).toISOString(), elapsedMs: Math.round(elapsed), advanced: 'KICKED OFF' }
+          const resting = await page.evaluate(restingFacts)
+          // The cover, the reading spine, the printed weekday and the spoken title all move.
+          assert.deepEqual([resting.date, resting.reading, resting.legend, resting.marker],
+            [nextBook, nextBook, printedWeekday(nextBook), resting.title], label)
+          clockProof = { from: dates[index], before, resting, kickoff: fixture.kickoffUtc, pinned: new Date(kickoff - 1000).toISOString(), elapsedMs: Math.round(elapsed), advanced: 'KICKED OFF' }
           if (spec.id === 'stored-on') {
             writeFileSync(path.join(out, `motion-stopped-${app}-a.png`), first)
             writeFileSync(path.join(out, `motion-stopped-${app}-b.png`), second)
@@ -3546,6 +3547,22 @@ export async function proveMotion(browser, origins, out) {
     console.log(`motion ${app}: ${MOTION_SPECS.length} cases passed`)
   }
   return cases
+}
+
+/** What the resting book shows: its cover's date and title, the weekday its marker prints,
+ *  the title its marker's name leads with, and the reading spine's date. */
+function restingFacts() {
+  const cover = document.querySelector('.rack-slide[data-position="center"]')
+  const marker = document.querySelector('.rack-marker[data-resting]')
+  return { date: cover.dataset.date, title: cover.querySelector('.book-title').textContent,
+    legend: marker.querySelector('b').textContent,
+    marker: marker.getAttribute('aria-label').split(',')[0],
+    reading: document.querySelector('.book-spine[data-reading]').dataset.date }
+}
+
+/** The three capitals a marker prints for a calendar date, worked out apart from the app. */
+function printedWeekday(date) {
+  return ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][new Date(date + 'T12:00:00Z').getUTCDay()]
 }
 
 /** Measure the open disclosure, including its disabled action, in the actual page measure. */

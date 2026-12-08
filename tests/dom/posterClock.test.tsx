@@ -63,16 +63,18 @@ it('moves the resting cover, marker and reading spine together at the last kicko
     const { container } = render(<ClockedPoster />)
     const resting = () => [
       container.querySelector<HTMLElement>('.rack-slide[data-position="center"]')?.dataset.date,
-      // The marker prints its weekday; its name still leads with the book's title.
+      // What a sighted reader sees on the resting marker: its weekday, in capitals.
+      container.querySelector('.rack-marker[data-resting] b')?.textContent,
+      // What a screen reader hears: the name still leads with the book's title.
       container.querySelector('.rack-marker[data-resting]')?.getAttribute('aria-label')?.split(',')[0],
       container.querySelector<HTMLElement>('.book-spine[data-reading]')?.dataset.date,
     ]
-    const tuesday = ['2026-11-24', 'The First Night', '2026-11-24']
+    const tuesday = ['2026-11-24', 'TUE', 'The First Night', '2026-11-24']
     expect(resting()).toEqual(tuesday)
     tick(1050)
     expect(resting()).toEqual(tuesday)
     tick(2 * 60 * 60 * 1000)
-    expect(resting()).toEqual(['2026-11-25', 'The Second Night', '2026-11-25'])
+    expect(resting()).toEqual(['2026-11-25', 'WED', 'The Second Night', '2026-11-25'])
   } finally {
     release()
   }
