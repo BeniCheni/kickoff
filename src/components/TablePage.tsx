@@ -276,7 +276,7 @@ export function TablePage() {
         )}
         <div className={`sticky top-0 z-10 grid h-[44px] ${DESKTOP_COLS} register-labels register-labels-wide`}>
           <div />
-          <div className="pl-2">Pos</div>
+          <div className="pl-1">Pos</div>
           <div />
           <div className="register-head-club">Club</div>
           {/* Six columns sort, and each of those is a button. W, D and L do not, so they are

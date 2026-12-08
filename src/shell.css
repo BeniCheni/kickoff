@@ -1207,10 +1207,13 @@ button.register-row {
   font-size: 13px;
   line-height: 22px;
 }
+/* The desktop Pos column is 34px. A two-digit rank at 15px and a 12px move glyph fit in it
+   with 4px of lead and a 3px gap; the head's "Pos" moves with the lead (pl-1). */
 .register-pos-wide {
   flex-direction: row;
   justify-content: flex-start;
-  gap: 4px;
+  gap: 3px;
+  padding-left: 4px;
 }
 .register-move {
   font-size: 12px;
@@ -1228,18 +1231,20 @@ button.register-row {
   align-items: center;
   gap: 6px;
 }
+/* The club code is a label in a box, at the 12px floor: a four-letter code (ROMA, LYON) at
+   12px with 2px sides measures 34.8px, inside the 36px column on the phone and the desk. */
 .register-tile {
   flex: none;
   box-sizing: border-box;
   min-width: 32px;
-  padding: 1px 3px;
+  padding: 1px 2px;
   border: 1.5px solid var(--fb-pulp-ink);
   border-radius: 3px;
   font-family: 'Kickoff Mono', ui-monospace, 'SF Mono', monospace;
   font-weight: 600;
-  font-size: 13px;
+  font-size: 12px;
   line-height: 17px;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
   text-align: center;
 }
 .register-name {
@@ -1817,6 +1822,9 @@ body:has(.poster-rack) { container-type: inline-size; }
 }
 @container (width < 48px) {
   .spine-foot span { transform: scaleX(.7); }
+  /* On a phone the 12px catalogue number and count are wider than the spine, so they wrap,
+     after the hyphen and at the space, rather than shrinking under the floor. */
+  .spine-foot { white-space: normal; }
 }
 .book-spine[data-upcoming] { border-style: dashed; color: var(--fb-cover-muted); }
 .spine-next { margin: auto 0; font: 400 12px/1.35 var(--fb-mono); letter-spacing: -.02em; }

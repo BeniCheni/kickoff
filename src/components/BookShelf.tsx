@@ -4,11 +4,14 @@ import { posterDayTitle } from '../lib/time'
 function Spine({ book, reading, upcoming = false, onSelect }: { book: MatchdayBook; reading: boolean; upcoming?: boolean; onSelect?: (book: MatchdayBook, source: HTMLButtonElement) => void }) {
   const title = COVER_LIBRARY[book.closed ? 'closed' : book.slot][0]
   const count = matchCount(book.shown.length)
+  // FT-1129 may break after its hyphen in the narrowest spine; line breaking forbids a break
+  // between a hyphen and a digit, so the opportunity is marked. The text is unchanged.
+  const [series, number] = catalogueNumber(book.date).split('-')
   return <button type="button" onClick={event => onSelect?.(book, event.currentTarget)} className="book-spine" data-date={book.date} data-reading={reading || undefined} data-upcoming={upcoming || undefined}>
     <span className="spine-head">FT{reading && <small>NOW READING</small>}</span>
     {upcoming ? <span className="spine-next">Next week · {posterDayTitle(book.date)} · {count.toLowerCase()}</span>
       : <span className="spine-title">{title}</span>}
-    <span className="spine-foot">{catalogueNumber(book.date)}{!upcoming && <>{' '}<span>{count}</span></>}</span>
+    <span className="spine-foot">{series}-<wbr />{number}{!upcoming && <>{' '}<span>{count}</span></>}</span>
   </button>
 }
 
