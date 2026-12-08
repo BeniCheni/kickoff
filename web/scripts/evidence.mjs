@@ -2852,7 +2852,7 @@ async function assertBundledFaceSites(page, id, sites) {
   return rendered.filter(row => row.count)
 }
 
-function bundledTextIndex(snapshot) {
+export function bundledTextIndex(snapshot) {
   const facesByText = new Map()
   for (const [face, texts] of bundledFaceTexts(snapshot)) {
     for (const raw of texts) {
@@ -2883,9 +2883,13 @@ export async function assertBundledDrawnText(page, id, index) {
     function inspect(node, text, values) {
       const parent = node.parentElement
       if (!parent || !values) return
-      // Weekday labels in fixture summaries and on the Rack's markers can spell Table
-      // codes (SUN, MON). A marker prints markerLabel(): its book's Brooklyn weekday, never snapshot text.
-      if (weekdaySummary.test(text) && parent.closest('.more-stories, .week-count, .week-gap, .rack-marker')) return
+      // Weekday labels in fixture summaries can spell Table codes (SUN, MON).
+      if (weekdaySummary.test(text) && parent.closest('.more-stories, .week-count, .week-gap')) return
+      // So can a Rack marker's legend, which prints markerLabel(): its book's Brooklyn weekday
+      // or REG, never snapshot text. Only that exact legend, holding exactly that, is let
+      // through (#449 Pass 1, #18): "MON 3" there, or MON anywhere else, is still scanned.
+      if (/^(?:MON|TUE|WED|THU|FRI|SAT|SUN|REG)$/.test(text) && parent.matches('.rack-marker > span > b')
+        && parent.childNodes.length === 1) return
       const css = getComputedStyle(parent)
       let box = parent
       // display:contents parents set the text style without having their own box.
