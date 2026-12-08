@@ -1,6 +1,7 @@
 import { afterEach } from 'vitest'
 import { cleanup } from '@testing-library/react'
 import { installMatchMedia } from './rig'
+import { releaseRack } from '../../src/lib/rackPause'
 
 /**
  * Runs before every DOM test file (vite.config.ts → the `dom` project's `setupFiles`).
@@ -23,4 +24,7 @@ afterEach(() => {
   delete document.documentElement.dataset.motion
   document.documentElement.className = ''
   installMatchMedia()
+  // The Rack's visit pause lives in module memory, as it does in a document; each test is a
+  // fresh visit.
+  releaseRack()
 })

@@ -6,6 +6,7 @@ import {
   writeStoredMotion,
   type Motion,
 } from './motion'
+import { releaseRack } from './rackPause'
 
 /**
  * Motion for the shell. The initializer reads the pre-paint attribute, so the
@@ -37,6 +38,7 @@ export function useMotionController() {
       if (session.current || readStoredMotion(key)) return
       const next = resolveMotionFromEnvironment()
       document.documentElement.dataset.motion = next
+      releaseRack()
       setMotion(next)
     }
     media.addEventListener('change', onChange)
@@ -50,6 +52,8 @@ export function useMotionController() {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     // Start under reduced motion is for this visit only.
     if (!(next === 'on' && reduced)) writeStoredMotion(motionStorageKey(), next)
+    // The band's preference overrules the Rack's visit pause, even when the Rack is away.
+    releaseRack()
     setMotion(next)
   }
 

@@ -90,7 +90,7 @@ it.each(['pointer', 'touch', 'focus'])('a single Pause stops the Rack for the vi
   expect(v.container.querySelector('[data-crossing]')).toBeNull()
 })
 
-it('Play resumes from the book shown with a fresh hold, and a remount turns again', () => {
+it('Play resumes from the book shown with a fresh hold, and a remount in the same visit stays paused', () => {
   vi.useFakeTimers()
   const v = render(<Rack />)
   const stop = rackButton(v)
@@ -107,13 +107,49 @@ it('Play resumes from the book shown with a fresh hold, and a remount turns agai
   expect(v.container.querySelector('[data-crossing]')).toBeNull()
   advance(2)
   expect(v.container.querySelector('[data-crossing]')).toBeTruthy()
-  // Nothing was stored: a fresh Rack turns on its own.
+  // Paused again, then the Rack goes away and comes back in the same document, as the
+  // Table and back does: the pause is the visit's, not the component's.
   fireEvent.click(stop)
   v.unmount()
   const again = render(<Rack />)
+  expect(rackWord(again)).toBe('Play')
+  advance(FIRST_HOLD + HOLD + 1)
+  expect(again.container.querySelector('[data-crossing]')).toBeNull()
+  // Nothing was stored for any of it.
+  expect(localStorage.getItem('kickoff-motion')).toBeNull()
+  fireEvent.click(rackButton(again))
   expect(rackWord(again)).toBe('Pause')
-  advance(FIRST_HOLD + 1)
+  advance(HOLD + 1)
   expect(again.container.querySelector('[data-crossing]')).toBeTruthy()
+})
+
+it('a new week keeps the Pause, and the band releases it even while the Rack is away', () => {
+  vi.useFakeTimers()
+  const setItem = vi.spyOn(Storage.prototype, 'setItem')
+  // FixturesPage keys the Rack by its week and books, so a new key is a new week's Rack.
+  const v = render(<Rack key="this week" />)
+  fireEvent.click(rackButton(v))
+  v.rerender(<Rack key="next week" />)
+  expect(rackWord(v)).toBe('Play')
+  advance(FIRST_HOLD + HOLD + 1)
+  expect(v.container.querySelector('[data-crossing]')).toBeNull()
+  expect(setItem).not.toHaveBeenCalled()
+  // On the Table the Rack is gone; the band stops motion and starts it again.
+  v.unmount()
+  function Band() {
+    const { motion, toggle } = useMotionController()
+    return <button onClick={toggle}>Band {motion}</button>
+  }
+  const table = render(<Band />)
+  fireEvent.click(table.getByText('Band on'))
+  fireEvent.click(table.getByText('Band off'))
+  table.unmount()
+  expect(setItem.mock.calls.map(([, value]) => value)).toEqual(['off', 'on'])
+  // Back on Fixtures, the preference has ruled: the Rack turns.
+  const back = render(<Rack key="next week" />)
+  expect(rackWord(back)).toBe('Pause')
+  advance(FIRST_HOLD + 1)
+  expect(back.container.querySelector('[data-crossing]')).toBeTruthy()
 })
 
 it('suspends mid-crossing while hidden or outside the viewport, resuming without catch-up', () => {

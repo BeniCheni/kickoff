@@ -16,11 +16,12 @@ releases.
   calibration plan proposed "Motion on" / "Motion off"; the control says what pressing it
   will do instead, because a button's visible words should be the name it is spoken by.
 - **The Rack has its own Pause.** The Rack's button now reads "Pause" with a pause glyph and
-  stops the Rack for this visit only; "Play" turns it again with a fresh hold, and a reload
-  turns it too. With motion off for the site it reads "Start motion" and does what the band's
+  stops the Rack for this visit only, through a change of week and a trip to the Table and
+  back; "Play" turns it again with a fresh hold, and a reload turns it too. Nothing is saved.
+  With motion off for the site it reads "Start motion" and does what the band's
   control does. This amends the 13 Nov 2026 ruling that the app has one motion control: the
   band keeps the saved preference, the Rack gains a pause for the visit, and the preference
-  overrides the pause. A pointer resting on the Rack, a finger on it or keyboard focus inside
+  overrides the pause: any change to it, made anywhere, lets the Rack turn again. A pointer resting on the Rack, a finger on it or keyboard focus inside
   it still make it wait.
 - **The Rack loops and moves sooner.** It waits 4 seconds before its first turn (was 9) and
   holds each book 5 seconds (was 7), then turns from the last book back to the first for as

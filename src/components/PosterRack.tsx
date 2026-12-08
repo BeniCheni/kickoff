@@ -10,6 +10,7 @@ import { COVER_LIBRARY, type MatchdayBook } from '../lib/lensSelectors'
 import type { Motion } from '../lib/motion'
 import { bookCalendar } from '../lib/time'
 import { markerLabel } from '../lib/rackMarkers'
+import { holdRack, releaseRack, useRackHeld } from '../lib/rackPause'
 import { BookCover } from './BookCover'
 import { Glyph } from './glyphs'
 
@@ -57,12 +58,11 @@ export function PosterRack({
     window.clearTimeout(releaseTimer.current)
     releaseTimer.current = window.setTimeout(() => setTouchHeld(false), HOLD)
   }
-  // The Rack's own pause, for this visit only: nothing is stored, and a reload turns it
-  // again. The band's motion preference still rules: with motion off the Rack never turns,
-  // and turning motion on again starts it unpaused.
-  const [held, setHeld] = useState(false)
-  const [heldUnder, setHeldUnder] = useState(motion)
-  if (heldUnder !== motion) { setHeldUnder(motion); setHeld(false) }
+  // The Rack's own pause, for this visit only. It lives above the Rack, so a new week or
+  // the Table and back keeps it; nothing is stored, and a reload turns it again. The band's
+  // motion preference still rules: with motion off the Rack never turns, and turning
+  // motion on again starts it unpaused.
+  const held = useRackHeld(motion)
   const paused = hovered || focused || touchHeld || held
   const rotation = useRackRotation(root, slides.length, rest, motion, paused || locked || opening)
   const index = locked ? rest : rotation.index
@@ -170,8 +170,8 @@ export function PosterRack({
           before paint, as the band's control does. */}
       <button type="button" className="rack-stop" disabled={motion === 'off' && !toggleMotion} onClick={() => {
         if (motion === 'off') { toggleMotion?.(); return }
-        if (!held) { setHeld(true); return }
-        setHeld(false)
+        if (!held) { holdRack(motion); return }
+        releaseRack()
         rotation.select(index)
       }}>
         <span className="rack-stop-label">

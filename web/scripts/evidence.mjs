@@ -3770,7 +3770,7 @@ async function pressRackControl(page, control, method) {
   return before
 }
 
-async function proveRackInput(browser, url, disk = false) {
+export async function proveRackInput(browser, url, disk = false) {
   const records = []
   function seedDisk() {
     if (!sessionStorage.getItem('rack-test-seeded')) {
@@ -3792,6 +3792,7 @@ async function proveRackInput(browser, url, disk = false) {
       assert.equal(await motion(), disk ? 'off' : 'on')
       const saved = await page.evaluate(() => localStorage.getItem('kickoff-motion'))
       const box = await pressRackControl(page, stop, method)
+      let pausedAway = null
       if (disk) {
         assert.equal(await motion(), 'off')
         assert.ok(await stop.evaluate(el => el.matches(':disabled')))
@@ -3813,10 +3814,27 @@ async function proveRackInput(browser, url, disk = false) {
         // The Rack's Pause holds the Rack for this visit (ruling 2, 7 Dec 2026): the site's
         // motion and the saved choice stay as they were, and Play turns it again.
         assert.equal(await motion(), 'on')
-        assert.match(await stop.evaluate(el => el.innerText.trim()), /^play$/i)
+        const word = () => page.$eval('.rack-stop', el => el.innerText.trim())
+        assert.match(await word(), /^play$/i)
         assert.equal(await page.evaluate(() => localStorage.getItem('kickoff-motion')), saved)
-        await pressRackControl(page, stop, method)
-        assert.match(await stop.evaluate(el => el.innerText.trim()), /^pause$/i)
+        // The visit is the document, not the Rack: a week away and back, and the Table and
+        // back, remount the Rack and keep its Pause. Pass 1 #1 found both lost it.
+        await page.evaluate(() => { window.rackVisit = 'same' })
+        pausedAway = await rackRoundTrips(page)
+        assert.ok(pausedAway.every(trip => /^play$/i.test(trip.word)), JSON.stringify(pausedAway))
+        assert.equal(await page.evaluate(() => window.rackVisit), 'same', `${method}: the round trips left the document`)
+        assert.equal(await page.evaluate(() => localStorage.getItem('kickoff-motion')), saved)
+        // A reload is a new visit: the Rack turns again, and nothing was saved for either.
+        await page.reload({ waitUntil: 'load' })
+        await page.waitForSelector('.rack-stop')
+        assert.match(await word(), /^pause$/i)
+        assert.equal(await page.evaluate(() => window.rackVisit), undefined)
+        assert.equal(await page.evaluate(() => localStorage.getItem('kickoff-motion')), saved)
+        const again = await page.$('.rack-stop')
+        await pressRackControl(page, again, method)
+        assert.match(await word(), /^play$/i)
+        await pressRackControl(page, again, method)
+        assert.match(await word(), /^pause$/i)
         // The band's control is the one saved preference.
         await pressRackControl(page, await page.$('.motion-control'), method)
         assert.equal(await motion(), 'off')
@@ -3825,10 +3843,33 @@ async function proveRackInput(browser, url, disk = false) {
       }
       assert.deepEqual(errors, [])
       assert.deepEqual(escaped, [])
-      records.push({ method, box })
+      records.push({ method, box, ...(!disk && { pausedAway }) })
     } finally { await context.close() }
   }
   return records
+}
+
+/** Next week and back, then the Table and back, reading the Rack's button after each. */
+async function rackRoundTrips(page) {
+  const trips = []
+  const read = async (trip) => trips.push({ trip, address: await page.evaluate(() => location.search),
+    word: await page.$eval('.rack-stop', el => el.innerText.trim()) })
+  const tab = (name) => page.evaluate(name => [...document.querySelectorAll('.imprint-tabs button, .imprint-tabs a')]
+    .find(el => el.textContent.trim().toLowerCase() === name).click(), name)
+  const address = await page.evaluate(() => location.search)
+  await page.click('.week-next')
+  await page.waitForFunction(was => location.search !== was, {}, address)
+  if (await page.$('.rack-stop')) await read('next week')
+  await page.click('.week-prev')
+  await page.waitForFunction(was => location.search === was || new URLSearchParams(location.search).get('date') === new URLSearchParams(was).get('date'), {}, address)
+  await page.waitForSelector('.rack-stop')
+  await read('week back')
+  await tab('table')
+  await page.waitForFunction(() => !document.querySelector('.poster-rack'))
+  await tab('fixtures')
+  await page.waitForSelector('.rack-stop')
+  await read('table and back')
+  return trips
 }
 
 async function proveFirstMarker(browser, url) {
