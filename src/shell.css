@@ -1828,6 +1828,20 @@ body:has(.poster-rack) { container-type: inline-size; }
 }
 .book-spine[data-upcoming] { border-style: dashed; color: var(--fb-cover-muted); }
 .spine-next { margin: auto 0; font: 400 12px/1.35 var(--fb-mono); letter-spacing: -.02em; }
+/* Two single words are wider than a phone spine at 12px: READING in the reading spine's head
+   (42.59px) and "matches" on the upcoming spine (48.73px). Each is centred on its spine and
+   squeezed only as far as it needs to sit inside the spine's border, as the count is (ruled
+   7 Dec 2026). The steps are each spine's inner width at 360, 375 and 390, and each factor is
+   the inner width at the step's narrow end over the word's width. */
+@container (width < 42.6px) {
+  .spine-head small { position: relative; left: 50%; width: min-content; translate: -50%; transform: scaleX(var(--fit)); --fit: .981; }
+}
+@container (width < 41.8px) { .spine-head small { --fit: .939; } }
+@container (width < 48.8px) {
+  .spine-next { position: relative; left: 50%; width: min-content; translate: -50%; transform: scaleX(var(--fit)); --fit: .937; }
+}
+@container (width < 45.7px) { .spine-next { --fit: .898; } }
+@container (width < 43.8px) { .spine-next { --fit: .861; } }
 .shelf-note { padding: 9px; font: 400 12px/1.5 var(--fb-mono); color: var(--fb-cover-muted); }
 @media (max-width: 400px) {
   .book-shelf:has(.book-spine:nth-child(8)) { width: calc(100cqw - 8px); margin-inline-start: calc(50% - 50cqw + 4px); }
