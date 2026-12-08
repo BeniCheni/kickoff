@@ -2083,11 +2083,16 @@ export function momentsPaintFaults(paint) {
   return faults
 }
 
+// Phone, the one desktop width the clearing set, and two wide desktops: the reading
+// step from 1024 px has to hold at 1440 and 1920 with no sideways scroll.
+export const MATRIX_WIDTHS = [360, 375, 390, 1000, 1440, 1920]
+const MATRIX_CELLS = 2 * 2 * 2 * 3 * MATRIX_WIDTHS.length
+
 export async function runMatrix(browser, { origins, out, anchor, contrast = false }, result = emptyMatrix()) {
   const { cells, legacy, measurements, contrast: contrastCells } = result
   for (const [app, origin] of Object.entries(origins)) {
     for (const lens of ['poster', 'ledger']) for (const theme of ['light', 'dark']) {
-      for (const tab of ['fixtures', 'table', 'moments']) for (const width of [360, 375, 390, 1000]) {
+      for (const tab of ['fixtures', 'table', 'moments']) for (const width of MATRIX_WIDTHS) {
         const id = `${app}-${lens}-${theme}-${tab}-${width}`
         const { context, page, errors } = await openPage(browser, `${origin}/?lens=${lens}&tab=${tab}&date=${anchor}`, theme, width)
         try {
@@ -2129,7 +2134,7 @@ export async function runMatrix(browser, { origins, out, anchor, contrast = fals
           cells.push(cellReceipt(id, state, errors))
         } finally { await context.close() }
       }
-      console.log(`${app} ${lens} ${theme}: 12 cells passed`)
+      console.log(`${app} ${lens} ${theme}: ${3 * MATRIX_WIDTHS.length} cells passed`)
     }
     for (const search of ['?lens=broadcast', '?view=month']) {
       const { context, page, errors } = await openPage(browser, `${origin}/${search}`, 'light', 390)
@@ -3034,7 +3039,7 @@ export async function runClearing({ out = '/tmp/kickoff-clearing' } = {}) {
     writeFileSync(path.join(dir, 'receipt.json'), JSON.stringify({ origins, cells, legacy, measurements }, null, 2))
     await browser.close()
   }
-  assert.equal(cells.length, 96)
+  assert.equal(cells.length, MATRIX_CELLS)
   console.log(JSON.stringify({ cells: cells.length, legacy, measurements }, null, 2))
   return { cells, legacy, measurements }
 }
@@ -4168,7 +4173,7 @@ async function main() {
     steps.verifiers = await proveVerifiers(browser, origins)
     steps.first = await proveFirstFrame(browser, origins)
     await runMatrix(browser, { origins, out, anchor, contrast: true }, matrix)
-    assert.equal(matrix.cells.length, 96)
+    assert.equal(matrix.cells.length, MATRIX_CELLS)
     await captureWeeks(browser, { origins, out, weeks, contrast: true }, weekRun)
     steps.weekControls = await proveWeekControls(browser, origins, anchor, out, weekRun.contrast)
     steps.ledgerCounts = await proveLedgerCounts(browser, origins, weeks.heavy.monday, fixtures)
