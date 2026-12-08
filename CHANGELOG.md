@@ -45,9 +45,11 @@ releases.
 - **The Rack answers a mouse and a keyboard.** Where the pointer is a mouse or trackpad, a
   previous and a next button flank the Rack, each named for the book it will show, and the
   cursor shows the Rack can be dragged. The left and right arrow keys step it while focus is
-  inside it, and a sideways trackpad swipe steps one book per gesture; a vertical scroll still
-  scrolls the page. The hint reads "Click to open · drag or ← →" with a mouse and "Tap to open
-  · swipe" on a touch screen. A phone's swipe and tap are unchanged.
+  inside it; from the cover, focus moves with the book, so Enter opens the book now shown. A
+  sideways trackpad swipe steps one book per gesture, even one that drifts up or down on the
+  way, and a vertical scroll still scrolls the page. The hint reads "Click to open · drag or ← →" with a mouse and "Tap to open
+  · swipe" on a touch screen. A phone's swipe and tap are unchanged, except that the book a
+  swipe chooses now turns after its own 5-second hold, not after a second wait for the finger.
 - **The bench reports every governor's first second.** The frame bench now reports each
   decorative governor's first-second samples, its p95 and any long animation frames that
   overlapped it, whether or not the governor stilled the layer.

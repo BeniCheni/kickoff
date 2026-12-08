@@ -3849,6 +3849,96 @@ export async function proveRackInput(browser, url, disk = false) {
   return records
 }
 
+// The hold as src/lib/rackRotation.ts rules it, read from its text, as rack-crossing.mjs does.
+const RACK_HOLD = Number(readFileSync(new URL('../../src/lib/rackRotation.ts', import.meta.url), 'utf8')
+  .match(/export const HOLD = (\d+)/)?.[1] ?? NaN)
+
+/**
+ * The Rack's keyboard, trackpad and swipe paths, as Pass 1 drove them on #449. → from the
+ * centre opener keeps focus on the new centre opener, and Enter opens the book now shown.
+ * A sideways wheel gesture that drifts vertical in its middle steps once and never holds the
+ * vertical events, and a separate gesture steps again. A committed swipe gets one fresh hold
+ * from the lift; a resting finger that scrolls the page waits a hold after it lifts first.
+ */
+export async function proveRackGestures(browser, url) {
+  const record = {}
+  let { context, page } = await openPage(browser, url, 'light', 390)
+  try {
+    await page.focus('.rack-stop')
+    await page.mouse.move(30, 250)
+    record.wheel = await page.evaluate(async () => {
+      const faces = document.querySelector('.rack-faces'), allowed = []
+      const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
+      const shown = () => [...document.querySelectorAll('.rack-marker')].findIndex(el => el.hasAttribute('aria-current'))
+      const wheel = (deltaX, deltaY) => faces.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaX, deltaY }))
+      const start = shown()
+      for (const [dx, dy] of [[46, 1], ...Array.from({ length: 12 }, () => [2, 10]), [46, 1]]) { allowed.push(wheel(dx, dy)); await delay(20) }
+      const mixed = shown()
+      await delay(400)
+      for (let i = 0; i < 3; i++) { wheel(20, 0); await delay(16) }
+      return { start, mixed, separate: shown(), count: document.querySelectorAll('.rack-marker').length, allowed }
+    })
+    const { start, mixed, separate, count, allowed } = record.wheel
+    assert.equal(mixed, (start + 1) % count, `${url}: a sideways gesture with a vertical middle stepped ${start}→${mixed}`)
+    assert.deepEqual(allowed.slice(1, 13), Array(12).fill(true), `${url}: a vertical wheel event was held`)
+    assert.equal(separate, (mixed + 1) % count, `${url}: a separate gesture did not step`)
+    const focus = () => page.evaluate(() => {
+      const el = document.activeElement
+      return { lane: el.closest('.rack-slide')?.dataset.position, tabIndex: el.tabIndex,
+        shown: document.querySelector('.rack-slide[data-position="center"]').dataset.date }
+    })
+    await page.focus('.rack-slide[data-position="center"] .rack-face-hit')
+    const before = await focus()
+    await page.keyboard.press('ArrowRight')
+    const stepped = await focus()
+    assert.notEqual(stepped.shown, before.shown, `${url}: → did not step`)
+    assert.deepEqual([stepped.lane, stepped.tabIndex], ['center', 0], `${url}: focus left the centre opener on →`)
+    await page.keyboard.press('Enter')
+    await page.waitForSelector('.opened-book [data-week-date]')
+    assert.equal(await page.$eval('.opened-book [data-week-date]', el => el.dataset.weekDate), stepped.shown, `${url}: Enter opened another book`)
+    record.keys = { before, stepped }
+  } finally { await context.close() }
+  for (const kind of ['swipe', 'rest']) {
+    ;({ context, page } = await openPage(browser, url, 'light', 390, { touch: true }))
+    try {
+      const [x, y] = await page.evaluate(() => {
+        const faces = document.querySelector('.rack-faces')
+        faces.scrollIntoView({ block: 'center' })
+        window.rackCross = null
+        document.addEventListener('touchend', () => { window.rackLift = performance.now() }, { capture: true })
+        new MutationObserver(() => {
+          if (window.rackLift && window.rackCross === null && faces.hasAttribute('data-crossing')) window.rackCross = performance.now() - window.rackLift
+        }).observe(faces, { attributes: true, attributeFilter: ['data-crossing'] })
+        const r = faces.getBoundingClientRect()
+        return [r.x + r.width / 2, r.y + r.height / 2]
+      })
+      const shownMarker = () => page.$eval('.rack-marker[aria-current]', el => el.getAttribute('aria-label'))
+      const first = await shownMarker()
+      const cdp = await page.createCDPSession()
+      // A resting finger stays a second, then drags the page a little and lifts: not a tap,
+      // which would open the book, and not a swipe.
+      const path = kind === 'swipe' ? [['touchStart', 40, 0], ['touchMove', 16, 0], ['touchMove', -40, 0], ['touchEnd', 0, 0]]
+        : [['touchStart', 0, 0], ['touchMove', 0, -12], ['touchMove', 0, -30], ['touchEnd', 0, 0]]
+      for (const [type, dx, dy] of path) {
+        await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x + dx, y: y + dy }] })
+        await new Promise(resolve => setTimeout(resolve, kind === 'rest' && type === 'touchStart' ? 1000 : 20))
+      }
+      const chosen = await shownMarker()
+      await page.waitForFunction(() => window.rackCross !== null, { timeout: 16_000 })
+      const crossAt = await page.evaluate(() => window.rackCross)
+      if (kind === 'swipe') {
+        assert.notEqual(chosen, first, `${url}: the swipe chose nothing`)
+        assert.ok(crossAt > RACK_HOLD - 100 && crossAt < RACK_HOLD + 600, `${url}: a swipe's first crossing came ${crossAt} ms after the lift`)
+      } else {
+        assert.equal(chosen, first, `${url}: a resting finger chose a book`)
+        assert.ok(crossAt > RACK_HOLD, `${url}: a resting finger's first crossing came ${crossAt} ms after the lift`)
+      }
+      record[kind] = { first, chosen, crossAtMs: Math.round(crossAt) }
+    } finally { await context.close() }
+  }
+  return record
+}
+
 /** Next week and back, then the Table and back, reading the Rack's button after each. */
 async function rackRoundTrips(page) {
   const trips = []
@@ -3988,6 +4078,7 @@ export async function provePoster(browser, origins, fixtures, out, results, cont
     results.push({ id: app + '-first-cover', ...await proveFirstCover(browser, inputUrl) })
     results.push({ id: app + '-first-marker', box: await proveFirstMarker(browser, inputUrl) })
     results.push({ id: app + '-rotation-switch', presses: await proveRackInput(browser, inputUrl) })
+    results.push({ id: app + '-rack-gestures', ...await proveRackGestures(browser, origin + '/?date=' + heavy) })
     results.push({ id: app + '-accessibility-tree', ...await captureRackAccessibility(browser, origin, heavy, app, out) })
     for (const width of [390, 1000]) results.push({ id: app + '-title-swap-' + width,
       ...await proveRackCrossing(browser, origin, heavy, width) })

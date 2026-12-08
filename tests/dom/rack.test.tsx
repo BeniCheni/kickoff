@@ -252,6 +252,27 @@ it('commits a horizontal drag, springs back below threshold, and ignores vertica
   expect(first.hasAttribute('aria-current')).toBe(false)
 })
 
+it.each(['pointer', 'touch'])('gives a committed swipe one fresh hold when the %s release comes first', first => {
+  vi.useFakeTimers()
+  const v = render(<Rack />)
+  const rack = v.getByRole('region')
+  const faces = v.container.querySelector('.rack-faces')!
+  const at = (x: number) => ({ pointerType: 'touch', pointerId: 1, isPrimary: true, button: 0, clientX: x, clientY: 100 })
+  advance(1000)
+  fireEvent.touchStart(faces)
+  fireEvent.pointerDown(faces, at(200))
+  fireEvent.pointerMove(faces, at(140))
+  if (first === 'pointer') { fireEvent.pointerUp(faces, at(140)); fireEvent.touchEnd(faces, { touches: [] }) }
+  else { fireEvent.touchEnd(faces, { touches: [] }); fireEvent.pointerUp(faces, at(140)) }
+  expect(v.container.querySelector('.rack-marker[aria-current]')).toBe(v.container.querySelectorAll('.rack-marker')[1])
+  expect(rack.querySelector<HTMLElement>('.rack-marker[aria-current] .rack-hold')?.style.animationPlayState).toBe('running')
+  // One hold from the release, not the finger's wait and then a hold.
+  advance(HOLD - 1)
+  expect(v.container.querySelector('[data-crossing]')).toBeNull()
+  advance(2)
+  expect(v.container.querySelector('[data-crossing]')).toBeTruthy()
+})
+
 it('opens all rows, keeps the resting marker, focuses the heading and restores the opener', () => {
   window.history.replaceState(null, '', '?date=' + date)
   const v = render(<FixturesPage lens="poster" today={date} motion="off" />)
@@ -547,6 +568,53 @@ describe('a Rack a mouse and a keyboard can drive', () => {
     advance(400)
     fireEvent.wheel(faces, { deltaX: 20 })
     expect(shown(v)).toBe(0)
+  })
+
+  it('counts a gesture that drifts vertical in its middle as one gesture', () => {
+    vi.useFakeTimers()
+    const v = render(<Rack />)
+    const faces = v.container.querySelector('.rack-faces')!
+    // Pass 1's stream: sideways, twelve mostly vertical events, sideways again, every gap
+    // well inside the settle. The vertical events still scroll the page.
+    for (let i = 0; i < 4; i++) { fireEvent.wheel(faces, { deltaX: 15, deltaY: 1 }); advance(16) }
+    expect(shown(v)).toBe(1)
+    for (let i = 0; i < 12; i++) { expect(fireEvent.wheel(faces, { deltaX: 2, deltaY: 30 })).toBe(true); advance(20) }
+    for (let i = 0; i < 4; i++) { fireEvent.wheel(faces, { deltaX: 15, deltaY: 1 }); advance(16) }
+    expect(shown(v)).toBe(1)
+    // A vertical scroll with no sideways gesture live leaves the next gesture free.
+    advance(400)
+    for (let i = 0; i < 12; i++) { fireEvent.wheel(faces, { deltaX: 0, deltaY: 30 }); advance(20) }
+    for (let i = 0; i < 4; i++) { fireEvent.wheel(faces, { deltaX: 15, deltaY: 1 }); advance(16) }
+    expect(shown(v)).toBe(2)
+  })
+
+  it('moves focus with a step from the centre opener, so Enter opens the book now shown', () => {
+    const onOpen = vi.fn()
+    const onRegister = vi.fn()
+    const v = render(<PosterRack books={books} now={META.lastSyncAt} resting={books[0]!.date} motion="on"
+      onOpen={onOpen} onRegister={onRegister} />)
+    const centre = () => v.container.querySelector<HTMLButtonElement>('.rack-slide[data-position="center"] .rack-face-hit')!
+    centre().focus()
+    fireEvent.keyDown(centre(), { key: 'ArrowRight' })
+    expect(shown(v)).toBe(1)
+    expect(document.activeElement).toBe(centre())
+    expect(centre().tabIndex).toBe(0)
+    expect(centre().getAttribute('aria-label')).toMatch(new RegExp(`^Open .*, 2 of ${books.length + 1}$`))
+    // Enter on a focused button is its click.
+    fireEvent.click(document.activeElement!)
+    expect(onOpen).toHaveBeenCalledTimes(1)
+    expect(onOpen.mock.calls[0]![0]).toBe(books[1])
+    // Back past the first book to the Register, and Enter goes to the Table.
+    fireEvent.keyDown(centre(), { key: 'ArrowLeft' })
+    fireEvent.keyDown(centre(), { key: 'ArrowLeft' })
+    expect(document.activeElement).toBe(centre())
+    fireEvent.click(document.activeElement!)
+    expect(onRegister).toHaveBeenCalledTimes(1)
+    // A step taken from a marker leaves focus on the marker.
+    const marker = v.container.querySelector<HTMLButtonElement>('.rack-marker')!
+    marker.focus()
+    fireEvent.keyDown(marker, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(marker)
   })
 
   it('names the inputs each device has, and puts the hint away when the Rack is paused', () => {
