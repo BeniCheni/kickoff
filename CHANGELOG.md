@@ -28,8 +28,9 @@ releases.
   long as it is on screen and the tab is visible. Choosing a book gives that book a fresh
   5-second hold.
 - **The +5 sits in the wordmark.** The mark moved from the band's tools to beside the name,
-  as Beni ruled on 7 Dec 2026 (the boards set it at the end of the controls), and it is drawn
-  unframed, as on the boards. It is a picture, not a control. While the band's fonts load, or
+  and it is drawn unframed. Both follow Beni's ruling of 7 Dec 2026, "Move it into the
+  wordmark, without the framed-button box."; the boards set it, framed, at the end of the
+  controls. It is a picture, not a control. While the band's fonts load, or
   where they are refused, the name and its strap keep to their one row beside it.
 - **The Rack's markers name the day.** Each marker prints its Brooklyn weekday, MON to SUN,
   or REG for the Register, at 12 px with no squeeze, on the handoff's 34 × 22 face inside a
