@@ -70,8 +70,10 @@ releases.
 - **Motion was easy to miss.** A Rack that made one slow pass and stopped, behind a control
   whose state had no visible words, read as a site with no motion at all. The changes above
   are the fix.
-- **Small type on the phone and desktop alike.** Before, more than half the characters on the
-  Poster, the Ledger and the Table were set under 12 px, at 390 px and at 1440 px wide.
+- **Small type on the phone and desktop alike.** Before, more than half the characters on
+  Fixtures, in the Poster and in the Ledger, were set under 12 px, at 390 px and at 1440 px
+  wide: 56–57% by the calibration plan's character-weighted scan, run on `cabfd7d` for the
+  23 Nov week. The Table had less small type, but still some.
 
 ### Deliberately not done
 
