@@ -82,10 +82,11 @@ The second edition's fix pack: the Rack loops, turns sooner, has its own Pause a
 
 ### Deliberately not done
 
-- **The frame governor is unchanged.** On this Mac the decorative layer stayed live in every
-  bench run, with a first-second p95 of 16.7–16.8 ms against the 17.5 ms budget, even with the
-  CPU slowed six times. The startup stalls seen on a phone did not reproduce, so there was no
-  cause to fix; the phone needs its own run.
+- **The frame governor is unchanged.** In the builder's bench runs, in headless Chrome on an
+  Apple M4 Mac, the decorative layer stayed live in every run, with a first-second p95 of
+  16.7–16.8 ms against the 17.5 ms budget, even with the CPU slowed six times. The startup
+  stalls seen on a phone did not reproduce, so there was no cause to fix; the phone needs its
+  own run.
 - **Moments' own type.** Moments' pages keep their own stylesheets, and some of their text is
   still under 12 px. Only the band it shares with Fixtures and the Table changed there.
 
