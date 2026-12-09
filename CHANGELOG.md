@@ -63,7 +63,7 @@ releases.
   overlapped it, whether or not the governor stilled the layer. A first second is complete
   when its frame intervals add to a second, as the governor counts them. A governor whose
   region went away before a full second is reported as partial, with the span it covered
-  and no p95.
+  and no p95, even one that left a single frame.
 
 ### Fixed
 

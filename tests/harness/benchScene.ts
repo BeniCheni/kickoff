@@ -81,9 +81,10 @@ function firstSecondOf(clock: Performance, region: string, stilledAt: number, st
   return { firstSecond: firstSecondReport(samples, start, pointers, longFrames) }
 }
 
-/** Every governor that reached a verdict, stilled or not, so a live run reports its p95 too. */
+/** Every governor that left a mark, stilled or not, so a live run reports its p95 too. One
+ *  whose region went away after a single mark stays in, partial with no interval (#449 Pass 2.5, #22). */
 function governorsOf(clock: Performance, start: number, pointers: readonly (readonly [number, number])[], longFrames: readonly PerformanceEntry[]) {
-  return [...governorSamples(clock)].filter(([, times]) => times.length >= 2).map(([name, times]) => ({
+  return [...governorSamples(clock)].map(([name, times]) => ({
     region: name.slice(0, name.lastIndexOf('-')),
     ...firstSecondReport(times, start, pointers, longFrames),
   }))

@@ -61,6 +61,15 @@ it('reports a governor that never finished its first second as partial, with no 
   expect(judged.complete && judged.p95Ms).toBeCloseTo(16.7, 3)
 })
 
+it('keeps a governor that left a single mark, with no measured interval and no p95', () => {
+  // Pass 2.5 #22: one rack-0 mark at 10 ms and the region gone. The report must say so, not drop it.
+  const result = decorationResult(clock([{ name: 'kickoff-bench-governor', startTime: 10, detail: 'rack-0' }]), 0, true)
+  expect(result.governors).toHaveLength(1)
+  expect(result.governors[0]).toMatchObject({ region: 'rack', startedMs: 10, samples: 0, complete: false, partialMs: 0, overBudget: [] })
+  expect(result.governors[0]).not.toHaveProperty('p95Ms')
+  expect(result.governors[0]).not.toHaveProperty('worstMs')
+})
+
 it('calls a first second complete exactly when the governor judged it, at the floating-point edge', () => {
   // Pass 2.5 #21: 61 frames from 24.1 ms at 60 Hz, rounded as Chrome rounds them. The intervals
   // sum to 1000, so the governor judges, but the last mark less the first is 999.9999999999999.
