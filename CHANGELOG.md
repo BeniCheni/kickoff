@@ -60,8 +60,10 @@ releases.
   swipe chooses now turns after its own 5-second hold, not after a second wait for the finger.
 - **The bench reports every governor's first second.** The frame bench now reports each
   decorative governor's first-second samples, its p95 and any long animation frames that
-  overlapped it, whether or not the governor stilled the layer. A governor whose region went
-  away before a full second is reported as partial, with the span it covered and no p95.
+  overlapped it, whether or not the governor stilled the layer. A first second is complete
+  when its frame intervals add to a second, as the governor counts them. A governor whose
+  region went away before a full second is reported as partial, with the span it covered
+  and no p95.
 
 ### Fixed
 

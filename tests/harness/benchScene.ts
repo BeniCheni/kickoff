@@ -1,5 +1,5 @@
 import { startPoster as startScene } from '../../src/lib/posterScene'
-import { frameStats } from '../../src/lib/decorativeTime'
+import { firstSecond, frameStats } from '../../src/lib/decorativeTime'
 
 const governorMark = 'bench-governor-still'
 
@@ -37,10 +37,11 @@ function governorSamples(clock: Performance) {
 
 /** The first second as the governor judged it: its p95, each frame over 17.5 ms with its
  *  time and whether a pointer was down, and (in Chrome) the long animation frames that
- *  overlapped it, with the scripts that ran in each. The governor judges only once its
- *  samples span a second (firstSecond in decorativeTime.ts). A region that went away
- *  sooner left a partial run: it is reported with its span and without a p95, which would
- *  read as a verdict the governor never reached (#449 Pass 1, #12). */
+ *  overlapped it, with the scripts that ran in each. The governor judges once its frame
+ *  intervals add to a second, so the samples are replayed through firstSecond() itself
+ *  rather than measured end to end, which can fall a rounding short (#449 Pass 2.5, #21).
+ *  A region that went away sooner left a partial run: it is reported with its span and
+ *  without a p95, which would read as a verdict the governor never reached (#449 Pass 1, #12). */
 function firstSecondReport(samples: number[], start: number, pointers: readonly (readonly [number, number])[], longFrames: readonly PerformanceEntry[]) {
   const intervals = samples.slice(1).map((end, i) => ({ begin: samples[i]!, end, durationMs: end - samples[i]! }))
   const stats = frameStats(intervals.map(frame => frame.durationMs))
@@ -48,7 +49,8 @@ function firstSecondReport(samples: number[], start: number, pointers: readonly 
   const script = (entry: LongFrameScript) => ({ invoker: entry.invoker, type: entry.invokerType,
     source: entry.sourceURL?.replace(/^https?:\/\/[^/]+/, '').replace(/\?.*$/, ''), fn: entry.sourceFunctionName || undefined,
     durationMs: round(entry.duration), forcedLayoutMs: entry.forcedStyleAndLayoutDuration ? round(entry.forcedStyleAndLayoutDuration) : undefined })
-  const complete = to - from >= 1000
+  const judge = firstSecond()
+  const complete = samples.map(at => judge(at)).at(-1) !== 'running'
   return {
     startedMs: round(from - start), samples: intervals.length,
     ...(complete ? { complete, p95Ms: round(stats.p95), worstMs: round(stats.worst) } : { complete, partialMs: round(to - from) }),

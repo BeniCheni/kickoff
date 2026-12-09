@@ -60,3 +60,17 @@ it('reports a governor that never finished its first second as partial, with no 
   expect(judged).toMatchObject({ region: 'rack', complete: true, samples: times.length - 1 })
   expect(judged.complete && judged.p95Ms).toBeCloseTo(16.7, 3)
 })
+
+it('calls a first second complete exactly when the governor judged it, at the floating-point edge', () => {
+  // Pass 2.5 #21: 61 frames from 24.1 ms at 60 Hz, rounded as Chrome rounds them. The intervals
+  // sum to 1000, so the governor judges, but the last mark less the first is 999.9999999999999.
+  const times = Array.from({ length: 61 }, (_, i) => Math.round((24.1 + i * 1000 / 60) * 10) / 10)
+  expect(times.at(-1)! - times[0]!).toBeLessThan(1000)
+  const judge = firstSecond()
+  expect(times.map(at => judge(at)).at(-1)).toBe('pass')
+  const result = decorationResult(clock(times.map(startTime => ({ name: 'kickoff-bench-governor', startTime, detail: 'rack-0' }))), 0, true)
+  const judged = result.governors[0]!
+  expect(judged).toMatchObject({ region: 'rack', complete: true, samples: 60 })
+  expect(judged).not.toHaveProperty('partialMs')
+  expect(judged.complete && judged.p95Ms).toBeCloseTo(16.7, 3)
+})
