@@ -8,6 +8,29 @@ releases.
 
 ## [Unreleased]
 
+## [0.6.2] — 2026-12-09
+
+The second edition's fix pack: the Rack loops, turns sooner, has its own Pause and answers a mouse and a keyboard, and no text on Fixtures or the Table is set under 12 px.
+
+### Added
+
+- **The Rack answers a mouse and a keyboard.** Where the pointer is a mouse or trackpad, a
+  previous and a next button flank the markers, each named for the book it will show, and the
+  cursor shows the Rack can be dragged. On a narrow window the arrows stay beside the markers
+  whenever both fit on one row; a full week's markers take the row to themselves, and the
+  arrows move up beside Pause. The left and right arrow keys step it while focus is
+  inside it; from the cover, focus moves with the book, so Enter opens the book now shown. A
+  sideways trackpad swipe steps one book per gesture, even one that drifts up or down on the
+  way, and a vertical scroll still scrolls the page. The hint reads "Click to open · drag or ← →" with a mouse and "Tap to open
+  · swipe" on a touch screen. A phone's swipe and tap are unchanged, except that the book a
+  swipe chooses now turns after its own 5-second hold, not after a second wait for the finger.
+- **The bench reports every governor's first second.** The frame bench now reports each
+  decorative governor's first-second samples, its p95 and any long animation frames that
+  overlapped it, whether or not the governor stilled the layer. A first second is complete
+  when its frame intervals add to a second, as the governor counts them. A governor whose
+  region went away before a full second is reported as partial, with the span it covered
+  and no p95, even one that left a single frame.
+
 ### Changed
 
 - **The band's motion control says what it does.** From 600 px wide it prints its name
@@ -47,25 +70,6 @@ releases.
 - **The evidence matrix covers wide desktops.** The two-app browser matrix runs at 1440 and
   1920 px as well, 144 cells in all.
 
-### Added
-
-- **The Rack answers a mouse and a keyboard.** Where the pointer is a mouse or trackpad, a
-  previous and a next button flank the markers, each named for the book it will show, and the
-  cursor shows the Rack can be dragged. On a narrow window the arrows stay beside the markers
-  whenever both fit on one row; a full week's markers take the row to themselves, and the
-  arrows move up beside Pause. The left and right arrow keys step it while focus is
-  inside it; from the cover, focus moves with the book, so Enter opens the book now shown. A
-  sideways trackpad swipe steps one book per gesture, even one that drifts up or down on the
-  way, and a vertical scroll still scrolls the page. The hint reads "Click to open · drag or ← →" with a mouse and "Tap to open
-  · swipe" on a touch screen. A phone's swipe and tap are unchanged, except that the book a
-  swipe chooses now turns after its own 5-second hold, not after a second wait for the finger.
-- **The bench reports every governor's first second.** The frame bench now reports each
-  decorative governor's first-second samples, its p95 and any long animation frames that
-  overlapped it, whether or not the governor stilled the layer. A first second is complete
-  when its frame intervals add to a second, as the governor counts them. A governor whose
-  region went away before a full second is reported as partial, with the span it covered
-  and no p95, even one that left a single frame.
-
 ### Fixed
 
 - **Motion was easy to miss.** A Rack that made one slow pass and stopped, behind a control
@@ -73,18 +77,18 @@ releases.
   are the fix.
 - **Small type on the phone and desktop alike.** Before, more than half the characters on
   Fixtures, in the Poster and in the Ledger, were set under 12 px, at 390 px and at 1440 px
-  wide: 56–57% by the calibration plan's character-weighted scan, run on `cabfd7d` for the
-  23 Nov week. The Table had less small type, but still some.
+  wide: 56–57% by the builder's run of the calibration plan's character-weighted scan, on
+  `cabfd7d` for the week of Mon 16 Nov 2026. The Table had less small type, but still some.
 
 ### Deliberately not done
 
-- **The frame governor is unchanged.** On this Mac the decorative layer stayed live in every
-  bench run, with a first-second p95 of 16.7–16.8 ms against the 17.5 ms budget, even with the
-  CPU slowed six times. The startup stalls seen on a phone did not reproduce, so there was no
-  cause to fix; the phone needs its own run.
+- **The frame governor is unchanged.** In the builder's bench runs, in headless Chrome on an
+  Apple M4 Mac, the decorative layer stayed live in every run, with a first-second p95 of
+  16.7–16.8 ms against the 17.5 ms budget, even with the CPU slowed six times. The startup
+  stalls seen on a phone did not reproduce, so there was no cause to fix; the phone needs its
+  own run.
 - **Moments' own type.** Moments' pages keep their own stylesheets, and some of their text is
   still under 12 px. Only the band it shares with Fixtures and the Table changed there.
-- No version number, release or tag.
 
 ## [0.6.1] — 2026-12-06
 
