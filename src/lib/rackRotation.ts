@@ -1,6 +1,8 @@
-/** Active milliseconds. The caller suspends this clock when the page or Rack is hidden. */
-export const FIRST_HOLD = 9000
-export const HOLD = 7000
+/** Active milliseconds. The caller suspends this clock when the page or Rack is hidden.
+ *  4 s and 5 s are ruling 3 of 7 Dec 2026; the crossing and its swap are the ones the
+ *  flash gate measured, unchanged. */
+export const FIRST_HOLD = 4000
+export const HOLD = 5000
 export const CROSS = 1800
 export const SWAP = 1450
 const HALF_FADE = 110
@@ -28,41 +30,39 @@ export function crossingFrame(from: number, to: number, ms: number) {
   }
 }
 
-/** The first n−1 destinations follow the starting book. The last follows today's live rest. */
-export function passFrame(ms: number, count: number, start: number, rest: number) {
+/** The Rack turns for as long as it runs: after the last book it crosses to the first and
+ * keeps going. The first hold is on the starting book; every crossing goes to the next. */
+export function loopFrame(ms: number, count: number, start: number) {
+  if (count < 2) return { index: start, done: true, wait: 0 }
+  if (ms < FIRST_HOLD) return { index: start, initial: true, done: false, wait: FIRST_HOLD - ms }
   const step = Math.floor((ms - FIRST_HOLD) / (CROSS + HOLD))
   const within = (ms - FIRST_HOLD) % (CROSS + HOLD)
-  if (count === 1 || step >= count || (step === count - 1 && within >= CROSS)) {
-    return { index: rest, done: true, wait: 0 }
-  }
-  if (ms < FIRST_HOLD) return { index: start, initial: true, done: false, wait: FIRST_HOLD - ms }
   const from = (start + step) % count
-  const to = step === count - 1 ? rest : (from + 1) % count
+  const to = (from + 1) % count
   if (within >= CROSS) return { index: to, done: false, wait: CROSS + HOLD - within }
   const crossing = crossingFrame(from, to, within)
   return { index: crossing.marker, done: false, wait: 0, crossing }
 }
 
-/** Keep the same hold deadline when a marker changes the displayed book. A selection
- * during a crossing settles the new book immediately and gives it the following hold. */
-export function rackPass(count: number, now: () => number) {
+/** The active time at which a book has just arrived and its full hold begins. */
+const FRESH_HOLD = FIRST_HOLD + CROSS
+
+/** The first hold follows today's resting book until the first crossing fixes the start.
+ * A chosen book is shown at once with a fresh hold, and the loop goes on from it. */
+export function rackLoop(count: number, now: () => number) {
   const clock = rackClock(now)
   let origin: number | null = null
   function frame(rest: number) {
     const elapsed = clock.read()
     if (elapsed >= FIRST_HOLD) origin ??= rest
-    return passFrame(elapsed, count, origin ?? rest, rest)
+    return loopFrame(elapsed, count, origin ?? rest)
   }
   return {
     start: clock.start, suspend: clock.suspend, frame,
     select(index: number, rest: number) {
-      let current = frame(rest)
-      if (current.done || current.index === index && !current.crossing) return current
-      if (current.crossing) {
-        clock.seek(clock.read() + CROSS * (1 - current.crossing.progress))
-        current = frame(rest)
-      }
-      origin = ((origin ?? rest) + index - current.index + count) % count
+      if (count < 2) return frame(rest)
+      origin = (index - 1 + count) % count
+      clock.seek(FRESH_HOLD)
       return frame(rest)
     },
   }

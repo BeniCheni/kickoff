@@ -21,8 +21,9 @@ test('the server renders the carousel and both first-paint motion actions from a
   const markup = html('?date=' + [...BY_DATE.keys()][0] + '&league=pl')
   expect(markup).toContain('aria-roledescription="carousel"')
   expect(markup).toContain('aria-label="The Register, Premier League table"')
-  expect(markup).toContain('class="motion-when-on">Stop rotation')
-  expect(markup).toContain('class="motion-when-off">Start rotation')
+  // The Rack's button paints both of its first-paint actions; the attribute on <html> picks one.
+  expect(markup).toMatch(/class="motion-when-on"><svg[^>]*glyph-pause[^>]*>.*?<\/svg>Pause</)
+  expect(markup).toMatch(/class="motion-when-off"><svg[^>]*glyph-play[^>]*>.*?<\/svg>Start motion</)
   expect(markup).not.toContain('class="opened-book"')
 })
 

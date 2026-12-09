@@ -2,6 +2,12 @@
 import assert from 'node:assert/strict'
 import { decodePng } from '../../scripts/decode-png.mjs'
 import { flashGate } from './flash-gate.mjs'
+import { readFileSync } from 'node:fs'
+// The holds as src/lib/rackRotation.ts rules them, read from its text: web may not import
+// a reader module outside web/src-allowlist.mjs, and the gate should follow the source.
+const rackSource = readFileSync(new URL('../../src/lib/rackRotation.ts', import.meta.url), 'utf8')
+const rackConstant = name => Number(rackSource.match(new RegExp(`export const ${name} = (\\d+)`))?.[1] ?? NaN)
+const FIRST_HOLD = rackConstant('FIRST_HOLD'), HOLD = rackConstant('HOLD')
 
 function stepClock() {
   let now=0, id=0
@@ -125,11 +131,13 @@ export async function steppedCrossings(browser, url, { count, width=390, beforeF
     assert.ok(needed<=markers && needed>0)
     const timeline=[], results=[]
     let gate,geometry,previous,from,lead,swap
-    let nextCross = 540
+    // Frames at 60 per second: the first crossing follows the first hold, each later one a hold.
+    const frameOf = ms => Math.round(ms * 60 / 1000)
+    let nextCross = frameOf(FIRST_HOLD)
     for(let i=0; i<60*(12+markers*10) && results.length<needed; i++) {
       const state=await step(i)
       assert.ok(state.lightningFlat,'Friday photograph changed at frame '+i)
-      if(i<=550 && (i%12===0 || !previous || state.foil!==previous.foil || state.crossing!==previous.crossing)) timeline.push({ms:i*1000/60,...state})
+      if(i<=frameOf(FIRST_HOLD)+10 && (i%12===0 || !previous || state.foil!==previous.foil || state.crossing!==previous.crossing)) timeline.push({ms:i*1000/60,...state})
       if(!state.crossing && !gate && (!previous || !previous.crossing)) {
         if (!geometry || i === nextCross-1) geometry=await page.evaluate(facesInClip)
         if (i>=nextCross-1) lead=await rackFrame(page,geometry.view)
@@ -158,7 +166,7 @@ export async function steppedCrossings(browser, url, { count, width=390, beforeF
             assert.ok(Math.abs(swap[event]-target)<=1000/60+.01,'crossing '+event+' '+swap[event]+' ms')
           }
           results.push({from,to:state.slot,swap,...gate.result()})
-          gate=null; nextCross=i+420; lead=undefined; geometry=null
+          gate=null; nextCross=i+frameOf(HOLD); lead=undefined; geometry=null
         }
       }
       previous=state
@@ -171,9 +179,9 @@ export async function steppedCrossings(browser, url, { count, width=390, beforeF
     const actual={...onsets, foil:timeline[foilStart]?.ms,
       foilEnd:timeline.slice(foilStart+1).find(state=>!state.foil)?.ms,
       crossing:timeline.find(state=>state.crossing)?.ms}
-    for(const [stage,expected] of Object.entries({firstDraw:0,fog:220,rift:600,foil:1400,foilEnd:2800,drip:3200,crossing:9000})) {
+    for(const [stage,expected] of Object.entries({firstDraw:0,fog:220,rift:600,foil:1400,foilEnd:2800,drip:3200,crossing:FIRST_HOLD})) {
       if (verifyTimeline) assert.ok(Number.isFinite(actual[stage]) && Math.abs(actual[stage]-expected)<=1000/60+.001,
-        'first nine seconds: '+stage+' expected '+expected+' ms, measured '+actual[stage])
+        'to the first crossing: '+stage+' expected '+expected+' ms, measured '+actual[stage])
     }
     return {beforeFirstFrame,timeline,onsets:actual,results}
   } finally {await page.close()}

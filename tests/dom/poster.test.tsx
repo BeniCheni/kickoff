@@ -167,9 +167,11 @@ it('keeps only visible date spines and labels the next week with its filtered co
   const book: MatchdayBook = { date: '2026-11-20', slot: 'fri', closed: false, shown: [edgeFixture()] }
   const view = render(<BookShelf books={[book]} resting={book.date} next={{ ...book, date: '2026-11-23' }}
     gaps={['MON 16 – THU 19 · no books this week']} />)
-  expect(screen.getByText('NOW READING').closest('[data-date]')?.getAttribute('data-date')).toBe(book.date)
+  // The words a spine may squeeze are their own elements, so each line is read whole.
+  const whole = (selector: string, text: string) => (_: string, el: Element | null) => !!el?.matches(selector) && el.textContent === text
+  expect(screen.getByText(whole('.spine-head small', 'NOW READING')).closest('[data-date]')?.getAttribute('data-date')).toBe(book.date)
   expect(screen.getByText('1 MATCH')).toBeTruthy()
-  expect(screen.getByText('Next week · Mon 23 Nov · 1 match')).toBeTruthy()
+  expect(screen.getByText(whole('.spine-next', 'Next week · Mon 23 Nov · 1 match'))).toBeTruthy()
   expect(screen.getByText('MON 16 – THU 19 · no books this week')).toBeTruthy()
   expect(screen.getByRole('button', { name: /NOW READING/ }).getAttribute('data-date')).toBe(book.date)
   expect(screen.getByRole('button', { name: /Next week/ }).getAttribute('data-upcoming')).toBe('true')

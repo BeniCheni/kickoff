@@ -3,6 +3,7 @@ import { act, fireEvent, render } from '@testing-library/react'
 import { hiddenTabRig, installMatchMedia, intersectionRig } from './rig'
 import { getPhotograph } from '../../src/lib/photographs'
 import { startPoster } from '../../src/lib/posterScene'
+import { HOLD } from '../../src/lib/rackRotation'
 
 afterEach(()=>{ vi.useRealTimers(); vi.unstubAllGlobals() })
 it('owns a context only while eligible, releases it on exit, and holds the still after loss', () => {
@@ -214,9 +215,10 @@ it('starts each eligible photograph at unity and spends only its own hold on the
     advanceFrames(16)
     const scale = () => Number(slide.querySelector('picture')!.style.getPropertyValue('--push'))
     expect(scale()).toBe(1)
-    advanceFrames(3504)
+    // Half the 5 s hold, in whole 16 ms frames, then the rest of it.
+    advanceFrames(HOLD / 2 - 4)
     expect(scale()).toBeCloseTo(1.025, 4)
-    advanceFrames(3504)
+    advanceFrames(HOLD / 2 + 20)
     expect(scale()).toBe(1.05)
     slides[0]!.dataset.position = 'left'
     slides[1]!.dataset.position = 'center'

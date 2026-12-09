@@ -8,6 +8,84 @@ releases.
 
 ## [Unreleased]
 
+### Changed
+
+- **The band's motion control says what it does.** From 600 px wide it prints its name
+  beside the disc, "Stop motion" or "Start motion", and that printed name is also the name a
+  screen reader announces. It is still the one saved preference for the whole site. The
+  calibration plan proposed "Motion on" / "Motion off"; the control says what pressing it
+  will do instead, because a button's visible words should be the name it is spoken by.
+- **The Rack has its own Pause.** The Rack's button now reads "Pause" with a pause glyph and
+  stops the Rack for this visit only, through a change of week and a trip to the Table and
+  back; "Play" turns it again with a fresh hold, and a reload turns it too. Nothing is saved.
+  With motion off for the site it reads "Start motion" and does what the band's
+  control does. This amends the 13 Nov 2026 ruling that the app has one motion control: the
+  band keeps the saved preference, the Rack gains a pause for the visit, and the preference
+  overrides the pause: any change to it, made anywhere, lets the Rack turn again. A pointer resting on the Rack, a finger on it or keyboard focus inside
+  it still make it wait.
+- **The Rack loops and moves sooner.** It waits 4 seconds before its first turn (was 9) and
+  holds each book 5 seconds (was 7), then turns from the last book back to the first for as
+  long as it is on screen and the tab is visible. Choosing a book gives that book a fresh
+  5-second hold.
+- **The +5 sits in the wordmark.** The mark moved from the band's tools to beside the name,
+  and it is drawn unframed. Both follow Beni's ruling of 7 Dec 2026, "Move it into the
+  wordmark, without the framed-button box."; the boards set it, framed, at the end of the
+  controls. It is a picture, not a control. While the band's fonts load, or
+  where they are refused, the name and its strap keep to their one row beside it.
+- **The Rack's markers name the day.** Each marker prints its Brooklyn weekday, MON to SUN,
+  or REG for the Register, at 12 px with no squeeze, on the handoff's 34 × 22 face inside a
+  44 × 44 target. The full name of the book is still what
+  a screen reader announces.
+- **Larger type.** No text is set under 12 px on Fixtures or the Table at any width. On a
+  phone the fixture meta line and its score, the stadium clocks, the cover band, the book's
+  date line and the Register's cells, its move arrows and form letters included, are 13 px
+  or more. From 1024 px wide, reading and data text steps up about 2 px; labels stay as they
+  are. At 360 px the band is 136 px tall, as its lines now wrap, and the pinned rows and the
+  Table follow it. On a phone's shelf, the two words wider than a spine, READING and
+  "matches", are narrowed only as far as each needs; a spine's title loses its end padding
+  so that it stays inside the spine.
+- **The evidence matrix covers wide desktops.** The two-app browser matrix runs at 1440 and
+  1920 px as well, 144 cells in all.
+
+### Added
+
+- **The Rack answers a mouse and a keyboard.** Where the pointer is a mouse or trackpad, a
+  previous and a next button flank the markers, each named for the book it will show, and the
+  cursor shows the Rack can be dragged. On a narrow window the arrows stay beside the markers
+  whenever both fit on one row; a full week's markers take the row to themselves, and the
+  arrows move up beside Pause. The left and right arrow keys step it while focus is
+  inside it; from the cover, focus moves with the book, so Enter opens the book now shown. A
+  sideways trackpad swipe steps one book per gesture, even one that drifts up or down on the
+  way, and a vertical scroll still scrolls the page. The hint reads "Click to open · drag or ← →" with a mouse and "Tap to open
+  · swipe" on a touch screen. A phone's swipe and tap are unchanged, except that the book a
+  swipe chooses now turns after its own 5-second hold, not after a second wait for the finger.
+- **The bench reports every governor's first second.** The frame bench now reports each
+  decorative governor's first-second samples, its p95 and any long animation frames that
+  overlapped it, whether or not the governor stilled the layer. A first second is complete
+  when its frame intervals add to a second, as the governor counts them. A governor whose
+  region went away before a full second is reported as partial, with the span it covered
+  and no p95, even one that left a single frame.
+
+### Fixed
+
+- **Motion was easy to miss.** A Rack that made one slow pass and stopped, behind a control
+  whose state had no visible words, read as a site with no motion at all. The changes above
+  are the fix.
+- **Small type on the phone and desktop alike.** Before, more than half the characters on
+  Fixtures, in the Poster and in the Ledger, were set under 12 px, at 390 px and at 1440 px
+  wide: 56–57% by the calibration plan's character-weighted scan, run on `cabfd7d` for the
+  23 Nov week. The Table had less small type, but still some.
+
+### Deliberately not done
+
+- **The frame governor is unchanged.** On this Mac the decorative layer stayed live in every
+  bench run, with a first-second p95 of 16.7–16.8 ms against the 17.5 ms budget, even with the
+  CPU slowed six times. The startup stalls seen on a phone did not reproduce, so there was no
+  cause to fix; the phone needs its own run.
+- **Moments' own type.** Moments' pages keep their own stylesheets, and some of their text is
+  still under 12 px. Only the band it shares with Fixtures and the Table changed there.
+- No version number, release or tag.
+
 ## [0.6.1] — 2026-12-06
 
 Every pass of a Tier 3 review now ends its comment with a seat record, and a pinned elenchus reads the records back.

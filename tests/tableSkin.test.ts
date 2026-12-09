@@ -47,9 +47,9 @@ describe('form pips, as painted', () => {
     expect(pair('pulp-ink on dark pulp').ratio).toBeGreaterThanOrEqual(4.5)
   })
 
-  it('draws 10px letters in 15px squares and an empty slot as a hairline square', () => {
+  it('draws 13px letters in 15px squares and an empty slot as a hairline square', () => {
     const base = rule('.form-pip')
-    expect([base.width, base.height, base['font-size']]).toEqual(['15px', '15px', '10px'])
+    expect([base.width, base.height, base['font-size']]).toEqual(['15px', '15px', '13px'])
     const empty = rule(".form-pip[data-result='none']")
     expect(empty).toEqual({ border: '1px solid var(--fb-rule-strong)', color: 'var(--fb-pulp-muted)' })
   })
@@ -76,9 +76,9 @@ describe('voices, as painted', () => {
   })
 
   it('sets the stadium clock smaller than the Brooklyn clock, and keeps each clock whole', () => {
-    expect(rule('.next-cell')['font-size']).toBe('12px')
+    expect(rule('.next-cell')['font-size']).toBe('14px')
     expect(rule('.next-cell > *')).toEqual({ 'white-space': 'nowrap' })
-    expect(css).toMatch(/\.next-cell-local,\s*\.next-cell-unset \{[^}]*font-size: 11px;/)
+    expect(css).toMatch(/\.next-cell-local,\s*\.next-cell-unset \{[^}]*font-size: 13px;/)
     expect(rule('.next-cell')['flex-wrap']).toBe('wrap')
   })
 })
@@ -208,7 +208,7 @@ describe('the cover, as painted', () => {
 
   it('sets the line as a date line and never lets a unit break, and draws no foil and no motion', () => {
     const line = rule('.register-cover-line')
-    expect([line['font-weight'], line['font-size'], line['line-height'], line['letter-spacing'], line['text-transform']]).toEqual(['500', '11px', '1.5', '0.04em', 'uppercase'])
+    expect([line['font-weight'], line['font-size'], line['line-height'], line['letter-spacing'], line['text-transform']]).toEqual(['500', '12px', '1.5', '0.04em', 'uppercase'])
     expect(rule('.register-cover-line span')).toEqual({ 'white-space': 'nowrap' })
     const block = css.slice(css.indexOf('.register-cover {'), css.indexOf('.league-tabs {'))
     expect(block).not.toMatch(/fb-foil|animation|transition|background-image|url\(|gradient/)

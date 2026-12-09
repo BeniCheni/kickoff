@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+// The holds as src/lib/rackRotation.ts rules them, read from its text: web may not import
+// a reader module outside web/src-allowlist.mjs, and the gate should follow the source.
+const rackSource = readFileSync(new URL('../../src/lib/rackRotation.ts', import.meta.url), 'utf8')
+const rackConstant = name => Number(rackSource.match(new RegExp(`export const ${name} = (\\d+)`))?.[1] ?? NaN)
+const FIRST_HOLD = rackConstant('FIRST_HOLD')
 
 /** Chromium's snapshot omits aria-current and aria-live. Record the corresponding
  * DOM attributes alongside the serialised tree, retaining both sources. */
@@ -64,8 +69,8 @@ export async function proveRackCrossing(browser, origin, date, width) {
     const samples = []
     for (let i = 0; i <= 108; i++) {
       const ms = i * 1000 / 60
-      const sample = await page.evaluate(async time => {
-        window.rackTestTime = 9000 + time
+      const sample = await page.evaluate(async (time, first) => {
+        window.rackTestTime = first + time
         document.dispatchEvent(new Event('visibilitychange'))
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
         const faces = document.querySelector('.rack-faces')
@@ -79,7 +84,7 @@ export async function proveRackCrossing(browser, origin, date, width) {
         const marker = document.querySelector('.rack-marker[aria-current]')
         return { titles, marker: marker.ariaLabel, underline: getComputedStyle(marker.querySelector('span')).boxShadow,
           live: faces.getAttribute('aria-live') }
-      }, ms)
+      }, ms, FIRST_HOLD)
       assert.ok(sample.titles.length <= 1, 'both title blocks visible at ' + ms)
       assert.equal(sample.live, 'off')
       assert.notEqual(sample.underline, 'none')

@@ -49,7 +49,7 @@ export function OfflineApp() {
       motionLabel={motion === 'off' ? 'Start motion' : 'Stop motion'}
     />
     <div className="page-measure" data-measure={shown === 'table' ? 'register' : 'poster'} data-ground={shown === 'table' ? 'black' : lens === 'ledger' ? 'typescript' : 'pulp'}>
-      <p data-offline-snapshot="" className="label-caps mb-4 text-[10px] text-ink-muted">Offline snapshot</p>
+      <p data-offline-snapshot="" className="label-caps mb-4 text-xs text-ink-muted">Offline snapshot</p>
       <div data-moments-background="route">
         <ViewBoundary key={`${shown}:${lens}`}>
           <StalenessBanner />

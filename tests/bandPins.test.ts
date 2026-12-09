@@ -61,7 +61,7 @@ it('a standings row the keyboard reaches stops below the labels, a pinned divide
   expect(Number(ring![1]) + Number(inside![1]), 'the ring’s outer edge is the row’s own edge').toBe(0)
   const clear = Math.max(0, Number(ring![1]) + Number(inside![1])) + 0.5
 
-  expect([labels, divider, clear]).toEqual([44, 29, 0.5])
+  expect([labels, divider, clear]).toEqual([44, 32, 0.5])
   expect(css).toContain(`.imprint-band ~ .page-measure [data-table='mobile'] [data-table-row] > button {\n  scroll-margin-top: calc(${labels}px + ${clear}px);\n}`)
   expect(css).toContain(`.imprint-band ~ .page-measure [data-table='mobile'] [data-zone-divider].sticky ~ [data-table-row] > button {\n  scroll-margin-top: calc(${labels}px + ${divider}px + ${clear}px);\n}`)
 

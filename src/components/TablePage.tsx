@@ -116,7 +116,7 @@ function ZoneDivider({
   return (
     <div data-zone-divider={zone.name} className={['register-zone flex items-center gap-2', wide ? 'pt-2.5 pb-1.5' : 'px-3.5 pt-2 pb-1.5', zone.to - zone.from + 1 > 8 ? `sticky z-[1] ${wide ? 'top-[44px]' : 'top-11'}` : ''].join(' ')}>
       <ZoneMark zone={zone} shape="square" />
-      <span className="register-zone-name text-[10px]">{zone.name}</span>
+      <span className="register-zone-name text-[12px]">{zone.name}</span>
       <span className="register-zone-range" data-voice="muted">· {zoneRange(zone)}</span>
       <span className="register-zone-rule" />
     </div>
@@ -276,7 +276,7 @@ export function TablePage() {
         )}
         <div className={`sticky top-0 z-10 grid h-[44px] ${DESKTOP_COLS} register-labels register-labels-wide`}>
           <div />
-          <div className="pl-2">Pos</div>
+          <div className="pl-1">Pos</div>
           <div />
           <div className="register-head-club">Club</div>
           {/* Six columns sort, and each of those is a button. W, D and L do not, so they are

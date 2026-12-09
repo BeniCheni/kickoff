@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
-import { FIRST_HOLD, HOLD, passFrame, rackPass } from './rackRotation'
+import { FIRST_HOLD, HOLD, loopFrame, rackLoop } from './rackRotation'
 import { benchSpan, inBench, nextFrame, onlineDecoration, posterDecoration, strong } from './decorationFrames'
 import type { Motion } from './motion'
 
-/** Global motion starts a new pass. Reader and visibility pauses suspend the same clock. */
+/** Global motion starts a new loop. Reader, Pause and visibility suspend the same clock. */
 export function useRackRotation(root: RefObject<HTMLDivElement | null>, count: number, rest: number, motion: Motion, paused: boolean) {
-  const pass = useMemo(() => rackPass(count, () => performance.now()), [count, motion])
-  const [sample, setSample] = useState<{ pass: typeof pass; frame: ReturnType<typeof passFrame> } | null>(null)
+  const pass = useMemo(() => rackLoop(count, () => performance.now()), [count, motion])
+  const [sample, setSample] = useState<{ pass: typeof pass; frame: ReturnType<typeof loopFrame> } | null>(null)
   const [chosen, setChosen] = useState<{ pass: typeof pass; rest: number; index: number; settled: boolean } | null>(null)
   const [running, setRunning] = useState(false)
   const latestRest = useRef(rest)

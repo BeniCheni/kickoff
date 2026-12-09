@@ -3,6 +3,7 @@ import { crossingArt } from './crossingArt'
 import { firstSecond, type StrongEffect } from './decorativeTime'
 import { benchCandidates, frames, inBench, strong } from './decorationFrames'
 import { createPipeline } from './decorativeCanvas'
+import { HOLD } from './rackRotation'
 
 const regionSelector = '.rack-faces, .part-plate, .quiet-art, .book-shelf'
 const sweptCovers = new WeakSet<HTMLElement>()
@@ -103,7 +104,7 @@ function paintRegion(region: HTMLElement, kind: Kind, canvas: HTMLCanvasElement,
           else if (photo && !sweptCovers.has(photo) && ms >= foilDue && !auto) { foilDue = Infinity; ask('foil',1400) }
         }
         if (!auto && photo && safeFraction(photo.dataset.photograph) === 1) {
-          photo.style.setProperty('--push', String(1 + .05*Math.min(1,hold.elapsed/7000)))
+          photo.style.setProperty('--push', String(1 + .05*Math.min(1,hold.elapsed/HOLD)))
         }
       } else if (kind === 'part' && burstDue) {
         burstDue = false

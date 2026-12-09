@@ -43,34 +43,113 @@ it.each(['hover', 'focus', 'touch'])('suspends the remaining hold while the read
   const v = render(<Rack />)
   const rack = v.getByRole('region')
   const marker = rack.querySelector<HTMLElement>('.rack-marker')!
-  advance(4000)
+  advance(1500)
   if (method === 'hover') fireEvent.pointerOver(rack)
   if (method === 'focus') fireEvent.focus(marker)
   if (method === 'touch') fireEvent.touchStart(rack)
-  expect(rack.querySelector('.rack-hint')?.hasAttribute('data-hidden')).toBe(true)
+  // A mouse resting on the Rack keeps the hint that names its inputs; focus and a finger put it away.
+  expect(rack.querySelector('.rack-hint')?.hasAttribute('data-hidden')).toBe(method !== 'hover')
   expect(rack.querySelector('.rack-faces')?.getAttribute('aria-live')).toBe('polite')
   advance(20000)
   expect(marker.getAttribute('aria-current')).toBe('true')
   expect(document.documentElement.dataset.motion).toBe('on')
   if (method === 'hover') fireEvent.pointerOut(rack)
   if (method === 'focus') fireEvent.blur(marker)
-  if (method === 'touch') { fireEvent.touchEnd(rack, { touches: [] }); advance(7000) }
-  advance(4999)
+  if (method === 'touch') { fireEvent.touchEnd(rack, { touches: [] }); advance(HOLD) }
+  // 2500 ms of the first hold were left when the reader arrived.
+  advance(FIRST_HOLD - 1500 - 1)
   expect(rack.querySelector('[data-crossing]')).toBeNull()
   advance(2)
   expect(rack.querySelector('[data-crossing]')).toBeTruthy()
 })
 
-it.each(['pointer', 'touch', 'focus'])('a single Stop turns motion off after %s arrives first', method => {
+const rackButton = (v: ReturnType<typeof render>) => v.container.querySelector<HTMLButtonElement>('.rack-stop')!
+const rackWord = (v: ReturnType<typeof render>) => rackButton(v).querySelector('.motion-when-on')!.textContent
+
+it.each(['pointer', 'touch', 'focus'])('a single Pause stops the Rack for the visit after %s arrives first, and leaves motion on', method => {
+  vi.useFakeTimers()
   const v = render(<Rack />)
-  const stop = v.container.querySelector('.rack-stop')!
+  const stop = rackButton(v)
+  const shown = () => v.container.querySelector('.rack-marker[aria-current]')
+  const first = shown()
+  expect(rackWord(v)).toBe('Pause')
   if (method === 'pointer') fireEvent.pointerOver(stop)
   if (method === 'touch') fireEvent.touchStart(stop)
   if (method === 'focus') fireEvent.focus(stop)
   fireEvent.click(stop)
-  expect(v.getByText('Band off')).toBeTruthy()
-  expect(document.documentElement.dataset.motion).toBe('off')
-  expect(localStorage.getItem('kickoff-motion')).toBe('off')
+  expect(rackWord(v)).toBe('Play')
+  expect(v.getByText('Band on')).toBeTruthy()
+  expect(document.documentElement.dataset.motion).toBe('on')
+  expect(localStorage.getItem('kickoff-motion')).toBeNull()
+  // Nothing the reader does with the pointer, a finger or focus starts it again.
+  if (method === 'pointer') fireEvent.pointerOut(v.getByRole('region'))
+  if (method === 'touch') fireEvent.touchEnd(v.getByRole('region'), { touches: [] })
+  if (method === 'focus') fireEvent.blur(stop)
+  advance(60000)
+  expect(shown()).toBe(first)
+  expect(v.container.querySelector('[data-crossing]')).toBeNull()
+})
+
+it('Play resumes from the book shown with a fresh hold, and a remount in the same visit stays paused', () => {
+  vi.useFakeTimers()
+  const v = render(<Rack />)
+  const stop = rackButton(v)
+  const markers = v.container.querySelectorAll<HTMLButtonElement>('.rack-marker')
+  advance(FIRST_HOLD + CROSS + 1000)
+  expect(markers[1]!.getAttribute('aria-current')).toBe('true')
+  fireEvent.click(stop)
+  advance(30000)
+  fireEvent.click(stop)
+  expect(rackWord(v)).toBe('Pause')
+  expect(markers[1]!.getAttribute('aria-current')).toBe('true')
+  expect(v.container.querySelector<HTMLElement>('.rack-marker[aria-current] .rack-hold')?.style.animationDelay).toBe('0ms')
+  advance(HOLD - 1)
+  expect(v.container.querySelector('[data-crossing]')).toBeNull()
+  advance(2)
+  expect(v.container.querySelector('[data-crossing]')).toBeTruthy()
+  // Paused again, then the Rack goes away and comes back in the same document, as the
+  // Table and back does: the pause is the visit's, not the component's.
+  fireEvent.click(stop)
+  v.unmount()
+  const again = render(<Rack />)
+  expect(rackWord(again)).toBe('Play')
+  advance(FIRST_HOLD + HOLD + 1)
+  expect(again.container.querySelector('[data-crossing]')).toBeNull()
+  // Nothing was stored for any of it.
+  expect(localStorage.getItem('kickoff-motion')).toBeNull()
+  fireEvent.click(rackButton(again))
+  expect(rackWord(again)).toBe('Pause')
+  advance(HOLD + 1)
+  expect(again.container.querySelector('[data-crossing]')).toBeTruthy()
+})
+
+it('a new week keeps the Pause, and the band releases it even while the Rack is away', () => {
+  vi.useFakeTimers()
+  const setItem = vi.spyOn(Storage.prototype, 'setItem')
+  // FixturesPage keys the Rack by its week and books, so a new key is a new week's Rack.
+  const v = render(<Rack key="this week" />)
+  fireEvent.click(rackButton(v))
+  v.rerender(<Rack key="next week" />)
+  expect(rackWord(v)).toBe('Play')
+  advance(FIRST_HOLD + HOLD + 1)
+  expect(v.container.querySelector('[data-crossing]')).toBeNull()
+  expect(setItem).not.toHaveBeenCalled()
+  // On the Table the Rack is gone; the band stops motion and starts it again.
+  v.unmount()
+  function Band() {
+    const { motion, toggle } = useMotionController()
+    return <button onClick={toggle}>Band {motion}</button>
+  }
+  const table = render(<Band />)
+  fireEvent.click(table.getByText('Band on'))
+  fireEvent.click(table.getByText('Band off'))
+  table.unmount()
+  expect(setItem.mock.calls.map(([, value]) => value)).toEqual(['off', 'on'])
+  // Back on Fixtures, the preference has ruled: the Rack turns.
+  const back = render(<Rack key="next week" />)
+  expect(rackWord(back)).toBe('Pause')
+  advance(FIRST_HOLD + 1)
+  expect(back.container.querySelector('[data-crossing]')).toBeTruthy()
 })
 
 it('suspends mid-crossing while hidden or outside the viewport, resuming without catch-up', () => {
@@ -81,7 +160,7 @@ it('suspends mid-crossing while hidden or outside the viewport, resuming without
   const rack = v.getByRole('region')
   const marker = rack.querySelector('.rack-marker')!
   intersection.set(rack, true)
-  advance(9900)
+  advance(FIRST_HOLD + 900)
   expect(rack.querySelector('[data-crossing="auto"]')).toBeTruthy()
   visibility.set(true)
   advance(60000)
@@ -106,41 +185,52 @@ it('draws hold progress from active time and suspends the line outside the viewp
   const rack = v.getByRole('region')
   const line = () => rack.querySelector<HTMLElement>('.rack-marker[aria-current] .rack-hold')
   intersection.set(rack, true)
-  expect(line()?.style.animationDuration).toBe('9000ms')
+  expect(line()?.style.animationDuration).toBe(FIRST_HOLD + 'ms')
   advance(3000)
   intersection.set(rack, false)
   expect(line()?.style.animationPlayState).toBe('paused')
   advance(60000)
   intersection.set(rack, true)
   expect(line()?.style.animationDelay).toBe('-3000ms')
-  advance(6100)
+  advance(FIRST_HOLD - 3000 + 100)
   expect(line()).toBeNull()
-  advance(1800)
-  expect(line()?.style.animationDuration).toBe('7000ms')
+  advance(CROSS)
+  expect(line()?.style.animationDuration).toBe(HOLD + 'ms')
   fireEvent.focus(rack.querySelector('.rack-marker')!)
   expect(line()).toBeNull()
   visibility.restore()
   intersection.restore()
 })
 
-it.each([false, true])('mirrors motion in both directions and respects reduced motion (%s)', reduced => {
+it.each([false, true])('with motion off the button is the band’s Start motion, and reduced motion (%s) is respected', reduced => {
   installMatchMedia({ reducedMotion: reduced })
   vi.useFakeTimers()
   const v = render(<Rack />)
-  const stop = v.container.querySelector('.rack-stop')!
+  const stop = rackButton(v)
   expect(stop.hasAttribute('aria-pressed')).toBe(false)
+  expect(stop.querySelector('.motion-when-off')!.textContent).toBe('Start motion')
   if (reduced) {
+    expect(document.documentElement.dataset.motion).toBe('off')
     advance(18000)
     expect(v.container.querySelector('.rack-marker')?.getAttribute('aria-current')).toBe('true')
     fireEvent.click(stop)
+    // Start under reduced motion is the band's rule: for this visit, never stored.
+    expect(document.documentElement.dataset.motion).toBe('on')
     expect(localStorage.getItem('kickoff-motion')).toBeNull()
+  } else {
+    fireEvent.click(stop)
+    expect(rackWord(v)).toBe('Play')
+    fireEvent.click(v.getByText('Band on'))
+    expect(localStorage.getItem('kickoff-motion')).toBe('off')
+    advance(18000)
+    expect(v.container.querySelector('.rack-marker')?.getAttribute('aria-current')).toBe('true')
+    fireEvent.click(stop)
+    expect(localStorage.getItem('kickoff-motion')).toBe('on')
   }
   expect(v.getByText('Band on')).toBeTruthy()
-  fireEvent.click(stop)
-  expect(localStorage.getItem('kickoff-motion')).toBe('off')
-  fireEvent.click(v.getByText('Band off'))
-  expect(document.documentElement.dataset.motion).toBe('on')
-  advance(10600)
+  // Once motion is on, the Rack's button is Pause, whatever it read before motion stopped.
+  expect(rackWord(v)).toBe('Pause')
+  advance(FIRST_HOLD + 1600)
   expect(v.container.querySelector('.rack-marker')?.hasAttribute('aria-current')).toBe(false)
 })
 
@@ -160,6 +250,27 @@ it('commits a horizontal drag, springs back below threshold, and ignores vertica
   expect(first.getAttribute('aria-current')).toBe('true')
   drag(-60, 0)
   expect(first.hasAttribute('aria-current')).toBe(false)
+})
+
+it.each(['pointer', 'touch'])('gives a committed swipe one fresh hold when the %s release comes first', first => {
+  vi.useFakeTimers()
+  const v = render(<Rack />)
+  const rack = v.getByRole('region')
+  const faces = v.container.querySelector('.rack-faces')!
+  const at = (x: number) => ({ pointerType: 'touch', pointerId: 1, isPrimary: true, button: 0, clientX: x, clientY: 100 })
+  advance(1000)
+  fireEvent.touchStart(faces)
+  fireEvent.pointerDown(faces, at(200))
+  fireEvent.pointerMove(faces, at(140))
+  if (first === 'pointer') { fireEvent.pointerUp(faces, at(140)); fireEvent.touchEnd(faces, { touches: [] }) }
+  else { fireEvent.touchEnd(faces, { touches: [] }); fireEvent.pointerUp(faces, at(140)) }
+  expect(v.container.querySelector('.rack-marker[aria-current]')).toBe(v.container.querySelectorAll('.rack-marker')[1])
+  expect(rack.querySelector<HTMLElement>('.rack-marker[aria-current] .rack-hold')?.style.animationPlayState).toBe('running')
+  // One hold from the release, not the finger's wait and then a hold.
+  advance(HOLD - 1)
+  expect(v.container.querySelector('[data-crossing]')).toBeNull()
+  advance(2)
+  expect(v.container.querySelector('[data-crossing]')).toBeTruthy()
 })
 
 it('opens all rows, keeps the resting marker, focuses the heading and restores the opener', () => {
@@ -186,7 +297,7 @@ it('follows a corrected request clock during the first hold and starts from that
   v.rerender(renderRack(1))
   const center = () => v.container.querySelector<HTMLElement>('.rack-slide[data-position="center"]')!.dataset.date
   expect(center()).toBe(books[1]!.date)
-  advance(8800)
+  advance(FIRST_HOLD - 200)
   expect(center()).toBe(books[1]!.date)
   advance(1600)
   expect(center()).toBe(books[2]?.date ?? 'register')
@@ -293,18 +404,35 @@ it('takes Register focus to the current Table tab and preserves the selected lea
   expect(new URLSearchParams(location.search).get('league')).toBe('pl')
 })
 
-it('honours a marker chosen during the final crossing, after the pass settles', () => {
+it('crosses from the last book back to the first and keeps turning', () => {
   vi.useFakeTimers()
   const v = render(<Rack />)
   const markers = v.container.querySelectorAll<HTMLButtonElement>('.rack-marker')
-  advance(FIRST_HOLD + (markers.length - 1) * (CROSS + HOLD) + 500)
-  const target = markers[1]!
-  fireEvent.focus(target)
+  const shown = () => [...markers].findIndex(marker => marker.hasAttribute('aria-current'))
+  advance(FIRST_HOLD + (markers.length - 1) * (CROSS + HOLD) - 1)
+  expect(shown()).toBe(markers.length - 1)
+  advance(1)
+  expect(v.container.querySelector('[data-crossing="auto"]')).toBeTruthy()
+  advance(CROSS)
+  expect(shown()).toBe(0)
+  // Two whole loops later it is still turning.
+  advance(2 * markers.length * (CROSS + HOLD) + HOLD + CROSS)
+  expect(shown()).toBe(1)
+})
+
+it('shows a chosen book with a fresh hold and loops on from it', () => {
+  vi.useFakeTimers()
+  const v = render(<Rack />)
+  const markers = v.container.querySelectorAll<HTMLButtonElement>('.rack-marker')
+  advance(FIRST_HOLD + 500)
+  const target = markers[markers.length - 1]!
   fireEvent.click(target)
   expect(target.getAttribute('aria-current')).toBe('true')
-  fireEvent.blur(target)
-  advance(30000)
+  expect(target.querySelector<HTMLElement>('.rack-hold')?.style.animationDuration).toBe(HOLD + 'ms')
+  advance(HOLD - 1)
   expect(target.getAttribute('aria-current')).toBe('true')
+  advance(1 + CROSS)
+  expect(markers[0]!.getAttribute('aria-current')).toBe('true')
 })
 
 it('waits for the strong ticket and the quiet interval before starting an automatic crossing', () => {
@@ -362,5 +490,141 @@ describe('after a ticket released on the real clock', () => {
     } finally {
       ticket.cancel(0)
     }
+  })
+})
+
+it('labels each marker with its weekday or REG, and keeps the full title as its name', () => {
+  const v = render(<Rack />)
+  const markers = [...v.container.querySelectorAll<HTMLButtonElement>('.rack-marker')]
+  const labels = markers.map(marker => marker.textContent)
+  expect(labels.at(-1)).toBe('REG')
+  expect(new Set(labels).size).toBe(labels.length)
+  for (const marker of markers) {
+    expect(marker.textContent).toMatch(/^(MON|TUE|WED|THU|FRI|SAT|SUN|REG)$/)
+    // The printed word is inside the name a voice user would say (WCAG 2.5.3).
+    expect(marker.getAttribute('aria-label')!.toUpperCase()).toContain(marker.textContent!)
+    expect(marker.getAttribute('aria-label')).toMatch(/^The /)
+  }
+})
+
+describe('a Rack a mouse and a keyboard can drive', () => {
+  const shown = (v: ReturnType<typeof render>) =>
+    [...v.container.querySelectorAll('.rack-marker')].findIndex(marker => marker.hasAttribute('aria-current'))
+
+  it('steps with previous and next, each named for the book it will show', () => {
+    vi.useFakeTimers()
+    const v = render(<Rack />)
+    const count = v.container.querySelectorAll('.rack-marker').length
+    const previous = v.container.querySelector<HTMLButtonElement>('.rack-step[data-step="previous"]')!
+    const next = v.container.querySelector<HTMLButtonElement>('.rack-step[data-step="next"]')!
+    expect(previous.getAttribute('aria-label')).toBe('Previous book, The Register, La Liga table')
+    expect(next.getAttribute('aria-label')).toMatch(new RegExp(`^Next book, .*, 2 of ${count}$`))
+    fireEvent.click(previous)
+    expect(shown(v)).toBe(count - 1)
+    fireEvent.click(next)
+    fireEvent.click(next)
+    expect(shown(v)).toBe(1)
+    // A step is a choice: the book gets a fresh 5 s hold. The pointer is not over the Rack.
+    fireEvent.pointerLeave(v.getByRole('region'))
+    advance(HOLD - 1)
+    expect(shown(v)).toBe(1)
+    advance(1 + CROSS)
+    expect(shown(v)).toBe(2)
+  })
+
+  it('takes ← and → only while focus is inside the Rack, and leaves modified keys to the browser', () => {
+    const v = render(<><input aria-label="Search" /><Rack /></>)
+    const marker = v.container.querySelector<HTMLButtonElement>('.rack-marker')!
+    marker.focus()
+    expect(fireEvent.keyDown(marker, { key: 'ArrowRight' })).toBe(false)
+    expect(shown(v)).toBe(1)
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' })
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' })
+    expect(shown(v)).toBe(v.container.querySelectorAll('.rack-marker').length - 1)
+    expect(fireEvent.keyDown(marker, { key: 'ArrowRight', altKey: true })).toBe(true)
+    expect(fireEvent.keyDown(marker, { key: 'ArrowRight', metaKey: true })).toBe(true)
+    const field = v.getByRole('textbox', { name: 'Search' })
+    field.focus()
+    expect(fireEvent.keyDown(field, { key: 'ArrowRight' })).toBe(true)
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' })
+    expect(shown(v)).toBe(v.container.querySelectorAll('.rack-marker').length - 1)
+  })
+
+  it('steps one book per horizontal trackpad gesture, and never holds a vertical wheel', () => {
+    vi.useFakeTimers()
+    const v = render(<Rack />)
+    const faces = v.container.querySelector('.rack-faces')!
+    // A vertical scroll passes through to the page.
+    expect(fireEvent.wheel(faces, { deltaX: 4, deltaY: 60 })).toBe(true)
+    expect(shown(v)).toBe(0)
+    // One gesture: many small events, one step once the travel passes the threshold.
+    for (let i = 0; i < 12; i++) { expect(fireEvent.wheel(faces, { deltaX: 15, deltaY: 2 })).toBe(false); advance(16) }
+    expect(shown(v)).toBe(1)
+    advance(400)
+    for (let i = 0; i < 6; i++) { fireEvent.wheel(faces, { deltaX: -15 }); advance(16) }
+    expect(shown(v)).toBe(0)
+    // Travel under the threshold that settles steps nothing.
+    fireEvent.wheel(faces, { deltaX: 20 })
+    advance(400)
+    fireEvent.wheel(faces, { deltaX: 20 })
+    expect(shown(v)).toBe(0)
+  })
+
+  it('counts a gesture that drifts vertical in its middle as one gesture', () => {
+    vi.useFakeTimers()
+    const v = render(<Rack />)
+    const faces = v.container.querySelector('.rack-faces')!
+    // Pass 1's stream: sideways, twelve mostly vertical events, sideways again, every gap
+    // well inside the settle. The vertical events still scroll the page.
+    for (let i = 0; i < 4; i++) { fireEvent.wheel(faces, { deltaX: 15, deltaY: 1 }); advance(16) }
+    expect(shown(v)).toBe(1)
+    for (let i = 0; i < 12; i++) { expect(fireEvent.wheel(faces, { deltaX: 2, deltaY: 30 })).toBe(true); advance(20) }
+    for (let i = 0; i < 4; i++) { fireEvent.wheel(faces, { deltaX: 15, deltaY: 1 }); advance(16) }
+    expect(shown(v)).toBe(1)
+    // A vertical scroll with no sideways gesture live leaves the next gesture free.
+    advance(400)
+    for (let i = 0; i < 12; i++) { fireEvent.wheel(faces, { deltaX: 0, deltaY: 30 }); advance(20) }
+    for (let i = 0; i < 4; i++) { fireEvent.wheel(faces, { deltaX: 15, deltaY: 1 }); advance(16) }
+    expect(shown(v)).toBe(2)
+  })
+
+  it('moves focus with a step from the centre opener, so Enter opens the book now shown', () => {
+    const onOpen = vi.fn()
+    const onRegister = vi.fn()
+    const v = render(<PosterRack books={books} now={META.lastSyncAt} resting={books[0]!.date} motion="on"
+      onOpen={onOpen} onRegister={onRegister} />)
+    const centre = () => v.container.querySelector<HTMLButtonElement>('.rack-slide[data-position="center"] .rack-face-hit')!
+    centre().focus()
+    fireEvent.keyDown(centre(), { key: 'ArrowRight' })
+    expect(shown(v)).toBe(1)
+    expect(document.activeElement).toBe(centre())
+    expect(centre().tabIndex).toBe(0)
+    expect(centre().getAttribute('aria-label')).toMatch(new RegExp(`^Open .*, 2 of ${books.length + 1}$`))
+    // Enter on a focused button is its click.
+    fireEvent.click(document.activeElement!)
+    expect(onOpen).toHaveBeenCalledTimes(1)
+    expect(onOpen.mock.calls[0]![0]).toBe(books[1])
+    // Back past the first book to the Register, and Enter goes to the Table.
+    fireEvent.keyDown(centre(), { key: 'ArrowLeft' })
+    fireEvent.keyDown(centre(), { key: 'ArrowLeft' })
+    expect(document.activeElement).toBe(centre())
+    fireEvent.click(document.activeElement!)
+    expect(onRegister).toHaveBeenCalledTimes(1)
+    // A step taken from a marker leaves focus on the marker.
+    const marker = v.container.querySelector<HTMLButtonElement>('.rack-marker')!
+    marker.focus()
+    fireEvent.keyDown(marker, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(marker)
+  })
+
+  it('names the inputs each device has, and puts the hint away when the Rack is paused', () => {
+    const v = render(<Rack />)
+    const hint = v.container.querySelector('.rack-hint')!
+    expect(hint.querySelector('.rack-hint-touch')?.textContent).toBe('Tap to open · swipe')
+    expect(hint.querySelector('.rack-hint-fine')?.textContent).toBe('Click to open · drag or ← →')
+    fireEvent.pointerEnter(v.getByRole('region'), { pointerType: 'mouse' })
+    expect(hint.hasAttribute('data-hidden')).toBe(false)
+    fireEvent.click(v.container.querySelector('.rack-stop')!)
+    expect(hint.hasAttribute('data-hidden')).toBe(true)
   })
 })

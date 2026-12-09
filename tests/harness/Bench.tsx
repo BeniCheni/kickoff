@@ -34,6 +34,11 @@ export function BenchFrame() {
   </ClockContext.Provider></div>
 }
 
+/** Chrome's long animation frames in the measured frame, kept by bench-entry.tsx. */
+function longFramesOf(frame: Window) {
+  return (frame as unknown as { benchLongFrames?: PerformanceEntry[] }).benchLongFrames ?? []
+}
+
 export function measure(frame: Window, scenario: Scenario, path: BenchPath, report: (value: object) => void) {
   const doc = frame.document
   const rack = doc.querySelector<HTMLElement>('.rack-faces')!
@@ -138,7 +143,7 @@ export function measure(frame: Window, scenario: Scenario, path: BenchPath, repo
     const transferred = (path: string) => resources.filter(entry => new URL(entry.name).pathname.includes(path))
       .reduce((sum,entry) => sum + entry.transferSize,0)
     report({ scenario, path, ...stats, ...(scenario === 'Swipes' && { beforeLift: frameStats(dragFrames) }), crossings, pass:!interrupted && meetsTiming,
-      ...decorationResult(frame.performance, start, seen, pointers),
+      ...decorationResult(frame.performance, start, seen, pointers, longFramesOf(frame)),
       interrupted, sampledDecoration:seen, samplesWithCanvas,samplesTaken, liveCanvasesAtEnd:live,
       firstSampleAfterCoverDecodeMs:firstDecodedCover, imageTransferBytes:transferred('/photographs/'), fontTransferBytes:transferred('/fonts/'),
       device:navigator.platform, browser:navigator.userAgent, lowPowerMode:'Read from Settings' })
@@ -185,7 +190,7 @@ export function measure(frame: Window, scenario: Scenario, path: BenchPath, repo
     if (elapsed>95000 && scenario==='Automatic') {
       decodesAtReport()
       report({scenario,path,error:'Five automatic crossings did not complete',crossings,
-        ...decorationResult(frame.performance, start, seen, pointers)})
+        ...decorationResult(frame.performance, start, seen, pointers, longFramesOf(frame))})
       return
     }
     id = frame.requestAnimationFrame(tick)

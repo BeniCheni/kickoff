@@ -20,7 +20,7 @@ it('the strap is set in caps at .12em, and its string is not typed in caps', () 
   expect(declared).toMatchObject({
     'font-family': 'var(--fb-label)',
     'font-weight': '600',
-    'font-size': '10px',
+    'font-size': '12px',
     'letter-spacing': '0.12em',
     'text-transform': 'uppercase',
     color: 'var(--band-pitch)',
