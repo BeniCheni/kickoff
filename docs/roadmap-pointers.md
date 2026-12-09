@@ -30,6 +30,11 @@ and the cutover is next.** The design overhaul shipped as **v0.6.0** (`CHANGELOG
 and Step 0 reads `&lens=ledger` from it. The next release is the Next.js cutover: the **minor**
 after v0.6.0, numbered by Beni when it is scoped.
 
+**Amended with the v0.6.2 release (written Wed 9 Dec 2026): the fix pack shipped as a patch.**
+The Cosmic Horror fix pack (PR #449) shipped as **v0.6.2** (`CHANGELOG.md` `[0.6.2]`), a patch
+(Beni, 9 Dec 2026). Which of the gallery and the Next.js cutover takes the next minor is Beni's,
+and not yet ruled.
+
 Beni ruled on 10 Sep 2026: **sync first as v0.4.0; European week second as v0.5.0**.
 v0.4.1 (rows 43–51) shipped 12 Sep 2026, before v0.5.0 (Beni, 11 Sep 2026).
 PR #39 keeps its readable competition chips; the designer re-mirrors them after release.
