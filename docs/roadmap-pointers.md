@@ -30,11 +30,14 @@ and the cutover is next.** The design overhaul shipped as **v0.6.0** (`CHANGELOG
 and Step 0 reads `&lens=ledger` from it. The next release is the Next.js cutover: the **minor**
 after v0.6.0, numbered by Beni when it is scoped.
 
-**Amended with the v0.6.2 release (written Wed 9 Dec 2026): the fix pack has shipped, and the
-next minor is not ruled.** The Cosmic Horror fix pack (PR #449) shipped as **v0.6.2**
+**Amended with the v0.6.2 release (PR #454, written Wed 9 Dec 2026): the fix pack has shipped,
+and the next minor is not ruled.** The Cosmic Horror fix pack (PR #449) shipped as **v0.6.2**
 (`CHANGELOG.md` `[0.6.2]`), a patch: asked "v0.6.2 or v0.7.0?" on 9 Dec 2026, Beni answered
-"v0.6.2". Which of the gallery and the Next.js cutover takes the next minor is Beni's to rule,
-and he has not ruled yet.
+"v0.6.2". The fix pack is the first stage of the Cosmic Horror calibration, the work that
+answers Beni's desktop review of the Poster on 7 Dec 2026. The stage after it is the gallery, a
+larger setting for the Poster's art. That gallery is not the Moments gallery, and its plan is
+not in this repo yet. Whether the next minor goes to the gallery or to the Next.js cutover is
+Beni's to rule, and he has not ruled yet.
 
 Beni ruled on 10 Sep 2026: **sync first as v0.4.0; European week second as v0.5.0**.
 v0.4.1 (rows 43–51) shipped 12 Sep 2026, before v0.5.0 (Beni, 11 Sep 2026).
