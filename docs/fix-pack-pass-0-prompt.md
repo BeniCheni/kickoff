@@ -246,12 +246,13 @@ headings on its first read, and its findings written before the appendix kept th
 
 It answers Pass 2.5: [comment
 7538015142](https://github.com/BeniCheni/kickoff/pull/449#issuecomment-7538015142) at 9:18:38 PM
-EST, "Mergeable after fixes" at `5760c7d`, with #1 to #20 corroborated, a new should-fix #21 (the
-governor returns `pass` while the reporter reads the same span as 999.9999999999999 ms and reports
-no p95) and notes #22 to #26, and all five sealed leads reproduced. The PM seat's call to Beni was
-whether round two fixes #21 and #22 to #25, with PR-body edits allowed for #16 and #24 and #26
-recorded only, or waives #21. Beni answered "Fix" at about 9:29 PM EST. Round two is the last the
-rules allow. The receipt's file time is 9:30:08 PM.
+EST, "Mergeable after fixes" at `5760c7d`, with #1 to #20 corroborated (#16 still open in the PR's
+iPhone checklist), a new should-fix #21 (the governor returns `pass` while the reporter reads the
+same span as 999.9999999999999 ms and reports no p95) and notes #22 to #26. The five sealed leads
+were reproduced, but S3 only for the artifact and the precedent, not after a squash: that check was
+still pending. The PM seat's call to Beni was whether round two fixes #21 and #22 to #25, with
+PR-body edits allowed for #16 and #24 and #26 recorded only, or waives #21. Beni answered "Fix" at
+about 9:29 PM EST. Round two is the last the rules allow. The receipt's file time is 9:30:08 PM.
 
 ```text
 You are the builder of Kickoff PR #449, the Claude Code session "Cosmic Horror fix pack" on Opus 5.5 at High, returning for the second and last fix round of its six-pass review. If you are not, stop and say so.
@@ -283,9 +284,12 @@ REPLY AND RECORD. Post one comment on #449 for round two: Beni's ruling quoted, 
 It answers round two: [comment
 7538767071](https://github.com/BeniCheni/kickoff/pull/449#issuecomment-7538767071) at 9:59:29 PM
 EST, from a second Claude Code session on Beni's "Build here instead". Head `19920ca`, four commits
-(`949436c` #21, `07cdca1` #22, `2c57d6e` #23, `19920ca` #25), #16 and #24 fixed in the PR body and
-#26 corrected in the comment. The PM seat re-ran the gates at `19920ca` and wrote the leads R1 and
-R2 at about 10:05 PM EST. The opener's file time is 10:08:06 PM.
+(`949436c` #21, `07cdca1` #22, `2c57d6e` #23, `19920ca` #25), #16 and #24 reported fixed in the PR
+body by round two's builder, and #26 corrected in the comment. The re-read below found #24 partly
+open; Pass 3 closed it ([comment
+7539582828](https://github.com/BeniCheni/kickoff/pull/449#issuecomment-7539582828)). The PM seat
+re-ran the gates at `19920ca` and wrote the leads R1 and R2 at about 10:05 PM EST. The opener's file
+time is 10:08:06 PM.
 
 ```text
 You are the Pass 2.5 synthesis seat for Kickoff PR #449, Codex on gpt-6.2-sol at high, returning to re-read the builder's second and last fix round. You posted Pass 2.5 as https://github.com/BeniCheni/kickoff/pull/449#issuecomment-7538015142; if you are not that seat, or if you built or fixed any part of #449, stop and say so. In your first message, confirm your model and effort from turn_context in your session log and list the folders you will use with a KEEP note until #449 merges.
