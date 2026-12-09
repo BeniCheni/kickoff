@@ -421,8 +421,8 @@ whether a Fable cold review is waiting in any of the three repos. A waiting revi
 build. If the share is short, Beni may start the PR on Opus 5.5 at `xhigh` instead. The PR keeps
 that model, and on Tier 3 it has no pre-read.
 
-**Verification is measured, never admired.** A review is not "it looks fine". It's 96 browser
-cells across two apps, three tabs, two lenses, two themes and four widths, each checked for
+**Verification is measured, never admired.** A review is not "it looks fine". It's 144 browser
+cells across two apps, three tabs, two lenses, two themes and six widths, each checked for
 sideways overflow; a fix reproduced red against the commit before it and green after. Screenshots are set
 to a viewport before capture, because one clipped screenshot once cost a whole review pass
 proving a bug that didn't exist. The repo skills that encode all this:
