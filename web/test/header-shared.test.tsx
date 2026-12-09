@@ -27,7 +27,7 @@ test('Next renders the band from the shared module', () => {
   )
   const fromModule = renderToStaticMarkup(
     <ImprintBand
-      version="0.6.1"
+      version="0.6.2"
       tab="fixtures"
       lens="poster"
       onSelectTab={() => {}}
