@@ -1,7 +1,7 @@
 # ⚽ Kickoff
 
 [![CI](https://github.com/BeniCheni/kickoff/actions/workflows/ci.yml/badge.svg)](https://github.com/BeniCheni/kickoff/actions/workflows/ci.yml)
-[![version](https://img.shields.io/badge/version-0.6.1-1d4ed8)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-0.6.2-1d4ed8)](CHANGELOG.md)
 [![license](https://img.shields.io/badge/license-MIT-16a34a)](LICENSE)
 [![stack](https://img.shields.io/badge/stack-Next.js%20%C2%B7%20Supabase%20%C2%B7%20pgvector%20%C2%B7%20R2-0f172a)](#-how-it-is-wired)
 [![built with](https://img.shields.io/badge/built%20with-Claude%20Code-D97757)](CLAUDE.md)
@@ -44,7 +44,7 @@ builder answers in writing and Beni rules on whatever is still contested.
 > **The straight answer on what's live.** The demo is the Vite app on GitHub Pages, redeployed
 > on every merge. If an amber banner is up when you get there, that's not a bug; that's the whole
 > pitch. The full-stack version is a Next.js app on Vercel, still behind Vercel's own sign-in.
-> `v0.6.1` is the latest release.
+> `v0.6.2` is the latest release.
 
 ## 🕯️ The look: a horror paperback that never existed
 
@@ -205,7 +205,7 @@ otherwise. So the rule crossed the border into video:
 └────────────────────────────┘
 ```
 
-## ⏱️ What it does today (v0.6.1)
+## ⏱️ What it does today (v0.6.2)
 
 ### ⚽ The football app (public)
 
@@ -432,7 +432,7 @@ proving a bug that didn't exist. The repo skills that encode all this:
 
 ## 📍 Where we are
 
-**Shipped, and public** (`v0.6.1`): fixtures, standings, the two lenses in the second edition's
+**Shipped, and public** (`v0.6.2`): fixtures, standings, the two lenses in the second edition's
 look, the scheduled sync with its self-merging pull requests and change digest, and the Champions
 League with computed matchday provenance and venue clocks.
 
@@ -478,6 +478,7 @@ this repo's signature issue; there's a
 
 One subject line per release. The honours board:
 
+- **v0.6.2** *(Wed 9 Dec 2026)* — the fix pack: the Rack loops, pauses and answers a mouse and a keyboard, and no text on Fixtures or the Table is under 12 px.
 - **v0.6.1** *(Sun 6 Dec 2026)* — every pass of a Tier 3 review ends its comment with a seat record, and a pinned elenchus reads the records back.
 - **v0.6.0** *(Sat 5 Dec 2026)* — Fergie Time's second edition: Fixtures and Table are rebuilt as a horror paperback imprint in which every matchday is a book.
 - **v0.5.5** *(Sat 14 Nov 2026)* — the clearing: the Broadcast lens, Where to Watch and the Monthly view are retired, and the fixtures start higher on the page.
