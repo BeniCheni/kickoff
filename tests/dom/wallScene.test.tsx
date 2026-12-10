@@ -130,6 +130,66 @@ it('fades the layer out, and holds the throb at nothing, while Friday\'s lightni
   scene.end()
 })
 
+// Finding 8 of the cold read: a wall that rested on Friday from the start began lit and faded
+// out over 600 ms, so its first frames moved over the lightning. Every frame is checked here.
+function frames(draw: ReturnType<typeof vi.fn>, wall: () => HTMLElement) {
+  const seen: { lit: number; throb: number; at: number }[] = []
+  draw.mockImplementation((_w: number, _h: number, frame: { lit: number }) => {
+    seen.push({ lit: frame.lit, throb: Number(wall().style.getPropertyValue('--wall-throb')), at: performance.now() })
+  })
+  return seen
+}
+
+it('a wall at rest on Friday is still from its first frame', async () => {
+  const draw = vi.fn()
+  const seen = frames(draw, () => document.querySelector<HTMLElement>('.gallery-wall')!)
+  const scene = await wallScene(() => ({ draw, release: vi.fn() }), 'wall-fri')
+  act(() => vi.advanceTimersByTime(2000))
+  expect(seen.length).toBeGreaterThan(30)
+  expect(seen.filter(frame => frame.lit !== 0 || frame.throb !== 0)).toEqual([])
+  scene.end()
+})
+
+it('fades the layer only while dissolving into Friday, and stills it at once on a step to Friday', async () => {
+  const draw = vi.fn()
+  const seen = frames(draw, () => document.querySelector<HTMLElement>('.gallery-wall')!)
+  const scene = await wallScene(() => ({ draw, release: vi.fn() }))
+  act(() => vi.advanceTimersByTime(1500))
+  expect(seen.at(-1)!.lit).toBe(1)
+  const [monday, friday] = [...scene.wall.querySelectorAll<HTMLElement>('.wall-photograph')]
+  // A crossing into Friday: both photographs show, and the layer fades over 600 ms.
+  act(() => {
+    scene.wall.setAttribute('data-crossing', 'auto')
+    scene.wall.style.setProperty('--cross-progress', '0.1')
+    friday!.setAttribute('data-showing', '')
+  })
+  const from = seen.length
+  act(() => vi.advanceTimersByTime(300))
+  const fading = seen.slice(from).map(frame => frame.lit)
+  expect(fading[0]).toBeGreaterThan(.8)
+  expect(fading.at(-1)).toBeGreaterThan(0)
+  expect(fading.at(-1)).toBeLessThan(fading[0]!)
+  act(() => vi.advanceTimersByTime(400))
+  expect(seen.at(-1)!.lit).toBe(0)
+  // The crossing ends on Friday, then leaves it: the layer comes back over 600 ms.
+  act(() => {
+    scene.wall.removeAttribute('data-crossing')
+    scene.wall.style.removeProperty('--cross-progress')
+    friday!.removeAttribute('data-showing')
+  })
+  act(() => vi.advanceTimersByTime(1000))
+  expect(seen.at(-1)!.lit).toBe(1)
+  // A step straight to Friday, with no dissolve, stills the layer on the next frame.
+  act(() => {
+    monday!.querySelector('picture')!.setAttribute('data-photograph', 'wall-fri')
+  })
+  const step = seen.length
+  act(() => vi.advanceTimersByTime(100))
+  expect(seen.slice(step).map(frame => frame.lit).every(lit => lit === 0)).toBe(true)
+  expect(seen.slice(step).every(frame => frame.throb === 0)).toBe(true)
+  scene.end()
+})
+
 // Ruling 4 of 10 Dec 2026: once the smoke is off for the visit, The Drift must not look live.
 const drift = (view: { container: HTMLElement }) => ({
   plate: view.container.querySelector('.the-drift')!,

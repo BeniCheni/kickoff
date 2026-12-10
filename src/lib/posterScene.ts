@@ -160,7 +160,7 @@ function paintWall(region: HTMLElement, canvas: HTMLCanvasElement, pipeline: Non
   let previous: number | undefined
   let drift = 0
   // 1 on every wall but Friday's. Its photograph holds lightning, and nothing moves over it
-  // or with it, on the wall as on the Rack: the layer fades out as that photograph comes up.
+  // or with it, on the wall as on the Rack (ruling 2 of 10 Dec).
   let calm = 1
   function clear() {
     region.style.removeProperty('--wall-push')
@@ -181,13 +181,15 @@ function paintWall(region: HTMLElement, canvas: HTMLCanvasElement, pipeline: Non
         region.insertBefore(canvas,region.querySelector('.wall-book'))
       }
       const friday = !!region.querySelector('.wall-photograph[data-showing] picture[data-photograph="wall-fri"]')
-      calm = Math.min(1,Math.max(0,calm + (friday ? -1 : 1)*delta/600))
+      const crossing = region.hasAttribute('data-crossing') ? Number(region.style.getPropertyValue('--cross-progress')) : -1
+      // A wall at rest on Friday is still from its first frame, however it got there. Only a
+      // dissolve into Friday fades the layer out, over 600 ms; leaving it fades the layer in.
+      calm = friday && crossing < 0 ? 0 : Math.min(1,Math.max(0,calm + (friday ? -1 : 1)*delta/600))
       const t = ms/1000
       // wall-run.glsl's push: out and back over 48 s, from the rest frame.
       region.style.setProperty('--wall-push',(1 + .05*.5*(1-Math.cos(2*Math.PI*t/48))).toFixed(5))
       // rift.glsl's pulse, which the title's glow keeps time with.
       region.style.setProperty('--wall-throb',(calm*(.35+.65*(.5+.5*Math.sin(t*.9))**3)).toFixed(3))
-      const crossing = region.hasAttribute('data-crossing') ? Number(region.style.getPropertyValue('--cross-progress')) : -1
       // The hang is the geometry's own inline box, so no layout is read in a frame.
       pipeline.draw(px(region.style.width) || region.clientWidth,px(region.style.height),{
         time: t, drift, lit: calm*Math.min(1,Math.max(0,(ms-220)/900)), flare: crossing < 0 ? 0 : Math.sin(Math.PI*crossing),
