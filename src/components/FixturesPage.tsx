@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { COMPETITION_KEYS, COMPETITIONS, type CompetitionKey } from '../lib/competitions'
 import { addDays, niceDate, startOfWeek } from '../lib/time'
 import { useUrlState } from '../lib/useUrlState'
@@ -19,6 +20,51 @@ import { WeekRow } from './WeekRow'
 import { posterDecoration } from '../lib/decorationFrames'
 import { FilterBar } from './FilterBar'
 import { WeekView } from './WeekView'
+import { NextLine } from './NextLine'
+import { useWallWindow } from '../lib/useWallWindow'
+import type { WallGeometry } from '../lib/wallGeometry'
+
+/** The settled band's height: the two plates' 130 px between 12 px margins (board G1b). */
+const SETTLED_BAND = 154
+
+/**
+ * Over the gallery wall the band has no ground: its parts sit on plates, inset by the hang
+ * margin and never by less than 24 px. Once the wall has scrolled away under it, the band
+ * settles to cover black. The band belongs to the shell, so the page says so on <html>,
+ * where the stylesheet reads it, and hands back the band's element for the parts that this
+ * page prints inside it.
+ */
+function useBandOverWall(wall: WallGeometry | null) {
+  const [band, setBand] = useState<HTMLElement | null>(null)
+  useLayoutEffect(() => {
+    if (!wall) return
+    const root = document.documentElement
+    root.dataset.band = 'wall'
+    root.style.setProperty('--wall-inset', Math.max(24, Math.floor(wall.margin)) + 'px')
+    // The plates need the wall behind them. Before the wall reaches the top of the window
+    // (the stale-data banner stands above it) and after its foot has passed under the band,
+    // the band is on its own ground.
+    const hung = document.querySelector('.gallery-wall')
+    const settle = () => {
+      const rect = hung?.getBoundingClientRect()
+      root.toggleAttribute('data-band-settled', !rect || rect.top > 0 || rect.bottom < SETTLED_BAND)
+    }
+    settle()
+    window.addEventListener('scroll', settle, { passive: true })
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(settle)
+    watch?.observe(document.body)
+    setBand(document.querySelector<HTMLElement>('.imprint-band'))
+    return () => {
+      window.removeEventListener('scroll', settle)
+      watch?.disconnect()
+      delete root.dataset.band
+      root.removeAttribute('data-band-settled')
+      root.style.removeProperty('--wall-inset')
+      setBand(null)
+    }
+  }, [wall])
+  return band
+}
 
 // Kept out of both disk entry graphs. Wait through a paint before even loading WebGL.
 function PosterDecoration() {
@@ -115,6 +161,9 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister }: 
   const rackNote = !quiet && !books.length ? 'Filters hide every matchday book this week.'
     : nothingAhead ? `No further kickoffs in the snapshot through ${niceDate(META.window.to)}.` : null
   const resting = restingBook(books, weekStart, today, nowUtcIso)
+  // The wall hangs on the Poster's Fixtures tab from 1280 px, in a week that has a Rack.
+  const wall = useWallWindow()
+  const band = useBandOverWall(lens === 'poster' && !quiet ? wall : null)
   const book = books.find(item => item.date === reading?.date)
   const opened = book && !reading?.opening ? book : undefined
   useEffect(() => {
@@ -152,6 +201,7 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister }: 
   return (
     <>
       {posterDecoration && lens === 'poster' && motion === 'on' && <PosterDecoration />}
+      {band && createPortal(<NextLine today={today} now={nowUtcIso} active={active} />, band)}
       {/* The hero is the one lens axis that changes the tree: Ledger's Next-up strip,
           and the Poster's anchored week of books. */}
       {quiet ? <QuietWeek start={weekStart} today={today} active={active} now={nowUtcIso}

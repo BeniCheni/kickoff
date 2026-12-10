@@ -74,3 +74,20 @@ it('a standings row the keyboard reaches stops below the labels, a pinned divide
   const desktopRows = desktop.slice(desktop.indexOf('data-table-row'))
   expect(desktopRows).not.toMatch(/<button|<a |tabIndex/)
 })
+
+it('over the gallery wall the band is 154 px tall and takes no room, and the pins read that height', () => {
+  const page = readFileSync(new URL('../src/components/FixturesPage.tsx', import.meta.url), 'utf8')
+  // The wall band stays the pinned band: it changes its height and its ground, not its position.
+  const wall = css.match(/html\[data-band='wall'\] \.imprint-band \{([^}]*)\}/)
+  expect(wall, 'the band over the wall').not.toBeNull()
+  expect(wall![1]).toContain('height: 154px')
+  expect(wall![1]).toContain('margin-bottom: -154px')
+  expect(wall![1]).not.toMatch(/position|top:/)
+  // 12 + 130 + 12: the two plates start 12 px down and the taller is 130 px.
+  expect(css).toContain("html[data-band='wall'] .imprint-band::before { content: ''; position: absolute; inset: 12px auto auto var(--wall-inset, 24px); width: 436px; height: 130px;")
+  expect(css).toMatch(/html\[data-band='wall'\] \.imprint-tools \{[^}]*inset: 12px var\(--wall-inset, 24px\) auto auto;[^}]*width: 346px; height: 52px;/)
+  // The page settles the band at the height the stylesheet gives it, and the hook measures that
+  // same box, so the Table's pins and the scroll padding need no second figure.
+  expect(page).toContain('const SETTLED_BAND = 154')
+  expect(css).not.toMatch(/--band-height: 154px/)
+})

@@ -1993,6 +1993,63 @@ body:has(.poster-rack) { container-type: inline-size; }
 .poster-rack[data-wall] .rack-controls .rack-marker { flex: 0 0 44px; max-width: none; }
 .poster-rack[data-wall] .rack-hint { order: 1; flex-basis: 100%; max-width: none; margin-top: 6px; text-align: center; }
 
+/*
+ * The band over the gallery wall (boards G1 and G1b). The page says so on <html>
+ * (FixturesPage). Over the wall the band has no ground of its own: the lockup, the tabs and
+ * the provenance sit on one plate of the cover scrim, 436 × 130, and the tools on another,
+ * 346 × 52, both 12 px down and inset by the hang margin. The band takes no room, so the
+ * wall starts at the top of the page. Once the wall has scrolled away it settles to cover
+ * black, 154 px tall, with a 26 px smoke edge. The band-height hook measures the 154 px,
+ * so everything that pins under the band moves with it. Its parts keep their shipped
+ * type and their 44 px targets.
+ */
+@media (min-width: 1280px) {
+  html[data-band='wall'] .imprint-band { height: 154px; margin-bottom: -154px; background: none; pointer-events: none; }
+  html[data-band='wall'] .imprint-band > *, html[data-band='wall'] .imprint-controls > * { pointer-events: auto; }
+  html[data-band='wall'] .imprint-band::before { content: ''; position: absolute; inset: 12px auto auto var(--wall-inset, 24px); width: 436px; height: 130px; background: var(--fb-scrim); pointer-events: auto; }
+  html[data-band='wall'] .imprint-controls { display: contents; }
+  html[data-band='wall'] .wordmark { position: absolute; inset: 18px auto auto calc(var(--wall-inset, 24px) + 16px); height: 44px; }
+  html[data-band='wall'] .imprint-tools { position: absolute; inset: 12px var(--wall-inset, 24px) auto auto; box-sizing: border-box; width: 346px; height: 52px; padding: 4px 10px; justify-content: flex-end; gap: 6px; background: var(--fb-scrim); }
+  html[data-band='wall'] .imprint-tabs { position: absolute; inset: 62px auto auto var(--wall-inset, 24px); width: 436px; padding-inline: 4px; }
+  html[data-band='wall'] .provenance { position: absolute; inset: 106px auto auto var(--wall-inset, 24px); width: 436px; padding-inline: 16px; }
+  html[data-band='wall'] .poster-rack[data-wall] { margin-block-start: -28px; }
+  /* A staleness banner is never under the band: it stands below the settled band, on the
+     page, and the wall follows it. */
+  html[data-band='wall'] .staleness { margin-block: 142px 44px; }
+  html[data-band='wall'][data-band-settled] .imprint-band { background: var(--fb-cover-black); }
+  html[data-band='wall'][data-band-settled] .imprint-band::before { background: none; }
+  html[data-band='wall'][data-band-settled] .imprint-tools { background: none; }
+  html[data-band='wall'][data-band-settled] .imprint-band::after { content: ''; position: absolute; inset: 100% 0 auto; height: 26px; pointer-events: none;
+    background: linear-gradient(var(--fb-cover-black), rgb(10 10 12 / 0)); }
+}
+/* The next-kickoff line, in the band over the wall only: one line on the scrim, 42 px tall
+   and 16 px down, as wide as its words (544 px for the board's fixture). It sits between
+   the two groups under 1512 px, where it would meet the lockup's plate, and is centred on
+   the window from there. It never reaches a plate: a part with no room wraps to a second
+   line that the 42 px cuts away, the competition first and then the stadium clock, and
+   only then do the names shorten. */
+.next-line { display: none; }
+@media (min-width: 1280px) {
+  html[data-band='wall'] .next-line { position: absolute; inset: 16px auto auto 50%; box-sizing: border-box;
+    width: fit-content; max-width: calc(100% - 2 * var(--wall-inset, 24px) - 806px); height: 42px; margin: 0; padding: 0 14px;
+    transform: translateX(calc(-50% + 45px)); display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; column-gap: 9px;
+    background: var(--fb-scrim); color: var(--band-ink); white-space: nowrap; overflow: hidden; }
+  html[data-band='wall'][data-band-settled] .next-line { background: none; }
+  .next-line > * { flex: none; height: 42px; display: flex; align-items: center; gap: 9px; }
+  .next-line > .next-lead { flex: 0 1 auto; min-width: 0; }
+  .next-lead > * { flex: none; }
+  .next-line i, .next-line > :not(.next-lead)::before { font: 400 14px/1 var(--fb-mono); font-style: normal; color: var(--band-muted); }
+  .next-line > :not(.next-lead)::before { content: '·'; }
+  .next-label { font: 600 12px/1 var(--fb-label); letter-spacing: .14em; text-transform: uppercase; color: var(--band-pitch); }
+  .next-lead > .next-names { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 400 15px/1.4 var(--fb-book); }
+  .next-clock { font: 500 14px/1 var(--fb-mono); color: var(--band-pitch); }
+  .next-local { font: 400 12px/1 var(--fb-mono); color: var(--band-muted); }
+  .next-comp { font: 600 12px/1 var(--fb-label); letter-spacing: .08em; text-transform: uppercase; color: var(--band-muted); }
+}
+@media (min-width: 1512px) {
+  html[data-band='wall'] .next-line { max-width: calc(100% - 2 * var(--wall-inset, 24px) - 896px); transform: translateX(-50%); }
+}
+
 /* Online Poster decoration begins. */
 .poster-ornament { position: absolute; inset: 0 0 auto; width: 100%; pointer-events: none; }
 .book-shelf:has(> .poster-ornament) { position: relative; }
