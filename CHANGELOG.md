@@ -20,11 +20,12 @@ releases.
   fit. Under 1280 px the Rack is the one v0.6.2 ships. Eleven landscape photographs were made
   for the wall, all ILLUSTRATIVE; their fal requests are the round-4 rows of
   `docs/design/5-handoff/fal-provenance.jsonl`.
-- **The next kickoff, in the band.** Over the wall the band prints the next match that has a
-  confirmed kickoff time: the two names, the Brooklyn clock with "ET" and, where there is
-  room, the stadium's own clock marked "local" and the competition. A kickoff on another
-  Brooklyn day carries its weekday. When no coming match has a confirmed time, the line is
-  not printed.
+- **The next kickoff, in the band.** Over the wall the band prints the first coming match,
+  and only when the league has set its kickoff exactly: the two names, the Brooklyn clock
+  with "ET" and, where there is room, the stadium's own clock marked "local" and the
+  competition. A kickoff on another Brooklyn day carries its weekday. When the first coming
+  match has no exact kickoff, or nothing is coming, the line prints nothing; it never skips
+  to a later match.
 - **Motion you notice on the wall (G7).** With motion on, smoke drifts across the wall's
   lower half, a rift flickers above the centre book, cold fire runs along the wall's foot and
   up both sides of the centre book, the photograph pushes in slowly and the centre title's

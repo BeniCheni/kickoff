@@ -3,8 +3,8 @@
 These five files are the pen.dev sources that the gallery wall's motion was ported from
 (gallery PR 2, item W5). Each is a byte-for-byte copy of the file in the Pen document's
 `gallery/` folder, so a reviewer can diff the port against it. The port is
-[`src/lib/wallShader.ts`](../../../src/lib/wallShader.ts) for the smoke, the rift and the rim
-fire, and the stylesheet and [`src/lib/posterScene.ts`](../../../src/lib/posterScene.ts) for
+[`src/lib/wallShader.ts`](../../../../src/lib/wallShader.ts) for the smoke, the rift and the rim
+fire, and the stylesheet and [`src/lib/posterScene.ts`](../../../../src/lib/posterScene.ts) for
 the wall's photograph.
 
 | File | Pen file time (Brooklyn) | What the port keeps | What the port changes |
