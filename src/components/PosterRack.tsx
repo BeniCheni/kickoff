@@ -17,6 +17,7 @@ import { Photograph } from './Photograph'
 import { WallPlacard } from './WallPlacard'
 import { getWallBook, getWallPhotograph, type PhotographFiles } from '../lib/photographs'
 import { useWallWindow } from '../lib/useWallWindow'
+import { WALL_SLIDES } from '../lib/wallGeometry'
 
 function lane(slide: number, center: number, count: number) {
   const offset = (slide - center + count) % count
@@ -25,16 +26,13 @@ function lane(slide: number, center: number, count: number) {
 }
 const positions = ['left', 'center', 'right', 'outside'] as const
 /** The gallery wall hangs five: the centre and two neighbours on each side, in the Rack's
- * order and wrapping round the week. A week with fewer slides leaves the far hooks empty
- * and never hangs a book twice. */
-function wallLane(slide: number, center: number, count: number) {
+ * order and wrapping round the week. It hangs only a week of WALL_SLIDES or more, so every
+ * hook has its own book. */
+type Lane = 'far-left' | 'left' | 'center' | 'right' | 'far-right' | 'outside'
+const WALL_LANES: Record<number, Lane> = { [-2]: 'far-left', [-1]: 'left', 0: 'center', 1: 'right', 2: 'far-right' }
+function wallLane(slide: number, center: number, count: number): Lane {
   const offset = (slide - center + count) % count
-  if (offset === 0) return 'center'
-  if (offset === 1) return 'right'
-  if (offset === count - 1) return 'left'
-  if (offset === 2) return 'far-right'
-  if (offset === count - 2) return 'far-left'
-  return 'outside'
+  return WALL_LANES[offset > count / 2 ? offset - count : offset] ?? 'outside'
 }
 /** Trackpad travel, in CSS pixels, that steps one book, and the quiet that ends a gesture. */
 const WHEEL_THRESHOLD = 40
@@ -89,8 +87,10 @@ export function PosterRack({
   const slides = [...books, null]
   const rest = slides.findIndex(book => (book?.date ?? 'register') === resting)
   const root = useRef<HTMLDivElement>(null)
-  // From 1280 px the Rack hangs as the gallery wall; under it, and on a server, as shipped.
-  const wall = useWallWindow()
+  // From 1280 px a week of five slides or more hangs as the gallery wall; a shorter week, any
+  // window under 1280 px and a server render keep the Rack as shipped.
+  const geometry = useWallWindow()
+  const wall = slides.length >= WALL_SLIDES ? geometry : null
   const hung = wall !== null
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)

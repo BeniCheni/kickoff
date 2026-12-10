@@ -17,7 +17,9 @@ releases.
   table (`src/lib/wallGeometry.ts`): the centre book is the wall less 192 px tall and never
   over 720 × 900, the near books are 52% of it and the far ones 39%, and a window 780 px tall
   is the floor. Beni's 1280 rule caps the centre book so five books and six 12 px gaps always
-  fit. Under 1280 px the Rack is the one v0.6.2 ships. Eleven landscape photographs were made
+  fit. Under 1280 px the Rack is the one v0.6.2 ships. The wall hangs five, so a week with
+  fewer than four books, filtered or not, also keeps that Rack and its band at every width
+  until a short wall is designed in a later pull request. Eleven landscape photographs were made
   for the wall, all ILLUSTRATIVE; their fal requests are the round-4 rows of
   `docs/design/5-handoff/fal-provenance.jsonl`.
 - **The next kickoff, in the band.** Over the wall the band prints the first coming match,

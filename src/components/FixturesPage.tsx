@@ -23,7 +23,7 @@ import { WeekView } from './WeekView'
 import { NextLine } from './NextLine'
 import { TheDrift } from './TheDrift'
 import { useWallWindow } from '../lib/useWallWindow'
-import type { WallGeometry } from '../lib/wallGeometry'
+import { WALL_SLIDES, type WallGeometry } from '../lib/wallGeometry'
 
 /**
  * An open book is one history entry and no URL parameter (G4-1). The entry's state names the
@@ -185,9 +185,10 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister }: 
   const rackNote = !quiet && !books.length ? 'Filters hide every matchday book this week.'
     : nothingAhead ? `No further kickoffs in the snapshot through ${niceDate(META.window.to)}.` : null
   const resting = restingBook(books, weekStart, today, nowUtcIso)
-  // The wall hangs on the Poster's Fixtures tab from 1280 px, in a week that has a Rack.
+  // The wall hangs on the Poster's Fixtures tab from 1280 px, in a week whose Rack has five
+  // slides or more (the books and the Register). A shorter week keeps the band as 1279 px has it.
   const wall = useWallWindow()
-  const band = useBandOverWall(lens === 'poster' && !quiet ? wall : null)
+  const band = useBandOverWall(lens === 'poster' && !quiet && books.length + 1 >= WALL_SLIDES ? wall : null)
   const book = books.find(item => item.date === reading?.date)
   const opened = book && !reading?.opening ? book : undefined
   useEffect(() => {

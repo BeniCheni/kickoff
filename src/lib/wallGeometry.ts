@@ -4,6 +4,12 @@
  * checks its three columns, the 780 px floor and Beni's 1280 rule.
  */
 export const WALL_MIN_WIDTH = 1280
+/**
+ * The wall hangs five, so it hangs only a week of five slides or more: four books and the
+ * Register. A shorter week, filtered or not, keeps the shipped Rack at every width until a
+ * short wall is drawn (Beni's ruling of Thu 10 Dec 2026, "Both"; a later PR).
+ */
+export const WALL_SLIDES = 5
 /** The controls row under the wall. The wall and this row end on the fold. */
 export const CONTROLS_ROW = 108
 /** Under this window height the wall holds its size and the page scrolls to the controls. */

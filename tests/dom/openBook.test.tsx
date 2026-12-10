@@ -172,7 +172,10 @@ it('a Step 0 link opens unchanged, and a book opened and closed leaves it byte-i
     expect([...params.keys()].filter(key => !['only', 'date', 'lens'].includes(key))).toEqual([])
     expect(window.history.state).toBeNull()
     expect(view.container.querySelector('.opened-book')).toBeNull()
-    const face = view.container.querySelector<HTMLButtonElement>('.wall-book[data-position="center"] .rack-face-hit')
+    // Step 0's two leagues fill three books this week, so the Poster opens on the Rack, not
+    // the wall (ruling of 10 Dec: a week of fewer than five slides keeps the Rack).
+    expect(view.container.querySelector('.gallery-wall')).toBeNull()
+    const face = view.container.querySelector<HTMLButtonElement>('.rack-slide[data-position="center"] .rack-face-hit')
     expect(!!face).toBe(lens === 'poster')
     if (face) {
       fireEvent.click(face)
