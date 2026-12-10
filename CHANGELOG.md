@@ -8,6 +8,67 @@ releases.
 
 ## [Unreleased]
 
+### Added
+
+- **The gallery wall.** In a window 1280 px wide or wider, the Poster's week is hung on a
+  wall. The resting book's photograph fills the window as a landscape and fades into the void
+  at its edges, and five books hang on it: the resting book in the centre and two smaller
+  ones on each side, each with a placard under its frame. The sizes follow board G2b's growth
+  table (`src/lib/wallGeometry.ts`): the centre book is the wall less 192 px tall and never
+  over 720 × 900, the near books are 52% of it and the far ones 39%, and a window 780 px tall
+  is the floor. Beni's 1280 rule caps the centre book so five books and six 12 px gaps always
+  fit. Under 1280 px the Rack is the one v0.6.2 ships. Eleven landscape photographs were made
+  for the wall, all ILLUSTRATIVE; their fal requests are the round-4 rows of
+  `docs/design/5-handoff/fal-provenance.jsonl`.
+- **The next kickoff, in the band.** Over the wall the band prints the next match that has a
+  confirmed kickoff time: the two names, the Brooklyn clock with "ET" and, where there is
+  room, the stadium's own clock marked "local" and the competition. A kickoff on another
+  Brooklyn day carries its weekday. When no coming match has a confirmed time, the line is
+  not printed.
+- **Motion you notice on the wall (G7).** With motion on, smoke drifts across the wall's
+  lower half, a rift flickers above the centre book, cold fire runs along the wall's foot and
+  up both sides of the centre book, the photograph pushes in slowly and the centre title's
+  glow throbs. Across each 1.8-second crossing the wall's photograph dissolves to the next
+  book's (ruling G7-2). The layer is drawn under the books, so nothing moves over a title, a
+  date or a kickoff time. Motion off, reduced motion, a browser that refuses WebGL and a
+  slow first second each leave the photograph and its scrim, as they do on the Rack. Friday's
+  photograph holds lightning, so nothing moves over it.
+- **The Drift (G8).** A new control in the band over the wall sets how fast the smoke moves:
+  Creep, Roll or Rush. Roll crosses one smoke-layer height in 10.5 seconds at every width,
+  about 39 px a second on a 1440 px wall, 48 at 1920 and 66 at 2560 (ruling G8-4); Creep and
+  Rush are 4/7 and 12/7 of that. The chosen setting is filled and carries a tick. The choice
+  is saved under its own key and read before the page paints; with nothing saved it is Roll.
+  Stop motion and reduced motion always win: the settings turn dashed and unfilled and say
+  "Still: motion is stopped" or "Still: reduced motion is on", and a saved pace never
+  restarts stilled smoke. Its place on a phone comes with the next pull request.
+- **The gallery's design record.** `docs/design/6-gallery/` holds the 29 boards as WebP
+  previews with the rulings they were drawn under, and `docs/design/shaders/gallery/` holds
+  the five pen.dev shaders the wall's motion was ported from, unchanged, each with its file
+  time and a note of what the port changed.
+- **A flash check for the wall.** `web/scripts/wall-flash.mjs` steps the wall at 60 frames a
+  second through its first hold and every crossing of a week, the last book back to the
+  first included, and puts each frame through the WCAG 2.3.1 gate in
+  `web/scripts/flash-gate.mjs`.
+
+### Changed
+
+- **An open book is a lightbox, and Back closes it.** Opening a book used to replace the
+  page's contents in place. From 840 px it now opens as a plaque, 560 px wide, over the
+  book's own landscape; under 840 px it is a sheet that rises from the foot of the window.
+  The page behind does not scroll and cannot be reached by keyboard while a book is open.
+  The browser's Back closes the book and returns focus to the cover that opened it, and so
+  do the back line and Escape. Forward, or a reload, opens it again. The address is
+  unchanged by opening and closing, so a shared `?only=` and `&date=` link is the same link.
+- **The band lies over the wall.** From 1280 px, while the wall is on screen, the band is
+  a set of plates over the photograph instead of a solid strip. Once the page scrolls past the
+  wall it settles onto its own ground.
+- **A crossing no longer shakes (G7-1).** The 70 ms hit-stop and the sideways shake are gone
+  from the Rack's art crossing at every width. The Rack's timing is unchanged: 4 seconds,
+  then 5 seconds a book, looping.
+- **The frame bench measures the wall.** In a window 1280 px or wider the bench's frame is
+  the whole window, so its Automatic run measures the wall's layer as it measures the Rack's
+  under that width.
+
 ## [0.6.2] — 2026-12-09
 
 The second edition's fix pack: the Rack loops, turns sooner, has its own Pause and answers a mouse and a keyboard, and no text on Fixtures or the Table is set under 12 px.

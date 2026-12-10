@@ -115,9 +115,26 @@ branch, and one release, **v0.6.0**, so the public site changes once. The plan, 
 Beni's nineteen answers are [`../design-overhaul-plan.md`](../design-overhaul-plan.md) and
 [`../design-overhaul-plan-review.md`](../design-overhaul-plan-review.md).
 
+## The gallery, Mon 7 – Tue 8 Dec · [`6-gallery/`](6-gallery/)
+
+Three weeks after v0.6.0, the Rack was redrawn for a wide window. From 1280 px the week is a
+gallery wall: the resting book's photograph fills the window, five books hang on it, the band
+lies over it as plates, and an open book is a lightbox. The 29 boards, the growth table the
+wall is built from and the rulings they were drawn under are in
+[`6-gallery/README.md`](6-gallery/README.md). The five Pen shaders its motion was ported from
+are in [`shaders/gallery/`](shaders/gallery/), unchanged. The folder is numbered 6 because it
+is the sixth with boards in it; the plan above has no folder of its own.
+
+<p>
+  <img src="6-gallery/01-g1-gallery-wall-1440.webp" width="380" alt="G1: the gallery wall at 1440 by 900, Monday's book in the centre of five over a street of dark houses">
+  <img src="6-gallery/29-g8-the-drift-control-states.webp" width="240" alt="G8: every state of The Drift, the control for how fast the smoke moves">
+</p>
+
 ## The shaders · [`shaders/`](shaders/)
 
 Fourteen WebGL 1 fragment shaders, as written on the canvas: `fog`, `fog-drift`, `rift`, `foil`,
 `blood-drip`, `blood-burst`, `blood-pool`, `crt-glitch`, `flashlight`, `rim-fire`, `smoke`,
 `scorch`, `rack-crossing`, and `slip-glow`. The archive includes `slip-glow` as a sketch.
 Its use in the app remains fenced with the pay-out board. The build will make its own shaders.
+[`shaders/gallery/`](shaders/gallery/) adds the gallery's five, of which three are the same files
+as their namesakes here.
