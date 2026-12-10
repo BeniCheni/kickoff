@@ -127,6 +127,118 @@ WebP options: `{"quality":79,"effort":6,"preset":"photo","smartSubsample":true}`
 | `quiet-short-780.webp` | quiet | 780 × 300 | 10064 | `bc2303b93a28b8d87c90db974368f6af18a5b12d7f2fcefd96c1285f40f7d655` | `images/fal/round-2/R4/r4-j1-run1-topaz-hfv2-2x.png` |
 | `quiet-short-1170.avif` | quiet | 1170 × 450 | 13148 | `3c1d7106e3149721b0f86298fc36b34460dfd691727378233d314ca254f051c5` | `images/fal/round-2/R4/r4-j1-run1-topaz-hfv2-2x.png` |
 | `quiet-short-1170.webp` | quiet | 1170 × 450 | 18448 | `fc7118bd5a41ee6c7063df515a909da164438b78ddd548961654c8476d5b11af` | `images/fal/round-2/R4/r4-j1-run1-topaz-hfv2-2x.png` |
+| `wall-mon-1440.avif` | wall mon | 1440 × 750 | 47530 | `513a28b4979e57de97328ed386f4903d004d85d9a5097f80c728679a7f039012` | `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png` |
+| `wall-mon-1440.webp` | wall mon | 1440 × 750 | 83954 | `1265a213bd005baf1310b768e3f0696a3d9de97d246affc86759dee2807c871e` | `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png` |
+| `wall-mon-1920.avif` | wall mon | 1920 × 1000 | 81273 | `58781b0219a42b7c69418110330beab350b56b66667323463a3ecaff6db035b5` | `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png` |
+| `wall-mon-1920.webp` | wall mon | 1920 × 1000 | 152280 | `ddc4e3056b71f8f43ca151d9f779947899299a648574caaa855f384507acf514` | `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png` |
+| `wall-mon-2880.avif` | wall mon | 2880 × 1500 | 181759 | `d9ba096fc119eba4fba2940575718ee68c42c5c779096d3d41ea7da025a4f35a` | `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png` |
+| `wall-mon-2880.webp` | wall mon | 2880 × 1500 | 342138 | `f51d0dd0a776e7badd63847636fbd6f5cb1b76c168d3c41d067c70a2c1a92d87` | `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png` |
+| `wall-mon-3840.avif` | wall mon | 3840 × 2000 | 302650 | `d7f2e08429995d86b3942cdd326368ed049e8724063a9c5af74c9ffbaaff305b` | `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png` |
+| `wall-mon-3840.webp` | wall mon | 3840 × 2000 | 573390 | `be2da8f1eb66409c219613c8515d6ec19cb9b0a97b44dbff95f567632beae3df` | `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png` |
+| `wall-first-night-1440.avif` | wall firstNight | 1440 × 750 | 52530 | `fbb56f077a7ac393d7940417d509750ebdb20829d078d1f7cd7b3319ffc4c6e4` | `images/fal/round-4/FIRSTNIGHT/firstnight-topaz-hfv2-1.94x.png` |
+| `wall-first-night-1440.webp` | wall firstNight | 1440 × 750 | 96030 | `60ce16f766d099736e3aa9a8be61db5f525fe224805875c54658744eb553cb6a` | `images/fal/round-4/FIRSTNIGHT/firstnight-topaz-hfv2-1.94x.png` |
+| `wall-first-night-1920.avif` | wall firstNight | 1920 × 1000 | 90143 | `2f5fd5799b661ad6d73dd15531ebf40fb193f74d57a3afedbcf800e2d03a611e` | `images/fal/round-4/FIRSTNIGHT/firstnight-topaz-hfv2-1.94x.png` |
+| `wall-first-night-1920.webp` | wall firstNight | 1920 × 1000 | 167424 | `52664d732ff1a5244004ec89083fa54736d65ab19b422368454582a4cc8f4b9b` | `images/fal/round-4/FIRSTNIGHT/firstnight-topaz-hfv2-1.94x.png` |
+| `wall-first-night-2880.avif` | wall firstNight | 2880 × 1500 | 199281 | `7ae44678b015d4cb0f9a99cea89543f267c77d111ebfc98a58cf9f1849c0fefe` | `images/fal/round-4/FIRSTNIGHT/firstnight-topaz-hfv2-1.94x.png` |
+| `wall-first-night-2880.webp` | wall firstNight | 2880 × 1500 | 366478 | `e11ed005e9880a05e01f1ea22a66195c91badb2de817aa2cd3ad349201cbd2b4` | `images/fal/round-4/FIRSTNIGHT/firstnight-topaz-hfv2-1.94x.png` |
+| `wall-first-night-3840.avif` | wall firstNight | 3840 × 2000 | 332592 | `cd9b6dabf34b7b5c3eeed905b02166b53790351cd332b7226f605f474683f2ef` | `images/fal/round-4/FIRSTNIGHT/firstnight-topaz-hfv2-1.94x.png` |
+| `wall-first-night-3840.webp` | wall firstNight | 3840 × 2000 | 595556 | `698087df3c49271d070b14dae971d025a12d286ef67d908b62d71b6fb31a1a31` | `images/fal/round-4/FIRSTNIGHT/firstnight-topaz-hfv2-1.94x.png` |
+| `wall-second-night-1440.avif` | wall secondNight | 1440 × 750 | 9730 | `0b91737a1314fc96186397c1f08a27768b6dc31010bf820ea5c39daa357852d1` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `wall-second-night-1440.webp` | wall secondNight | 1440 × 750 | 15464 | `e985d544166fd9ddc5f0ec84ed57095887f7e2492b5a117dea1adf7e0efc3ce0` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `wall-second-night-1920.avif` | wall secondNight | 1920 × 1000 | 13803 | `3d4c003c09f65aabade91c91366507bbe81d174f2c9574ea41f6362265adce2b` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `wall-second-night-1920.webp` | wall secondNight | 1920 × 1000 | 22684 | `c1876bc77cff28caa9ebb218ec22d9a6a4c05508aaab9920061ce8661f519333` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `wall-second-night-2880.avif` | wall secondNight | 2880 × 1500 | 22252 | `280799d1df7c7394bbc6146ffb22b258dd79e9a1ce54066beba92f9bb1759e08` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `wall-second-night-2880.webp` | wall secondNight | 2880 × 1500 | 39992 | `e2c8d8add13bdc1637b889d0760fc9432d71148974f619fac8bec88185ed9fd8` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `wall-second-night-3840.avif` | wall secondNight | 3840 × 2000 | 33427 | `439f30b18177fe47308af1d095436525acb6675f1dea82a01f9840b85cab2714` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `wall-second-night-3840.webp` | wall secondNight | 3840 × 2000 | 61302 | `2ecfbbfb94f68b3f9f20386107157bd414679fc4e37de20d870df7c7fcf1730d` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `second-night-360.avif` | wall book secondNight | 360 × 450 | 3202 | `e8a128b32fb8ecc32f9168f405372620687fc2f76e1dff02f17f463706ac3e25` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `second-night-360.webp` | wall book secondNight | 360 × 450 | 4286 | `277d25c8f3e9fa60058c10fa68d2e7d776566867111bf34338d796f71e3b230e` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `second-night-390.avif` | wall book secondNight | 390 × 488 | 3347 | `4d9a77be0959c6ed9b35b0928022ecac3d05c4ff0e28f999f90575cf9c203fff` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `second-night-390.webp` | wall book secondNight | 390 × 488 | 4824 | `14bd2c7b7ab42fd44eb5ddccddd1fb67b7b7c58b0fe54da7792ae62a7e6a0c23` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `second-night-720.avif` | wall book secondNight | 720 × 900 | 6567 | `ac59546195d304f5f69f7b7cbc36c3a3ed44e0019ac8b405d43774f59659ff0b` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `second-night-720.webp` | wall book secondNight | 720 × 900 | 10138 | `a16fdb8d7b26fea27cd96bdaf6d0b67e3fe81b82c303eba45c44c915b2a48458` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `second-night-780.avif` | wall book secondNight | 780 × 975 | 7176 | `e5de7906aa80bc3cf2c328fda58a2e379d2c255c68a05199740779297ebbd345` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `second-night-780.webp` | wall book secondNight | 780 × 975 | 11362 | `9bc9945e3361975bcb8f90a4a5e45beae3944b43f6b09e5a5f7871ab5c4be187` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `second-night-1080.avif` | wall book secondNight | 1080 × 1350 | 10288 | `1618ae6c23c4bc16cded965cbb9a2a9e0f8be5df88153fe09780edef46a4bca4` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `second-night-1080.webp` | wall book secondNight | 1080 × 1350 | 17482 | `48025e94bb2bbe1f001850b120ac1b81259fab81a127cab031ba2141ec5e2b14` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `second-night-1170.avif` | wall book secondNight | 1170 × 1463 | 11115 | `3358012bc365bff9547925f459a6b8f8d1ac21e909e1c58149b10f4a48a27aeb` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `second-night-1170.webp` | wall book secondNight | 1170 × 1463 | 19522 | `fd5abeafb329240e2b2b3d486414ed19122341e8aed40389f78f9795bb0efffb` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `wall-europa-1440.avif` | wall europa | 1440 × 750 | 40061 | `b8bfcd468f3a0f6c5700ce9052b69e942162454debb7fd6586e6fb644de8d449` | `images/fal/round-4/EUROPA/europa-topaz-hfv2-1.22x.png` |
+| `wall-europa-1440.webp` | wall europa | 1440 × 750 | 60846 | `541b0ac78e7470ac85288af9cba88c921015af6f0e5914355d899c0a70f05c48` | `images/fal/round-4/EUROPA/europa-topaz-hfv2-1.22x.png` |
+| `wall-europa-1920.avif` | wall europa | 1920 × 1000 | 63855 | `2b21fe17a5f23223431af5cf3f88e4621a0bc9a72ac4fa31e7439f0856ef4872` | `images/fal/round-4/EUROPA/europa-topaz-hfv2-1.22x.png` |
+| `wall-europa-1920.webp` | wall europa | 1920 × 1000 | 95936 | `c8da8377f83dfd5c56e54f021533d265af306a5e1c4f3f15cb8d4f733d1524ba` | `images/fal/round-4/EUROPA/europa-topaz-hfv2-1.22x.png` |
+| `wall-europa-2880.avif` | wall europa | 2880 × 1500 | 120303 | `6e8ff17f15851c0ddfb8d737031a3fbd70826f300b39adbab033de3522bc5c45` | `images/fal/round-4/EUROPA/europa-topaz-hfv2-1.22x.png` |
+| `wall-europa-2880.webp` | wall europa | 2880 × 1500 | 182462 | `1f8d164377b419091432d7be5b4dfb2d959a7677e849174705860b3ffb93931e` | `images/fal/round-4/EUROPA/europa-topaz-hfv2-1.22x.png` |
+| `wall-europa-3840.avif` | wall europa | 3840 × 2000 | 187434 | `5317f2ab1febe0eff499d0921bf7cf63473ba7d5525466e96f25b8dc3851882f` | `images/fal/round-4/EUROPA/europa-topaz-hfv2-1.22x.png` |
+| `wall-europa-3840.webp` | wall europa | 3840 × 2000 | 292514 | `2fa3fd30e63c4f469ffcdc8aa43a8ee8571593614391be1254e52aa009353988` | `images/fal/round-4/EUROPA/europa-topaz-hfv2-1.22x.png` |
+| `wall-fri-1440.avif` | wall fri | 1440 × 750 | 25271 | `1102c99b6b0bd319962f915a273b0216ec3b0f1e917c82dda42694a8f6ed29c0` | `images/fal/round-4/FRI/fri-expand-topaz-hfv2-1.27x.png` |
+| `wall-fri-1440.webp` | wall fri | 1440 × 750 | 39794 | `438789a3a53b8875e6c02fc46938854df3ee7e91b6fcb96902b0400fce765dcd` | `images/fal/round-4/FRI/fri-expand-topaz-hfv2-1.27x.png` |
+| `wall-fri-1920.avif` | wall fri | 1920 × 1000 | 42143 | `66f5309eed53f6289d3b2138d69ad7be32ad40255acbacb49a7317d045708815` | `images/fal/round-4/FRI/fri-expand-topaz-hfv2-1.27x.png` |
+| `wall-fri-1920.webp` | wall fri | 1920 × 1000 | 66866 | `23185fbb3287b95fb408e5d5632215e9a398b72da63fd8b678a754d96ce83151` | `images/fal/round-4/FRI/fri-expand-topaz-hfv2-1.27x.png` |
+| `wall-fri-2880.avif` | wall fri | 2880 × 1500 | 85532 | `b7d1363c04c46fce36a7811cd767608d4094db12ee2b95bcf54f74f84b725589` | `images/fal/round-4/FRI/fri-expand-topaz-hfv2-1.27x.png` |
+| `wall-fri-2880.webp` | wall fri | 2880 × 1500 | 133980 | `3fda1dbef153a7cb50e934ac24788b92fca068f1239e855e7a023f7783c7fe87` | `images/fal/round-4/FRI/fri-expand-topaz-hfv2-1.27x.png` |
+| `wall-fri-3840.avif` | wall fri | 3840 × 2000 | 134590 | `20cb66ee3238606f1881ba4dcac25a9a0908f0898f413f3ec5807e476e51170e` | `images/fal/round-4/FRI/fri-expand-topaz-hfv2-1.27x.png` |
+| `wall-fri-3840.webp` | wall fri | 3840 × 2000 | 212822 | `9a1451a5ef7c744e8292fea19b15931c265e22aadd00e004412705164fe8a8f2` | `images/fal/round-4/FRI/fri-expand-topaz-hfv2-1.27x.png` |
+| `wall-sat-1440.avif` | wall sat | 1440 × 750 | 31106 | `9e2c6b4e6fd93f459afa9a64b1e2c5deeec366e3a34acaddc74cd99c6e7f2d71` | `images/fal/round-4/SAT/sat-topaz-hfv2-1.27x.png` |
+| `wall-sat-1440.webp` | wall sat | 1440 × 750 | 42312 | `b7ba29d960a39c180856d0e39f872251a39492aea105b58bc234e87abe27b408` | `images/fal/round-4/SAT/sat-topaz-hfv2-1.27x.png` |
+| `wall-sat-1920.avif` | wall sat | 1920 × 1000 | 47873 | `2fa3c610bdae38a4a44ce32f6236e5336c4ec2805ce9aa210a806aba208e2527` | `images/fal/round-4/SAT/sat-topaz-hfv2-1.27x.png` |
+| `wall-sat-1920.webp` | wall sat | 1920 × 1000 | 65614 | `26f250f8e6946fe2c32fcf241d0f11f091036732de5d359ab198859e93708efa` | `images/fal/round-4/SAT/sat-topaz-hfv2-1.27x.png` |
+| `wall-sat-2880.avif` | wall sat | 2880 × 1500 | 89258 | `1288910ece0c48026bf01df1ba9c03f3208522d88ae800211c1b134dda21f7ec` | `images/fal/round-4/SAT/sat-topaz-hfv2-1.27x.png` |
+| `wall-sat-2880.webp` | wall sat | 2880 × 1500 | 121688 | `3972c2dc0ab6dfa258a469638dab2408fd1fea65510c881ea66219de92eaf6d3` | `images/fal/round-4/SAT/sat-topaz-hfv2-1.27x.png` |
+| `wall-sat-3840.avif` | wall sat | 3840 × 2000 | 135436 | `d521ce6bb3a220dc5a11ea991e5414298280908ed37031bb6896007cea5accb4` | `images/fal/round-4/SAT/sat-topaz-hfv2-1.27x.png` |
+| `wall-sat-3840.webp` | wall sat | 3840 × 2000 | 186538 | `89569b6a3898bffe2dbd8ce969ee02af9d8acdaa70f349caf93d46973303c7ab` | `images/fal/round-4/SAT/sat-topaz-hfv2-1.27x.png` |
+| `wall-sun-1440.avif` | wall sun | 1440 × 750 | 17310 | `794b8673d16e29de17250076de4ed9a56c9ae80a20f667f3a98301a3bf795441` | `images/fal/round-4/SUN/sun-topaz-hfv2-1.19x.png` |
+| `wall-sun-1440.webp` | wall sun | 1440 × 750 | 23616 | `b6a6e1fbdb5e458504fb45db18a146458c629428cb00e4be01be99b690291afb` | `images/fal/round-4/SUN/sun-topaz-hfv2-1.19x.png` |
+| `wall-sun-1920.avif` | wall sun | 1920 × 1000 | 26360 | `6be7a9d8491000bdff28ce8e9d3dc89bc44c30d3571b76c6256a2e61e6273258` | `images/fal/round-4/SUN/sun-topaz-hfv2-1.19x.png` |
+| `wall-sun-1920.webp` | wall sun | 1920 × 1000 | 37722 | `2a49cd73d90bc7f82c1232d270a24cc28ee9657134ef115cccdb8887dbfef08d` | `images/fal/round-4/SUN/sun-topaz-hfv2-1.19x.png` |
+| `wall-sun-2880.avif` | wall sun | 2880 × 1500 | 48747 | `d6064ce72c05b6521f5d5f729f0793bd25acd768ef79f852c371fee73630986f` | `images/fal/round-4/SUN/sun-topaz-hfv2-1.19x.png` |
+| `wall-sun-2880.webp` | wall sun | 2880 × 1500 | 70800 | `3e3e8852c84ff4d94aa7a2475270d065e8b11ff25a4489d26568dd1d3ca5777a` | `images/fal/round-4/SUN/sun-topaz-hfv2-1.19x.png` |
+| `wall-sun-3840.avif` | wall sun | 3840 × 2000 | 75140 | `a56981d39c0b8baa1cc13db1b5625c3ee0b12235f78c04f7d1dbbbfb8255d5d1` | `images/fal/round-4/SUN/sun-topaz-hfv2-1.19x.png` |
+| `wall-sun-3840.webp` | wall sun | 3840 × 2000 | 112050 | `fba5b8cbaed31e957d7888193ca84f1476b5809ccd6cc84439e87fa3b29f6136` | `images/fal/round-4/SUN/sun-topaz-hfv2-1.19x.png` |
+| `wall-midweek-1440.avif` | wall midweek | 1440 × 750 | 32933 | `702a77f587239d960d0e90226ca3bf4bead9e287f6d3e881884385491d2fb4b8` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `wall-midweek-1440.webp` | wall midweek | 1440 × 750 | 54136 | `caa630c36d9c82601b0e7871cd60c32bf6489a8a7eb2e8d25b9e02a86da352d6` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `wall-midweek-1920.avif` | wall midweek | 1920 × 1000 | 51956 | `10584c21de0d794c2aeec8a345c00e68de641b7eb0ddc7c5067d9ee0885bb2b7` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `wall-midweek-1920.webp` | wall midweek | 1920 × 1000 | 82076 | `8f7a0936ad36f3004ad5413da91415a627d1dcad55d869d4061b22276151a665` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `wall-midweek-2880.avif` | wall midweek | 2880 × 1500 | 101422 | `1ad8a993cc1d294ace02c151e08d87469040b38013d7b3e09ee7092b2c624f18` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `wall-midweek-2880.webp` | wall midweek | 2880 × 1500 | 148306 | `5dc7b90a6a4a1b2971ea02a1fdd9f6c1fd0d8a9fb4b8c5058141ebd79c6fbb5a` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `wall-midweek-3840.avif` | wall midweek | 3840 × 2000 | 165313 | `5979ed51b7265e88c5d3d7a26331c063f69e136c699ff1a0a7cd1a4a1d13c357` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `wall-midweek-3840.webp` | wall midweek | 3840 × 2000 | 231608 | `2584c6cba685dd6d3ddb6da7d81d84701de43a7c4c83abc37c59709a41dd273f` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `midweek-360.avif` | wall book midweek | 360 × 450 | 9285 | `0d68e0961e1f145fc951d112e8c413226b46c3fe23b415f453d305ef5d0b2903` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `midweek-360.webp` | wall book midweek | 360 × 450 | 13536 | `4486568c40a1ffc0945c2741a9eed7884afce5c47e5b646370a2a0ee328ce271` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `midweek-390.avif` | wall book midweek | 390 × 488 | 10725 | `f1a573627f9f05a724edc5a9920ede60a73b2befbb9972f74bd434f3e4e45e41` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `midweek-390.webp` | wall book midweek | 390 × 488 | 15570 | `aeb75411874b3610376072a408a886bdd9089c4755431995290fb8a6f3dd7a13` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `midweek-720.avif` | wall book midweek | 720 × 900 | 28000 | `c4e6ffda2ce088e7a50bc19389c2fc057706860759e421e1a810cf1aea284637` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `midweek-720.webp` | wall book midweek | 720 × 900 | 39884 | `5d24dd559864987251343e058cb04cd0435e8d6f2da70693ed1343f8a9b8f3fa` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `midweek-780.avif` | wall book midweek | 780 × 975 | 31845 | `3d34e0755d67136f13e37ee33f7e4343bfe4b51515eca40204d82e841c245fd0` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `midweek-780.webp` | wall book midweek | 780 × 975 | 45116 | `c37f3affcee60997b8d0f4b47e2a8a86d83ba1709557f1f668b46f47d192ccf5` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `midweek-1080.avif` | wall book midweek | 1080 × 1350 | 54416 | `dd700ef4796ffd539abcdb02a42383ec2cc4cd9e05bcd765c5bdb10d583a20c4` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `midweek-1080.webp` | wall book midweek | 1080 × 1350 | 72938 | `778f5b9ee6eefdb61d52d399c8e681d737ca5b22674331a4c4348b926779d00c` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `midweek-1170.avif` | wall book midweek | 1170 × 1463 | 62273 | `9dc57b407365c76ec4950ca9c088ac0f7d8d4d1534c922c44c73d5f0da60d98b` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `midweek-1170.webp` | wall book midweek | 1170 × 1463 | 82390 | `eea734fbaa0122ed31525396c46cf3d292af394935cc1dcaacfddff54ca6f6ca` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `wall-closed-1440.avif` | wall closed | 1440 × 750 | 7823 | `503081c4b3f19c11684ee21396de5e6f8d5622be30fd99589aff04c130e4da55` | `images/fal/round-4/CLOSED/closed-topaz-hfv2-2.09x.png` |
+| `wall-closed-1440.webp` | wall closed | 1440 × 750 | 13338 | `91cebbea385201ce3a5abcd57e80aa4c1e7918639424d2e2fdbbce72a4795ef4` | `images/fal/round-4/CLOSED/closed-topaz-hfv2-2.09x.png` |
+| `wall-closed-1920.avif` | wall closed | 1920 × 1000 | 11274 | `884aaa78d0321244be08cf382023fa8ad54868ef88ea8b82c7a1b2ef7e845bb2` | `images/fal/round-4/CLOSED/closed-topaz-hfv2-2.09x.png` |
+| `wall-closed-1920.webp` | wall closed | 1920 × 1000 | 19998 | `2de4a648506c95459908058b6461a956e824573891372014d93c39fc402a5f1d` | `images/fal/round-4/CLOSED/closed-topaz-hfv2-2.09x.png` |
+| `wall-closed-2880.avif` | wall closed | 2880 × 1500 | 18328 | `4e9dbd7d3f396138fc0c34e74a03edcc14e6230efd9aee0aefa37a4ed75fda04` | `images/fal/round-4/CLOSED/closed-topaz-hfv2-2.09x.png` |
+| `wall-closed-2880.webp` | wall closed | 2880 × 1500 | 34886 | `89f1b8092685a98cd261d36cc060e0fa1c3eec4f6cc790c6b96af6568690c84f` | `images/fal/round-4/CLOSED/closed-topaz-hfv2-2.09x.png` |
+| `wall-closed-3840.avif` | wall closed | 3840 × 2000 | 27983 | `7ab865b29026a0a55b36d37cf9b7fead9b429282d19a706622cc077a52334f8d` | `images/fal/round-4/CLOSED/closed-topaz-hfv2-2.09x.png` |
+| `wall-closed-3840.webp` | wall closed | 3840 × 2000 | 54686 | `f42c8743ae02261d02758d556dda12a23f352af60573f1bc569f94b4b763f6ea` | `images/fal/round-4/CLOSED/closed-topaz-hfv2-2.09x.png` |
+| `wall-register-1440.avif` | wall register | 1440 × 750 | 34247 | `5ec13e24c6e0af966ed895f910cb6cc3e848faa0f161656834745a02d6d3673e` | `images/fal/round-4/REGISTER/register-topaz-hfv2-1.27x.png` |
+| `wall-register-1440.webp` | wall register | 1440 × 750 | 51506 | `48602579cb0b8138eb9e94c6257104b84b2dab6b59f3eb85f945d9ae3e759beb` | `images/fal/round-4/REGISTER/register-topaz-hfv2-1.27x.png` |
+| `wall-register-1920.avif` | wall register | 1920 × 1000 | 55344 | `4b0e639b632416dfa4680f3f6be925c8e5d239c1a146cfc054a6b6a48dbf1acd` | `images/fal/round-4/REGISTER/register-topaz-hfv2-1.27x.png` |
+| `wall-register-1920.webp` | wall register | 1920 × 1000 | 81250 | `d633cf02284575eb27aedcc6c8a985e6fd75233a10f933995910817e7d9d7e9c` | `images/fal/round-4/REGISTER/register-topaz-hfv2-1.27x.png` |
+| `wall-register-2880.avif` | wall register | 2880 × 1500 | 106079 | `ef2e843d3ee9dcfa5e647de972c0af43fa6c7d65e48d317322aa06e76b5fde10` | `images/fal/round-4/REGISTER/register-topaz-hfv2-1.27x.png` |
+| `wall-register-2880.webp` | wall register | 2880 × 1500 | 148000 | `4d3ed920cf7f02b0c47d7149d257220ef850013f33d560a34fc1e3cda5c63e50` | `images/fal/round-4/REGISTER/register-topaz-hfv2-1.27x.png` |
+| `wall-register-3840.avif` | wall register | 3840 × 2000 | 170392 | `be3c0657b47d75918730254e68cfe5f2cd3b2397dac685d3fa6d8e88927e48a0` | `images/fal/round-4/REGISTER/register-topaz-hfv2-1.27x.png` |
+| `wall-register-3840.webp` | wall register | 3840 × 2000 | 234124 | `842dad403db7ccc9df8366bd4103b671aec56ff86d8ab566f84f946949a06e23` | `images/fal/round-4/REGISTER/register-topaz-hfv2-1.27x.png` |
+| `wall-quiet-1440.avif` | wall quiet | 1440 × 750 | 31714 | `53a2d0a8c0c1184283f05a34246bf7e76924e440b837417ebd67e84528f42f46` | `images/fal/round-4/QUIET/quiet-topaz-hfv2-1.27x.png` |
+| `wall-quiet-1440.webp` | wall quiet | 1440 × 750 | 45272 | `b0f2c71e101700ca1976ba4a9d5fde9425912f7bd94a7cc63d0628ce2f673cb6` | `images/fal/round-4/QUIET/quiet-topaz-hfv2-1.27x.png` |
+| `wall-quiet-1920.avif` | wall quiet | 1920 × 1000 | 46261 | `7a28ae5bff63399b4c09be881f4b0be19fd72a2faf557731a8babdf5cced15b6` | `images/fal/round-4/QUIET/quiet-topaz-hfv2-1.27x.png` |
+| `wall-quiet-1920.webp` | wall quiet | 1920 × 1000 | 67208 | `0f5d30acc155d5ca23882808bdc6ec3e6af3bc82aaf8a37f7405a250dcf016de` | `images/fal/round-4/QUIET/quiet-topaz-hfv2-1.27x.png` |
+| `wall-quiet-2880.avif` | wall quiet | 2880 × 1500 | 81175 | `6598c5837199c0e530dcc788bc600b53f6c934f476f455bfa7a192821d294bc0` | `images/fal/round-4/QUIET/quiet-topaz-hfv2-1.27x.png` |
+| `wall-quiet-2880.webp` | wall quiet | 2880 × 1500 | 116658 | `a7018e11d262e5279ae964ee40446c0bce1cca8091d27f4cbd18015f98eb737d` | `images/fal/round-4/QUIET/quiet-topaz-hfv2-1.27x.png` |
+| `wall-quiet-3840.avif` | wall quiet | 3840 × 2000 | 121538 | `80605fef2e6a00fec3d65f52ba19549c4ac184b9373174c7fc3671f54134ed16` | `images/fal/round-4/QUIET/quiet-topaz-hfv2-1.27x.png` |
+| `wall-quiet-3840.webp` | wall quiet | 3840 × 2000 | 177968 | `5805df790553a8e8e38a07c1a388e8f44a9fc34457da03e11994c58d577a7339` | `images/fal/round-4/QUIET/quiet-topaz-hfv2-1.27x.png` |
 
 ## Sources
 
@@ -321,4 +433,306 @@ WebP options: `{"quality":79,"effort":6,"preset":"photo","smartSubsample":true}`
 - fal.ai · fal-ai/topaz/upscale/image · Topaz High Fidelity V2 · 2026-11-13T15:55:15-0500
   - Request: 01a1d6b0-af21-7ed1-af1d-4606064ab6a9 · Seed: —
   - Output: `images/fal/round-2/R4/r4-j1-run1-topaz-hfv2-2x.png`
+  - Prompt: —
+
+### `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png`
+
+- Source SHA-256: `6a3d6caf568b3f7273e364e18fd76b1efd917c7ac274fa6a94603783e4b6f998`
+- Dimensions: 6554 × 2808
+- Full-size review: pending: Beni's gallery PR 2 sitting
+- wall-mon crop: 5391 × 2808 from (582, 0)
+
+- pen.dev · Generate · not recorded · 2026-11-12T18:20:37.872Z
+  - Request: — · Seed: —
+  - Output: `images/generated-11.png`
+  - Pen session: `5b0597a8-69f6-4e54-a475-712e862daf1b.jsonl`, line 254
+  - Prompt: Photorealistic photograph, wide 5:2. A small-town main street just before dawn in thick fog. Every front door on the street stands open onto a warm lit hallway, and every hallway is empty. A bus shelter, a parked pickup, wet asphalt, bare trees, and above the rooftops the glow of floodlights from a ground just out of sight. No people, no text, letters, digits, signs or logos. 35mm film grain, halation, cold teal street against warm doorways.
+
+- fal.ai · fal-ai/flux-pro/kontext · FLUX Kontext · 2026-11-13T15:06:57-0500
+  - Request: 01a1d684-9aa2-73a2-949b-fa9d65e75e8d · Seed: 89038728
+  - Output: `images/fal/round-1/J2/j2-g11-run1-s89038728.png`
+  - Prompt: Regrade the warm sodium-orange street lamps and lit windows to cold blue-white and pale teal light, like mercury-vapour lamps and moonlight. Keep the composition, the fog, the wet road and every building exactly the same, and keep the faint green smoke where there is one. No orange or amber light anywhere. No text, no letters, no numbers, no people.
+
+- fal.ai · fal-ai/topaz/upscale/image · Topaz High Fidelity V2 · 2026-11-13T15:56:06-0500
+  - Request: 01a1d6b1-6867-79c0-a8b7-0cce8ecc70d4 · Seed: —
+  - Output: `images/fal/round-2/R4/r4-j2-g11-run1-topaz-hfv2-2x.png`
+  - Prompt: —
+
+- fal.ai · topaz/upscale/image/precision · Topaz High Fidelity V2 · 2026-12-07T22:34:32-0500
+  - Request: 01a253b7-9daf-7352-96f2-07f1707e23ba · Seed: —
+  - Output: `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png`
+  - Prompt: —
+
+### `images/fal/round-4/FIRSTNIGHT/firstnight-topaz-hfv2-1.94x.png`
+
+- Source SHA-256: `526bb2a880b4418060a3482d5d9fdd43cc9f22cb6b111dbb94f4d0ae68bc9d8b`
+- Dimensions: 5400 × 2917
+- Full-size review: pending: Beni's gallery PR 2 sitting
+- wall-first-night crop: 5400 × 2813 from (0, 52)
+
+- pen.dev · Generate · not recorded · 2026-11-12T00:30:03.681Z
+  - Request: — · Seed: —
+  - Output: `images/generated-8.png`
+  - Pen session: `26a0714b-6855-4415-8dda-2e749f9c99a1.jsonl`, line 276
+  - Prompt: Hyper-photoreal night photograph, 35mm grain, of a small American town main street seen from the end of the block: wet asphalt, one sodium streetlight, low fog, dark closed storefronts with blank awnings and black windows, power lines, and a narrow vertical tear of pale green light opening in the overcast sky above the rooftops, no people, no lettering, no signs, no logos, cinematic cosmic dread, muted cold palette.
+
+- fal.ai · fal-ai/flux-pro/kontext · FLUX Kontext · 2026-11-13T15:06:18-0500
+  - Request: 01a1d683-e40b-7f80-9bbb-fac61cf1818f · Seed: 734164005
+  - Output: `images/fal/round-1/J2/j2-g8-run1-s734164005.png`
+  - Prompt: Regrade the warm sodium-orange street lamps and lit windows to cold blue-white and pale teal light, like mercury-vapour lamps and moonlight. Keep the composition, the fog, the wet road and every building exactly the same, and keep the faint green smoke where there is one. No orange or amber light anywhere. No text, no letters, no numbers, no people.
+
+- fal.ai · fal-ai/topaz/upscale/image · Topaz High Fidelity V2 · 2026-11-13T15:56:06-0500
+  - Request: 01a1d6b1-6865-7ba0-9f05-f9c39e1e1bd1 · Seed: —
+  - Output: `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png`
+  - Prompt: —
+
+- fal.ai · topaz/upscale/image/precision · Topaz High Fidelity V2 · 2026-12-07T22:34:32-0500
+  - Request: 01a253b7-9da3-7750-ba96-57f797f8d2fb · Seed: —
+  - Output: `images/fal/round-4/FIRSTNIGHT/firstnight-topaz-hfv2-1.94x.png`
+  - Prompt: —
+
+### `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png`
+
+- Source SHA-256: `8bc4ca65247feb0057ce02e2ae3c8f9270283764a1ca743f725a5b1cfcd2e8d5`
+- Dimensions: 6554 × 2808
+- Full-size review: pending: Beni's gallery PR 2 sitting
+- wall-second-night crop: 5391 × 2808 from (582, 0)
+- second-night crop: 2246 × 2808 from (3006, 0)
+
+- fal.ai · fal-ai/flux-pro/v1.1-ultra · FLUX 1.1 Ultra · 2026-12-07T22:38:14-0500
+  - Request: 01a253bb-007b-7870-a9ad-4daf07f09dd4 · Seed: 265450394
+  - Output: `images/fal/round-4/SECONDNIGHT/secondnight-flux-ultra-take2-s265450394.png`
+  - Prompt: Photoreal photograph, wide, cinematic 35 mm film look, seen from a low hill. Across a dark rural valley at night stand two small football grounds far apart, one on the left and one on the right, each with four tall floodlight pylons blazing cold white-blue through fog over a green pitch. Between them, across the wet fields, runs a faint, thin, winding trail of pale green light, like footsteps glowing in the grass, leading from one ground towards the other and fading into the dark. Low clouds with one thin break showing stars. Persistence and dread. Cold teal and blue-black colour grade, no gold, orange or amber light. No road, no people, no figures, no text, no letters, no numbers, no logos, no signage.
+
+- fal.ai · topaz/upscale/image/precision · Topaz High Fidelity V2 · 2026-12-07T22:42:57-0500
+  - Request: 01a253bf-552b-71b0-b22f-cd19d9da5768 · Seed: —
+  - Output: `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png`
+  - Prompt: —
+
+### `images/fal/round-4/EUROPA/europa-topaz-hfv2-1.22x.png`
+
+- Source SHA-256: `a4c844aa2e532ecd3e0962150852ff1a1703c281339c8b11533de9cf2261a6f0`
+- Dimensions: 5397 × 2810
+- Full-size review: pending: Beni's gallery PR 2 sitting
+- Expanded from a Nano Banana 2 output. Google documents SynthID watermarking on that model.
+- wall-europa crop: 5395 × 2810 from (1, 0)
+
+- fal.ai · fal-ai/nano-banana-2 · Nano Banana 2 · 2026-11-13T16:04:06-0500
+  - Request: 01a1d6b8-c5d1-7932-a826-0a0fc0821dc7 · Seed: 1485577584
+  - Output: `images/fal/round-2/R5/r5-nano-run4-s1485577584.png`
+  - Prompt: Photoreal night photograph, portrait, cinematic 35 mm film look. From a high hill above a dark valley, dozens of distant floodlit football grounds glow cold blue-white across a vast dark continent, scattered to the horizon like a constellation; faint thin lines of pale green light connect them like threads. Above, low clouds part around a dense ribbon of stars. Fog lies in the valleys; an empty concrete terrace is in the foreground. Cold teal and blue-black colour grade, no warm or orange light. No people, no text, no letters, no numbers, no logos, no signage, no flags.
+
+- fal.ai · fal-ai/topaz/upscale/image · Topaz High Fidelity V2 · 2026-11-13T16:25:17-0500
+  - Request: 01a1d6cc-418a-7e43-ac38-239554350867 · Seed: —
+  - Output: `images/fal/round-3/F2/f2-r5-nano-run4-topaz-hfv2-2x.png`
+  - Prompt: —
+
+- fal.ai · bria/fibo-edit-1.5/expand · Bria Fibo Edit 1.5 Expand · 2026-12-07T22:34:32-0500
+  - Request: 01a253b7-9daf-7b80-a485-7455036515e1 · Seed: 38609623
+  - Output: `images/fal/round-4/EUROPA/europa-expand-bria.png`
+  - Prompt: —
+
+- fal.ai · topaz/upscale/image/precision · Topaz High Fidelity V2 · 2026-12-07T22:36:22-0500
+  - Request: 01a253b9-4d91-7a12-8b1f-18259760995d · Seed: —
+  - Output: `images/fal/round-4/EUROPA/europa-topaz-hfv2-1.22x.png`
+  - Prompt: —
+
+### `images/fal/round-4/FRI/fri-expand-topaz-hfv2-1.27x.png`
+
+- Source SHA-256: `303152f0263dbadfeb51d16fdba85e53c81acc8e2c955370f0742ffc0a0fd1d4`
+- Dimensions: 5384 × 2804
+- Full-size review: pending: Beni's gallery PR 2 sitting
+- Contains lightning, like the cover it was expanded from.
+- wall-fri crop: 5384 × 2804 from (0, 0)
+
+- pen.dev · Generate · not recorded · 2026-11-12T17:58:15.755Z
+  - Request: — · Seed: —
+  - Output: `images/generated-9.png`
+  - Pen session: `5b0597a8-69f6-4e54-a475-712e862daf1b.jsonl`, line 72
+  - Prompt: Photorealistic night photograph, vertical 4:5. A small-town football ground during a violent electrical storm in late autumn. A large old canvas revival tent has been pitched on the halfway line, glowing from inside with a hard blue-white light, faceless silhouettes visible only as shadows on the canvas. A lightning bolt is striking the tallest floodlight pylon at this exact instant, and all four floodlights burn a wrong, too-white blue. Thin arcs of electricity crawl along the crossbar and the chain-link fence. Fog lies on the pitch. Above the tent the storm clouds are parting along a vertical seam onto stars in the wrong places and the suggestion of something vast on the other side, watching. No readable people, no text, letters, digits, logos, crests or kits. 35mm film, fine grain, heavy halation, deep blacks, cold electric blue and teal palette; the top fifth and bottom quarter fall to near black.
+
+- fal.ai · fal-ai/flux-pro/kontext · FLUX Kontext · 2026-11-13T15:54:27-0500
+  - Request: 01a1d6af-642a-7492-bb93-3408ab898edc · Seed: 1426921595
+  - Output: `images/fal/round-2/R3/r3-g9-run2-s1426921595.png`
+  - Prompt: Replace the black bands at the top and the bottom of the picture with a natural continuation of the same scene: more of the same night sky above and more of the same dark wet ground below, matching the lighting, grain and cold teal grade, so the photograph fills the whole frame. Keep everything already in the picture exactly the same. No black bars, no borders, no text, no letters, no numbers, no people.
+
+- fal.ai · fal-ai/topaz/upscale/image · Topaz High Fidelity V2 · 2026-11-13T15:56:51-0500
+  - Request: 01a1d6b2-3390-7092-ac84-171ca09bff33 · Seed: —
+  - Output: `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png`
+  - Prompt: —
+
+- fal.ai · bria/fibo-edit-1.5/expand · Bria Fibo Edit 1.5 Expand · 2026-12-07T22:04:00-0500
+  - Request: 01a2539b-6373-7580-8cc0-f87ccec25df1 · Seed: 1521843726
+  - Output: `images/fal/round-4/FRI/fri-expand-bria-4240x2208.png`
+  - Prompt: —
+
+- fal.ai · topaz/upscale/image/precision · Topaz High Fidelity V2 · 2026-12-07T22:06:00-0500
+  - Request: 01a2539d-344f-7d61-8c03-dc84784ed7d1 · Seed: —
+  - Output: `images/fal/round-4/FRI/fri-expand-topaz-hfv2-1.27x.png`
+  - Prompt: —
+
+### `images/fal/round-4/SAT/sat-topaz-hfv2-1.27x.png`
+
+- Source SHA-256: `147d12f2409eec00a7e38fad221b63bfddcba144f1580ad7ed55a693b124a900`
+- Dimensions: 5384 × 2804
+- Full-size review: pending: Beni's gallery PR 2 sitting
+- wall-sat crop: 5384 × 2804 from (0, 0)
+
+- pen.dev · Generate · not recorded · 2026-11-12T18:14:50.653Z
+  - Request: — · Seed: —
+  - Output: `images/generated-10.png`
+  - Pen session: `5b0597a8-69f6-4e54-a475-712e862daf1b.jsonl`, line 188
+  - Prompt: Photorealistic aerial night photograph, vertical 4:5, from far above a fog-filled river valley in rural New England in November. Twenty-six floodlit football pitches glow through the cloud like open doors of light, scattered across the dark valley, and from this height they are unmistakably arranged as a constellation or sigil, joined by faint threads of green light running under the fog like veins. Small-town roofs, a river, a white church steeple, a brick mill chimney, bare birch woods. Above, the cloud has opened in a perfect circle onto stars that are wrong. No people, no text, letters, digits, logos, crests or kits. Long exposure, 35mm film grain, halation, deep teal-black palette; the top fifth and bottom quarter fall to near black.
+
+- fal.ai · fal-ai/flux-pro/kontext · FLUX Kontext · 2026-11-13T15:51:27-0500
+  - Request: 01a1d6ac-e8de-73c2-8630-eb69ff7d9464 · Seed: 488641102
+  - Output: `images/fal/round-2/R2/r2-run1-s488641102.png`
+  - Prompt: Regrade every warm amber, orange and yellow light in the valley, the fields and the town to cold blue-white and pale teal, like mercury-vapour lamps and moonlight. Keep the composition, the hole in the sky with its stars, the fog, the fields, the faint green lines and every building exactly the same. No orange, amber or gold light anywhere. No text, no letters, no numbers, no people.
+
+- fal.ai · fal-ai/topaz/upscale/image · Topaz High Fidelity V2 · 2026-11-13T15:56:50-0500
+  - Request: 01a1d6b2-3324-7b41-a5ce-6a1885a59429 · Seed: —
+  - Output: `images/fal/round-2/R2/r2-run1-topaz-hfv2-2x.png`
+  - Prompt: —
+
+- fal.ai · bria/fibo-edit-1.5/expand · Bria Fibo Edit 1.5 Expand · 2026-12-07T22:34:32-0500
+  - Request: 01a253b7-9d52-71a3-99f9-9ea988b6785a · Seed: 435510859
+  - Output: `images/fal/round-4/SAT/sat-expand-bria.png`
+  - Prompt: —
+
+- fal.ai · topaz/upscale/image/precision · Topaz High Fidelity V2 · 2026-12-07T22:36:22-0500
+  - Request: 01a253b9-4e08-7a92-9226-eecf9883cc67 · Seed: —
+  - Output: `images/fal/round-4/SAT/sat-topaz-hfv2-1.27x.png`
+  - Prompt: —
+
+### `images/fal/round-4/SUN/sun-topaz-hfv2-1.19x.png`
+
+- Source SHA-256: `7c11f5a7d9a66441c3d8018c79b64347eb261de73b206b75fc5786f42dac8430`
+- Dimensions: 5416 × 2817
+- Full-size review: pending: Beni's gallery PR 2 sitting
+- wall-sun crop: 5409 × 2817 from (4, 0)
+
+- fal.ai · fal-ai/flux-pro/v1.1-ultra · FLUX 1.1 Ultra · 2026-11-13T15:28:41-0500
+  - Request: 01a1d698-5e3b-77e1-9b85-814c7916949d · Seed: 1801254939
+  - Output: `images/fal/round-1/J6b/j6b-run2-s1801254939.png`
+  - Prompt: Photoreal night photograph, portrait, cinematic 35 mm film look. A small-town football ground in thick fog just before dawn. Behind the far goal stands a weathered stone bell tower with sixteen bronze bells in open arches; a few bells are caught mid-swing. Four floodlights glow cold blue-white through the fog. Above the tower a narrow ribbon of unusually bright, dense stars and a faint violet aurora cuts through the clouds. Wet grass, empty terraces, long shadows. Cold teal and blue-black colour grade, no warm or orange light. No people, no text, no letters, no numbers, no clock faces, no logos, no signage.
+
+- fal.ai · fal-ai/flux-pro/kontext · FLUX Kontext · 2026-11-13T16:24:34-0500
+  - Request: 01a1d6cb-c005-7281-ae43-74057d838031 · Seed: 1346722524
+  - Output: `images/fal/round-3/F1/f1-run2-s1346722524.png`
+  - Prompt: Remove the small plaque and any marks at the base of the tower, leaving plain weathered stone. Tear the sky above the tower open along a narrow, ragged seam, as if the sky were paper, so a strip of dense, impossibly bright stars and faint violet light shows through behind the clouds. Keep the white football goal at the foot of the tower exactly where it is, and keep the tower, the bells, the floodlights, the fog and the cold teal grade exactly the same. No text, no letters, no numbers, no clock faces, no people.
+
+- fal.ai · fal-ai/topaz/upscale/image · Topaz High Fidelity V2 · 2026-11-13T16:25:38-0500
+  - Request: 01a1d6cc-b44e-7203-a0b1-afd3cd52d740 · Seed: —
+  - Output: `images/fal/round-3/F1/f1-run2-topaz-hfv2-2x.png`
+  - Prompt: —
+
+- fal.ai · bria/fibo-edit-1.5/expand · Bria Fibo Edit 1.5 Expand · 2026-12-07T22:34:32-0500
+  - Request: 01a253b7-9d9b-7f82-949f-d36a753531fe · Seed: 1215665434
+  - Output: `images/fal/round-4/SUN/sun-expand-bria.png`
+  - Prompt: —
+
+- fal.ai · topaz/upscale/image/precision · Topaz High Fidelity V2 · 2026-12-07T22:36:22-0500
+  - Request: 01a253b9-4d91-7c82-b937-965f8c620a46 · Seed: —
+  - Output: `images/fal/round-4/SUN/sun-topaz-hfv2-1.19x.png`
+  - Prompt: —
+
+### `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png`
+
+- Source SHA-256: `2d718eb75efc262cfa74b85318b1fd563691b6bea1e967ee5b34c21771943334`
+- Dimensions: 6554 × 2808
+- Full-size review: pending: Beni's gallery PR 2 sitting
+- wall-midweek crop: 5391 × 2808 from (582, 0)
+- midweek crop: 2246 × 2808 from (2154, 0)
+
+- fal.ai · fal-ai/flux-pro/v1.1-ultra · FLUX 1.1 Ultra · 2026-12-07T22:37:28-0500
+  - Request: 01a253ba-5040-7982-bbb6-efe9abb3819f · Seed: 1627310531
+  - Output: `images/fal/round-4/MIDWEEK/midweek-flux-ultra-s1627310531.png`
+  - Prompt: Photoreal photograph, wide, cinematic 35 mm film look. A weeknight in a quiet small town: a small football ground with its floodlights burning though no match is played, the stands empty, the pitch wet and steaming in light rain. A side gate stands open onto a dark terraced street. Above the ground a narrow vertical tear in the low clouds shows a dense field of stars. Unease and anticipation, as if something could not wait for the weekend. Cold teal and blue-black colour grade, no gold, orange or amber light. No people, no figures, no text, no letters, no numbers, no logos, no signage.
+
+- fal.ai · topaz/upscale/image/precision · Topaz High Fidelity V2 · 2026-12-07T22:38:14-0500
+  - Request: 01a253bb-007b-7b22-8d5f-21c985b9ff34 · Seed: —
+  - Output: `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png`
+  - Prompt: —
+
+### `images/fal/round-4/CLOSED/closed-topaz-hfv2-2.09x.png`
+
+- Source SHA-256: `00cc3635855ee46598bccc65066aef7275bc4d23c904937d4f4cfaa8002b34b1`
+- Dimensions: 6554 × 2808
+- Full-size review: pending: Beni's gallery PR 2 sitting
+- wall-closed crop: 5391 × 2808 from (582, 0)
+
+- fal.ai · fal-ai/flux-pro/v1.1-ultra · FLUX 1.1 Ultra · 2026-11-13T15:36:35-0500
+  - Request: 01a1d69f-98c2-7913-af0d-2b4154451be2 · Seed: 858205303
+  - Output: `images/fal/round-1/J7b/j7b-run3-s858205303.png`
+  - Prompt: Photoreal photograph, wide, cinematic 35 mm film look. A small-town floodlit football ground at the end of the night: some floodlights already switched off, the fog lifting off the pitch, and a thin band of pale silver-blue first light along the horizon. High above, a long thin break in the clouds is closing. Calm, relief, quiet triumph. Cold teal and silver colour grade, no gold, orange or amber light. No people, no text, no letters, no numbers, no logos.
+
+- fal.ai · topaz/upscale/image/precision · Topaz High Fidelity V2 · 2026-12-07T22:34:32-0500
+  - Request: 01a253b7-9d9c-7ed1-9828-002cae41b3c5 · Seed: —
+  - Output: `images/fal/round-4/CLOSED/closed-topaz-hfv2-2.09x.png`
+  - Prompt: —
+
+### `images/fal/round-4/REGISTER/register-topaz-hfv2-1.27x.png`
+
+- Source SHA-256: `c15fdc2f120b85ec070682c8f3a5654e69141ecd4046de50940b3762db645de0`
+- Dimensions: 5384 × 2804
+- Full-size review: pending: Beni's gallery PR 2 sitting
+- wall-register crop: 5384 × 2804 from (0, 0)
+
+- pen.dev · Generate · not recorded · 2026-11-12T18:53:44.562Z
+  - Request: — · Seed: —
+  - Output: `images/generated-12.png`
+  - Pen session: `5b0597a8-69f6-4e54-a475-712e862daf1b.jsonl`, line 325
+  - Prompt: Photorealistic night photograph, vertical 4:5. An empty floodlit football pitch in fog, seen from the front row of the stand. In the far penalty area the turf has collapsed into a perfectly round sinkhole, its edge torn grass and wet black earth, the goal frame tilted toward it, the net hanging down into the dark. From deep inside the hole rises a faint cold green light, and the fog flows down into it. Four floodlights, a chain-link fence, wet plastic seats in the foreground. No people, no text, letters, digits, logos, crests or kits. 35mm film grain, halation, cold teal-black palette; the top fifth and bottom quarter fall to near black.
+
+- fal.ai · fal-ai/flux-pro/kontext · FLUX Kontext · 2026-11-13T15:55:14-0500
+  - Request: 01a1d6b0-af02-7102-8fa7-ed098e4cbf80 · Seed: 1725695849
+  - Output: `images/fal/round-2/R3/r3-g12-run2-s1725695849.png`
+  - Prompt: Replace the black bands at the top and the bottom of the picture with a natural continuation of the same scene: more of the same night sky above and more of the same dark wet ground below, matching the lighting, grain and cold teal grade, so the photograph fills the whole frame. Keep everything already in the picture exactly the same. No black bars, no borders, no text, no letters, no numbers, no people.
+
+- fal.ai · fal-ai/topaz/upscale/image · Topaz High Fidelity V2 · 2026-11-13T15:57:44-0500
+  - Request: 01a1d6b2-dfbd-70f2-9e97-488c2a98d7c7 · Seed: —
+  - Output: `images/fal/round-2/R3/r3-g12-run2-topaz-hfv2-2x.png`
+  - Prompt: —
+
+- fal.ai · bria/fibo-edit-1.5/expand · Bria Fibo Edit 1.5 Expand · 2026-12-07T22:34:32-0500
+  - Request: 01a253b7-9db2-7623-9362-e5e0fdf7b663 · Seed: 521202288
+  - Output: `images/fal/round-4/REGISTER/register-expand-bria.png`
+  - Prompt: —
+
+- fal.ai · topaz/upscale/image/precision · Topaz High Fidelity V2 · 2026-12-07T22:36:22-0500
+  - Request: 01a253b9-4d91-7512-8732-23816ca5a570 · Seed: —
+  - Output: `images/fal/round-4/REGISTER/register-topaz-hfv2-1.27x.png`
+  - Prompt: —
+
+### `images/fal/round-4/QUIET/quiet-topaz-hfv2-1.27x.png`
+
+- Source SHA-256: `787d79e32a6e567766deaaeaf67b410029e05e00d6e36d21e6c556fbee2c1b39`
+- Dimensions: 5384 × 2804
+- Full-size review: pending: Beni's gallery PR 2 sitting
+- wall-quiet crop: 5384 × 2804 from (0, 0)
+
+- pen.dev · Generate · not recorded · 2026-11-12T20:36:04.788Z
+  - Request: — · Seed: —
+  - Output: `images/generated-15.png`
+  - Pen session: `5b0597a8-69f6-4e54-a475-712e862daf1b.jsonl`, line 663
+  - Prompt: Photorealistic photograph, vertical 4:5. A wire spinner rack for paperbacks stands in a closed small-town drugstore at three in the morning, lit by one fluorescent tube and the green glow of a drinks cooler. Every pocket of the rack is empty except one at eye level, which holds a single paperback turned face down. Dust on the wire. Through the front window behind it: rain, a dark empty street, fog, one traffic light. No people, no readable text, no logos, no lettering on anything. 35mm film grain, cold teal and sickly green light.
+
+- fal.ai · fal-ai/flux-pro/kontext · FLUX Kontext · 2026-11-13T15:05:42-0500
+  - Request: 01a1d683-79a6-7ba1-a1d9-2a3c745503df · Seed: 172323067
+  - Output: `images/fal/round-1/J1/j1-run1-s172323067.png`
+  - Prompt: Remove every letter, word and sign from the glowing drinks fridge and the rest of the shop, so the fridge front is plain glass lit by cold light. Change any warm orange light outside the window to a cold blue-white glow. Keep everything else exactly the same: the composition, the wire spinner rack, the fog at the window, the shadows and the teal-green grade. No text, no letters, no numbers, no people.
+
+- fal.ai · fal-ai/topaz/upscale/image · Topaz High Fidelity V2 · 2026-11-13T15:55:15-0500
+  - Request: 01a1d6b0-af21-7ed1-af1d-4606064ab6a9 · Seed: —
+  - Output: `images/fal/round-2/R4/r4-j1-run1-topaz-hfv2-2x.png`
+  - Prompt: —
+
+- fal.ai · bria/fibo-edit-1.5/expand · Bria Fibo Edit 1.5 Expand · 2026-12-07T22:34:32-0500
+  - Request: 01a253b7-9d9f-7200-bd0b-30e28fcfd40a · Seed: 245426670
+  - Output: `images/fal/round-4/QUIET/quiet-expand-bria.png`
+  - Prompt: —
+
+- fal.ai · topaz/upscale/image/precision · Topaz High Fidelity V2 · 2026-12-07T22:36:22-0500
+  - Request: 01a253b9-4d90-75f3-a1b9-d58fd93a5ce8 · Seed: —
+  - Output: `images/fal/round-4/QUIET/quiet-topaz-hfv2-1.27x.png`
   - Prompt: —

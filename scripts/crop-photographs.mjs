@@ -18,7 +18,14 @@ const kernel = 'lanczos3'
 const portraitWidths = [360, 390, 720, 780, 1080, 1170]
 const shortWidths = [390, 780, 1170]
 const plateWidths = [390, 780, 1170, 1280]
+// The gallery wall is as wide as its window, from 1280 to 2560 CSS px. 1440 serves a 1280 or
+// 1440 window at 1×, 1920 its own, 2880 a 2560 window at 1× and 1280 or 1440 at 2×, and 3840
+// a 1920 window at 2×. A 2560 window at 2× takes 3840 too, 1.5 device px to the CSS px, under
+// the wall's mask and smoke: a 5120 cut would add about 16 MB to the build for that one case.
+const wallWidths = [1440, 1920, 2880, 3840]
+const wallRatio = 48 / 25
 const pending = "pending: Beni's PR 7 sitting"
+const pendingWall = "pending: Beni's gallery PR 2 sitting"
 const passed = 'Beni, Sat 28 Nov 2026, full size, Pass'
 
 function portrait(name, slots, x = 0.5, y = 0.5) {
@@ -27,6 +34,16 @@ function portrait(name, slots, x = 0.5, y = 0.5) {
 
 function windowCrop(name, slots, ratio, widths, y) {
   return { name, slots, ratio, widths, x: 0.5, y }
+}
+
+// One landscape for each book's wall, at the frame the boards hang: the master's centre.
+function wall(slot, key) {
+  return { name: 'wall-' + slot, slots: ['wall ' + key], ratio: wallRatio, widths: wallWidths, x: 0.5, y: 0.5 }
+}
+
+// A round-4 master: upscaled for the wall on 7 Dec 2026 and not yet looked at full size.
+function master(file, size, sha256, crops, notes) {
+  return { file: 'round-4/' + file, size, sha256, looked: pendingWall, ...(notes ? { notes } : {}), crops }
 }
 
 const sources = [
@@ -101,6 +118,33 @@ const sources = [
     looked: passed,
     crops: [windowCrop('quiet-short', ['quiet'], 13 / 5, shortWidths, 0.34)],
   },
+  master('MON/mon-topaz-hfv2-2.09x.png', [6554, 2808],
+    '6a3d6caf568b3f7273e364e18fd76b1efd917c7ac274fa6a94603783e4b6f998', [wall('mon', 'mon')]),
+  master('FIRSTNIGHT/firstnight-topaz-hfv2-1.94x.png', [5400, 2917],
+    '526bb2a880b4418060a3482d5d9fdd43cc9f22cb6b111dbb94f4d0ae68bc9d8b', [wall('first-night', 'firstNight')]),
+  // Take 2, which Beni chose. Board G1 hangs its frame 13% right of the photograph's centre.
+  master('SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png', [6554, 2808],
+    '8bc4ca65247feb0057ce02e2ae3c8f9270283764a1ca743f725a5b1cfcd2e8d5',
+    [wall('second-night', 'secondNight'), portrait('second-night', ['wall book secondNight'], 0.63)]),
+  master('EUROPA/europa-topaz-hfv2-1.22x.png', [5397, 2810],
+    'a4c844aa2e532ecd3e0962150852ff1a1703c281339c8b11533de9cf2261a6f0', [wall('europa', 'europa')],
+    'Expanded from a Nano Banana 2 output. Google documents SynthID watermarking on that model.'),
+  master('FRI/fri-expand-topaz-hfv2-1.27x.png', [5384, 2804],
+    '303152f0263dbadfeb51d16fdba85e53c81acc8e2c955370f0742ffc0a0fd1d4', [wall('fri', 'fri')],
+    'Contains lightning, like the cover it was expanded from.'),
+  master('SAT/sat-topaz-hfv2-1.27x.png', [5384, 2804],
+    '147d12f2409eec00a7e38fad221b63bfddcba144f1580ad7ed55a693b124a900', [wall('sat', 'sat')]),
+  master('SUN/sun-topaz-hfv2-1.19x.png', [5416, 2817],
+    '7c11f5a7d9a66441c3d8018c79b64347eb261de73b206b75fc5786f42dac8430', [wall('sun', 'sun')]),
+  master('MIDWEEK/midweek-topaz-hfv2-2.09x.png', [6554, 2808],
+    '2d718eb75efc262cfa74b85318b1fd563691b6bea1e967ee5b34c21771943334',
+    [wall('midweek', 'midweek'), portrait('midweek', ['wall book midweek'])]),
+  master('CLOSED/closed-topaz-hfv2-2.09x.png', [6554, 2808],
+    '00cc3635855ee46598bccc65066aef7275bc4d23c904937d4f4cfaa8002b34b1', [wall('closed', 'closed')]),
+  master('REGISTER/register-topaz-hfv2-1.27x.png', [5384, 2804],
+    'c15fdc2f120b85ec070682c8f3a5654e69141ecd4046de50940b3762db645de0', [wall('register', 'register')]),
+  master('QUIET/quiet-topaz-hfv2-1.27x.png', [5384, 2804],
+    '787d79e32a6e567766deaaeaf67b410029e05e00d6e36d21e6c556fbee2c1b39', [wall('quiet', 'quiet')]),
 ]
 
 const models = {
@@ -108,6 +152,8 @@ const models = {
   'fal-ai/flux-pro/kontext': 'FLUX Kontext',
   'fal-ai/nano-banana-2': 'Nano Banana 2',
   'fal-ai/topaz/upscale/image': 'Topaz High Fidelity V2',
+  'topaz/upscale/image/precision': 'Topaz High Fidelity V2',
+  'bria/fibo-edit-1.5/expand': 'Bria Fibo Edit 1.5 Expand',
 }
 
 async function provenance() {
@@ -139,7 +185,7 @@ async function provenance() {
     const input = row.inputs[0]?.file
     return [...(input ? chain(input) : []), {
       provider: 'fal.ai', endpoint: row.endpoint, model: models[row.endpoint],
-      requestId: row.request_id, seed: row.params.seed ?? null,
+      requestId: row.request_id, seed: row.seed ?? row.params.seed ?? null,
       prompt: row.prompt ?? null, date: row.time_et, output: file,
     }]
   }

@@ -9,7 +9,7 @@ it('certifies every moving source row in the committed AVIF and WebP crops', asy
     europa: .36, 'first-night': .36, register: .55, part: .12,
   }
   const crops = await inspectArtColours()
-  expect(crops).toHaveLength(112)
+  expect(crops).toHaveLength(224)
   for (const { file, movingRows, height } of crops) {
     const name = file.replace(/-\d+\.(avif|webp)$/, '')
     expect(movingRows, file).toBe(Math.ceil(height * (fractions[name] ?? 0)))
