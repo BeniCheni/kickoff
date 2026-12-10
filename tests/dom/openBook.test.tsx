@@ -248,8 +248,11 @@ it('a Step 0 link opens unchanged, and a book opened and closed leaves it byte-i
     expect([...params.keys()].filter(key => !['only', 'date', 'lens'].includes(key))).toEqual([])
     expect(window.history.state).toBeNull()
     expect(view.container.querySelector('.opened-book')).toBeNull()
-    // Step 0's two leagues fill three books this week, so the Poster opens on the Rack, not
-    // the wall (ruling of 10 Dec: a week of fewer than five slides keeps the Rack).
+    // Step 0's two leagues fill three books in the specimen week of 7 Jan 2030 (Friday to
+    // Sunday), so the Poster opens on the Rack, not the wall (ruling of 10 Dec: a week of
+    // fewer than five slides keeps the Rack). The live snapshot differs: there ?only=pl,laliga
+    // hangs five books in the week of 7 Dec 2026 and three in the week of 14 Dec. The wall's
+    // own case is the next test.
     expect(view.container.querySelector('.gallery-wall')).toBeNull()
     const face = view.container.querySelector<HTMLButtonElement>('.rack-slide[data-position="center"] .rack-face-hit')
     expect(!!face).toBe(lens === 'poster')
@@ -266,4 +269,37 @@ it('a Step 0 link opens unchanged, and a book opened and closed leaves it byte-i
     for (const step of undo.reverse()) step()
     undo = []
   }
+})
+
+it('a Step 0 style link that hangs the wall opens from the centre wall face and comes back byte-identical', () => {
+  // Re-read finding 16: the Step 0 test above opens on the Rack, so this one opens from the
+  // wall. The Champions League and the Premier League fill four books in the specimen week,
+  // Tuesday, Wednesday, Saturday and Sunday: with the Register, five slides, so the wall.
+  undo.push(wideWindow(1440, 900))
+  undo.push(primeClock(new Date('2030-01-08T11:00:00.000Z')))
+  window.history.replaceState(null, '', '/?only=ucl,pl&date=' + SPECIMEN_MONDAY + '&lens=poster')
+  const view = render(<App />)
+  const landed = window.location.href
+  const params = new URLSearchParams(window.location.search)
+  expect([params.get('only'), params.get('date'), params.get('lens') ?? 'poster']).toEqual(['ucl,pl', SPECIMEN_MONDAY, 'poster'])
+  expect(window.history.state).toBeNull()
+  expect(view.container.querySelector('.rack-slide')).toBeNull()
+  const hung = [...view.container.querySelectorAll<HTMLElement>('.wall-book:not([data-position="outside"])')]
+  expect(hung.map(book => book.dataset.date).sort()).toEqual([1, 2, 5, 6].map(day => addDays(SPECIMEN_MONDAY, day)).concat('register').sort())
+  const push = vi.spyOn(window.history, 'pushState')
+  undo.push(() => push.mockRestore())
+  const length = window.history.length
+  const face = view.container.querySelector<HTMLButtonElement>('.wall-book[data-position="center"] .rack-face-hit')!
+  fireEvent.click(face)
+  // One entry, and the address byte for byte as it landed while the book is open.
+  expect(view.container.querySelector('.opened-book')).not.toBeNull()
+  expect(push).toHaveBeenCalledTimes(1)
+  expect(window.history.length).toBe(length + 1)
+  expect(window.location.href).toBe(landed)
+  // Back: the book closes, the address is the same string, and focus is on the face again.
+  act(() => popTo(landed))
+  expect(view.container.querySelector('.opened-book')).toBeNull()
+  expect(push).toHaveBeenCalledTimes(1)
+  expect(window.location.href).toBe(landed)
+  expect(document.activeElement).toBe(face)
 })
