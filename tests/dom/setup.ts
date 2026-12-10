@@ -28,6 +28,8 @@ afterEach(() => {
   delete document.documentElement.dataset.lens
   delete document.documentElement.dataset.theme
   delete document.documentElement.dataset.motion
+  // The scene's mark that the wall's smoke is off lasts the visit; each test is a fresh visit.
+  delete document.documentElement.dataset.smoke
   document.documentElement.className = ''
   installMatchMedia()
   // The Rack's visit pause lives in module memory, as it does in a document; each test is a

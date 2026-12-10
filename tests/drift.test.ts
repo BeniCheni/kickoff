@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest'
-import { DRIFTS, DRIFT_SPEED, driftPace, driftStill, driftStorageKey, parseDrift, readBootDrift, readStoredDrift, writeStoredDrift } from '../src/lib/drift'
+import { DRIFTS, DRIFT_SPEED, driftPace, driftStill, driftStorageKey, isSmokeOff, markSmokeOff, parseDrift, readBootDrift, readStoredDrift, writeStoredDrift } from '../src/lib/drift'
 
 const real = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
 afterEach(() => {
@@ -69,4 +69,26 @@ it('stop motion and reduced motion always win, and each says why', () => {
   expect(driftStill('off', true)).toBe('Still: reduced motion is on')
   // Start motion under reduced motion turns the Rack, but the wall's layer stays off.
   expect(driftStill('on', true)).toBe('Still: reduced motion is on')
+})
+
+it('says when the smoke is off on this screen, after the reader\'s own settings', () => {
+  // WebGL refused or lost, or the frame governor stilled the layer (ruling 4 of 10 Dec 2026).
+  expect(driftStill('on', false, true)).toBe('Still: the smoke is off on this screen')
+  expect(driftStill('on', false, false)).toBeNull()
+  // Each line starts with "Still:" and says why.
+  for (const line of [driftStill('on', false, true), driftStill('off', false), driftStill('on', true)]) expect(line).toMatch(/^Still: \S/)
+  // A setting the reader can change is named first; the smoke stays off either way.
+  expect(driftStill('off', false, true)).toBe('Still: motion is stopped')
+  expect(driftStill('on', true, true)).toBe('Still: reduced motion is on')
+})
+
+it('marks the root once the smoke is off, and only reads "still" as off', () => {
+  const root = { dataset: {} as Record<string, string | undefined> }
+  expect(isSmokeOff(root)).toBe(false)
+  markSmokeOff(root)
+  expect(root.dataset.smoke).toBe('still')
+  expect(isSmokeOff(root)).toBe(true)
+  markSmokeOff(root)
+  expect(root.dataset).toEqual({ smoke: 'still' })
+  expect(isSmokeOff({ dataset: { smoke: '' } })).toBe(false)
 })

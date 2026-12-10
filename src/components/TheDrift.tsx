@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
-import { DRIFTS, driftStill, driftStorageKey, parseDrift, readBootDrift, writeStoredDrift, type Drift } from '../lib/drift'
+import { DRIFTS, driftStill, driftStorageKey, isSmokeOff, parseDrift, readBootDrift, writeStoredDrift, type Drift } from '../lib/drift'
 import type { Motion } from '../lib/motion'
 
 const WORD: Record<Drift, string> = { creep: 'Creep', roll: 'Roll', rush: 'Rush' }
@@ -11,20 +11,29 @@ function watchReduced(notify: () => void) {
   media.addEventListener('change', notify)
   return () => media.removeEventListener('change', notify)
 }
+// The scene marks the root when the smoke is off for the visit; it can do so mid-visit.
+function watchSmoke(notify: () => void) {
+  const observer = new MutationObserver(notify)
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-smoke'] })
+  return () => observer.disconnect()
+}
 
 /**
  * The Drift (G8): Creep · Roll · Rush, how fast the wall's smoke moves. A radio group with
  * one Tab stop; arrow keys move and choose. The choice is the root's `data-drift`, which the
  * pre-paint script sets from its own localStorage key and the wall's layer reads each frame.
- * When motion is stopped or reduced the settings are dashed, unfilled and aria-disabled, and
- * the reason is beside them. The saved pace is kept and shown again when the smoke moves.
+ * When motion is stopped or reduced, or the smoke is off on this screen (WebGL refused or
+ * lost, or the frame governor stilled the layer), the settings are dashed, unfilled and
+ * aria-disabled, and the reason is beside them. The saved pace is kept and shown again when
+ * the smoke moves.
  */
 export function TheDrift({ motion }: { motion: Motion }) {
   const [drift, setDrift] = useState<Drift>(() => parseDrift(document.documentElement.dataset.drift) ?? readBootDrift())
   // The root attribute is the one the layer reads. Keep it, whoever set it first.
   useEffect(() => { document.documentElement.dataset.drift = drift }, [drift])
   const reduced = useSyncExternalStore(watchReduced, () => window.matchMedia(REDUCED).matches, () => false)
-  const still = driftStill(motion, reduced)
+  const smokeOff = useSyncExternalStore(watchSmoke, () => isSmokeOff(document.documentElement), () => false)
+  const still = driftStill(motion, reduced, smokeOff)
   const settings = useRef<Array<HTMLButtonElement | null>>([])
   const reason = useId()
 

@@ -3,7 +3,7 @@ import { crossingArt } from './crossingArt'
 import { firstSecond, type StrongEffect } from './decorativeTime'
 import { benchCandidates, frames, inBench, strong } from './decorationFrames'
 import { createPipeline, createWallPipeline } from './decorativeCanvas'
-import { DRIFT_SPEED, parseDrift } from './drift'
+import { DRIFT_SPEED, markSmokeOff, parseDrift } from './drift'
 import { HOLD } from './rackRotation'
 
 const regionSelector = '.rack-faces, .gallery-wall, .part-plate, .quiet-art, .book-shelf'
@@ -238,6 +238,9 @@ export function startPoster(root: HTMLElement, makePipeline = createPipeline, st
   }
   function reconcile() {
     if (disposed) return
+    // Every still is added just before a reconcile. A refused or lost WebGL, or the wall's
+    // own governor, keeps the smoke off for the visit, and The Drift says so.
+    if (stills.has('all') || stills.has('wall')) markSmokeOff(document.documentElement)
     const enabled = !document.hidden && !media.matches && document.documentElement.dataset.motion === 'on'
     for (const [node,state] of regions) {
       if (state.kind === 'rack') node.toggleAttribute('data-art-capable',

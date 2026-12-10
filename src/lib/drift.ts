@@ -61,9 +61,30 @@ export function readBootDrift(): Drift {
 /**
  * Why the smoke is still, or null when it moves. Stop motion and reduced motion always win:
  * a saved pace never restarts stilled smoke. Reduced motion is named first, because the
- * wall's layer stays off under it even after Start motion (src/lib/posterScene.ts).
+ * wall's layer stays off under it even after Start motion (src/lib/posterScene.ts). The
+ * screen's own reason comes last: a browser that refused WebGL or lost it, or a frame
+ * governor that stilled the layer, keeps the smoke off for the rest of the visit, so the
+ * control must not look live (ruling 4 of 10 Dec 2026). While the reader's own setting
+ * also stills it, that setting is named, because it is the one they can change.
  */
-export function driftStill(motion: 'on' | 'off', reduced: boolean): string | null {
+export function driftStill(motion: 'on' | 'off', reduced: boolean, smokeOff = false): string | null {
   if (reduced) return 'Still: reduced motion is on'
-  return motion === 'off' ? 'Still: motion is stopped' : null
+  if (motion === 'off') return 'Still: motion is stopped'
+  return smokeOff ? 'Still: the smoke is off on this screen' : null
+}
+
+// Imported by the node test suite (no DOM lib): the root is typed structurally.
+type Root = { dataset: Record<string, string | undefined> }
+
+/**
+ * The root's `data-smoke` is "still" once the wall's smoke cannot run again this visit. The
+ * scene sets it when its visit stills say so (src/lib/posterScene.ts), and The Drift reads
+ * it. Nothing clears it but a new page, as nothing clears the visit's stills.
+ */
+export function markSmokeOff(root: Root): void {
+  if (root.dataset.smoke !== 'still') root.dataset.smoke = 'still'
+}
+
+export function isSmokeOff(root: Root): boolean {
+  return root.dataset.smoke === 'still'
 }

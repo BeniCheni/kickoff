@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { act, render } from '@testing-library/react'
+import { act, fireEvent, render, within } from '@testing-library/react'
 import { hiddenTabRig, installMatchMedia, intersectionRig } from './rig'
+import { TheDrift } from '../../src/components/TheDrift'
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); delete document.documentElement.dataset.drift })
 
@@ -46,6 +47,8 @@ it('draws the wall layer under every book, with the push-in and the throb on the
   expect(canvas.nextElementSibling).toBe(scene.wall.querySelector('.wall-book'))
   expect(scene.wall.querySelector('.wall-book canvas')).toBeNull()
   expect(scene.rack).not.toHaveBeenCalled()
+  // A live layer leaves The Drift live.
+  expect(document.documentElement.dataset.smoke).toBeUndefined()
   const [width, height, frame] = draw.mock.lastCall!
   expect([width, height]).toEqual([1440, 792])
   expect(frame.centre).toEqual({ left: 480, top: 148, width: 480, height: 600 })
@@ -68,7 +71,10 @@ it('a refused WebGL leaves the photograph and the scrim, with no layer and no pu
   expect(scene.wall.querySelectorAll('.wall-photograph picture')).toHaveLength(2)
   expect(scene.wall.style.getPropertyValue('--wall-push')).toBe('')
   expect(scene.stills.has('all')).toBe(true)
+  expect(document.documentElement.dataset.smoke).toBe('still')
   scene.end()
+  // The visit's stills outlast the scene, and so does the mark.
+  expect(document.documentElement.dataset.smoke).toBe('still')
 })
 
 it('the frame governor stills the wall as it stills the Rack', async () => {
@@ -88,6 +94,7 @@ it('the frame governor stills the wall as it stills the Rack', async () => {
   io.set(wall, true)
   act(() => vi.advanceTimersByTime(1300))
   expect(stills.has('wall')).toBe(true)
+  expect(document.documentElement.dataset.smoke).toBe('still')
   expect(release).toHaveBeenCalledOnce()
   expect(wall.querySelector('canvas')).toBeNull()
   expect(wall.style.getPropertyValue('--wall-push')).toBe('')
@@ -121,4 +128,110 @@ it('fades the layer out, and holds the throb at nothing, while Friday\'s lightni
   expect(draw.mock.lastCall![2].lit).toBe(0)
   expect(Number(scene.wall.style.getPropertyValue('--wall-throb'))).toBe(0)
   scene.end()
+})
+
+// Ruling 4 of 10 Dec 2026: once the smoke is off for the visit, The Drift must not look live.
+const drift = (view: { container: HTMLElement }) => ({
+  plate: view.container.querySelector('.the-drift')!,
+  reason: view.container.querySelector('.drift-reason'),
+  radios: within(view.container).getAllByRole('radio') as HTMLButtonElement[],
+})
+function expectStilled(view: { container: HTMLElement }, line: string) {
+  const { plate, reason, radios } = drift(view)
+  expect(plate.hasAttribute('data-still')).toBe(true)
+  expect(reason!.textContent).toBe(line)
+  for (const radio of radios) {
+    expect(radio.getAttribute('aria-disabled')).toBe('true')
+    expect(radio.getAttribute('aria-checked')).toBe('false')
+    expect(radio.getAttribute('aria-describedby')).toBe(reason!.id)
+    expect(radio.querySelector('svg')).toBeNull()
+  }
+  // The saved setting keeps the group's one Tab stop.
+  expect(radios.map(radio => radio.tabIndex)).toEqual([-1, -1, 0])
+}
+function expectPaceKept(view: { container: HTMLElement }) {
+  const { radios } = drift(view)
+  // Neither a click nor a key chooses, and a saved pace never restarts stilled smoke.
+  fireEvent.click(radios[0]!)
+  fireEvent.keyDown(radios[2]!, { key: 'ArrowRight' })
+  expect(localStorage.getItem('kickoff-drift')).toBe('rush')
+  expect(document.documentElement.dataset.drift).toBe('rush')
+}
+const OFF = 'Still: the smoke is off on this screen'
+
+it('with WebGL refused, The Drift turns stilled and says the smoke is off on this screen, keeping the saved pace', async () => {
+  localStorage.setItem('kickoff-drift', 'rush')
+  document.documentElement.dataset.drift = 'rush'
+  const make = vi.fn(() => null)
+  vi.resetModules()
+  const { startPoster } = await import('../../src/lib/posterScene')
+  vi.useFakeTimers()
+  const io = intersectionRig(), tab = hiddenTabRig()
+  installMatchMedia()
+  document.documentElement.dataset.motion = 'on'
+  // The Drift sits in the band, outside the scene's root, as FixturesPage portals it.
+  const view = render(<TheDrift motion="on" />)
+  expect(drift(view).plate.hasAttribute('data-still')).toBe(false)
+  expect(drift(view).radios.map(radio => radio.getAttribute('aria-checked'))).toEqual(['false', 'false', 'true'])
+  const { container } = render(<Wall />)
+  const stop = startPoster(container, vi.fn() as never, new Set<string>() as never, false, make as never)
+  io.set(container.firstElementChild!, true)
+  await act(async () => {})
+  expect(make).toHaveBeenCalledOnce()
+  expect(container.querySelector('canvas')).toBeNull()
+  expectStilled(view, OFF)
+  expectPaceKept(view)
+  // The reader's own setting is named while it also stills the smoke; Start motion brings
+  // back the screen's reason, not the smoke.
+  view.rerender(<TheDrift motion="off" />)
+  expectStilled(view, 'Still: motion is stopped')
+  view.rerender(<TheDrift motion="on" />)
+  expectStilled(view, OFF)
+  // Mounted after the refusal, it opens stilled: the mark lasts the visit.
+  view.unmount()
+  const later = render(<TheDrift motion="on" />)
+  expectStilled(later, OFF)
+  expect(make).toHaveBeenCalledOnce()
+  stop(); tab.restore(); io.restore()
+})
+
+it('once the frame governor stills the wall\'s layer mid-visit, The Drift turns stilled then, keeping the saved pace', async () => {
+  localStorage.setItem('kickoff-drift', 'rush')
+  document.documentElement.dataset.drift = 'rush'
+  const draw = vi.fn(), release = vi.fn()
+  vi.resetModules()
+  const { startPoster } = await import('../../src/lib/posterScene')
+  vi.useFakeTimers()
+  // Every frame takes 34 ms: over the 17.5 ms budget through the governor's first second.
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => window.setTimeout(() => callback(performance.now()), 34))
+  const io = intersectionRig(), tab = hiddenTabRig()
+  installMatchMedia()
+  document.documentElement.dataset.motion = 'on'
+  const view = render(<TheDrift motion="on" />)
+  const { container } = render(<Wall />)
+  const stills = new Set<string>()
+  const stop = startPoster(container, vi.fn() as never, stills as never, false, (() => ({ draw, release })) as never)
+  io.set(container.firstElementChild!, true)
+  // Inside the governor's first second the layer draws and The Drift is live.
+  act(() => vi.advanceTimersByTime(600))
+  await act(async () => {})
+  expect(draw).toHaveBeenCalled()
+  expect(container.querySelector('canvas.wall-layer')).not.toBeNull()
+  expect(drift(view).plate.hasAttribute('data-still')).toBe(false)
+  expect(drift(view).reason).toBeNull()
+  expect(drift(view).radios.map(radio => radio.getAttribute('aria-checked'))).toEqual(['false', 'false', 'true'])
+  // The second ends over budget: the governor stills the layer, and The Drift with it.
+  act(() => vi.advanceTimersByTime(700))
+  await act(async () => {})
+  expect(stills.has('wall')).toBe(true)
+  expect(container.querySelector('canvas')).toBeNull()
+  expectStilled(view, OFF)
+  expectPaceKept(view)
+  // The layer does not come back for the rest of the visit, whatever The Drift is shown.
+  const draws = draw.mock.calls.length
+  act(() => vi.advanceTimersByTime(2000))
+  expect(draw.mock.calls.length).toBe(draws)
+  expect(container.querySelector('canvas')).toBeNull()
+  expectStilled(view, OFF)
+  stop(); tab.restore(); io.restore()
 })
