@@ -18,10 +18,13 @@ const kernel = 'lanczos3'
 const portraitWidths = [360, 390, 720, 780, 1080, 1170]
 const shortWidths = [390, 780, 1170]
 const plateWidths = [390, 780, 1170, 1280]
-// The gallery wall is as wide as its window, from 1280 to 2560 CSS px. 1440 serves a 1280 or
-// 1440 window at 1×, 1920 its own, 2880 a 2560 window at 1× and 1280 or 1440 at 2×, and 3840
-// a 1920 window at 2×. A 2560 window at 2× takes 3840 too, 1.5 device px to the CSS px, under
-// the wall's mask and smoke: a 5120 cut would add about 16 MB to the build for that one case.
+// The gallery wall is as wide as its window, from 1280 to 2560 CSS px, and its landscape covers
+// it, so a window asks for max(its width, (its height less 108, never under 672) x 1.92). At 1x,
+// 1440 serves 1280 x 800 and 1440 x 780, 1920 serves 1440 x 900 and 1920 x 1080, and 2880
+// serves 2560 x 1440. At 2x, 2880 serves 1280 x 800 and 1440 x 780, and 3840 serves 1440 x 900
+// and 1920 x 1080 (measured on the Next.js build, 10 Dec 2026). A 2560 window at 2x takes 3840
+// too, 1.5 device px to the CSS px, under the wall's mask and smoke: a 5120 cut would add about
+// 16 MB to the build for that one case.
 const wallWidths = [1440, 1920, 2880, 3840]
 const wallRatio = 48 / 25
 const pending = "pending: Beni's PR 7 sitting"
