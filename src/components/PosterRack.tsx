@@ -252,6 +252,30 @@ export function PosterRack({
     faces.addEventListener('wheel', wheel, { passive: false })
     return () => { faces.removeEventListener('wheel', wheel); window.clearTimeout(settle) }
   }, [hung])
+  // The Rack's faces and the wall's books are two trees, so crossing 1280 px, or hydration
+  // hanging the wall over the server's Rack, takes a focused face away with its tree. The
+  // reader keeps focus on the same book. Anyone who has moved on is left where they are: focus
+  // anywhere else, or a press outside a face, forgets the face.
+  const faceHeld = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    const region = root.current
+    if (!region) return
+    const focused = () => document.activeElement
+    if (faceHeld.current && (!focused() || focused() === document.body)) {
+      region.querySelector<HTMLElement>(`:is(.rack-slide, .wall-book)[data-date="${faceHeld.current}"] .rack-face-hit`)?.focus()
+    }
+    const note = () => {
+      const face = focused()?.closest('.rack-face-hit')
+      faceHeld.current = face && region.contains(face) ? face.closest('[data-date]')?.getAttribute('data-date') ?? null : null
+    }
+    const press = (event: globalThis.PointerEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest('.rack-face-hit')) faceHeld.current = null
+    }
+    note()
+    document.addEventListener('focusin', note)
+    document.addEventListener('pointerdown', press, true)
+    return () => { document.removeEventListener('focusin', note); document.removeEventListener('pointerdown', press, true) }
+  }, [hung])
   const names = slides.map((book, i) => book
     ? `${COVER_LIBRARY[book.closed ? 'closed' : book.slot][0]}, ${bookCalendar(book.date).longDate}, ${i + 1} of ${slides.length}`
     : `The Register, ${COMPETITIONS[league].name} table`)
