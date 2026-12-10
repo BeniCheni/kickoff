@@ -41,7 +41,8 @@ function longFramesOf(frame: Window) {
 
 export function measure(frame: Window, scenario: Scenario, path: BenchPath, report: (value: object) => void) {
   const doc = frame.document
-  const rack = doc.querySelector<HTMLElement>('.rack-faces')!
+  // From 1280 px the frame hangs the gallery wall, and the same run measures its layer.
+  const rack = doc.querySelector<HTMLElement>('.rack-faces, .gallery-wall')!
   const shelf = doc.querySelector<HTMLElement>('.book-shelf')!
   const plates = [...doc.querySelectorAll<HTMLElement>('.part-plate')]
   const surface = scenario === 'Shelf' ? shelf : rack
@@ -63,7 +64,7 @@ export function measure(frame: Window, scenario: Scenario, path: BenchPath, repo
   let samplesWithCanvas = 0, samplesTaken = 0
   let coverDecoded = false
   let firstDecodedCover: number | undefined
-  const firstImage = rack.querySelector<HTMLImageElement>('.rack-slide[data-position="center"] picture img')
+  const firstImage = rack.querySelector<HTMLImageElement>(':is(.rack-slide, .wall-book)[data-position="center"] picture img')
   if (firstImage) void firstImage.decode().then(()=>{coverDecoded=true}).catch(()=>{})
   let interrupted = false
   function checkVisibility() { interrupted ||= doc.hidden }
@@ -74,7 +75,7 @@ export function measure(frame: Window, scenario: Scenario, path: BenchPath, repo
   const pointers: [number, number][] = []
   function pressed(event: PointerEvent) { pointers.push([event.timeStamp, Infinity]) }
   function released(event: PointerEvent) { const open = pointers.filter(([, up]) => up === Infinity).at(-1); if (open) open[1] = event.timeStamp }
-  const canvasSelector = 'canvas.poster-ornament'
+  const canvasSelector = 'canvas.poster-ornament, canvas.wall-layer'
   function marker() { return doc.querySelector('.rack-marker[aria-current]')?.getAttribute('aria-label') ?? '' }
   function down() { if (!swiping && !settling) { priorMarker = marker(); swiping = true; current = []; drag = [] } }
   function up(event: PointerEvent) {
@@ -212,12 +213,16 @@ export function Bench() {
   const [run,setRun] = useState<{scenario:Scenario; path:BenchPath; serial:number}>()
   const [result,setResult] = useState<object>()
   const iframe = useRef<HTMLIFrameElement>(null)
+  // At the gallery wall's widths the frame under measurement is the whole window, so a run
+  // in a 1440 × 900 window measures the wall at 1440 × 900. The bench scrolls it into view.
+  const wide = window.matchMedia('(min-width: 1280px)').matches
   useEffect(() => {
     if (!run) return
+    if (wide) iframe.current!.scrollIntoView()
     const frame = iframe.current!.contentWindow!
     let stop: (()=>void) | undefined
     const poll = window.setInterval(()=>{
-      if (!frame.document.querySelector('.rack-faces') || document.hidden) return
+      if (!frame.document.querySelector('.rack-faces, .gallery-wall') || document.hidden) return
       window.clearInterval(poll)
       if (frame.document.documentElement.dataset.motion !== 'on') { setResult({path:run.path,scenario:run.scenario,error:'Enable motion for the bench'}); return }
       stop = measure(frame,run.scenario,run.path,setResult)
@@ -237,7 +242,7 @@ export function Bench() {
     </select></label>
     {choices.map(s=><button key={s} type="button" style={{minHeight:44,marginRight:5}} onClick={()=>{setResult(undefined);setRun({scenario:s,path,serial:performance.now()})}}>{s}</button>)}
     {result && <pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify(result,null,2)}</pre>}
-    {run && <iframe ref={iframe} key={run.serial} title="Poster under measurement" src={'?bench=frame'+pathQuery[run.path]+'&lens=poster&theme='+ (params.get('theme')??'light')+'&date='+day} style={{display:'block',width:'100%',height:'75vh',border:0}}/>}
+    {run && <iframe ref={iframe} key={run.serial} title="Poster under measurement" src={'?bench=frame'+pathQuery[run.path]+'&lens=poster&theme='+ (params.get('theme')??'light')+'&date='+day} style={wide ? {display:'block',width:'100vw',height:'100vh',margin:'0 -4px',border:0} : {display:'block',width:'100%',height:'75vh',border:0}}/>}
   </main>
 }
 

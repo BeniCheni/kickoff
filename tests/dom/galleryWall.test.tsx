@@ -8,6 +8,8 @@ import { COMPETITION_KEYS } from '../../src/lib/competitions'
 import { wallGeometry, WALL_POSITIONS } from '../../src/lib/wallGeometry'
 import { SPECIMEN_MONDAY } from './specimenSnapshot'
 import { wideWindow } from './rig'
+import { WallPhotographs } from '../../src/components/PosterRack'
+import { getWallPhotograph } from '../../src/lib/photographs'
 
 // One European week: two Champions League nights, a Europa night and a full weekend, so the
 // wall has eight slides and every placard kind.
@@ -102,6 +104,34 @@ it('hangs The Second Night in its own photograph on the wall', () => {
     fireEvent.click(view.container.querySelectorAll('.rack-marker')[week.indexOf(second)]!)
     expect(slide.getAttribute('data-position')).toBe('center')
     expect(slide.querySelector('picture')!.getAttribute('data-photograph')).toBe('second-night')
-    expect(view.container.querySelector('.wall-photograph')!.getAttribute('data-photograph')).toBe('wall-second-night')
+    expect(view.container.querySelector('.wall-photograph[data-showing] picture')!.getAttribute('data-photograph')).toBe('wall-second-night')
   } finally { restore() }
+})
+
+it('dissolves the wall between two photographs that never remount (G7-2)', () => {
+  const files = (name: string) => getWallPhotograph(name as never)!
+  const mon = files('mon'), tue = files('firstNight'), thu = files('europa'), sat = files('sat'), sun = files('sun')
+  const view = render(<WallPhotographs first={mon} second={tue} />)
+  const layers = () => [...view.container.querySelectorAll<HTMLElement>('.wall-photograph')]
+  const state = () => layers().map(el => [el.querySelector('picture')!.dataset.photograph, el.style.opacity, el.dataset.showing])
+  const [lower, upper] = layers()
+  expect(state()).toEqual([[mon.name, '', ''], [tue.name, '0', undefined]])
+  // Half way: the next book's photograph is half up, over the first at full strength.
+  view.rerender(<WallPhotographs first={mon} second={tue} mix={.5} />)
+  expect(state()).toEqual([[mon.name, '', ''], [tue.name, '0.5', '']])
+  // The crossing ends: the photograph that came up is the one at rest, in the same element,
+  // and the element under it takes the book after.
+  view.rerender(<WallPhotographs first={tue} second={thu} />)
+  expect(state()).toEqual([[thu.name, '', undefined], [tue.name, '1', '']])
+  expect(layers()).toEqual([lower, upper])
+  // The next crossing fades the upper one out over the lower: the same mix, the other way up.
+  view.rerender(<WallPhotographs first={tue} second={thu} mix={.25} />)
+  expect(state()).toEqual([[thu.name, '', ''], [tue.name, '0.75', '']])
+  view.rerender(<WallPhotographs first={thu} second={sat} />)
+  expect(state()).toEqual([[thu.name, '', ''], [sat.name, '0', undefined]])
+  // A step to a book that was not waiting changes the resting element's sources in place,
+  // so its old photograph stays until the new one has loaded.
+  view.rerender(<WallPhotographs first={sun} second={mon} />)
+  expect(state()).toEqual([[sun.name, '', ''], [mon.name, '0', undefined]])
+  expect(layers()).toEqual([lower, upper])
 })

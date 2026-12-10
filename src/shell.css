@@ -1933,10 +1933,25 @@ body:has(.poster-rack) { container-type: inline-size; }
  */
 .poster-rack[data-wall] { margin-block-end: 0; }
 .gallery-wall { order: -1; position: relative; overflow: clip; touch-action: pan-y; background: var(--fb-cover-black); color: var(--fb-cover-ink); }
-.wall-photograph { position: absolute; inset: 0; display: block; pointer-events: none;
+/* The mask is on the pair, not on each photograph: the dissolve between them (G7-2) is then
+   an exact mix all the way to the wall's faded edges, and the push-in never moves the fade. */
+.wall-photographs { position: absolute; inset: 0; pointer-events: none;
   -webkit-mask-image: radial-gradient(120% 95% at 50% 62%, #000 38%, rgb(0 0 0 / .55) 70%, transparent 100%);
   mask-image: radial-gradient(120% 95% at 50% 62%, #000 38%, rgb(0 0 0 / .55) 70%, transparent 100%); }
+.wall-photograph { position: absolute; inset: 0; }
+.wall-picture { display: block; height: 100%; }
 .wall-photograph img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
+/* Motion you notice (G7). The wall's layer (src/lib/wallShader.ts) is drawn over the
+   photograph and the void and under every book, so smoke and fire are never over type. Its
+   playhead also writes the photograph's push-in and the title's throb; with motion off,
+   reduced motion, a refused WebGL or a governor that says still, none of the three is here
+   and the wall is G7c's. Friday's photograph holds lightning and is never moved. */
+.gallery-wall > .wall-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.gallery-wall[style*='--wall-push'] .wall-photograph img { transform: scale(var(--wall-push)); }
+.gallery-wall .wall-picture[data-photograph='wall-fri'] img { transform: none; }
+.gallery-wall[style*='--wall-throb'] .wall-book[data-position='center'] .book-title {
+  text-shadow: 0 0 calc(4px + 14px * var(--wall-throb)) rgb(157 255 200 / calc(.1 + .32 * var(--wall-throb)));
+}
 .wall-void { position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(var(--fb-cover-black) 0, rgb(10 10 12 / .35) 22%, rgb(10 10 12 / .1) 55%, rgb(10 10 12 / .55) 88%, var(--fb-cover-black) 100%); }
 .wall-book { position: absolute; }

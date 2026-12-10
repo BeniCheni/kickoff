@@ -15,7 +15,7 @@ import { BookCover } from './BookCover'
 import { Glyph } from './glyphs'
 import { Photograph } from './Photograph'
 import { WallPlacard } from './WallPlacard'
-import { getWallBook, getWallPhotograph } from '../lib/photographs'
+import { getWallBook, getWallPhotograph, type PhotographFiles } from '../lib/photographs'
 import { useWallWindow } from '../lib/useWallWindow'
 
 function lane(slide: number, center: number, count: number) {
@@ -50,6 +50,36 @@ type RackProps = {
   opening?: boolean
   onOpen?: (book: MatchdayBook, source: HTMLButtonElement) => void
   onRegister?: () => void
+}
+
+type WallPair = { base: 0 | 1; files: [PhotographFiles | undefined, PhotographFiles | undefined] }
+const pair = (base: 0 | 1, first?: PhotographFiles, second?: PhotographFiles): WallPair =>
+  ({ base, files: base === 0 ? [first, second] : [second, first] })
+
+/**
+ * The wall's two landscapes (G7-2). `first` is the book at rest; `second` is the next book's,
+ * already decoded and unseen. Across the 1.8 s of a crossing the page mixes them as
+ * wall-run.glsl does, `mix(photoA, photoB, smoothstep(cross))`, by the upper one's opacity
+ * alone, so the dissolve needs no WebGL. The two elements never swap places or remount: when
+ * the crossing ends, the photograph that came up is the one at rest, and the other element
+ * takes the book after it. A step to any other book changes the resting element's sources in
+ * place, so the old photograph stays until the new one has loaded and the wall never blinks.
+ */
+export function WallPhotographs({ first, second, mix }: { first?: PhotographFiles; second?: PhotographFiles; mix?: number }) {
+  const [kept, setKept] = useState<WallPair>(() => pair(0, first, second))
+  let now = kept
+  const other = (1 - kept.base) as 0 | 1
+  if (kept.files[kept.base]?.name !== first?.name) now = pair(kept.files[other]?.name === first?.name ? other : kept.base, first, second)
+  else if (kept.files[other]?.name !== second?.name) now = pair(kept.base, first, second)
+  if (now !== kept) setKept(now)
+  const share = mix ?? 0
+  return <div className="wall-photographs" style={mix === undefined ? undefined : { '--wall-mix': share } as CSSProperties}>
+    {now.files.map((files, i) => files && <div key={i} className="wall-photograph"
+      data-showing={i === now.base || mix !== undefined ? '' : undefined}
+      style={i === 0 ? undefined : { opacity: now.base === 1 ? 1 - share : share }}>
+      <Photograph files={files} className="wall-picture" priority={i === now.base} />
+    </div>)}
+  </div>
 }
 
 export function PosterRack({
@@ -256,14 +286,17 @@ export function PosterRack({
     {wall ? <section className="gallery-wall" aria-label="The gallery wall"
       onPointerDown={down} onPointerMove={move} onPointerUp={release} onPointerCancel={release}
       onClickCapture={event => { if (suppressTap.current && event.detail) { event.stopPropagation(); suppressTap.current = false } }}
-      style={{ height: wall.wall, '--wall-title': wall.title + 'px' } as CSSProperties}
+      style={{ width: wall.width, height: wall.wall, '--wall-title': wall.title + 'px',
+        ...(crossing && { '--cross-progress': crossing.progress }) } as CSSProperties}
       data-reader={rotation.reader || undefined} data-dragging={travel !== 0 || undefined}
       aria-live={rotation.reader ? 'polite' : 'off'} data-crossing={crossing ? 'auto' : undefined}>
       {/* The resting book's landscape, full-bleed, fading into the void at its edges. */}
       {(() => {
-        const book = slides[crossing?.text ?? index]
-        const files = getWallPhotograph(book ? book.closed ? 'closed' : book.slot : 'register')
-        return files && <Photograph files={files} className="wall-photograph" priority />
+        const at = crossing ? crossing.from : index
+        const next = crossing ? crossing.to : (index + 1) % slides.length
+        const landscape = (i: number) => { const book = slides[i]; return getWallPhotograph(book ? book.closed ? 'closed' : book.slot : 'register') }
+        return <WallPhotographs first={landscape(at)} second={landscape(next)}
+          mix={crossing ? crossing.progress * crossing.progress * (3 - 2 * crossing.progress) : undefined} />
       })()}
       <div className="wall-void" aria-hidden="true" />
       <span className="sr-only">{rotation.reader ? names[index] : ''}</span>
