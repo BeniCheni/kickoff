@@ -2110,14 +2110,14 @@ html[data-book-open][data-band='wall'] .imprint-band::after { content: none; }
    only then do the names shorten. */
 /*
  * The Drift (TheDrift, G8): Creep · Roll · Rush on its own plate, the band's second row over
- * the wall, right-aligned under the tools. Each setting is drawn 40 px tall in a 44 px
- * target. It shows where the wall shows: not on a settled band, and not behind an open book.
+ * the wall, right-aligned under the tools: 266 × 44, 4 px under the tools' plate (G8 at
+ * 1440). Each setting is drawn 40 px tall in a 44 px target, the plate's own height. It shows where the wall shows: not on a settled band, and not behind an open book.
  * Its phone placement beside Pause comes with PR 3.
  */
 .the-drift { display: none; }
 @media (min-width: 1280px) {
-  html[data-band='wall']:not([data-band-settled], [data-book-open]) .the-drift { position: absolute; inset: 64px var(--wall-inset, 24px) auto auto;
-    box-sizing: border-box; min-width: 266px; height: 52px; padding: 4px 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  html[data-band='wall']:not([data-band-settled], [data-book-open]) .the-drift { position: absolute; inset: 68px var(--wall-inset, 24px) auto auto;
+    box-sizing: border-box; min-width: 266px; height: 44px; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
     background: var(--fb-scrim); pointer-events: auto; }
   .drift-label { font: 600 12px/1 var(--fb-label); letter-spacing: .14em; text-transform: uppercase; color: var(--fb-cover-muted); white-space: nowrap; }
   .drift-settings { display: flex; align-items: center; height: 44px; }
