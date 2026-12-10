@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { fireEvent, render, within } from '@testing-library/react'
+import { act, fireEvent, render, within } from '@testing-library/react'
 import { installMatchMedia, refusingWrites, throwingStorage, wideWindow } from './rig'
 import { TheDrift } from '../../src/components/TheDrift'
 import { FixturesPage } from '../../src/components/FixturesPage'
@@ -13,6 +13,9 @@ afterEach(() => { delete document.documentElement.dataset.drift; delete document
 const group = (view: { container: HTMLElement }) => within(view.container).getByRole('radiogroup')
 const settings = (view: { container: HTMLElement }) => within(group(view)).getAllByRole('radio') as HTMLButtonElement[]
 const state = (view: { container: HTMLElement }) => settings(view).map(radio => [radio.getAttribute('aria-label'), radio.textContent, radio.getAttribute('aria-checked'), radio.tabIndex])
+// The scene's word on the smoke, which it sets on the root once the wall's layer exists or is
+// refused. The dom setup clears it after each test. The observer tells The Drift in a microtask.
+const smoke = (value: 'live' | 'still') => act(async () => { document.documentElement.dataset.smoke = value })
 
 it('is a radio group named for what it does, each setting named from its visible word', () => {
   installMatchMedia()
@@ -31,6 +34,7 @@ it('is a radio group named for what it does, each setting named from its visible
 
 it('arrow keys move and choose, wrapping; a click chooses; each choice is saved under its own key', () => {
   installMatchMedia()
+  document.documentElement.dataset.smoke = 'live'
   const view = render(<TheDrift motion="on" />)
   const [creep, roll, rush] = settings(view) as [HTMLButtonElement, HTMLButtonElement, HTMLButtonElement]
   roll.focus()
@@ -73,6 +77,7 @@ it('opens on the saved pace, from the root attribute the pre-paint script set or
 it('survives a localStorage that throws, and one that will not write', () => {
   installMatchMedia()
   const restore = throwingStorage()
+  document.documentElement.dataset.smoke = 'live'
   try {
     const view = render(<TheDrift motion="on" />)
     expect(state(view).map(row => row[2])).toEqual(['false', 'true', 'false'])
@@ -92,7 +97,7 @@ it('survives a localStorage that throws, and one that will not write', () => {
   } finally { full.restore() }
 })
 
-it('stopped motion wins: dashed, unfilled, aria-disabled, with the reason, and the saved pace kept', () => {
+it('stopped motion wins: dashed, unfilled, aria-disabled, with the reason, and the saved pace kept', async () => {
   installMatchMedia()
   localStorage.setItem('kickoff-drift', 'rush')
   const view = render(<TheDrift motion="off" />)
@@ -115,9 +120,12 @@ it('stopped motion wins: dashed, unfilled, aria-disabled, with the reason, and t
   expect(document.documentElement.dataset.drift).toBe('rush')
   expect(document.documentElement.dataset.motion).toBeUndefined()
   expect(localStorage.getItem('kickoff-motion')).toBeNull()
-  // Start motion: the settings wake on the saved pace.
+  // Start motion: the settings show the saved pace, and wake once the scene has the smoke.
   view.rerender(<TheDrift motion="on" />)
   expect(state(view).map(row => row[2])).toEqual(['false', 'false', 'true'])
+  expect(view.container.querySelector('.drift-reason')).toBeNull()
+  expect(settings(view).every(radio => radio.getAttribute('aria-disabled') === 'true')).toBe(true)
+  await smoke('live')
   expect(view.container.querySelector('.drift-reason')).toBeNull()
   expect(settings(view).some(radio => radio.hasAttribute('aria-disabled') || radio.hasAttribute('aria-describedby'))).toBe(false)
 })
@@ -133,6 +141,64 @@ it('reduced motion wins too, and says so, even after Start motion', () => {
   media.setReducedMotion(false)
   expect(view.container.querySelector('.drift-reason')).toBeNull()
   expect(state(view).map(row => row[2])).toEqual(['false', 'true', 'false'])
+})
+
+// Finding 13 of the cold read: while the scene's chunk loaded, The Drift took and saved a
+// choice for smoke that WebGL then refused.
+it('waits for the scene: the saved pace shows but takes no choice, and a refusal gives the ruled reason', async () => {
+  installMatchMedia()
+  localStorage.setItem('kickoff-drift', 'rush')
+  const view = render(<TheDrift motion="on" />)
+  const drift = view.container.querySelector<HTMLElement>('.the-drift')!
+  expect(drift.hasAttribute('data-waiting')).toBe(true)
+  expect(drift.hasAttribute('data-still')).toBe(false)
+  expect(group(view).getAttribute('aria-busy')).toBe('true')
+  expect(state(view).map(row => row[2])).toEqual(['false', 'false', 'true'])
+  expect(settings(view).every(radio => radio.getAttribute('aria-disabled') === 'true' && !radio.disabled)).toBe(true)
+  expect(view.container.querySelector('.drift-reason')).toBeNull()
+  // A click and a key do nothing yet: the saved pace is not replaced.
+  fireEvent.click(settings(view)[0]!)
+  fireEvent.keyDown(settings(view)[2]!, { key: 'ArrowLeft' })
+  expect(localStorage.getItem('kickoff-drift')).toBe('rush')
+  expect(document.documentElement.dataset.drift).toBe('rush')
+  // WebGL is refused: the settings are stilled with the ruled reason, the pace still saved.
+  await smoke('still')
+  expect(drift.hasAttribute('data-waiting')).toBe(false)
+  expect(view.container.querySelector('.drift-reason')!.textContent).toBe('Still: the smoke is off on this screen')
+  expect(state(view).map(row => row[2])).toEqual(['false', 'false', 'false'])
+  fireEvent.click(settings(view)[0]!)
+  expect(localStorage.getItem('kickoff-drift')).toBe('rush')
+})
+
+it('takes a choice once the scene says the smoke can move', async () => {
+  installMatchMedia()
+  localStorage.setItem('kickoff-drift', 'rush')
+  const view = render(<TheDrift motion="on" />)
+  fireEvent.click(settings(view)[0]!)
+  expect(localStorage.getItem('kickoff-drift')).toBe('rush')
+  await smoke('live')
+  expect(view.container.querySelector('.the-drift')!.hasAttribute('data-waiting')).toBe(false)
+  expect(group(view).hasAttribute('aria-busy')).toBe(false)
+  expect(settings(view).some(radio => radio.hasAttribute('aria-disabled'))).toBe(false)
+  fireEvent.click(settings(view)[0]!)
+  expect(localStorage.getItem('kickoff-drift')).toBe('creep')
+  expect(document.documentElement.dataset.drift).toBe('creep')
+})
+
+it('says the smoke is off when no scene can run: no IntersectionObserver on this screen', () => {
+  const restore = wideWindow(1440, 900)
+  const saved = window.IntersectionObserver
+  // @ts-expect-error A browser without it.
+  delete window.IntersectionObserver
+  window.history.replaceState(null, '', '?date=' + SPECIMEN_MONDAY)
+  const band = document.createElement('header')
+  band.className = 'imprint-band'
+  document.body.prepend(band)
+  const view = render(<FixturesPage today={SPECIMEN_MONDAY} lens="poster" motion="on" toggleMotion={() => {}} />)
+  try {
+    expect(document.documentElement.dataset.smoke).toBe('still')
+    expect(band.querySelector('.drift-reason')!.textContent).toBe('Still: the smoke is off on this screen')
+  } finally { view.unmount(); band.remove(); restore(); if (saved) window.IntersectionObserver = saved }
 })
 
 it('sits in the band where the wall shows, after the band\'s own tools, and nowhere under 1280 px', () => {

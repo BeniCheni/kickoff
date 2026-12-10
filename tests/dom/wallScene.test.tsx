@@ -47,8 +47,8 @@ it('draws the wall layer under every book, with the push-in and the throb on the
   expect(canvas.nextElementSibling).toBe(scene.wall.querySelector('.wall-book'))
   expect(scene.wall.querySelector('.wall-book canvas')).toBeNull()
   expect(scene.rack).not.toHaveBeenCalled()
-  // A live layer leaves The Drift live.
-  expect(document.documentElement.dataset.smoke).toBeUndefined()
+  // A live layer tells The Drift the smoke can move (finding 13: it waits for this word).
+  expect(document.documentElement.dataset.smoke).toBe('live')
   const [width, height, frame] = draw.mock.lastCall!
   expect([width, height]).toEqual([1440, 792])
   expect(frame.centre).toEqual({ left: 480, top: 148, width: 480, height: 600 })

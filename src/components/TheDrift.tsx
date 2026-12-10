@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
-import { DRIFTS, driftStill, driftStorageKey, isSmokeOff, parseDrift, readBootDrift, writeStoredDrift, type Drift } from '../lib/drift'
+import { posterDecoration } from '../lib/decorationFrames'
+import { DRIFTS, driftStill, driftStorageKey, parseDrift, readBootDrift, smokeState, writeStoredDrift, type Drift } from '../lib/drift'
 import type { Motion } from '../lib/motion'
 
 const WORD: Record<Drift, string> = { creep: 'Creep', roll: 'Roll', rush: 'Rush' }
@@ -11,7 +12,8 @@ function watchReduced(notify: () => void) {
   media.addEventListener('change', notify)
   return () => media.removeEventListener('change', notify)
 }
-// The scene marks the root when the smoke is off for the visit; it can do so mid-visit.
+// The scene marks the root once it knows whether the smoke can move, and again if it is
+// stilled mid-visit.
 function watchSmoke(notify: () => void) {
   const observer = new MutationObserver(notify)
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-smoke'] })
@@ -23,22 +25,24 @@ function watchSmoke(notify: () => void) {
  * one Tab stop; arrow keys move and choose. The choice is the root's `data-drift`, which the
  * pre-paint script sets from its own localStorage key and the wall's layer reads each frame.
  * When motion is stopped or reduced, or the smoke is off on this screen (WebGL refused or
- * lost, or the frame governor stilled the layer), the settings are dashed, unfilled and
- * aria-disabled, and the reason is beside them. The saved pace is kept and shown again when
- * the smoke moves.
+ * lost, the frame governor stilled the layer, or there is no scene), the settings are dashed,
+ * unfilled and aria-disabled, and the reason is beside them. Until the scene has said whether
+ * the smoke can move, they show the saved pace and take no choice, so nothing is saved for
+ * smoke that may never run. The saved pace is kept and shown again when the smoke moves.
  */
 export function TheDrift({ motion }: { motion: Motion }) {
   const [drift, setDrift] = useState<Drift>(() => parseDrift(document.documentElement.dataset.drift) ?? readBootDrift())
   // The root attribute is the one the layer reads. Keep it, whoever set it first.
   useEffect(() => { document.documentElement.dataset.drift = drift }, [drift])
   const reduced = useSyncExternalStore(watchReduced, () => window.matchMedia(REDUCED).matches, () => false)
-  const smokeOff = useSyncExternalStore(watchSmoke, () => isSmokeOff(document.documentElement), () => false)
-  const still = driftStill(motion, reduced, smokeOff)
+  const smoke = useSyncExternalStore(watchSmoke, () => smokeState(document.documentElement), () => 'unknown' as const)
+  const still = driftStill(motion, reduced, !posterDecoration || smoke === 'still')
+  const waiting = !still && smoke !== 'live'
   const settings = useRef<Array<HTMLButtonElement | null>>([])
   const reason = useId()
 
   function choose(next: Drift | undefined) {
-    if (!next || still) return
+    if (!next || still || waiting) return
     settings.current[DRIFTS.indexOf(next)]?.focus()
     if (next === drift) return
     document.documentElement.dataset.drift = next
@@ -55,13 +59,14 @@ export function TheDrift({ motion }: { motion: Motion }) {
     choose(next)
   }
 
-  return <div className="the-drift" data-still={still ? '' : undefined}>
+  return <div className="the-drift" data-still={still ? '' : undefined} data-waiting={waiting ? '' : undefined}>
     <span className="drift-label">The Drift</span>
-    <span className="drift-settings" role="radiogroup" aria-label="The Drift: how fast the smoke moves" onKeyDown={onKeyDown}>
+    <span className="drift-settings" role="radiogroup" aria-label="The Drift: how fast the smoke moves" onKeyDown={onKeyDown}
+      aria-busy={waiting ? true : undefined}>
       {DRIFTS.map((name, i) => {
         const chosen = !still && name === drift
         return <button type="button" role="radio" key={name} ref={el => { settings.current[i] = el }}
-          aria-label={NAME[name]} aria-checked={chosen} aria-disabled={still ? true : undefined}
+          aria-label={NAME[name]} aria-checked={chosen} aria-disabled={still || waiting ? true : undefined}
           aria-describedby={still ? reason : undefined}
           // One Tab stop: the saved setting, whether or not it can be chosen now.
           tabIndex={name === drift ? 0 : -1} onClick={() => choose(name)}>

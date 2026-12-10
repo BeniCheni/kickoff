@@ -3,7 +3,7 @@ import { crossingArt } from './crossingArt'
 import { firstSecond, type StrongEffect } from './decorativeTime'
 import { benchCandidates, frames, inBench, strong } from './decorationFrames'
 import { createPipeline, createWallPipeline } from './decorativeCanvas'
-import { DRIFT_SPEED, markSmokeOff, parseDrift } from './drift'
+import { DRIFT_SPEED, markSmokeLive, markSmokeOff, parseDrift } from './drift'
 import { HOLD } from './rackRotation'
 
 const regionSelector = '.rack-faces, .gallery-wall, .part-plate, .quiet-art, .book-shelf'
@@ -267,6 +267,8 @@ export function startPoster(root: HTMLElement, makePipeline = createPipeline, st
       const wall = state.kind === 'wall' ? makeWall(canvas) : null
       const pipeline = state.kind === 'wall' ? wall : makePipeline(canvas)
       if (!pipeline) { stills.add('all'); reconcile(); return }
+      // The wall's layer exists: the smoke can move, and The Drift may be used.
+      if (state.kind === 'wall') markSmokeLive(document.documentElement)
       live++
       const measure = firstSecond()
       // Bench build only: one name per governor, so the bench can say what lifted a still.

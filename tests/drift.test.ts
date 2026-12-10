@@ -1,5 +1,6 @@
 import { afterEach, expect, it } from 'vitest'
-import { DRIFTS, DRIFT_SPEED, driftPace, driftStill, driftStorageKey, isSmokeOff, markSmokeOff, parseDrift, readBootDrift, readStoredDrift, writeStoredDrift } from '../src/lib/drift'
+import { readFileSync } from 'node:fs'
+import { DRIFTS, DRIFT_SPEED, driftPace, driftStill, driftStorageKey, isSmokeOff, markSmokeLive, markSmokeOff, parseDrift, smokeState, readBootDrift, readStoredDrift, writeStoredDrift } from '../src/lib/drift'
 
 const real = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
 afterEach(() => {
@@ -91,4 +92,27 @@ it('marks the root once the smoke is off, and only reads "still" as off', () => 
   markSmokeOff(root)
   expect(root.dataset).toEqual({ smoke: 'still' })
   expect(isSmokeOff({ dataset: { smoke: '' } })).toBe(false)
+})
+
+it('reads the scene\'s word on the smoke: unknown until it says, then live, and "still" is final', () => {
+  const root = { dataset: {} as Record<string, string | undefined> }
+  expect(smokeState(root)).toBe('unknown')
+  expect(smokeState({ dataset: { smoke: 'maybe' } })).toBe('unknown')
+  markSmokeLive(root)
+  expect(smokeState(root)).toBe('live')
+  expect(isSmokeOff(root)).toBe(false)
+  markSmokeOff(root)
+  markSmokeLive(root)
+  expect(smokeState(root)).toBe('still')
+  expect(root.dataset).toEqual({ smoke: 'still' })
+})
+
+// Finding 9 of the cold read: in the light theme the ring took the paper green, #2C7A4B, on the
+// black plate. The plate is black in both themes, so The Drift takes the black stock's tokens.
+it('rings The Drift\'s focus in the black stock\'s green in both themes', () => {
+  const css = readFileSync(new URL('../src/shell.css', import.meta.url), 'utf8')
+  const block = css.match(/\[data-stock='black'\],\s*:root\[data-theme='dark'\]([^{]*)\{([^}]+)\}/)!
+  expect(block[1]).toMatch(/,\s*\.the-drift\s*$/)
+  expect(block[2]).toMatch(/--fb-pitch:\s*#56C083;/)
+  expect(css).toMatch(/\.drift-settings button:focus-visible span \{[^}]*outline: 2px solid var\(--fb-pitch\);/)
 })

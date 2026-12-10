@@ -77,10 +77,24 @@ export function driftStill(motion: 'on' | 'off', reduced: boolean, smokeOff = fa
 type Root = { dataset: Record<string, string | undefined> }
 
 /**
- * The root's `data-smoke` is "still" once the wall's smoke cannot run again this visit. The
- * scene sets it when its visit stills say so (src/lib/posterScene.ts), and The Drift reads
- * it. Nothing clears it but a new page, as nothing clears the visit's stills.
+ * The root's `data-smoke` is what the scene knows of the wall's smoke this visit. Absent, it
+ * has not yet said: the chunk is loading, or the wall has not been drawn. "live" once the
+ * wall's WebGL layer exists, and "still" once the smoke cannot run again this visit: WebGL
+ * refused or lost, the frame governor, or no scene at all. The scene sets it
+ * (src/lib/posterScene.ts) and The Drift reads it. "still" is final: nothing clears it but a
+ * new page, as nothing clears the visit's stills.
  */
+export type Smoke = 'unknown' | 'live' | 'still'
+
+export function smokeState(root: Root): Smoke {
+  const smoke = root.dataset.smoke
+  return smoke === 'still' || smoke === 'live' ? smoke : 'unknown'
+}
+
+export function markSmokeLive(root: Root): void {
+  if (root.dataset.smoke !== 'still') root.dataset.smoke = 'live'
+}
+
 export function markSmokeOff(root: Root): void {
   if (root.dataset.smoke !== 'still') root.dataset.smoke = 'still'
 }

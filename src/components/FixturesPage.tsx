@@ -22,6 +22,7 @@ import { FilterBar } from './FilterBar'
 import { WeekView } from './WeekView'
 import { NextLine } from './NextLine'
 import { TheDrift } from './TheDrift'
+import { markSmokeOff } from '../lib/drift'
 import { useWallWindow } from '../lib/useWallWindow'
 import { WALL_SLIDES, type WallGeometry } from '../lib/wallGeometry'
 
@@ -101,11 +102,17 @@ function PosterDecoration() {
     let live = true
     let stop: (() => void) | undefined
     const root = document.querySelector('.poster-rack, .quiet-week')?.parentElement
-    if (!root || !window.IntersectionObserver) return
+    // Without these the scene can never draw, so the smoke is off for the visit, and The
+    // Drift, waiting on the scene's word, says so.
+    if (!window.IntersectionObserver) { markSmokeOff(document.documentElement); return }
+    if (!root) return
     // IO is delivered after layout. A visible region first draws on the following frame.
     void import('../lib/posterScene').then(({ startPoster }) => {
       if (live) stop = startPoster(root)
-    }).catch(() => { /* The designed page is already drawn if the chunk is unavailable. */ })
+    }).catch(() => {
+      // The designed page is already drawn if the chunk is unavailable; only the smoke is off.
+      markSmokeOff(document.documentElement)
+    })
     return () => { live = false; stop?.() }
   }, [])
   return null
