@@ -19,6 +19,13 @@ const resize = (width: number) => act(() => {
   undo.push(wideWindow(width, 900))
   fireEvent(window, new Event('resize'))
 })
+/** Animation frames held until the test runs them, as a browser runs them before it paints. */
+function holdFrames() {
+  const frames: FrameRequestCallback[] = []
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => frames.push(callback))
+  undo.push(() => vi.unstubAllGlobals())
+  return () => act(() => { for (const frame of frames.splice(0)) frame(performance.now()) })
+}
 
 /**
  * Finding 14 of the cold read: the server renders the Rack, hydration hangs the wall in its
@@ -81,9 +88,9 @@ it('moves focus across the swap without scrolling, and brings in only a face who
   undo.push(wideWindow(1279, 900))
   window.history.replaceState(null, '', '/?date=' + SPECIMEN_MONDAY)
   const focusing = vi.spyOn(HTMLElement.prototype, 'focus')
-  const reveal = vi.fn()
-  Object.defineProperty(Element.prototype, 'scrollIntoView', { configurable: true, value: reveal })
-  undo.push(() => { focusing.mockRestore(); delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView })
+  const reveal = vi.spyOn(window, 'scrollBy').mockImplementation(() => {})
+  undo.push(() => { focusing.mockRestore(); reveal.mockRestore() })
+  const paint = holdFrames()
   const box = { top: 394, bottom: 994, left: 480, right: 960 }
   const boxes = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     return this.matches('.rack-face-hit') ? { ...box, x: box.left, y: box.top, width: box.right - box.left, height: box.bottom - box.top, toJSON() {} } as DOMRect : new DOMRect()
@@ -97,18 +104,81 @@ it('moves focus across the swap without scrolling, and brings in only a face who
   // the browser's scroll held back, and nothing scrolls it in.
   focusing.mockClear()
   resize(1440)
+  paint()
   const hung = face(view.container, 'wall-book', date)!
   expect(document.activeElement).toBe(hung)
   expect(focusing.mock.contexts.at(-1)).toBe(hung)
   expect(focusing.mock.calls.at(-1)).toEqual([{ preventScroll: true }])
   expect(reveal).not.toHaveBeenCalled()
   // Back under 1280 px with the Rack's face wholly below the window: it is brought into view,
-  // by the least scroll that shows it.
+  // by the least scroll that shows it, its foot to the window's foot.
   Object.assign(box, { top: 1200, bottom: 1500 })
   resize(1279)
+  paint()
   expect(document.activeElement).toBe(face(view.container, 'rack-slide', date))
   expect(focusing.mock.calls.at(-1)).toEqual([{ preventScroll: true }])
-  expect(reveal).toHaveBeenCalledTimes(1)
-  expect(reveal.mock.contexts[0]).toBe(face(view.container, 'rack-slide', date))
-  expect(reveal.mock.calls[0]).toEqual([{ block: 'nearest', inline: 'nearest' }])
+  expect(reveal.mock.calls).toEqual([[0, 600]])
+})
+
+/**
+ * Finding 19 of the final re-read: the window's top is not what a reader sees. A Rack scrolled
+ * at 1279 px and widened to 1440 left the wall's face wholly under the settled band (its foot
+ * at 86 px, the band's at 154), and the reveal, reading the window's edges, let it be. jsdom
+ * has no layout, so the page is modelled from the build at 1440 x 900: a face's box is its
+ * place on the page less the scroll, and the band is pinned over the top. The page's wall form
+ * (html[data-band="wall"], set in the page's own effect, after the Rack's) moves the centre
+ * face from 294 px down the page to 148, and the band's foot from 118 px to 154.
+ */
+it('brings a face the swap leaves wholly under the band out from under it, and leaves one partly below it', () => {
+  undo.push(wideWindow(1279, 900))
+  window.history.replaceState(null, '', '/?date=' + SPECIMEN_MONDAY)
+  const band = document.createElement('header')
+  band.className = 'imprint-band'
+  document.body.prepend(band)
+  let y = 0
+  const scrollY = Object.getOwnPropertyDescriptor(window, 'scrollY')
+  Object.defineProperty(window, 'scrollY', { configurable: true, get: () => y })
+  const scrolled = vi.spyOn(window, 'scrollBy').mockImplementation(((_x: number, by: number) => { y = Math.max(0, y + by) }) as typeof window.scrollBy)
+  const focusing = vi.spyOn(HTMLElement.prototype, 'focus')
+  const paint = holdFrames()
+  const walled = () => document.documentElement.dataset.band === 'wall'
+  const boxes = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    if (this === band) return new DOMRect(0, 0, 1440, walled() ? 154 : 118)
+    return this.matches('.rack-face-hit') ? new DOMRect(480, (walled() ? 148 : 294) - window.scrollY, 480, 600) : new DOMRect()
+  })
+  undo.push(() => {
+    boxes.mockRestore(); focusing.mockRestore(); scrolled.mockRestore(); band.remove()
+    if (scrollY) Object.defineProperty(window, 'scrollY', scrollY)
+  })
+  const view = render(page)
+  const centre = () => view.container.querySelector<HTMLButtonElement>('[data-position="center"] .rack-face-hit')!
+  const date = centre().closest<HTMLElement>('[data-date]')!.dataset.date!
+  const shown = () => { const box = face(view.container, 'wall-book', date)!.getBoundingClientRect(); return [box.top, box.bottom] }
+  // Scrolled far enough that the widened page puts the face at -514 to 86, under the band:
+  // focus is on the same book, and the page comes up by the least scroll that shows it, its
+  // top to the band's foot. Here that is the top of the page.
+  centre().focus()
+  y = 662
+  focusing.mockClear()
+  resize(1440)
+  expect(walled()).toBe(true)
+  paint()
+  expect(document.activeElement).toBe(face(view.container, 'wall-book', date))
+  expect(focusing.mock.calls).toEqual([[{ preventScroll: true }]])
+  expect(scrolled.mock.calls).toEqual([[0, -668]])
+  expect(y).toBe(0)
+  expect(shown()[1]).toBeGreaterThan(154)
+  // A shallower scroll leaves the face partly below the band, 92 px of it: focus moves to it
+  // and the page stays where it is.
+  resize(1279)
+  paint()
+  face(view.container, 'rack-slide', date)!.focus()
+  scrolled.mockClear()
+  y = 502
+  resize(1440)
+  paint()
+  expect(document.activeElement).toBe(face(view.container, 'wall-book', date))
+  expect(scrolled).not.toHaveBeenCalled()
+  expect(y).toBe(502)
+  expect(shown()).toEqual([-354, 246])
 })

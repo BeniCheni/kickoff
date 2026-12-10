@@ -51,6 +51,22 @@ type RackProps = {
 }
 
 type Files = PhotographFiles | undefined
+/**
+ * Scrolls the page by the least amount that shows a focused face the swap left wholly hidden,
+ * and leaves a face that shows at all where it is. What a reader sees starts at the foot of
+ * the pinned band, not at the top of the window: a face under the settled band is as hidden
+ * as one above the window. The nearest edge comes to the band's foot or to the window's foot,
+ * and a face taller than the field shows its top. The page never scrolls sideways.
+ */
+function reveal(face: HTMLElement) {
+  const box = face.getBoundingClientRect()
+  if (!box.height) return
+  const top = Math.max(0, document.querySelector('.imprint-band')?.getBoundingClientRect().bottom ?? 0)
+  const foot = window.innerHeight
+  if (box.bottom <= top) window.scrollBy(0, box.top - top)
+  else if (box.top >= foot) window.scrollBy(0, Math.min(box.bottom - foot, box.top - top))
+}
+
 /** Two elements: `base` is the one shown, the other is under it or over it. `ready` names the
  *  photograph each element has decoded. */
 type WallLayers = { base: 0 | 1; files: [Files, Files]; ready: [string?, string?] }
@@ -268,13 +284,14 @@ export function PosterRack({
     const focused = () => document.activeElement
     if (faceHeld.current && (!focused() || focused() === document.body)) {
       const face = region.querySelector<HTMLElement>(`:is(.rack-slide, .wall-book)[data-date="${faceHeld.current}"] .rack-face-hit`)
-      // The swap moves focus, never the page: the browser's own scroll on focus pushed a face
-      // that was partly in the window up by 70 px under the stale-data notice. A face wholly
-      // out of the window is brought into view, by the least scroll that shows it.
-      face?.focus({ preventScroll: true })
-      const box = face?.getBoundingClientRect()
-      if (box && box.width && box.height && (box.bottom <= 0 || box.top >= window.innerHeight || box.right <= 0 || box.left >= window.innerWidth)) {
-        face!.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      // The swap moves focus, not the page: the browser's own scroll on focus pushed a face
+      // that was partly in the window up by 70 px under the stale-data notice. The page moves
+      // only when the face would be wholly hidden (`reveal`). That is measured a frame on,
+      // before it paints: the page's own effects run after this one, and the band takes its
+      // wall form there, which moves the page up under it by 146 px.
+      if (face) {
+        face.focus({ preventScroll: true })
+        requestAnimationFrame(() => { if (face.isConnected && document.activeElement === face) reveal(face) })
       }
     }
     const note = () => {
