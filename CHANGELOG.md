@@ -29,12 +29,13 @@ releases.
   match has no exact kickoff, or nothing is coming, the line prints nothing; it never skips
   to a later match.
 - **Motion you notice on the wall (G7).** With motion on, smoke drifts across the wall's
-  lower half, a rift flickers above the centre book, cold fire runs along the wall's foot and
-  up both sides of the centre book, the photograph pushes in slowly and the centre title's
-  glow throbs. Across each 1.8-second crossing the wall's photograph dissolves to the next
-  book's (ruling G7-2). The layer is drawn under the books, so nothing moves over a title, a
-  date or a kickoff time. Motion off, reduced motion, a browser that refuses WebGL and a
-  slow first second each leave the photograph and its scrim, as they do on the Rack. Friday's
+  lower half, a rift flickers above the centre book, cold fire runs along the wall's foot
+  and up both sides of the centre book, the photograph pushes in slowly and the centre
+  title's glow throbs. The title itself is set under the foil, still, in every state of
+  motion. Across each 1.8-second crossing the wall's photograph dissolves to the next book's
+  (ruling G7-2). The layer is drawn under the books, so nothing moves over a title, a date
+  or a kickoff time. Motion off, reduced motion, a browser that refuses WebGL and a slow
+  first second each leave the photograph and its scrim, as they do on the Rack. Friday's
   photograph holds lightning, so nothing moves over it.
 - **The Drift (G8).** A new control in the band over the wall sets how fast the smoke moves:
   Creep, Roll or Rush. Roll crosses one smoke-layer height in 10.5 seconds at every width,
@@ -43,7 +44,10 @@ releases.
   is saved under its own key and read before the page paints; with nothing saved it is Roll.
   Stop motion and reduced motion always win: the settings turn dashed and unfilled and say
   "Still: motion is stopped" or "Still: reduced motion is on", and a saved pace never
-  restarts stilled smoke. Its place on a phone comes with the next pull request.
+  restarts stilled smoke. Where the smoke cannot move on this screen (WebGL refused or lost,
+  or the layer stilled because frames run slow), they say "Still: the smoke is off on this
+  screen". Until the page knows which, they show the saved pace and take no choice. Its
+  place on a phone comes with the next pull request.
 - **The gallery's design record.** `docs/design/6-gallery/` holds the 29 boards as WebP
   previews with the rulings they were drawn under, and `docs/design/shaders/gallery/` holds
   the five pen.dev shaders the wall's motion was ported from, unchanged, each with its file
@@ -51,7 +55,9 @@ releases.
 - **A flash check for the wall.** `web/scripts/wall-flash.mjs` steps the wall at 60 frames a
   second through its first hold and every crossing of a week, the last book back to the
   first included, and puts each frame through the WCAG 2.3.1 gate in
-  `web/scripts/flash-gate.mjs`.
+  `web/scripts/flash-gate.mjs`. It sets the page's clock to an hour after the snapshot's
+  sync, so no staleness notice pushes the wall down, and it fails unless every frame it
+  checks is the whole wall.
 
 ### Changed
 
@@ -60,8 +66,9 @@ releases.
   book's own landscape; under 840 px it is a sheet that rises from the foot of the window.
   The page behind does not scroll and cannot be reached by keyboard while a book is open.
   The browser's Back closes the book and returns focus to the cover that opened it, and so
-  do the back line and Escape. Forward, or a reload, opens it again. The address is
-  unchanged by opening and closing, so a shared `?only=` and `&date=` link is the same link.
+  do the back line and Escape, from the moment the book starts to open. Forward, or a
+  reload, opens it again. The address is unchanged by opening and closing, so a shared
+  `?only=` and `&date=` link is the same link.
 - **The band lies over the wall.** From 1280 px, while the wall is on screen, the band is
   a set of plates over the photograph instead of a solid strip. Once the page scrolls past the
   wall it settles onto its own ground.
@@ -71,6 +78,14 @@ releases.
 - **The frame bench measures the wall.** In a window 1280 px or wider the bench's frame is
   the whole window, so its Automatic run measures the wall's layer as it measures the Rack's
   under that width.
+
+### Fixed
+
+- **The open book's back line names the book you go back to.** It named the week's resting
+  book, or the first other one when the resting book was open, even when Back returned the
+  page to another book on the Rack. It now names the book in the centre of the Rack, or of
+  the wall, when the book was opened, and says only "Back to the week" when that cannot be
+  known: with the Register in the centre, or on a page loaded on the open book.
 
 ## [0.6.2] — 2026-12-09
 
