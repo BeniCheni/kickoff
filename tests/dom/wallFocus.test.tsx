@@ -72,3 +72,43 @@ it('carries a focused face across 1280 px both ways, and leaves a reader who mov
   resize(1279)
   expect(document.activeElement).toBe(document.body)
 })
+
+/**
+ * Finding 15 of the re-read: the focus the swap carries scrolled the page, 0 to 70 px at
+ * 1440 x 900 under the stale-data notice. jsdom has no layout, so the face's box is set here.
+ */
+it('moves focus across the swap without scrolling, and brings in only a face wholly out of view', () => {
+  undo.push(wideWindow(1279, 900))
+  window.history.replaceState(null, '', '/?date=' + SPECIMEN_MONDAY)
+  const focusing = vi.spyOn(HTMLElement.prototype, 'focus')
+  const reveal = vi.fn()
+  Object.defineProperty(Element.prototype, 'scrollIntoView', { configurable: true, value: reveal })
+  undo.push(() => { focusing.mockRestore(); delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView })
+  const box = { top: 394, bottom: 994, left: 480, right: 960 }
+  const boxes = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    return this.matches('.rack-face-hit') ? { ...box, x: box.left, y: box.top, width: box.right - box.left, height: box.bottom - box.top, toJSON() {} } as DOMRect : new DOMRect()
+  })
+  undo.push(() => boxes.mockRestore())
+  const view = render(page)
+  const centre = () => view.container.querySelector<HTMLButtonElement>('[data-position="center"] .rack-face-hit')!
+  const date = centre().closest<HTMLElement>('[data-date]')!.dataset.date!
+  centre().focus()
+  // The wall's face is partly in the window, as it is under the notice: focus moves to it with
+  // the browser's scroll held back, and nothing scrolls it in.
+  focusing.mockClear()
+  resize(1440)
+  const hung = face(view.container, 'wall-book', date)!
+  expect(document.activeElement).toBe(hung)
+  expect(focusing.mock.contexts.at(-1)).toBe(hung)
+  expect(focusing.mock.calls.at(-1)).toEqual([{ preventScroll: true }])
+  expect(reveal).not.toHaveBeenCalled()
+  // Back under 1280 px with the Rack's face wholly below the window: it is brought into view,
+  // by the least scroll that shows it.
+  Object.assign(box, { top: 1200, bottom: 1500 })
+  resize(1279)
+  expect(document.activeElement).toBe(face(view.container, 'rack-slide', date))
+  expect(focusing.mock.calls.at(-1)).toEqual([{ preventScroll: true }])
+  expect(reveal).toHaveBeenCalledTimes(1)
+  expect(reveal.mock.contexts[0]).toBe(face(view.container, 'rack-slide', date))
+  expect(reveal.mock.calls[0]).toEqual([{ block: 'nearest', inline: 'nearest' }])
+})

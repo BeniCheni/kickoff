@@ -267,7 +267,15 @@ export function PosterRack({
     if (!region) return
     const focused = () => document.activeElement
     if (faceHeld.current && (!focused() || focused() === document.body)) {
-      region.querySelector<HTMLElement>(`:is(.rack-slide, .wall-book)[data-date="${faceHeld.current}"] .rack-face-hit`)?.focus()
+      const face = region.querySelector<HTMLElement>(`:is(.rack-slide, .wall-book)[data-date="${faceHeld.current}"] .rack-face-hit`)
+      // The swap moves focus, never the page: the browser's own scroll on focus pushed a face
+      // that was partly in the window up by 70 px under the stale-data notice. A face wholly
+      // out of the window is brought into view, by the least scroll that shows it.
+      face?.focus({ preventScroll: true })
+      const box = face?.getBoundingClientRect()
+      if (box && box.width && box.height && (box.bottom <= 0 || box.top >= window.innerHeight || box.right <= 0 || box.left >= window.innerWidth)) {
+        face!.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      }
     }
     const note = () => {
       const face = focused()?.closest('.rack-face-hit')
