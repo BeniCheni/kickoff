@@ -485,9 +485,8 @@ mark, "Fable, clear" and "Post it from here", answer questions of the Planner's,
   (Recommended)".
 - Tue 8 Dec, about 10:30 PM EST, the Planner's card "Do the seven commits stand?": "Stand, as
   disclosed (Recommended)".
-- Wed 9 Dec, about 12:48 PM EST, the Planner's question "Shall I post Pass 1's comment unchanged
-  with gh from here?": "Post it from here". Pass 1.5's prompt dates this answer about 12:47 PM EST;
-  the comment it led to was posted at 12:48:55 PM.
+- Wed 9 Dec, about 12:47 PM EST, the Planner's question "Shall I post Pass 1's comment unchanged
+  with gh from here?": "Post it from here". The comment it led to was posted at 12:48:55 PM.
 - Thu 10 Dec, about 10:58 AM EST, the Planner's card, Pass 3: on finding 11, "Accept
   (Recommended)"; on finding 12, "Defer, file an issue (Recommended)"; on merging PR 12 at `584e3ab`
   once his Pass 3 record is posted, "Yes (Recommended)".
