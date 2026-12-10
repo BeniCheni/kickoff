@@ -1955,6 +1955,24 @@ body:has(.poster-rack) { container-type: inline-size; }
 .gallery-wall[style*='--wall-throb'] .wall-book[data-position='center'] .book-title {
   text-shadow: 0 0 calc(4px + 14px * var(--wall-throb)) rgb(157 255 200 / calc(.1 + .32 * var(--wall-throb)));
 }
+/* The centre title under the foil (W2, handoff §15.3), still, as G1 draws it: the five stops
+   in the handoff's order, clipped to the live glyphs, in every state of motion. The throb
+   keeps its glow and its playhead; it is drawn as a drop-shadow, behind the glyphs, because a
+   text-shadow paints over a fill clipped to the text and would tint the foil. */
+@supports (background-clip: text) {
+  .gallery-wall .wall-book[data-position='center'] .book-title {
+    color: var(--fb-cover-ink);
+    background-image: linear-gradient(100deg, var(--fb-foil-1) 0%, var(--fb-foil-2) 16%, var(--fb-foil-3) 34%,
+      var(--fb-foil-4) 52%, var(--fb-foil-5) 70%, var(--fb-foil-1) 86%, var(--fb-foil-2) 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .gallery-wall[style*='--wall-throb'] .wall-book[data-position='center'] .book-title {
+    text-shadow: none;
+    filter: drop-shadow(0 0 calc(4px + 14px * var(--wall-throb)) rgb(157 255 200 / calc(.1 + .32 * var(--wall-throb))));
+  }
+}
 .wall-void { position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(var(--fb-cover-black) 0, rgb(10 10 12 / .35) 22%, rgb(10 10 12 / .1) 55%, rgb(10 10 12 / .55) 88%, var(--fb-cover-black) 100%); }
 .wall-book { position: absolute; }
