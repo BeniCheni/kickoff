@@ -126,17 +126,17 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister }: 
     if (reading || !opener) return
     // Follow an unpinned rollover before restoring focus: the old shelf will unmount.
     if (prevToday.current !== today && !new URLSearchParams(location.search).has('date')) return
-    const slide = opener.source.closest('.rack-slide')
+    const slide = opener.source.closest('.rack-slide, .wall-book')
     if (opener.source.isConnected && (!slide || slide.getAttribute('data-position') === 'center')) opener.source.focus()
     if (document.activeElement !== opener.source) {
       const fallback = document.querySelector<HTMLButtonElement>(`.book-spine[data-date="${opener.date}"]`)
-        ?? document.querySelector<HTMLButtonElement>('.rack-slide[data-position="center"] .rack-face-hit, .week-row button')
+        ?? document.querySelector<HTMLButtonElement>(':is(.rack-slide, .wall-book)[data-position="center"] .rack-face-hit, .week-row button')
       fallback?.focus()
     }
     returnFocus.current = null
   }, [reading, today, anchor])
   function open(book: { date: string }, source: HTMLButtonElement) {
-    const face = source.closest('.rack-slide') ?? contents.current?.parentElement?.querySelector('.rack-slide[data-position="center"]')
+    const face = source.closest('.rack-slide, .wall-book') ?? contents.current?.parentElement?.querySelector(':is(.rack-slide, .wall-book)[data-position="center"]')
     const bounds = (face ?? source).getBoundingClientRect()
     const visible = bounds.bottom > 0 && bounds.top < window.innerHeight && bounds.right > 0 && bounds.left < window.innerWidth
     setReading({ date: book.date, source, bounds, opening: motion === 'on' && !reading && visible })

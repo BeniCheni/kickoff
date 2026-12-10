@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { photographUrl, type PhotographFiles } from '../lib/photographs'
 
-export function Photograph({ files, caption, priority = false, onError }: {
-  files: PhotographFiles; caption: string; priority?: boolean; onError?: () => void
+export function Photograph({ files, caption, priority = false, onError, className = 'photograph-picture' }: {
+  files: PhotographFiles; caption?: string; priority?: boolean; onError?: () => void; className?: string
 }) {
   const [failed, setFailed] = useState<string>()
   const imageRef = useRef<HTMLImageElement>(null)
@@ -20,7 +20,7 @@ export function Photograph({ files, caption, priority = false, onError }: {
   if (failed === files.name) return null
   const fallback = files.sources[files.sources.length - 1]!
   return <>
-    <picture key={files.name} className="photograph-picture" data-photograph={files.name}>
+    <picture key={files.name} className={className} data-photograph={files.name}>
       {files.sources.map(source => (['avif', 'webp'] as const).map(format => <source key={format + source.media}
         type={'image/' + format} media={source.media} sizes={source.sizes}
         srcSet={source.widths.map(width => photographUrl(files, width, format) + ' ' + width + 'w').join(', ')} />))}
@@ -30,6 +30,6 @@ export function Photograph({ files, caption, priority = false, onError }: {
         fetchPriority={priority ? 'high' : undefined} loading={priority ? 'eager' : 'lazy'} decoding={priority ? undefined : 'async'}
         onError={fail} />
     </picture>
-    <small className="photograph-caption" data-photograph-scrim>{caption}</small>
+    {caption && <small className="photograph-caption" data-photograph-scrim>{caption}</small>}
   </>
 }

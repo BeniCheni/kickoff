@@ -1,0 +1,107 @@
+import { expect, it, vi } from 'vitest'
+import { fireEvent, render } from '@testing-library/react'
+import { FixturesPage } from '../../src/components/FixturesPage'
+import { BY_DATE, META } from '../../src/lib/fixtures'
+import { bookDateLine, bookWeek, COVER_LIBRARY, posterBooks, restingBook } from '../../src/lib/lensSelectors'
+import { matchdayLines } from '../../src/lib/matchdays'
+import { COMPETITION_KEYS } from '../../src/lib/competitions'
+import { wallGeometry, WALL_POSITIONS } from '../../src/lib/wallGeometry'
+import { SPECIMEN_MONDAY } from './specimenSnapshot'
+import { wideWindow } from './rig'
+
+// One European week: two Champions League nights, a Europa night and a full weekend, so the
+// wall has eight slides and every placard kind.
+vi.mock('../../src/data/fixtures.json', async () => ({ default: (await import('./specimenSnapshot')).specimenSnapshot([0]).fixtures }))
+vi.mock('../../src/data/meta.json', async () => ({ default: (await import('./specimenSnapshot')).specimenSnapshot([0]).meta }))
+
+const all = new Set(COMPETITION_KEYS)
+const books = () => posterBooks(bookWeek(SPECIMEN_MONDAY, BY_DATE, META.window), all)
+
+function wall(width: number, height: number) {
+  const restore = wideWindow(width, height)
+  window.history.replaceState(null, '', '?date=' + SPECIMEN_MONDAY)
+  const view = render(<FixturesPage today={SPECIMEN_MONDAY} lens="poster" />)
+  const hung = (position: string) => view.container.querySelector<HTMLElement>('.wall-book[data-position="' + position + '"]')
+  return { view, hung, restore }
+}
+
+it('hangs five books from 1280 px, in the Rack order, wrapping round the week', () => {
+  const { view, hung, restore } = wall(1440, 900)
+  try {
+    expect(view.container.querySelector('.rack-faces')).toBeNull()
+    const week = books()
+    const slides = [...week.map(book => book.date), 'register']
+    const rest = slides.indexOf(restingBook(week, SPECIMEN_MONDAY, SPECIMEN_MONDAY, new Date().toISOString()))
+    const at = (offset: number) => slides[(rest + offset + slides.length) % slides.length]
+    expect(WALL_POSITIONS.map(position => hung(position)?.dataset.date)).toEqual([at(-2), at(-1), at(0), at(1), at(2)])
+    expect(view.container.querySelectorAll('.wall-book[data-position="outside"]')).toHaveLength(slides.length - 5)
+    // Each book hangs where the growth table puts it.
+    const geometry = wallGeometry(1440, 900)
+    for (const position of WALL_POSITIONS) {
+      const { left, top, width, height } = geometry.hangs[position]
+      expect(hung(position)!.style.cssText).toBe(`left: ${left}px; top: ${top}px; width: ${width}px; height: ${height}px;`)
+    }
+    expect(view.container.querySelector<HTMLElement>('.gallery-wall')!.style.height).toBe('792px')
+    // Only the centre opens; a neighbour is shown first.
+    expect(hung('center')!.querySelector('.rack-face-hit')!.getAttribute('aria-label')).toMatch(/^Open /)
+    expect(hung('right')!.querySelector('.rack-face-hit')!.getAttribute('aria-label')).toMatch(/^Show /)
+    fireEvent.click(hung('right')!.querySelector('.rack-face-hit')!)
+    expect(hung('center')!.dataset.date).toBe(at(1))
+    expect(hung('far-left')!.dataset.date).toBe(at(-1))
+  } finally { restore() }
+})
+
+it('prints every placard from the snapshot through the cover selectors', () => {
+  const { hung, restore } = wall(1440, 900)
+  try {
+    const week = books()
+    for (const position of ['far-left', 'left', 'right', 'far-right'] as const) {
+      const slide = hung(position)!
+      const placard = slide.querySelector('.wall-placard')!
+      const book = week.find(item => item.date === slide.dataset.date)
+      const far = position.startsWith('far')
+      if (!book) {
+        expect(placard.querySelector('h3')!.textContent).toBe('The Register')
+        expect(placard.querySelector('.placard-sub')!.textContent).toBe('La Liga')
+        continue
+      }
+      const [title, tagline] = COVER_LIBRARY[book.closed ? 'closed' : book.slot]
+      const line = bookDateLine(book.date, book.shown, book.closed)
+      expect(placard.querySelector('h3')!.textContent).toBe(title)
+      expect([...placard.querySelectorAll('.book-date > span')].map(part => part.textContent))
+        .toEqual([line.date, line.count, line.ending].filter(Boolean))
+      expect([...placard.querySelectorAll('.matchday-line')].map(el => el.textContent!.replace(/ /g, ' ')))
+        .toEqual(far ? [] : matchdayLines(book.shown).map(item => item.text))
+      expect(placard.querySelector('.book-tagline')?.textContent).toBe(far ? undefined : tagline)
+      expect(slide.querySelector('.photograph-caption')!.textContent).toBe('ART · ILLUSTRATIVE')
+    }
+  } finally { restore() }
+})
+
+it('drops the placard taglines under 900 px of height and keeps the Rack under 1280 px', () => {
+  const short = wall(1440, 780)
+  try {
+    expect(short.view.container.querySelector('.wall-placard .book-tagline')).toBeNull()
+    expect(short.view.container.querySelector<HTMLElement>('.gallery-wall')!.style.height).toBe('672px')
+  } finally { short.restore() }
+  short.view.unmount()
+  const narrow = wall(1279, 800)
+  try {
+    expect(narrow.view.container.querySelector('.gallery-wall')).toBeNull()
+    expect(narrow.view.container.querySelectorAll('.rack-faces .rack-slide').length).toBeGreaterThan(0)
+  } finally { narrow.restore() }
+})
+
+it('hangs The Second Night in its own photograph on the wall', () => {
+  const { view, restore } = wall(1440, 900)
+  try {
+    const week = books()
+    const second = week.find(book => book.slot === 'secondNight')!
+    const slide = view.container.querySelector('.wall-book[data-date="' + second.date + '"]')!
+    // Its marker steps to it; then it hangs in the centre with its own plate.
+    fireEvent.click(view.container.querySelectorAll('.rack-marker')[week.indexOf(second)]!)
+    expect(slide.getAttribute('data-position')).toBe('center')
+    expect(slide.querySelector('picture')!.getAttribute('data-photograph')).toBe('second-night')
+    expect(view.container.querySelector('.wall-photograph')!.getAttribute('data-photograph')).toBe('wall-second-night')
+  } finally { restore() }
+})

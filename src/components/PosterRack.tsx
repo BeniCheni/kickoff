@@ -13,6 +13,10 @@ import { markerLabel } from '../lib/rackMarkers'
 import { holdRack, releaseRack, useRackHeld } from '../lib/rackPause'
 import { BookCover } from './BookCover'
 import { Glyph } from './glyphs'
+import { Photograph } from './Photograph'
+import { WallPlacard } from './WallPlacard'
+import { getWallBook, getWallPhotograph } from '../lib/photographs'
+import { useWallWindow } from '../lib/useWallWindow'
 
 function lane(slide: number, center: number, count: number) {
   const offset = (slide - center + count) % count
@@ -20,6 +24,18 @@ function lane(slide: number, center: number, count: number) {
   return offset === count - 1 ? -1 : 2
 }
 const positions = ['left', 'center', 'right', 'outside'] as const
+/** The gallery wall hangs five: the centre and two neighbours on each side, in the Rack's
+ * order and wrapping round the week. A week with fewer slides leaves the far hooks empty
+ * and never hangs a book twice. */
+function wallLane(slide: number, center: number, count: number) {
+  const offset = (slide - center + count) % count
+  if (offset === 0) return 'center'
+  if (offset === 1) return 'right'
+  if (offset === count - 1) return 'left'
+  if (offset === 2) return 'far-right'
+  if (offset === count - 2) return 'far-left'
+  return 'outside'
+}
 /** Trackpad travel, in CSS pixels, that steps one book, and the quiet that ends a gesture. */
 const WHEEL_THRESHOLD = 40
 const WHEEL_SETTLE = 180
@@ -43,6 +59,9 @@ export function PosterRack({
   const slides = [...books, null]
   const rest = slides.findIndex(book => (book?.date ?? 'register') === resting)
   const root = useRef<HTMLDivElement>(null)
+  // From 1280 px the Rack hangs as the gallery wall; under it, and on a server, as shipped.
+  const wall = useWallWindow()
+  const hung = wall !== null
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const [touchHeld, setTouchHeld] = useState(false)
@@ -147,7 +166,7 @@ export function PosterRack({
   const wheelStep = useRef(step)
   useLayoutEffect(() => { wheelStep.current = step })
   useEffect(() => {
-    const faces = root.current?.querySelector<HTMLElement>('.rack-faces')
+    const faces = root.current?.querySelector<HTMLElement>('.rack-faces, .gallery-wall')
     if (!faces) return
     let travel = 0, stepped = false, settle = 0, live = false
     function quiet() {
@@ -172,7 +191,7 @@ export function PosterRack({
     }
     faces.addEventListener('wheel', wheel, { passive: false })
     return () => { faces.removeEventListener('wheel', wheel); window.clearTimeout(settle) }
-  }, [])
+  }, [hung])
   const names = slides.map((book, i) => book
     ? `${COVER_LIBRARY[book.closed ? 'closed' : book.slot][0]}, ${bookCalendar(book.date).longDate}, ${i + 1} of ${slides.length}`
     : `The Register, ${COMPETITIONS[league].name} table`)
@@ -189,11 +208,11 @@ export function PosterRack({
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
       event.preventDefault()
       focusCentre.current = !locked && count > 1 &&
-        (event.target as Element).matches('.rack-slide[data-position="center"] .rack-face-hit')
+        (event.target as Element).matches('[data-position="center"] > .rack-face-hit')
       step(event.key === 'ArrowLeft' ? -1 : 1)
     }}
     onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}
-    className="poster-rack" role="region" aria-roledescription="carousel" aria-label="The Rack">
+    className="poster-rack" data-wall={hung || undefined} role="region" aria-roledescription="carousel" aria-label="The Rack">
     <div className="rack-controls" data-many={slides.length > 4 || undefined} data-markers={slides.length}>
       {/* With motion on, Pause and Play stop and restart this Rack. With motion off, the
           button is the band's own Start motion, so a reader at the Rack can start it. The
@@ -234,7 +253,55 @@ export function PosterRack({
         <span className="rack-hint-fine">Click to open · drag or ← →</span>
       </em>}
     </div>
-    <div className="rack-faces" onPointerDown={down} onPointerMove={move} onPointerUp={release} onPointerCancel={release}
+    {wall ? <section className="gallery-wall" aria-label="The gallery wall"
+      onPointerDown={down} onPointerMove={move} onPointerUp={release} onPointerCancel={release}
+      onClickCapture={event => { if (suppressTap.current && event.detail) { event.stopPropagation(); suppressTap.current = false } }}
+      style={{ height: wall.wall, '--wall-title': wall.title + 'px' } as CSSProperties}
+      data-reader={rotation.reader || undefined} data-dragging={travel !== 0 || undefined}
+      aria-live={rotation.reader ? 'polite' : 'off'} data-crossing={crossing ? 'auto' : undefined}>
+      {/* The resting book's landscape, full-bleed, fading into the void at its edges. */}
+      {(() => {
+        const book = slides[crossing?.text ?? index]
+        const files = getWallPhotograph(book ? book.closed ? 'closed' : book.slot : 'register')
+        return files && <Photograph files={files} className="wall-photograph" priority />
+      })()}
+      <div className="wall-void" aria-hidden="true" />
+      <span className="sr-only">{rotation.reader ? names[index] : ''}</span>
+      {slides.map((book, i) => {
+        const position = wallLane(i, crossing?.text ?? index, slides.length)
+        const slot = book ? book.closed ? 'closed' : book.slot : 'register'
+        const hang = position === 'outside' ? undefined : wall.hangs[position]
+        const far = position === 'far-left' || position === 'far-right'
+        return <div className="wall-book" role="group" aria-roledescription="slide" aria-label={names[i]}
+          data-position={position} data-date={book?.date ?? 'register'} key={book?.date ?? 'register'}
+          style={hang && { left: hang.left, top: hang.top, width: hang.width, height: hang.height }}>
+          <button type="button" className="rack-face-hit" tabIndex={position === 'center' ? 0 : -1}
+            aria-label={(position === 'center' ? 'Open ' : 'Show ') + names[i]}
+            disabled={locked && position !== 'center'}
+            onClick={event => {
+              rotation.select(i)
+              if (position !== 'center') return
+              if (book) onOpen?.(book, event.currentTarget)
+              else if (onRegister) {
+                const tabs = document.querySelectorAll<HTMLButtonElement>('.imprint-tabs button')
+                Array.from(tabs).find(tab => tab.textContent === 'Table')?.focus()
+                onRegister()
+              }
+            }} />
+          {hang && (position === 'center'
+            ? <BookCover book={book} now={now} league={COMPETITIONS[league].name} priority hung={getWallBook(slot, hang.width)} />
+            : <>
+              <div className="book-frame" data-slot={slot}>
+                {(() => {
+                  const files = getWallBook(slot, hang.width)
+                  return files && <Photograph files={files} caption="ART · ILLUSTRATIVE" priority />
+                })()}
+              </div>
+              <WallPlacard book={book} league={COMPETITIONS[league].name} far={far} taglines={wall.taglines} />
+            </>)}
+        </div>
+      })}
+    </section> : <div className="rack-faces" onPointerDown={down} onPointerMove={move} onPointerUp={release} onPointerCancel={release}
       onClickCapture={event => { if (suppressTap.current && event.detail) { event.stopPropagation(); suppressTap.current = false } }}
       style={{ '--drag': travel + 'px', ...(posterDecoration && crossing && { '--cross-progress': crossing.progress, '--cross-from': crossing.from, '--cross-to': crossing.to, '--ink-alpha': crossing.opacity, '--stock-cut': Number(crossing.text === crossing.to) }) } as CSSProperties} data-reader={rotation.reader || undefined} data-dragging={travel !== 0 || undefined}
       aria-live={rotation.reader ? 'polite' : 'off'} data-crossing={crossing ? 'auto' : undefined}>
@@ -268,6 +335,6 @@ export function PosterRack({
           <BookCover book={book} now={now} league={COMPETITIONS[league].name} priority={i === rest} />
         </div>
       })}
-    </div>
+    </div>}
   </div>
 }

@@ -1928,6 +1928,71 @@ body:has(.poster-rack) { container-type: inline-size; }
 .quiet-next h3, .quiet-next a { font: 600 12px/1.4 var(--fb-label); letter-spacing: .1em; }
 .quiet-next a { min-height: 44px; display: inline-flex; align-items: center; color: var(--fb-pitch); text-decoration: underline; }
 
+/*
+ * The gallery wall (boards G1 to G2c): the Poster's first screen from 1280 px wide. The
+ * resting book's landscape fills the window and fades into the void; five books hang on it.
+ * Where each hangs is src/lib/wallGeometry.ts, board G2b's growth table; these rules draw
+ * what hangs. Under 1280 px the markup is the shipped Rack's and none of this applies.
+ */
+.poster-rack[data-wall] { margin-block-end: 0; }
+.gallery-wall { order: -1; position: relative; overflow: clip; touch-action: pan-y; background: var(--fb-cover-black); color: var(--fb-cover-ink); }
+.wall-photograph { position: absolute; inset: 0; display: block; pointer-events: none;
+  -webkit-mask-image: radial-gradient(120% 95% at 50% 62%, #000 38%, rgb(0 0 0 / .55) 70%, transparent 100%);
+  mask-image: radial-gradient(120% 95% at 50% 62%, #000 38%, rgb(0 0 0 / .55) 70%, transparent 100%); }
+.wall-photograph img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
+.wall-void { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(var(--fb-cover-black) 0, rgb(10 10 12 / .35) 22%, rgb(10 10 12 / .1) 55%, rgb(10 10 12 / .55) 88%, var(--fb-cover-black) 100%); }
+.wall-book { position: absolute; }
+.wall-book[data-position='center'] { z-index: 1; }
+.wall-book[data-position='outside'] { visibility: hidden; inset: 0 auto auto 0; width: 0; height: 0; }
+/* A neighbour: the photograph behind a 6 px mat and a hairline, its placard 12 px under it. */
+.book-frame { position: absolute; inset: 0; padding: 6px; background: var(--fb-cover-black);
+  box-shadow: 0 0 0 1px rgb(242 235 221 / .28), 0 18px 40px rgb(0 0 0 / .6); }
+.book-frame .photograph-picture { position: relative; inset: auto; width: 100%; height: 100%; }
+.book-frame .photograph-picture::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px rgb(242 235 221 / .18); }
+.book-frame .photograph-caption { inset: 14px auto auto 14px; padding: 3px 4px; letter-spacing: 0; white-space: nowrap; }
+.wall-placard { position: absolute; inset: calc(100% + 12px) 0 auto; padding: 9px 11px 10px; background: var(--fb-scrim); color: var(--fb-cover-ink); }
+.wall-placard h3 { margin: 0 0 3px; font: 400 24px/1.1 var(--fb-display); }
+.wall-placard[data-far] h3 { font-size: 19px; }
+/* The cover's own date line (rule 9). Each part carries its dot in front and the row is
+   pulled left by that much, so a part that wraps starts its line with the dot clipped away:
+   no line begins or ends on a dot, FIRST starts its own line, and no time is ever split. The
+   written dots stay in the text for a reader that does not see the page. */
+.wall-placard .book-date { display: flex; flex-wrap: wrap; margin: 0 0 0 -25px; clip-path: inset(0 0 0 25px); font-size: 0; }
+.wall-placard .book-date > span { position: relative; padding-inline-start: 25px; font-size: 14px; line-height: 1.35; }
+.wall-placard .book-date > span::before { content: '·'; position: absolute; inset-inline-start: 0; width: 25px; text-align: center; color: var(--fb-cover-ink); }
+.wall-placard .book-date > span:nth-of-type(3) { flex-basis: 100%; }
+.wall-placard .placard-sub { margin: 0; font: 400 14px/1.35 var(--fb-mono); }
+.wall-placard .matchday-line { margin-top: 5px; line-height: 1.35; }
+.wall-placard .matchday-line[data-voice='ink'] { color: var(--fb-cover-ink); }
+.wall-placard .book-tagline { margin: 6px 0 0; font-size: 14px; line-height: 1.3; }
+/* The centre cover at the wall's size: the title block sits on one scrim panel with a 36 px
+   fade above it, and the type steps up with the book (section 15.3). */
+.wall-book .book-cover { position: absolute; inset: 0; height: auto; display: flex; flex-direction: column; justify-content: flex-end;
+  box-shadow: 0 0 0 1px rgb(242 235 221 / .3), 0 24px 60px rgb(0 0 0 / .7); }
+.wall-book .book-cover .book-scrim { position: relative; display: block; height: auto; padding: 14px 20px 0; background: var(--fb-scrim); }
+.wall-book .book-scrim::before { content: ''; position: absolute; inset: auto 0 100%; height: 36px; pointer-events: none;
+  background: linear-gradient(rgb(10 10 12 / 0), var(--fb-scrim)); }
+.wall-book .book-cover .book-title-block::before { content: none; }
+.wall-book .book-title { margin: 0 0 8px; font-size: var(--wall-title, 64px); }
+.wall-book .book-cover .book-date { margin: 0; font-size: 14px; }
+.wall-book .book-cover .book-tagline { font-size: 16px; }
+.wall-book .cover-band { padding: 5px 0 7px; font-size: 14px; }
+.wall-book .band-entry { padding-block: 3px; }
+.wall-book .band-names { font-size: 16px; }
+.wall-book .band-clocks small { margin-inline-start: 4px; }
+.wall-book .band-summary { font: 400 15px/1.3 var(--fb-book); padding-block: 5px; }
+.wall-book .book-imprint { align-items: center; margin: 0 -20px; padding: 7px 20px; font: 600 12px/1.3 var(--fb-label); letter-spacing: .14em; }
+.wall-book .book-imprint span { font: 400 12px/1.3 var(--fb-mono); letter-spacing: 0; }
+/* The controls under the wall: #449's, in one 108 px row that ends on the fold. The buttons
+   sit 21 px down in their 44 px targets and the hint 71 px under the wall's foot. */
+.poster-rack[data-wall] .rack-controls { box-sizing: border-box; height: 108px; flex-wrap: wrap; align-content: flex-start; column-gap: 10px; padding: 21px 0 0; }
+.poster-rack[data-wall] .rack-controls::before { content: none; }
+.poster-rack[data-wall] .rack-controls :is(.rack-stop, .rack-step, .rack-markers) { order: 0; }
+.poster-rack[data-wall] .rack-controls .rack-markers { width: auto; }
+.poster-rack[data-wall] .rack-controls .rack-marker { flex: 0 0 44px; max-width: none; }
+.poster-rack[data-wall] .rack-hint { order: 1; flex-basis: 100%; max-width: none; margin-top: 6px; text-align: center; }
+
 /* Online Poster decoration begins. */
 .poster-ornament { position: absolute; inset: 0 0 auto; width: 100%; pointer-events: none; }
 .book-shelf:has(> .poster-ornament) { position: relative; }
