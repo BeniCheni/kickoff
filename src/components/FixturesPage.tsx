@@ -43,7 +43,10 @@ function entryState(date: string | null): Record<string, unknown> | null {
 }
 function here() { return window.location.pathname + window.location.search + window.location.hash }
 
-type Reading = { date: string; source: HTMLButtonElement | null; bounds: DOMRect | null; opening: boolean }
+/** `centre` is the book on the wall or Rack when the reader opened this one: Back returns the
+ *  page to it, so the back line names it. Null when that cannot be known (a book opened from its
+ *  history entry, or from the Register), and the line says only "Back to the week". */
+type Reading = { date: string; source: HTMLButtonElement | null; bounds: DOMRect | null; opening: boolean; centre: string | null }
 
 /** The settled band's height: the two plates' 130 px between 12 px margins (board G1b). */
 const SETTLED_BAND = 154
@@ -219,7 +222,7 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister }: 
     if (date === null) {
       if (reading) { returnFocus.current = reading; setReading(null) }
     } else if (date !== reading?.date) {
-      if (books.some(item => item.date === date)) setReading({ date, source: null, bounds: null, opening: false })
+      if (books.some(item => item.date === date)) setReading({ date, source: null, bounds: null, opening: false, centre: null })
       else window.history.replaceState(entryState(null), '', here())
     }
   })
@@ -261,7 +264,10 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister }: 
     const face = source.closest('.rack-slide, .wall-book') ?? contents.current?.parentElement?.querySelector(':is(.rack-slide, .wall-book)[data-position="center"]')
     const bounds = (face ?? source).getBoundingClientRect()
     const visible = bounds.bottom > 0 && bounds.top < window.innerHeight && bounds.right > 0 && bounds.left < window.innerWidth
-    setReading({ date: book.date, source, bounds, opening: motion === 'on' && !reading && visible })
+    // A change of volume goes back where the first one would have: the Back is the same.
+    const hung = face?.getAttribute('data-date')
+    const centre = reading ? reading.centre : books.some(item => item.date === hung) ? hung! : null
+    setReading({ date: book.date, source, bounds, opening: motion === 'on' && !reading && visible, centre })
     // Exactly one entry for an open book, at the URL the page already has. Changing volume
     // keeps that entry, and a Back still on its way is left to arrive first.
     if (leaving.current) return
@@ -274,6 +280,20 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister }: 
     // The back line and Escape close the book as Back does: they take the entry with them.
     if (entryBook() !== null) { leaving.current = true; window.history.back() }
   }
+  // Escape closes the book as Back does, from the moment its entry is pushed: while it is
+  // still growing out of the wall as well as once it is open.
+  const reads = !!reading
+  const leave = useEffectEvent(close)
+  useLayoutEffect(() => {
+    if (!reads) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      event.preventDefault()
+      leave()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [reads])
   function navigate(date: string) { setReading(null); setAnchor(date) }
   const nav = (dir: number) => navigate(addDays(anchor, dir * 7))
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -307,8 +327,7 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister }: 
           <OpeningShell key={book.date} book={book} now={nowUtcIso} bounds={reading.bounds}
             target={landing} finish={() => setReading({ ...reading, opening: false })} />
         </>}
-        {opened ? <OpenedBook book={opened} back={books.find(item => item.date !== opened.date && item.date === resting)
-          ?? books.find(item => item.date !== opened.date)} now={nowUtcIso} close={close} />
+        {opened ? <OpenedBook book={opened} back={books.find(item => item.date === reading?.centre)} now={nowUtcIso} close={close} />
           : <WeekView weekStart={weekStart} active={active} today={today} lens={lens} />}
       </div> : <WeekView weekStart={weekStart} active={active} today={today} lens={lens} />)}
 

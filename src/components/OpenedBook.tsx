@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, type RefObject } from 'react'
+import { useEffectEvent, useId, useLayoutEffect, useRef, type RefObject } from 'react'
 import { bookCalendar } from '../lib/time'
 import { catalogueNumber, COVER_LIBRARY, matchCount, nextKickoffId, staleLiveIds, type MatchdayBook } from '../lib/lensSelectors'
 import { FIXTURES, totalOn } from '../lib/fixtures'
@@ -41,6 +41,8 @@ export function OpeningShell({ book, now, bounds, target, finish }: {
   </div>
 }
 
+/** The back line names the book Back returns the page to, the one on the wall or Rack when
+ *  this one was opened; where that cannot be known it says only where the reader goes. */
 function backLine(book?: MatchdayBook) {
   if (!book) return '‹ Back to the week'
   const day = Number(book.date.slice(8))
@@ -63,17 +65,7 @@ export function OpenedBook({ book, back, now, close }: {
   const heading = useRef<HTMLHeadingElement>(null)
   const title = useId()
   useLayoutEffect(() => { heading.current?.focus() }, [book.date])
-  // Escape closes the book as Back does.
-  const leave = useEffectEvent(close)
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return
-      event.preventDefault()
-      leave()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [])
+  // Escape is the page's: it closes the book from the moment it starts to open.
   const slot = book.closed ? 'closed' : book.slot
   const [name, tagline] = COVER_LIBRARY[slot]
   const photograph = getOpenedPhotograph(slot)

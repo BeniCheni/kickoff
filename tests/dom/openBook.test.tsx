@@ -141,7 +141,7 @@ it('prints the plaque from the book: back line, title, date line, heading, every
   expect(plaque.querySelector('.plaque-head .book-date')!.textContent).toContain(line.date)
   expect(plaque.querySelector('.plaque-head .book-date')!.textContent).toContain(line.ending)
   expect([...plaque.querySelectorAll('.this-volume > *')].map(part => part.textContent)).toEqual(['— THIS VOLUME', bookCalendar(sunday).weekday])
-  // The back line names another book of the week, by its own count and title.
+  // The back line names the book on the Rack, which Back returns to, by its own count and title.
   expect(plaque.querySelector('.book-back')!.textContent).toMatch(/^‹ \w+ the \d+(st|nd|rd|th) · \d+ match(es)? · in /)
   const rows = [...plaque.querySelectorAll<HTMLElement>('.plaque-scroll [data-fixture-id]')]
   expect(rows.map(row => row.dataset.fixtureId)).toEqual(book.shown.map(fixture => fixture.id))
@@ -155,6 +155,82 @@ it('prints the plaque from the book: back line, title, date line, heading, every
   expect(plaque.querySelector('.plaque-scroll')!.getAttribute('tabindex')).toBe('0')
   expect(plaque.querySelector('.book-imprint')!.textContent).toBe('FERGIE TIME BOOKS' + catalogueNumber(sunday))
   expect(opened()!.querySelector('.opened-photograph picture')!.getAttribute('data-photograph')).toBe('wall-sun')
+})
+
+// Finding 6 of the cold read: with motion on, the book grows out of its face for 220 ms
+// before the plaque mounts, and Escape did nothing until then.
+it('Escape closes a book that is still opening, as the back line does', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  undo.push(() => vi.useRealTimers())
+  window.history.replaceState(null, '', URL)
+  const view = render(<FixturesPage today={SPECIMEN_MONDAY} lens="poster" motion="on" />)
+  const push = vi.spyOn(window.history, 'pushState')
+  const back = vi.spyOn(window.history, 'back')
+  undo.push(() => { push.mockRestore(); back.mockRestore() })
+  const face = view.container.querySelector('.rack-slide[data-position="center"]')!
+  const bounds = vi.spyOn(face, 'getBoundingClientRect').mockReturnValue(new DOMRect(30, 80, 330, 413))
+  undo.push(() => bounds.mockRestore())
+  const opener = face.querySelector<HTMLButtonElement>('.rack-face-hit')!
+  opener.focus()
+  fireEvent.click(opener)
+  expect(view.container.querySelector('.book-growth')).not.toBeNull()
+  expect(view.container.querySelector('.opened-book')).toBeNull()
+  expect(push).toHaveBeenCalledTimes(1)
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+  expect(view.container.querySelector('.book-growth')).toBeNull()
+  expect(back).toHaveBeenCalledTimes(1)
+  expect(document.activeElement).toBe(opener)
+  // The opening's time runs out and the Back it asked for arrives: nothing opens.
+  act(() => vi.advanceTimersByTime(500))
+  act(() => popTo(URL))
+  expect(view.container.querySelector('.opened-book, .book-growth')).toBeNull()
+  expect(push).toHaveBeenCalledTimes(1)
+  expect(back).toHaveBeenCalledTimes(1)
+  expect(window.location.pathname + window.location.search).toBe(URL)
+})
+
+// Finding 7 of the cold read: the line named the resting book, or the first other one, and not
+// the book Back returns the page to. That is the book on the wall or Rack when this one opened.
+it('the back line names the book Back returns to, or only the week when that is unknown', () => {
+  const { view, spine, opened } = page()
+  const centre = () => view.container.querySelector<HTMLElement>('.rack-slide[data-position="center"]')!
+  const markers = () => view.container.querySelectorAll<HTMLButtonElement>('.rack-marker')
+  const line = () => opened()!.querySelector('.book-back')!.textContent
+  const names = (date: string) => {
+    const book = books.find(item => item.date === date)!
+    return new RegExp('^‹ ' + bookCalendar(date).weekday + ' the ' + Number(date.slice(8)) + '\\D.* · in ' + COVER_LIBRARY[book.closed ? 'closed' : book.slot][0] + '$')
+  }
+  const friday = addDays(SPECIMEN_MONDAY, 4)
+  // The reader steps the Rack to Friday and opens it from its face: the line names Friday,
+  // and Back leaves Friday in the centre.
+  fireEvent.click(markers()[books.findIndex(book => book.date === friday)]!)
+  expect(centre().dataset.date).toBe(friday)
+  fireEvent.click(centre().querySelector('.rack-face-hit')!)
+  expect(line()).toMatch(names(friday))
+  fireEvent.click(opened()!.querySelector('.book-back')!)
+  act(() => popTo(URL))
+  expect(centre().dataset.date).toBe(friday)
+  // Sunday from the shelf, with Friday on the Rack: Back returns to Friday, so the line says so,
+  // and changing volume to Tuesday keeps it.
+  fireEvent.click(spine(sunday))
+  expect(line()).toMatch(names(friday))
+  fireEvent.click(spine(tuesday))
+  expect(line()).toMatch(names(friday))
+  fireEvent.click(opened()!.querySelector('.book-back')!)
+  act(() => popTo(URL))
+  expect(centre().dataset.date).toBe(friday)
+  // With the Register in the centre there is no book to name.
+  fireEvent.click(markers()[markers().length - 1]!)
+  expect(centre().dataset.date).toBe('register')
+  fireEvent.click(spine(tuesday))
+  expect(line()).toBe('‹ Back to the week')
+  fireEvent.click(opened()!.querySelector('.book-back')!)
+  act(() => popTo(URL))
+  // A page that loads on a book's entry cannot know what Back reaches.
+  cleanup()
+  window.history.replaceState({ kickoffBook: sunday }, '', URL)
+  const loaded = render(<FixturesPage today={SPECIMEN_MONDAY} lens="poster" motion="off" />)
+  expect(loaded.container.querySelector('.book-back')!.textContent).toBe('‹ Back to the week')
 })
 
 it('a Step 0 link opens unchanged, and a book opened and closed leaves it byte-identical', () => {
