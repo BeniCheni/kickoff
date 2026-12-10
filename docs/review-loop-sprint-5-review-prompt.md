@@ -444,8 +444,10 @@ states them; links go to the comment.
 The pre-read (a fresh Claude Code session on `claude-opus-5-5` at `xhigh`; its prompt is dated Mon
 7 Dec 2026): it posted nothing, and its findings reached the builder only. PR 12's body says under
 "Pre-read" that a pre-read of `d2a36fc` came back through the Planner on Tue 8 Dec; the builder
-answered its six numbered items and its nits in `5b73478`, `bdc7c21`, `54ee381`, `e3dca2a`, `ffc8137`,
-`631f55e`, `09ae60c` (the first seven, built by a second session) and `28cf460`. The body gives no
+answered its six numbered items and its nits as the body's table maps them: 1 `5b73478`; 2 `54ee381`,
+`09ae60c`, `28cf460`; 3 no commit, answered in the body (the F7 row and the first new entry under
+the disagreements); 4 `bdc7c21`; 5 `e3dca2a`; 6 `ffc8137`; the nits `631f55e` and `09ae60c`. The
+first seven commits were built by a second session. The body gives no
 counts by severity and does not say who read which commit or at what hour, and the findings were
 not read for this archive. The Planner's note of 8:54 PM was pasted at 9:11 PM into a fresh session
 instead of the builder; that session built the seven commits and updated the body at 9:43 PM. The

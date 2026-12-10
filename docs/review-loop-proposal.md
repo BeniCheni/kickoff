@@ -976,9 +976,12 @@ lines below are kept as planned and marked where they changed.
     F8, F9 and F13 in PR 12: F2 `4dd1916`, `c647c76`; F4 `4dd1916`; F5 `4dd1916`, `bdc7c21`,
     `0350d99`; F6 `4efc9a3`, `a15e207`, `40d67bf`; F7 `4efc9a3`, `7df627f`; F8 `4dd1916`, `c223044`,
     `d2a36fc`, `1fc61c4`, `d6f3ecd`; F9 `4efc9a3`; F13 `4dd1916`, `5b73478`, `7df627f`.
-  - Of these, F13's and F8's ruling carry (`finding_flow.carry_every_id`) and F5's required coverage
-    are opt-in, on in `examples/kickoff.elenchus.json`; the others are default-on. F4 also settles
-    the id half of 25-31, which the build brief left to a later sprint; the rest of 25-31 is
+  - Of these, two are opt-in and on in `examples/kickoff.elenchus.json`: F13's and F8's ruling carry
+    (`finding_flow.carry_every_id`) and F5's required coverage (`passes[].coverage: "required"`, for
+    passes 1 and 2.5). Three are opt-in by nature and not set in the example, since Kickoff's half
+    chooses them: 14's `passes[].record_authors`, 15's `model` and `effort` in
+    `blocking_unverified`, and F8's `passes[].route`. The rest are default-on, as the body's table
+    says. F4 also settles the id half of 25-31, which the build brief left to a later sprint; the rest of 25-31 is
     untouched.
 - *Sent to a later elenchus sprint by ruling 2:* Grok prep (6, with A7), trailer order (8), the
   tests of 25-31 and 25-32, A6 and A7, 25-5 to 25-7, and the App-id binding. Ruling 2 names neither
@@ -2151,9 +2154,9 @@ for Cursor (S7).
     disclosed (Recommended)". The seven commits `5b73478` to `09ae60c`, built by a second Claude
     Code session on `claude-opus-5-5` at `xhigh` that received the pre-read's note instead of the
     builder, stay as they are. No revert; the body's disclosure is the record.
-  - **Wed 9 Dec, about 12:48 PM EST, the Planner's question** "Shall I post Pass 1's comment
+  - **Wed 9 Dec, about 12:47 PM EST, the Planner's question** "Shall I post Pass 1's comment
     unchanged with gh from here?": "Post it from here". Pass 1's own `gh` had returned 403, so the
-    Planner posted its saved file unchanged as comment 7560522710.
+    Planner posted its saved file unchanged as comment 7560522710, at 12:48:55 PM.
   - **Thu 10 Dec, about 10:58 AM EST, the Planner's card, Pass 3.** On finding 11, the tree-list
     lookup in place of the 404 control the round-two prompt asked for: "Accept (Recommended)". On
     finding 12: "Defer, file an issue (Recommended)", to a later elenchus sprint, filed as
