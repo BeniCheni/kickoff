@@ -118,8 +118,12 @@ const sources = [
     looked: passed,
     crops: [windowCrop('quiet-short', ['quiet'], 13 / 5, shortWidths, 0.34)],
   },
+  // Monday's book on the wall is the boards' own frame of this photograph: G1, G2a, G2b and G2c
+  // all hang it centred 77.15% across the master (matched against each board, 10 Dec 2026).
+  // Under 1280 px the Rack keeps the shipped cover, cut from the same picture at 0.51.
   master('MON/mon-topaz-hfv2-2.09x.png', [6554, 2808],
-    '6a3d6caf568b3f7273e364e18fd76b1efd917c7ac274fa6a94603783e4b6f998', [wall('mon', 'mon')]),
+    '6a3d6caf568b3f7273e364e18fd76b1efd917c7ac274fa6a94603783e4b6f998',
+    [wall('mon', 'mon'), portrait('wall-book-mon', ['wall book mon'], 0.7715)]),
   master('FIRSTNIGHT/firstnight-topaz-hfv2-1.94x.png', [5400, 2917],
     '526bb2a880b4418060a3482d5d9fdd43cc9f22cb6b111dbb94f4d0ae68bc9d8b', [wall('first-night', 'firstNight')]),
   // Take 2, which Beni chose. Board G1 hangs its frame 13% right of the photograph's centre.

@@ -135,6 +135,18 @@ WebP options: `{"quality":79,"effort":6,"preset":"photo","smartSubsample":true}`
 | `wall-mon-2880.webp` | wall mon | 2880 × 1500 | 342138 | `f51d0dd0a776e7badd63847636fbd6f5cb1b76c168d3c41d067c70a2c1a92d87` | `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png` |
 | `wall-mon-3840.avif` | wall mon | 3840 × 2000 | 302650 | `d7f2e08429995d86b3942cdd326368ed049e8724063a9c5af74c9ffbaaff305b` | `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png` |
 | `wall-mon-3840.webp` | wall mon | 3840 × 2000 | 573390 | `be2da8f1eb66409c219613c8515d6ec19cb9b0a97b44dbff95f567632beae3df` | `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png` |
+| `wall-book-mon-360.avif` | wall book mon | 360 × 450 | 8148 | `66a7f85c19fc9a10ab82c4bb8eaafce042978612964ceaf2bd22396263e8c4ef` | `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png` |
+| `wall-book-mon-360.webp` | wall book mon | 360 × 450 | 14252 | `3b53227b7c2e4a1356094f68909cd533dd4ce93f2c037b1bf012a1d6198bd9d5` | `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png` |
+| `wall-book-mon-390.avif` | wall book mon | 390 × 488 | 9431 | `cc7746665ffe116c8faa656144a97658bcb3ca18fd8f656a049d0d63b29d154b` | `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png` |
+| `wall-book-mon-390.webp` | wall book mon | 390 × 488 | 16346 | `1abea4ee89b55e6654a1818d43500656313e1c48798d4682921095ebc75923f0` | `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png` |
+| `wall-book-mon-720.avif` | wall book mon | 720 × 900 | 26402 | `4b7c80b014205526a68b641af6db3e9479c24f68d79e113c4580cba16761a5e0` | `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png` |
+| `wall-book-mon-720.webp` | wall book mon | 720 × 900 | 47164 | `5df2dc2eeda6e71fd5ec8b04aed0717924cb48dea8d9e854a908fe8d5d47a734` | `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png` |
+| `wall-book-mon-780.avif` | wall book mon | 780 × 975 | 30127 | `6fb4c825978d623e35be3e6a1bc0393c280dcdc0f3b11be72499a8b0b3e7764c` | `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png` |
+| `wall-book-mon-780.webp` | wall book mon | 780 × 975 | 54394 | `a65342b547aef2a4575366b0c2279d7ad76377745d41a39b0afacfd60b5f10bc` | `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png` |
+| `wall-book-mon-1080.avif` | wall book mon | 1080 × 1350 | 53147 | `13ab1bd23d1cc6ddc8d3019f8c7987e8934d40244587f4bbd9c9df320cb2425d` | `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png` |
+| `wall-book-mon-1080.webp` | wall book mon | 1080 × 1350 | 96328 | `dbc0b343e7738a0f4adbcb4397d0052de97129b0f216bd1ff90ad400870c0f9a` | `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png` |
+| `wall-book-mon-1170.avif` | wall book mon | 1170 × 1463 | 61209 | `f124514bf5ae6dc08ffd30af170021624ef1cadfa9b845f999a0b3de9ed7a524` | `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png` |
+| `wall-book-mon-1170.webp` | wall book mon | 1170 × 1463 | 111738 | `4c7cfc5ef7293241aabc2c1a8d20e5b06f4808305c0a920afdbad6ff7a418dfe` | `images/fal/round-4/MON/mon-topaz-hfv2-2.09x.png` |
 | `wall-first-night-1440.avif` | wall firstNight | 1440 × 750 | 52530 | `fbb56f077a7ac393d7940417d509750ebdb20829d078d1f7cd7b3319ffc4c6e4` | `images/fal/round-4/FIRSTNIGHT/firstnight-topaz-hfv2-1.94x.png` |
 | `wall-first-night-1440.webp` | wall firstNight | 1440 × 750 | 96030 | `60ce16f766d099736e3aa9a8be61db5f525fe224805875c54658744eb553cb6a` | `images/fal/round-4/FIRSTNIGHT/firstnight-topaz-hfv2-1.94x.png` |
 | `wall-first-night-1920.avif` | wall firstNight | 1920 × 1000 | 90143 | `2f5fd5799b661ad6d73dd15531ebf40fb193f74d57a3afedbcf800e2d03a611e` | `images/fal/round-4/FIRSTNIGHT/firstnight-topaz-hfv2-1.94x.png` |
@@ -441,6 +453,7 @@ WebP options: `{"quality":79,"effort":6,"preset":"photo","smartSubsample":true}`
 - Dimensions: 6554 × 2808
 - Full-size review: pending: Beni's gallery PR 2 sitting
 - wall-mon crop: 5391 × 2808 from (582, 0)
+- wall-book-mon crop: 2246 × 2808 from (3933, 0)
 
 - pen.dev · Generate · not recorded · 2026-11-12T18:20:37.872Z
   - Request: — · Seed: —

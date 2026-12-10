@@ -21,7 +21,9 @@ releases.
   fewer than four books, filtered or not, also keeps that Rack and its band at every width
   until a short wall is designed in a later pull request. Eleven landscape photographs were made
   for the wall, all ILLUSTRATIVE; their fal requests are the round-4 rows of
-  `docs/design/5-handoff/fal-provenance.jsonl`.
+  `docs/design/5-handoff/fal-provenance.jsonl`. Monday's book on the wall hangs the boards'
+  own frame of its landscape, the street of houses right of centre; under 1280 px the Rack
+  keeps the cover it shipped with.
 - **The next kickoff, in the band.** Over the wall the band prints the first coming match,
   and only when the league has set its kickoff exactly: the two names, the Brooklyn clock
   with "ET" and, where there is room, the stadium's own clock marked "local" and the

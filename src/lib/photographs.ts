@@ -73,12 +73,16 @@ export function getOpenedPhotograph(slot: Book): PhotographFiles | undefined {
   return wall && { ...wall, sources: [{ widths: [1440, 1920, 2880, 3840], sizes: '(min-width: 840px) max(100vw, calc(100vh * 1.92)), 100vw' }] }
 }
 
-/** A book's 4:5 photograph hung on the wall at `width` CSS px. The Second Night and The
- * Night Between hang their own photographs here; under 1280 px they keep the plates the
+// Monday hangs the boards' frame of its photograph on the wall, 77% across where the shipped
+// cover is cut at 51% (G1, G2a, G2b and G2c; cold-read finding 1's check).
+const wallBookNames: Partial<Record<Book, string>> = { mon: 'wall-book-mon' }
+
+/** A book's 4:5 photograph hung on the wall at `width` CSS px. Monday, The Second Night and
+ * The Night Between hang their own photographs here; under 1280 px they keep the plates the
  * shipped Rack gives them. */
 export function getWallBook(slot: Exclude<Book, 'quiet'>, width: number): PhotographFiles | undefined {
   if (!directory) return undefined
-  const name = wallNames[slot]
+  const name = wallBookNames[slot] ?? wallNames[slot]
   const shipped = slots[slot]
   const max = shipped?.name === name ? shipped.width : 1170
   const widths = max === 1170 ? [360, 390, 720, 780, 1080, 1170] : [360, 390, 720, 780, max]
