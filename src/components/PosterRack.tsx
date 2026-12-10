@@ -50,9 +50,38 @@ type RackProps = {
   onRegister?: () => void
 }
 
-type WallPair = { base: 0 | 1; files: [PhotographFiles | undefined, PhotographFiles | undefined] }
-const pair = (base: 0 | 1, first?: PhotographFiles, second?: PhotographFiles): WallPair =>
-  ({ base, files: base === 0 ? [first, second] : [second, first] })
+type Files = PhotographFiles | undefined
+/** Two elements: `base` is the one shown, the other is under it or over it. `ready` names the
+ *  photograph each element has decoded; `mixed` says the last render was a crossing. */
+type WallLayers = { base: 0 | 1; files: [Files, Files]; ready: [string?, string?]; mixed: boolean }
+
+function hang(kept: WallLayers, base: 0 | 1, first: Files, second: Files, mixed: boolean): WallLayers {
+  const files: [Files, Files] = base === 0 ? [first, second] : [second, first]
+  const ready = files.map((file, i) => file && kept.files[i]?.name === file.name ? kept.ready[i] : undefined) as WallLayers['ready']
+  const same = base === kept.base && mixed === kept.mixed && files.every((file, i) => file?.name === kept.files[i]?.name)
+    && ready.every((name, i) => name === kept.ready[i])
+  return same ? kept : { base, files, ready, mixed }
+}
+
+/** Where the two landscapes stand for the book at rest (`first`) and the next (`second`). */
+function layers(kept: WallLayers, first: Files, second: Files, mixed: boolean): WallLayers {
+  const other = (1 - kept.base) as 0 | 1
+  // The book at rest is the one shown: the other element takes the next book, unseen.
+  if (kept.files[kept.base]?.name === first?.name) return hang(kept, kept.base, first, second, mixed)
+  if (kept.files[other]?.name === first?.name) {
+    // A crossing that has just ended leaves the photograph it brought up as the one shown,
+    // and so does a step to a book whose photograph has already decoded.
+    if (kept.mixed || kept.ready[other] === first?.name) return hang(kept, other, first, second, mixed)
+    return mixed === kept.mixed ? kept : { ...kept, mixed }
+  }
+  // A step to any other book: its photograph loads in the other element, unseen, and the one
+  // shown stays until it has decoded. If it never does, the last landscape stays.
+  const files = [...kept.files] as WallLayers['files']
+  const ready = [...kept.ready] as WallLayers['ready']
+  files[other] = first
+  ready[other] = undefined
+  return { base: kept.base, files, ready, mixed }
+}
 
 /**
  * The wall's two landscapes (G7-2). `first` is the book at rest; `second` is the next book's,
@@ -60,22 +89,23 @@ const pair = (base: 0 | 1, first?: PhotographFiles, second?: PhotographFiles): W
  * wall-run.glsl does, `mix(photoA, photoB, smoothstep(cross))`, by the upper one's opacity
  * alone, so the dissolve needs no WebGL. The two elements never swap places or remount: when
  * the crossing ends, the photograph that came up is the one at rest, and the other element
- * takes the book after it. A step to any other book changes the resting element's sources in
- * place, so the old photograph stays until the new one has loaded and the wall never blinks.
+ * takes the book after it. A step to any other book loads its photograph in the element that
+ * is not shown, and the wall changes only once it has decoded, so the wall never blinks: not
+ * on a slow load, not on a failed one, and not when the reader steps again before it arrives.
  */
 export function WallPhotographs({ first, second, mix }: { first?: PhotographFiles; second?: PhotographFiles; mix?: number }) {
-  const [kept, setKept] = useState<WallPair>(() => pair(0, first, second))
-  let now = kept
-  const other = (1 - kept.base) as 0 | 1
-  if (kept.files[kept.base]?.name !== first?.name) now = pair(kept.files[other]?.name === first?.name ? other : kept.base, first, second)
-  else if (kept.files[other]?.name !== second?.name) now = pair(kept.base, first, second)
+  const [kept, setKept] = useState<WallLayers>(() => hang({ base: 0, files: [undefined, undefined], ready: [], mixed: false }, 0, first, second, mix !== undefined))
+  const now = layers(kept, first, second, mix !== undefined)
   if (now !== kept) setKept(now)
   const share = mix ?? 0
+  const decoded = (i: 0 | 1, name: string) => () => setKept(at => at.files[i]?.name !== name || at.ready[i] === name ? at
+    : { ...at, ready: (i === 0 ? [name, at.ready[1]] : [at.ready[0], name]) as WallLayers['ready'] })
   return <div className="wall-photographs" style={mix === undefined ? undefined : { '--wall-mix': share } as CSSProperties}>
     {now.files.map((files, i) => files && <div key={i} className="wall-photograph"
       data-showing={i === now.base || mix !== undefined ? '' : undefined}
       style={i === 0 ? undefined : { opacity: now.base === 1 ? 1 - share : share }}>
-      <Photograph files={files} className="wall-picture" priority={i === now.base} />
+      <Photograph files={files} className="wall-picture" priority={i === now.base || files.name === first?.name}
+        onReady={decoded(i as 0 | 1, files.name)} />
     </div>)}
   </div>
 }

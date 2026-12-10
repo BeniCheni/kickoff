@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { photographUrl, type PhotographFiles } from '../lib/photographs'
 
-export function Photograph({ files, caption, priority = false, onError, className = 'photograph-picture' }: {
-  files: PhotographFiles; caption?: string; priority?: boolean; onError?: () => void; className?: string
+/** `onReady` is told once the picture has loaded and decoded, so a caller can keep another
+ *  photograph on screen until this one can be shown without a blank. */
+export function Photograph({ files, caption, priority = false, onError, onReady, className = 'photograph-picture' }: {
+  files: PhotographFiles; caption?: string; priority?: boolean; onError?: () => void; onReady?: () => void; className?: string
 }) {
   const [failed, setFailed] = useState<string>()
   const imageRef = useRef<HTMLImageElement>(null)
@@ -11,11 +13,22 @@ export function Photograph({ files, caption, priority = false, onError, classNam
     onError?.()
   }, [files.name, onError])
 
+  const ready = useCallback(() => {
+    const image = imageRef.current
+    if (!image || !onReady) return
+    const shown = () => { if (imageRef.current === image) onReady() }
+    if (typeof image.decode !== 'function') { shown(); return }
+    // decode() can reject when the browser picks another source mid-way; a loaded image is
+    // still a decoded one by then.
+    image.decode().then(shown, () => { if (image.complete && image.naturalWidth > 0) shown() })
+  }, [onReady])
+
   useEffect(() => {
-    // A server-rendered image can fail before React attaches its error handler.
+    // A server-rendered or cached image can finish before React attaches its handlers.
     const image = imageRef.current
     if (image?.complete && image.naturalWidth === 0) fail()
-  }, [fail])
+    else if (image?.complete) ready()
+  }, [fail, ready])
 
   if (failed === files.name) return null
   const fallback = files.sources[files.sources.length - 1]!
@@ -28,7 +41,7 @@ export function Photograph({ files, caption, priority = false, onError, classNam
         srcSet={fallback.widths.map(width => photographUrl(files, width, 'webp') + ' ' + width + 'w').join(', ')}
         sizes={fallback.sizes} width={files.width} height={files.height} alt=""
         fetchPriority={priority ? 'high' : undefined} loading={priority ? 'eager' : 'lazy'} decoding={priority ? undefined : 'async'}
-        onError={fail} />
+        onError={fail} onLoad={ready} />
     </picture>
     {caption && <small className="photograph-caption" data-photograph-scrim>{caption}</small>}
   </>

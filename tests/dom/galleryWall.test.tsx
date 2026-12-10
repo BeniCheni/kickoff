@@ -104,6 +104,8 @@ it('hangs The Second Night in its own photograph on the wall', () => {
     fireEvent.click(view.container.querySelectorAll('.rack-marker')[week.indexOf(second)]!)
     expect(slide.getAttribute('data-position')).toBe('center')
     expect(slide.querySelector('picture')!.getAttribute('data-photograph')).toBe('second-night')
+    // Its landscape takes the wall once it has decoded.
+    fireEvent.load(view.container.querySelector('picture[data-photograph="wall-second-night"] img')!)
     expect(view.container.querySelector('.wall-photograph[data-showing] picture')!.getAttribute('data-photograph')).toBe('wall-second-night')
   } finally { restore() }
 })
@@ -113,7 +115,7 @@ it('dissolves the wall between two photographs that never remount (G7-2)', () =>
   const mon = files('mon'), tue = files('firstNight'), thu = files('europa'), sat = files('sat'), sun = files('sun')
   const view = render(<WallPhotographs first={mon} second={tue} />)
   const layers = () => [...view.container.querySelectorAll<HTMLElement>('.wall-photograph')]
-  const state = () => layers().map(el => [el.querySelector('picture')!.dataset.photograph, el.style.opacity, el.dataset.showing])
+  const state = () => layers().map(el => [el.querySelector('picture')?.dataset.photograph ?? null, el.style.opacity, el.dataset.showing])
   const [lower, upper] = layers()
   expect(state()).toEqual([[mon.name, '', ''], [tue.name, '0', undefined]])
   // Half way: the next book's photograph is half up, over the first at full strength.
@@ -129,9 +131,52 @@ it('dissolves the wall between two photographs that never remount (G7-2)', () =>
   expect(state()).toEqual([[thu.name, '', ''], [tue.name, '0.75', '']])
   view.rerender(<WallPhotographs first={thu} second={sat} />)
   expect(state()).toEqual([[thu.name, '', ''], [sat.name, '0', undefined]])
-  // A step to a book that was not waiting changes the resting element's sources in place,
-  // so its old photograph stays until the new one has loaded.
+  // A step to a book that was not waiting loads its photograph in the element that is not
+  // shown. Until it has decoded, the wall keeps the landscape it has.
   view.rerender(<WallPhotographs first={sun} second={mon} />)
-  expect(state()).toEqual([[sun.name, '', ''], [mon.name, '0', undefined]])
+  expect(state()).toEqual([[thu.name, '', ''], [sun.name, '0', undefined]])
   expect(layers()).toEqual([lower, upper])
+})
+
+const image = (view: ReturnType<typeof render>, name: string) =>
+  view.container.querySelector<HTMLImageElement>(`picture[data-photograph="${name}"] img`)!
+
+it('keeps the decoded landscape until the one chosen decodes, through a failure and a second step', () => {
+  const files = (name: string) => getWallPhotograph(name as never)!
+  const mon = files('mon'), tue = files('firstNight'), wed = files('secondNight'), fri = files('fri'), sat = files('sat'), sun = files('sun')
+  const view = render(<WallPhotographs first={mon} second={tue} />)
+  const layers = () => [...view.container.querySelectorAll<HTMLElement>('.wall-photograph')]
+  const shown = () => layers().filter(el => el.dataset.showing !== undefined)
+    .map(el => [el.querySelector('picture')?.dataset.photograph ?? null, el.style.opacity || '1'])
+  fireEvent.load(image(view, mon.name))
+  expect(shown()).toEqual([[mon.name, '1']])
+  // Friday is chosen from its marker. Its photograph is slow: Monday stays on the wall, and
+  // Friday waits unseen, at full priority.
+  view.rerender(<WallPhotographs first={fri} second={sat} />)
+  expect(shown()).toEqual([[mon.name, '1']])
+  expect(image(view, fri.name).getAttribute('fetchpriority')).toBe('high')
+  expect(layers()[1]!.style.opacity).toBe('0')
+  // It decodes, and only then is it the wall.
+  fireEvent.load(image(view, fri.name))
+  expect(shown()).toEqual([[fri.name, '1']])
+  // A step to Sunday, then to Wednesday before Sunday arrives: Friday stays throughout, and
+  // Sunday, overtaken, is never shown.
+  view.rerender(<WallPhotographs first={sun} second={mon} />)
+  expect(shown()).toEqual([[fri.name, '1']])
+  view.rerender(<WallPhotographs first={wed} second={tue} />)
+  expect(shown()).toEqual([[fri.name, '1']])
+  expect(view.container.querySelector(`picture[data-photograph="${sun.name}"]`)).toBeNull()
+  // Wednesday's photograph fails to load. The wall keeps Friday's rather than going blank.
+  fireEvent.error(image(view, wed.name))
+  expect(shown()).toEqual([[fri.name, '1']])
+  // A step to Saturday, which decodes, takes the wall as usual.
+  view.rerender(<WallPhotographs first={sat} second={sun} />)
+  fireEvent.load(image(view, sat.name))
+  expect(shown()).toEqual([[sat.name, '1']])
+  // Stepping back to the book shown cancels nothing it needs: the other element takes the
+  // next book again.
+  view.rerender(<WallPhotographs first={sun} second={mon} />)
+  view.rerender(<WallPhotographs first={sat} second={sun} />)
+  expect(shown()).toEqual([[sat.name, '1']])
+  expect(layers().map(el => el.querySelector('picture')?.dataset.photograph)).toContain(sun.name)
 })
