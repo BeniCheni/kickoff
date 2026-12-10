@@ -955,6 +955,61 @@ lines below are kept as planned and marked where they changed.
   shell. 25-6 and 25-7: the count rule's pin and the seven unpinned parts of the fix round.
 - *Review:* all six passes.
 - *Rollback:* disable the ruleset (a settings act, Beni's).
+- *Landed, the elenchus half (Beni, Thu 10 Dec 2026, 1:08:26 PM EST):* elenchus PR 12, "Sprint 5: what
+  the gate must hold before an adopter's main trusts it", landed as squash `7291b4d` (one parent,
+  `9daa76e`; its tree is the reviewed head `584e3ab`'s). Twenty-nine commits, each by `Claude
+  <noreply@anthropic.com>`; the sensitive tier, all six passes with a seat record on each, two fix
+  rounds, no executor. `package.json` still says `0.0.0`, and elenchus has no tag or release. The
+  cycle's prompts and results are in
+  [`review-loop-sprint-5-build-prompt.md`](review-loop-sprint-5-build-prompt.md) and
+  [`review-loop-sprint-5-review-prompt.md`](review-loop-sprint-5-review-prompt.md); the rulings are
+  under "Rulings received" ("The elenchus half of Sprint 5"). Pass 3 is
+  [comment 7592546496](https://github.com/BeniCheni/elenchus/pull/12#issuecomment-7592546496).
+- *Carried by PR 12, by the ids in ruling 2* ("elenchus blockers PR, then Kickoff (Recommended)"),
+  *as its body accounts for them* (the commits are the body's, in `elenchus`):
+  - 13: `9c7e86c`, `54ee381`, `09ae60c`, `28cf460`, `78fde25`, `584e3ab`. 14: `c223044`, `1fc61c4`.
+    15: `c223044`.
+  - 25-1 to 25-4: `0a2fc51`, `e7294e4`, `ffc8137`, `631f55e`, `5d51645`, `3a9acf3`. Separate push URLs
+    (Amendment 2) are moot for the tag, since nothing in the block pushes.
+  - 25-15: `4efc9a3`, `a15e207`, `d81dd6a`.
+  - The eight follow-ups from #438 (the plan's "From 2, 4 to 9 and 13"), named F2, F4, F5, F6, F7,
+    F8, F9 and F13 in PR 12: F2 `4dd1916`, `c647c76`; F4 `4dd1916`; F5 `4dd1916`, `bdc7c21`,
+    `0350d99`; F6 `4efc9a3`, `a15e207`, `40d67bf`; F7 `4efc9a3`, `7df627f`; F8 `4dd1916`, `c223044`,
+    `d2a36fc`, `1fc61c4`, `d6f3ecd`; F9 `4efc9a3`; F13 `4dd1916`, `5b73478`, `7df627f`.
+  - Of these, F13's and F8's ruling carry (`finding_flow.carry_every_id`) and F5's required coverage
+    are opt-in, on in `examples/kickoff.elenchus.json`; the others are default-on. F4 also settles
+    the id half of 25-31, which the build brief left to a later sprint; the rest of 25-31 is
+    untouched.
+- *Sent to a later elenchus sprint by ruling 2:* Grok prep (6, with A7), trailer order (8), the
+  tests of 25-31 and 25-32, A6 and A7, 25-5 to 25-7, and the App-id binding. Ruling 2 names neither
+  7 (the vendor check) nor 12 (a rule for `.github/workflows/` paths), which "Carried from Sprint
+  3's Pass 1" above still lists; PR 12 delivers neither ([comment 7560522710](https://github.com/BeniCheni/elenchus/pull/12#issuecomment-7560522710) says it delivers the A to E
+  blocker subset).
+- *What Kickoff's half writes:* `handoff.merge_args` in `.elenchus.json`, and no `merge_command`.
+  PR 12 makes `handoff` refuse `merge_command`, with or without `merge_args` beside it, and names
+  the replacement in the refusal. It was finding 2 of Pass 2.5's synthesis
+  ([comment 7566871500](https://github.com/BeniCheni/elenchus/pull/12#issuecomment-7566871500), "partly resolved"), fixed in round two by `3a9acf3`
+  ([comment 7574072095](https://github.com/BeniCheni/elenchus/pull/12#issuecomment-7574072095)). The example's line is
+  `"merge_args": ["--squash", "--match-head-commit", "{head}", "--subject", "{merge_message}",
+  "--body", "{merge_body}"]`, one argument to an entry; `handoff` writes `gh pr merge <pr> --repo
+  <repo>` itself. Kickoff's `main` (`b18dac1`) has no `handoff` yet, so nothing there migrates.
+- *elenchus follow-ups from PR 12:* one is filed, three are not, and this records PR files none.
+  - **Finding 12 (filed).** An empty path in the default tip's tree list passes as no
+    `.elenchus.json` (`src/authorize.ts:149-153`; should-fix, nonblocking, reproduced only on a
+    synthetic response). Pass 2.5's re-read, [comment 7591138909](https://github.com/BeniCheni/elenchus/pull/12#issuecomment-7591138909); Beni ruled "Defer, file an issue
+    (Recommended)" ([comment 7592546496](https://github.com/BeniCheni/elenchus/pull/12#issuecomment-7592546496)). Filed as https://github.com/BeniCheni/elenchus/issues/13.
+  - **`status` follows pass order and reads neither a record's verdict nor its `next_route` (not
+    filed).** After a synthesis whose verdict was "Mergeable after fixes", `status` named Pass 3,
+    not the builder. From the Planner's check of Pass 2.5 on Wed 9 Dec 2026, not from a comment on
+    PR 12.
+  - **`reviewCompare` reads an unresolved SHA from the words "Not Found" and "No common ancestor"
+    (`src/load.ts:415`) (not filed).** It turns a failed compare into an unresolved SHA, which
+    `check` fails on. Left unchanged as outside the findings: [comment 7563336891](https://github.com/BeniCheni/elenchus/pull/12#issuecomment-7563336891) (finding 5, "Limits")
+    and [comment 7574072095](https://github.com/BeniCheni/elenchus/pull/12#issuecomment-7574072095) (finding 11, "What it costs").
+  - **A read's status from `gh api --include` (not filed; an option, not a request).** Round two
+    offers it, "as a change of its own", if the 404 control is wanted back. Beni accepted the
+    tree-list lookup instead ([comment 7592546496](https://github.com/BeniCheni/elenchus/pull/12#issuecomment-7592546496)), and nobody has asked for the 404: [comment 7574072095](https://github.com/BeniCheni/elenchus/pull/12#issuecomment-7574072095)
+    (finding 11).
 
 **Sprint 6 onward — headless dispatch, one vendor per sprint.**
 - Claude Code first: it has the best observability (S2), and S1 proves it can start the skill.
@@ -2065,6 +2120,59 @@ for Cursor (S7).
     session (Recommended)".
   - **Landing.** Beni squash-merged #438 as `2d29d8f` at 11:25 AM EST and tagged v0.6.1, the number
     that "v0.6.1 in round two (Recommended)" had set.
+- **The elenchus half of Sprint 5 (Beni, Mon 7 to Thu 10 Dec 2026, on the Planner's cards and
+  questions).** elenchus PR 12's six passes. Each label is Beni's, word for word. Every card label was
+  the Planner's recommendation, and says so with "(Recommended)"; the two answers without that mark,
+  "Fable, clear" and "Post it from here", answer questions of the Planner's, not cards. The record
+  is PR 12's [Pass 3](https://github.com/BeniCheni/elenchus/pull/12#issuecomment-7592546496).
+  - **Mon 7 Dec, about 11:30 AM EST, the Planner's card.** On the gate's scope: "Tier 3 by records,
+    rest by tier (Recommended)". `authorize` posts after Pass 3 on Tier 3; `sync.yml` posts on its own
+    head for Tier 0 (D2); the tier workflow (`pull_request_target`, never checking out PR code)
+    posts for Tiers 1 and 2 after computing the tier from `main`'s list, ignoring labels, and those
+    two stay as unproven as today. On the sprint's shape: "elenchus blockers PR, then Kickoff
+    (Recommended)" (ruling 2). An elenchus sensitive PR carries the gate blockers only (13, 14, 15,
+    25-1 to 25-4, 25-15, the eight #438 follow-ups), then Kickoff's Tier 3 PR (the pin bump, the gate
+    configuration, `sync.yml`, the tier post, the Tier 3 list, the skill, the canary). Grok prep,
+    trailer order, the 25-31 and 25-32 tests, A6 and A7, 25-5 to 25-7 and the App-id binding go to a
+    later elenchus sprint. On the seat token: "Yes, in Sprint 5 (Recommended)". Beni creates a
+    Kickoff-only fine-grained token (Contents and Pull requests write; no access to Administration,
+    Workflows or Commit statuses), and seats get it through `prep --seat-keychain-service`. On the
+    sync post: "GitHub's app-token action (Recommended)". `sync.yml` mints an installation token with
+    `actions/create-github-app-token`, pinned by SHA, and posts one status with `gh api` after its
+    own data-only path check; the Tier 1 and 2 post reuses the same step.
+  - **Mon 7 Dec, about 12:16 PM EST, the Planner's question** "Is the Fable share clear to start the
+    build on Fable 5.2 high?": "Fable, clear". The build starts on `claude-fable-5-2` at `high`, so
+    the pre-read on `claude-opus-5-5` at `xhigh` is due.
+  - **Mon 7 Dec, about 8:15 PM EST, the Planner's card.** On F8's no-commits rule: "Widen: any
+    non-writing pass (Recommended)". The rule holds a pass whose `seat_kind` is `read-only` or `none`.
+    The build brief's reading of Kickoff's Pass 3 as a case for it was the Planner's error (Pass 3 is
+    `none`); the builder's `d2a36fc` is the change.
+  - **Tue 8 Dec, about 10:30 PM EST, the Planner's card** "Do the seven commits stand?": "Stand, as
+    disclosed (Recommended)". The seven commits `5b73478` to `09ae60c`, built by a second Claude
+    Code session on `claude-opus-5-5` at `xhigh` that received the pre-read's note instead of the
+    builder, stay as they are. No revert; the body's disclosure is the record.
+  - **Wed 9 Dec, about 12:48 PM EST, the Planner's question** "Shall I post Pass 1's comment
+    unchanged with gh from here?": "Post it from here". Pass 1's own `gh` had returned 403, so the
+    Planner posted its saved file unchanged as comment 7560522710.
+  - **Thu 10 Dec, about 10:58 AM EST, the Planner's card, Pass 3.** On finding 11, the tree-list
+    lookup in place of the 404 control the round-two prompt asked for: "Accept (Recommended)". On
+    finding 12: "Defer, file an issue (Recommended)", to a later elenchus sprint, filed as
+    https://github.com/BeniCheni/elenchus/issues/13. On merging PR 12 at `584e3ab` once his Pass 3 record is posted: "Yes
+    (Recommended)".
+  - **About 11:17 AM EST, in chat:** "Post it from here", and the Planner posted Pass 3.
+  - **Landing.** Beni squash-merged PR 12 as `7291b4d` at 1:08:26 PM EST on Thu 10 Dec. Its tree is
+    the reviewed head `584e3ab`'s, and push CI passed on attempt 1. No version, tag or release came
+    with it.
+  - **The Planner's two resolutions** (from `planning-rulings.md`, "Planner resolutions"; not put to
+    Beni, so not his rulings). The `kickoff/360` ruleset does not require branches to be up to
+    date: the scheduled sync moves `main` most days, #442's Pass 3 had to re-pin across one
+    (`d7e70e8`), and a strict ruleset would void every standing authorization at each sync. And the
+    `kickoff/360` ruleset covers `main` only, not `overhaul/second-edition`.
+  - **Beni's four acts before Kickoff's live part** (from `planning-rulings.md`, "Beni's acts
+    before Kickoff's live part"; the Planner's list of what he does, so not rulings): install the
+    elenchus App on `BeniCheni/kickoff`; create the Kickoff seat token and its Keychain item; create
+    an Actions environment restricted to `main` that holds the App's key (and id); apply the
+    `kickoff/360` ruleset, and disable it to roll back.
 
 D4 is withdrawn, and D12 is Pilot (17 Nov).
 
