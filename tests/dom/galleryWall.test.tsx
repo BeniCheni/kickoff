@@ -110,6 +110,9 @@ it('hangs The Second Night in its own photograph on the wall', () => {
   } finally { restore() }
 })
 
+const image = (view: ReturnType<typeof render>, name: string) =>
+  view.container.querySelector<HTMLImageElement>(`picture[data-photograph="${name}"] img`)!
+
 it('dissolves the wall between two photographs that never remount (G7-2)', () => {
   const files = (name: string) => getWallPhotograph(name as never)!
   const mon = files('mon'), tue = files('firstNight'), thu = files('europa'), sat = files('sat'), sun = files('sun')
@@ -117,6 +120,9 @@ it('dissolves the wall between two photographs that never remount (G7-2)', () =>
   const layers = () => [...view.container.querySelectorAll<HTMLElement>('.wall-photograph')]
   const state = () => layers().map(el => [el.querySelector('picture')?.dataset.photograph ?? null, el.style.opacity, el.dataset.showing])
   const [lower, upper] = layers()
+  // On a page the next book's photograph has decoded during the hold, before any crossing.
+  fireEvent.load(image(view, mon.name))
+  fireEvent.load(image(view, tue.name))
   expect(state()).toEqual([[mon.name, '', ''], [tue.name, '0', undefined]])
   // Half way: the next book's photograph is half up, over the first at full strength.
   view.rerender(<WallPhotographs first={mon} second={tue} mix={.5} />)
@@ -127,6 +133,7 @@ it('dissolves the wall between two photographs that never remount (G7-2)', () =>
   expect(state()).toEqual([[thu.name, '', undefined], [tue.name, '1', '']])
   expect(layers()).toEqual([lower, upper])
   // The next crossing fades the upper one out over the lower: the same mix, the other way up.
+  fireEvent.load(image(view, thu.name))
   view.rerender(<WallPhotographs first={tue} second={thu} mix={.25} />)
   expect(state()).toEqual([[thu.name, '', ''], [tue.name, '0.75', '']])
   view.rerender(<WallPhotographs first={thu} second={sat} />)
@@ -137,9 +144,6 @@ it('dissolves the wall between two photographs that never remount (G7-2)', () =>
   expect(state()).toEqual([[thu.name, '', ''], [sun.name, '0', undefined]])
   expect(layers()).toEqual([lower, upper])
 })
-
-const image = (view: ReturnType<typeof render>, name: string) =>
-  view.container.querySelector<HTMLImageElement>(`picture[data-photograph="${name}"] img`)!
 
 it('keeps the decoded landscape until the one chosen decodes, through a failure and a second step', () => {
   const files = (name: string) => getWallPhotograph(name as never)!
@@ -179,4 +183,43 @@ it('keeps the decoded landscape until the one chosen decodes, through a failure 
   view.rerender(<WallPhotographs first={sat} second={sun} />)
   expect(shown()).toEqual([[sat.name, '1']])
   expect(layers().map(el => el.querySelector('picture')?.dataset.photograph)).toContain(sun.name)
+})
+
+it('holds the decoded landscape through an automatic crossing until the next one decodes', () => {
+  // Cold read finding 4, the crossing's half: the end of a crossing is not a decode.
+  const files = (name: string) => getWallPhotograph(name as never)!
+  const wed = files('secondNight'), thu = files('europa'), fri = files('fri'), sat = files('sat')
+  const view = render(<WallPhotographs first={wed} second={thu} />)
+  const layers = () => [...view.container.querySelectorAll<HTMLElement>('.wall-photograph')]
+  const shown = () => layers().filter(el => el.dataset.showing !== undefined)
+    .map(el => [el.querySelector('picture')?.dataset.photograph ?? null, el.style.opacity || '1'])
+  fireEvent.load(image(view, wed.name))
+  // Thursday's landscape is slow. The crossing runs without it, and nothing is mixed in.
+  view.rerender(<WallPhotographs first={wed} second={thu} mix={.5} />)
+  expect(shown()).toEqual([[wed.name, '1']])
+  expect(layers()[1]!.style.opacity).toBe('0')
+  // The crossing ends on Thursday. Wednesday's is still the wall, and Thursday's still loads.
+  view.rerender(<WallPhotographs first={thu} second={fri} />)
+  expect(shown()).toEqual([[wed.name, '1']])
+  expect(image(view, thu.name)).not.toBeNull()
+  // It decodes, and only then is it the wall; the element under it takes Friday.
+  fireEvent.load(image(view, thu.name))
+  expect(shown()).toEqual([[thu.name, '1']])
+  expect(layers().map(el => el.querySelector('picture')?.dataset.photograph)).toEqual([fri.name, thu.name])
+  // The other way up: Thursday's is the upper element, and a crossing fades it out over
+  // Friday's. Friday's has not decoded, so Thursday's stays at full strength through the
+  // crossing and the settle.
+  view.rerender(<WallPhotographs first={thu} second={fri} mix={.75} />)
+  expect(shown()).toEqual([[thu.name, '1']])
+  view.rerender(<WallPhotographs first={fri} second={sat} />)
+  expect(shown()).toEqual([[thu.name, '1']])
+  // Friday's fails. The wall keeps Thursday's through the next crossing too, and takes
+  // Saturday's once it has decoded.
+  fireEvent.error(image(view, fri.name))
+  view.rerender(<WallPhotographs first={fri} second={sat} mix={.5} />)
+  expect(shown()).toEqual([[thu.name, '1']])
+  view.rerender(<WallPhotographs first={sat} second={wed} />)
+  expect(shown()).toEqual([[thu.name, '1']])
+  fireEvent.load(image(view, sat.name))
+  expect(shown()).toEqual([[sat.name, '1']])
 })
