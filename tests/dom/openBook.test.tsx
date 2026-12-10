@@ -1,0 +1,190 @@
+import { afterEach, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render } from '@testing-library/react'
+import App from '../../src/App'
+import { FixturesPage } from '../../src/components/FixturesPage'
+import { BY_DATE, META } from '../../src/lib/fixtures'
+import { bookDateLine, bookWeek, catalogueNumber, COVER_LIBRARY, posterBooks } from '../../src/lib/lensSelectors'
+import { COMPETITION_KEYS } from '../../src/lib/competitions'
+import { addDays, bookCalendar, fixtureTimes } from '../../src/lib/time'
+import { SPECIMEN_MONDAY } from './specimenSnapshot'
+import { popKeeping, popTo, primeClock, wideWindow } from './rig'
+
+vi.mock('../../src/data/fixtures.json', async () => ({ default: (await import('./specimenSnapshot')).specimenSnapshot([0]).fixtures }))
+vi.mock('../../src/data/meta.json', async () => ({ default: (await import('./specimenSnapshot')).specimenSnapshot([0]).meta }))
+
+const books = posterBooks(bookWeek(SPECIMEN_MONDAY, BY_DATE, META.window), new Set(COMPETITION_KEYS))
+const tuesday = addDays(SPECIMEN_MONDAY, 1)
+const sunday = addDays(SPECIMEN_MONDAY, 6)
+const URL = '/?date=' + SPECIMEN_MONDAY
+
+let undo: (() => void)[] = []
+afterEach(() => { cleanup(); for (const step of undo.reverse()) step(); undo = [] })
+
+function page(url = URL) {
+  window.history.replaceState(null, '', url)
+  const view = render(<FixturesPage today={SPECIMEN_MONDAY} lens="poster" motion="off" />)
+  const spine = (date: string) => view.container.querySelector<HTMLButtonElement>(`.book-spine[data-date="${date}"]`)!
+  const opened = () => view.container.querySelector<HTMLElement>('.opened-book')
+  const push = vi.spyOn(window.history, 'pushState')
+  const back = vi.spyOn(window.history, 'back')
+  undo.push(() => { push.mockRestore(); back.mockRestore() })
+  return { view, spine, opened, push, back }
+}
+
+it('opening adds exactly one history entry and no URL parameter', () => {
+  const { spine, opened, push } = page('/?only=ucl,pl&date=' + SPECIMEN_MONDAY + '&lens=poster#foot')
+  const href = window.location.href
+  const length = window.history.length
+  fireEvent.click(spine(tuesday))
+  expect(opened()).not.toBeNull()
+  expect(push).toHaveBeenCalledTimes(1)
+  expect(push).toHaveBeenCalledWith({ kickoffBook: tuesday }, '', '/?only=ucl,pl&date=' + SPECIMEN_MONDAY + '&lens=poster#foot')
+  expect(window.history.length).toBe(length + 1)
+  expect(window.location.href).toBe(href)
+  // Another volume is the same entry, not a second one.
+  fireEvent.click(spine(sunday))
+  expect(opened()!.querySelector('[data-week-date]')!.getAttribute('data-week-date')).toBe(sunday)
+  expect(push).toHaveBeenCalledTimes(1)
+  expect(window.history.length).toBe(length + 1)
+  expect(window.history.state).toEqual({ kickoffBook: sunday })
+  expect(window.location.href).toBe(href)
+})
+
+it('Back closes the book at the same URL and gives focus back to what opened it', () => {
+  const { spine, opened, back } = page()
+  const href = window.location.href
+  spine(tuesday).focus()
+  fireEvent.click(spine(tuesday))
+  expect(document.activeElement).toBe(opened()!.querySelector('.this-volume h2'))
+  // The browser's Back: the entry under the book's, which has the same URL and no book.
+  act(() => popTo(URL))
+  expect(opened()).toBeNull()
+  expect(window.location.href).toBe(href)
+  expect(document.activeElement).toBe(spine(tuesday))
+  // The page did not ask for a second traversal.
+  expect(back).not.toHaveBeenCalled()
+})
+
+it('the back line and Escape close it as Back does, taking the entry with them', () => {
+  const { spine, opened, back, push } = page()
+  fireEvent.click(spine(tuesday))
+  fireEvent.click(opened()!.querySelector('.book-back')!)
+  expect(opened()).toBeNull()
+  expect(back).toHaveBeenCalledTimes(1)
+  expect(document.activeElement).toBe(spine(tuesday))
+  // The Back it asked for arrives: nothing more happens, and nothing is pushed.
+  act(() => popTo(URL))
+  expect(opened()).toBeNull()
+  expect(push).toHaveBeenCalledTimes(1)
+
+  fireEvent.click(spine(sunday))
+  expect(push).toHaveBeenCalledTimes(2)
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+  expect(opened()).toBeNull()
+  expect(back).toHaveBeenCalledTimes(2)
+  expect(document.activeElement).toBe(spine(sunday))
+  expect(window.location.pathname + window.location.search).toBe(URL)
+})
+
+it('Forward to the book’s entry opens it again, and an entry for a book this week lacks is cleared', () => {
+  const { spine, opened, push } = page()
+  fireEvent.click(spine(tuesday))
+  act(() => popTo(URL))
+  expect(opened()).toBeNull()
+  act(() => { window.history.replaceState({ kickoffBook: tuesday }, '', URL); popKeeping(URL) })
+  expect(opened()!.querySelector('[data-week-date]')!.getAttribute('data-week-date')).toBe(tuesday)
+  expect(push).toHaveBeenCalledTimes(1)
+  act(() => popTo(URL))
+  expect(opened()).toBeNull()
+  // With no opener to return to, focus goes to the book's spine.
+  expect(document.activeElement).toBe(spine(tuesday))
+  act(() => { window.history.replaceState({ kickoffBook: '1999-01-01', other: 1 }, '', URL); popKeeping(URL) })
+  expect(opened()).toBeNull()
+  expect(window.history.state).toEqual({ other: 1 })
+})
+
+it('a page that loads on the book’s entry shows it open; a Step 0 link has no such entry', () => {
+  window.history.replaceState({ kickoffBook: sunday }, '', URL)
+  const view = render(<FixturesPage today={SPECIMEN_MONDAY} lens="poster" motion="off" />)
+  expect(view.container.querySelector('.opened-book [data-week-date]')!.getAttribute('data-week-date')).toBe(sunday)
+  cleanup()
+  window.history.replaceState(null, '', URL)
+  expect(render(<FixturesPage today={SPECIMEN_MONDAY} lens="poster" motion="off" />).container.querySelector('.opened-book')).toBeNull()
+})
+
+it('locks the page behind the open book and leaves the band in reach', () => {
+  const { view, spine, opened } = page()
+  // The closed filter drawer is inert on its own account, before and after.
+  const before = [...view.container.querySelectorAll('[inert]')]
+  fireEvent.click(spine(tuesday))
+  const host = opened()!.parentElement!
+  const rest = [...host.parentElement!.children].filter(node => node !== host)
+  expect(rest.length).toBeGreaterThan(3)
+  expect(rest.every(node => node.hasAttribute('inert'))).toBe(true)
+  expect(host.hasAttribute('inert')).toBe(false)
+  expect(document.documentElement.hasAttribute('data-book-open')).toBe(true)
+  fireEvent.click(opened()!.querySelector('.book-back')!)
+  expect([...view.container.querySelectorAll('[inert]')]).toEqual(before)
+  expect(document.documentElement.hasAttribute('data-book-open')).toBe(false)
+})
+
+it('prints the plaque from the book: back line, title, date line, heading, every row, imprint', () => {
+  const { spine, opened } = page()
+  fireEvent.click(spine(sunday))
+  const book = books.find(item => item.date === sunday)!
+  const plaque = opened()!.querySelector<HTMLElement>('.book-plaque')!
+  const [title, tagline] = COVER_LIBRARY[book.slot]
+  expect(plaque.querySelector('.book-title')!.textContent).toBe(title)
+  expect(plaque.getAttribute('aria-labelledby')).toBe(plaque.querySelector('.book-title')!.id)
+  expect(plaque.querySelector('.book-tagline')!.textContent).toBe(tagline)
+  const line = bookDateLine(book.date, book.shown, book.closed)
+  expect(plaque.querySelector('.plaque-head .book-date')!.textContent).toContain(line.date)
+  expect(plaque.querySelector('.plaque-head .book-date')!.textContent).toContain(line.ending)
+  expect([...plaque.querySelectorAll('.this-volume > *')].map(part => part.textContent)).toEqual(['— THIS VOLUME', bookCalendar(sunday).weekday])
+  // The back line names another book of the week, by its own count and title.
+  expect(plaque.querySelector('.book-back')!.textContent).toMatch(/^‹ \w+ the \d+(st|nd|rd|th) · \d+ match(es)? · in /)
+  const rows = [...plaque.querySelectorAll<HTMLElement>('.plaque-scroll [data-fixture-id]')]
+  expect(rows.map(row => row.dataset.fixtureId)).toEqual(book.shown.map(fixture => fixture.id))
+  // A row's Brooklyn clock is the fixture's instant, in pitch, and prints no "ET".
+  rows.forEach((row, i) => {
+    const clock = row.querySelector<HTMLElement>('.fixture-clock')!
+    expect(clock.textContent).toContain(fixtureTimes(book.shown[i]!.kickoffUtc, book.shown[i]!.venueTz).brooklyn.time)
+    expect(clock.textContent).not.toMatch(/ET/)
+    expect(clock.dataset.voice).toBe('pitch')
+  })
+  expect(plaque.querySelector('.plaque-scroll')!.getAttribute('tabindex')).toBe('0')
+  expect(plaque.querySelector('.book-imprint')!.textContent).toBe('FERGIE TIME BOOKS' + catalogueNumber(sunday))
+  expect(opened()!.querySelector('.opened-photograph picture')!.getAttribute('data-photograph')).toBe('wall-sun')
+})
+
+it('a Step 0 link opens unchanged, and a book opened and closed leaves it byte-identical', () => {
+  for (const lens of ['poster', 'ledger']) {
+    const search = '?only=pl,laliga&date=' + SPECIMEN_MONDAY + '&lens=' + lens
+    undo.push(wideWindow(1440, 900))
+    undo.push(primeClock(new Date('2030-01-08T11:00:00.000Z')))
+    window.history.replaceState(null, '', '/' + search)
+    const view = render(<App />)
+    // The app writes its own canonical form of the link once, as it shipped (the default
+    // lens is dropped). That string is what must not move again.
+    const landed = window.location.search
+    const params = new URLSearchParams(landed)
+    expect([params.get('only'), params.get('date'), params.get('lens') ?? 'poster']).toEqual(['pl,laliga', SPECIMEN_MONDAY, lens])
+    expect([...params.keys()].filter(key => !['only', 'date', 'lens'].includes(key))).toEqual([])
+    expect(window.history.state).toBeNull()
+    expect(view.container.querySelector('.opened-book')).toBeNull()
+    const face = view.container.querySelector<HTMLButtonElement>('.wall-book[data-position="center"] .rack-face-hit')
+    expect(!!face).toBe(lens === 'poster')
+    if (face) {
+      fireEvent.click(face)
+      expect(view.container.querySelector('.opened-book')).not.toBeNull()
+      expect(window.location.search).toBe(landed)
+      act(() => popTo('/' + landed))
+      expect(view.container.querySelector('.opened-book')).toBeNull()
+      expect(document.activeElement).toBe(face)
+    }
+    expect(window.location.search).toBe(landed)
+    cleanup()
+    for (const step of undo.reverse()) step()
+    undo = []
+  }
+})

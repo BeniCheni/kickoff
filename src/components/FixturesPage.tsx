@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { COMPETITION_KEYS, COMPETITIONS, type CompetitionKey } from '../lib/competitions'
 import { addDays, niceDate, startOfWeek } from '../lib/time'
@@ -23,6 +23,26 @@ import { WeekView } from './WeekView'
 import { NextLine } from './NextLine'
 import { useWallWindow } from '../lib/useWallWindow'
 import type { WallGeometry } from '../lib/wallGeometry'
+
+/**
+ * An open book is one history entry and no URL parameter (G4-1). The entry's state names the
+ * book, so the browser's Back lands on the same URL with the book closed, and Forward opens
+ * it again. A Step 0 link arrives with no such state and opens as it always did.
+ */
+const BOOK_ENTRY = 'kickoffBook'
+function entryBook(): string | null {
+  const state: unknown = window.history.state
+  const date = state && typeof state === 'object' ? (state as Record<string, unknown>)[BOOK_ENTRY] : null
+  return typeof date === 'string' ? date : null
+}
+function entryState(date: string | null): Record<string, unknown> | null {
+  const { [BOOK_ENTRY]: _was, ...rest } = (window.history.state ?? {}) as Record<string, unknown>
+  if (date !== null) return { ...rest, [BOOK_ENTRY]: date }
+  return Object.keys(rest).length ? rest : null
+}
+function here() { return window.location.pathname + window.location.search + window.location.hash }
+
+type Reading = { date: string; source: HTMLButtonElement | null; bounds: DOMRect | null; opening: boolean }
 
 /** The settled band's height: the two plates' 130 px between 12 px margins (board G1b). */
 const SETTLED_BAND = 154
@@ -106,9 +126,12 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister }: 
   // that version dropped a pin on yesterday's date at the second midnight (browser-proven:
   // ?date=2026-09-12 lost its param at the 12th→13th rollover), and the next Sunday→Monday
   // would then have dragged the reader into a week they never asked for.
-  const [reading, setReading] = useState<{ date: string; source: HTMLButtonElement; bounds: DOMRect; opening: boolean } | null>(null)
-  const returnFocus = useRef<{ source: HTMLButtonElement; date: string } | null>(null)
+  const [reading, setReading] = useState<Reading | null>(null)
+  const returnFocus = useRef<{ source: HTMLButtonElement | null; date: string } | null>(null)
   const contents = useRef<HTMLDivElement>(null)
+  const landing = useRef<HTMLDivElement>(null)
+  // True from the back line or Escape until the Back it asked the browser for arrives.
+  const leaving = useRef(false)
   const prevToday = useRef(today)
   useEffect(() => {
     if (prevToday.current === today || reading) return
@@ -167,17 +190,59 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister }: 
   const book = books.find(item => item.date === reading?.date)
   const opened = book && !reading?.opening ? book : undefined
   useEffect(() => {
-    if (reading && !book) setReading(null)
-    else if (reading?.opening && motion !== 'on') setReading({ ...reading, opening: false })
+    if (reading && !book) {
+      // The book left the week under the reader (a filter, a lens). Its entry is an
+      // ordinary one again; nothing is traversed, because the URL has already moved.
+      setReading(null)
+      if (entryBook() !== null) window.history.replaceState(entryState(null), '', here())
+    } else if (reading?.opening && motion !== 'on') setReading({ ...reading, opening: false })
   }, [book, reading, motion])
+  // The history entry is the record of an open book: Back to an entry without one closes it,
+  // and an entry that names a book of this week (Forward, a reload, a return from the Table)
+  // shows it open.
+  const follow = useEffectEvent(() => {
+    const date = entryBook()
+    if (leaving.current) {
+      leaving.current = false
+      // A book opened while that Back was still on its way takes its own entry now.
+      if (reading && date === null) window.history.pushState(entryState(reading.date), '', here())
+      return
+    }
+    if (date === null) {
+      if (reading) { returnFocus.current = reading; setReading(null) }
+    } else if (date !== reading?.date) {
+      if (books.some(item => item.date === date)) setReading({ date, source: null, bounds: null, opening: false })
+      else window.history.replaceState(entryState(null), '', here())
+    }
+  })
+  useEffect(() => {
+    follow()
+    const onPop = () => follow()
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+  // While a book is open the page behind it is locked and out of reach; the band is not.
+  const isOpen = !!opened
+  useLayoutEffect(() => {
+    const host = contents.current
+    if (!isOpen || !host?.parentElement) return
+    const root = document.documentElement
+    const rest = [...host.parentElement.children].filter(node => node !== host && !node.hasAttribute('inert'))
+    for (const node of rest) node.setAttribute('inert', '')
+    root.setAttribute('data-book-open', '')
+    return () => {
+      for (const node of rest) node.removeAttribute('inert')
+      root.removeAttribute('data-book-open')
+    }
+  }, [isOpen])
   useLayoutEffect(() => {
     const opener = returnFocus.current
     if (reading || !opener) return
     // Follow an unpinned rollover before restoring focus: the old shelf will unmount.
     if (prevToday.current !== today && !new URLSearchParams(location.search).has('date')) return
-    const slide = opener.source.closest('.rack-slide, .wall-book')
-    if (opener.source.isConnected && (!slide || slide.getAttribute('data-position') === 'center')) opener.source.focus()
-    if (document.activeElement !== opener.source) {
+    const slide = opener.source?.closest('.rack-slide, .wall-book')
+    if (opener.source?.isConnected && (!slide || slide.getAttribute('data-position') === 'center')) opener.source.focus()
+    if (!opener.source || document.activeElement !== opener.source) {
       const fallback = document.querySelector<HTMLButtonElement>(`.book-spine[data-date="${opener.date}"]`)
         ?? document.querySelector<HTMLButtonElement>(':is(.rack-slide, .wall-book)[data-position="center"] .rack-face-hit, .week-row button')
       fallback?.focus()
@@ -189,10 +254,17 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister }: 
     const bounds = (face ?? source).getBoundingClientRect()
     const visible = bounds.bottom > 0 && bounds.top < window.innerHeight && bounds.right > 0 && bounds.left < window.innerWidth
     setReading({ date: book.date, source, bounds, opening: motion === 'on' && !reading && visible })
+    // Exactly one entry for an open book, at the URL the page already has. Changing volume
+    // keeps that entry, and a Back still on its way is left to arrive first.
+    if (leaving.current) return
+    if (entryBook() === null) window.history.pushState(entryState(book.date), '', here())
+    else window.history.replaceState(entryState(book.date), '', here())
   }
   function close() {
     returnFocus.current = reading
     setReading(null)
+    // The back line and Escape close the book as Back does: they take the entry with them.
+    if (entryBook() !== null) { leaving.current = true; window.history.back() }
   }
   function navigate(date: string) { setReading(null); setAnchor(date) }
   const nav = (dir: number) => navigate(addDays(anchor, dir * 7))
@@ -220,8 +292,11 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister }: 
         onSetGroup={onSetGroup} onShowAll={() => setActive(ALL)} />
 
       {!quiet && (lens === 'poster' ? <div ref={contents}>
-        {reading?.opening && book && <OpeningShell key={book.date} book={book} now={nowUtcIso} bounds={reading.bounds}
-          target={contents} finish={() => setReading({ ...reading, opening: false })} />}
+        {reading?.opening && reading.bounds && book && <>
+          <div ref={landing} className="book-landing" aria-hidden="true" />
+          <OpeningShell key={book.date} book={book} now={nowUtcIso} bounds={reading.bounds}
+            target={landing} finish={() => setReading({ ...reading, opening: false })} />
+        </>}
         {opened ? <OpenedBook book={opened} back={books.find(item => item.date !== opened.date && item.date === resting)
           ?? books.find(item => item.date !== opened.date)} now={nowUtcIso} close={close} />
           : <WeekView weekStart={weekStart} active={active} today={today} lens={lens} />}

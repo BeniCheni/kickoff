@@ -186,6 +186,14 @@ export function popTo(url: string): void {
   window.dispatchEvent(new PopStateEvent('popstate'))
 }
 
+/** The popstate of a traversal to an entry that kept its state: Forward to an entry made
+ *  while a book was open, or a URL change under one. `popTo` lands on a stateless entry,
+ *  which is what Back from an open book reaches. */
+export function popKeeping(url: string): void {
+  window.history.replaceState(window.history.state, '', url)
+  window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }))
+}
+
 /** Scroll/focus affordance used by the selected Moments heading. Layout stays browser QA. */
 export function installSelectionScroll() {
   Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() })

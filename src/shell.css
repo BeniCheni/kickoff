@@ -1846,9 +1846,6 @@ body:has(.poster-rack) { container-type: inline-size; }
 .opening-stock { background: var(--fb-cover-black); }
 .opening-ink .book-cover { background: transparent; }
 .rack-note { margin-block: 8px; color: var(--fb-pulp-ink); font: italic 14px/1.4 var(--fb-book); }
-.book-back { min-height: 44px; text-align: left; font: italic 14px/1.3 var(--fb-book); color: var(--fb-pulp-ink); }
-.opened-book .part-plate h2 { scroll-margin-block-start: 240px; }
-.opened-book .part-plate h2:focus-visible { outline-offset: -2px; }
 .poster-part { margin-block: 16px; }
 .part-plate { height: 156px; padding: 16px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; background: linear-gradient(var(--fb-scrim),var(--fb-scrim)), var(--fb-cover-black); color: var(--fb-cover-ink); }
 .part-plate:has(> .photograph-picture) { position: relative; }
@@ -1992,6 +1989,74 @@ body:has(.poster-rack) { container-type: inline-size; }
 .poster-rack[data-wall] .rack-controls .rack-markers { width: auto; }
 .poster-rack[data-wall] .rack-controls .rack-marker { flex: 0 0 44px; max-width: none; }
 .poster-rack[data-wall] .rack-hint { order: 1; flex-basis: 100%; max-width: none; margin-top: 6px; text-align: center; }
+
+/*
+ * The open book (boards G4a to G4d), at every width. It is fixed to the window under the
+ * band, which stays in reach; the page behind it is locked (FixturesPage). From 840 px the
+ * book's landscape fills the window and the plaque sits on the cover scrim, 560 px wide,
+ * 40 px from the right edge and 10 px under the band (840, 164 at 1440). It grows with the
+ * day to 20 px above the window's foot; a longer day scrolls inside it and the heading
+ * holds. Under 840 px it is a sheet below the band: a grab bar, the photograph as a strip
+ * 128 px tall, and the same parts in one scrolling column, the back line pinned to its head.
+ */
+html[data-book-open] { overflow: hidden; }
+.opened-book { position: fixed; inset: var(--band-height) 0 0; z-index: 15; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--fb-cover-black); color: var(--fb-cover-ink); box-shadow: 0 -1px 0 rgb(242 235 221 / .3); }
+.sheet-grab { height: 20px; display: flex; align-items: center; justify-content: center; }
+.sheet-grab i { display: block; width: 44px; height: 4px; border-radius: 2px; background: var(--fb-cover-muted); }
+.opened-photograph { position: relative; height: 128px; overflow: hidden; }
+.opened-photograph picture { display: block; height: 100%; }
+.opened-photograph img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 55%; }
+.book-plaque { display: flex; flex-direction: column; min-height: calc(100% - 148px); }
+.book-back { position: sticky; top: 0; z-index: 1; box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 16px; border: 0; cursor: pointer;
+  display: flex; align-items: center; text-align: left; background: var(--fb-cover-black); color: var(--fb-cover-ink); font: italic 400 15px/1.3 var(--fb-book); }
+.book-back:focus-visible { outline-offset: -2px; }
+.plaque-head { padding: 0 16px; }
+.book-plaque .book-title { margin: 0 0 8px; font-size: 28px; }
+.book-plaque .book-date { margin: 0; font-size: 13px; }
+.book-plaque .week-hidden { margin: 2px 0 0; color: var(--fb-cover-muted); }
+.book-plaque .book-tagline { margin: 6px 0 0; font-size: 13.5px; }
+.this-volume { display: inline-block; margin: 10px 0 14px; padding: 8px 14px 8px 12px; box-shadow: inset 0 0 0 1.5px var(--fb-rift); }
+.this-volume span { display: block; font: 700 12px/1.4 var(--fb-neon); letter-spacing: .32em; color: var(--fb-rift); }
+.this-volume h2 { margin: 0; font: 700 24px/1.05 var(--fb-neon); letter-spacing: .04em; text-transform: uppercase; color: var(--fb-cover-ink); }
+/* The heading takes focus when the book opens. Its ring is drawn round the whole frame, where
+   it cannot cross the label above the day. */
+.this-volume h2:focus-visible { outline: none; }
+.this-volume:has(h2:focus-visible) { outline: 2px solid var(--accent-lead-strong); outline-offset: 2px; }
+.plaque-head .matchday-line { margin: -6px 0 10px; }
+.plaque-scroll { flex: 1 0 auto; padding: 0 16px; border-top: 1px solid var(--fb-rule); }
+.plaque-scroll:focus-visible { outline-offset: -2px; }
+/* The page's rows bleed 4 px into its gutter; the plaque's keep to its own padding. */
+.book-plaque .fixture-poster { width: auto; margin-inline: 0; padding: 12px 0 11px; background: none; color: var(--fb-cover-ink); }
+.book-plaque .fixture-row:last-child { border-bottom: 0; }
+.book-plaque .book-imprint { align-items: center; margin: 0; padding: 7px 16px; font: 600 12px/1.3 var(--fb-label); letter-spacing: .14em; }
+.book-plaque .book-imprint span { font: 400 12px/1.3 var(--fb-mono); letter-spacing: 0; }
+.opened-book .staleness, html[data-band='wall'] .opened-book .staleness { margin: 0 0 12px; background: none; }
+/* Where the opening cover lands: the head of the sheet, or of the plaque. */
+.book-landing { position: fixed; inset: var(--band-height) 0 auto; height: 0; pointer-events: none; }
+@media (min-width: 840px) {
+  .opened-book { inset: 0; overflow: hidden; box-shadow: none; }
+  .sheet-grab { display: none; }
+  .opened-photograph { position: absolute; inset: 0; height: auto; }
+  .opened-photograph .photograph-caption { inset: auto auto 22px 24px; }
+  .book-plaque, .book-landing { inset: calc(var(--band-height) + 10px) 40px auto auto; width: 560px; }
+  .book-plaque { position: absolute; box-sizing: border-box; min-height: 0; max-height: calc(100% - var(--band-height) - 30px); padding-top: 8px;
+    background: var(--fb-scrim); box-shadow: 0 0 0 1px rgb(242 235 221 / .22); }
+  .book-back { position: static; padding: 0 24px; background: none; }
+  .plaque-head { padding: 0 24px; }
+  .book-plaque .book-title { margin-bottom: 10px; font-size: 40px; }
+  .book-plaque .book-date { font-size: 14px; }
+  .book-plaque .book-tagline { margin-top: 8px; font-size: 16px; }
+  .this-volume h2 { font-size: 28px; }
+  .plaque-scroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 24px;
+    scrollbar-width: thin; scrollbar-color: rgb(242 235 221 / .5) transparent; }
+  .book-plaque .book-imprint { padding: 7px 24px; }
+}
+/* An open book has the wall's band over its photograph, wherever the page was scrolled to. */
+html[data-book-open][data-band='wall'] .imprint-band { background: none; }
+html[data-book-open][data-band='wall'] .imprint-band::before, html[data-book-open][data-band='wall'] .imprint-tools,
+html[data-book-open][data-band='wall'] .next-line { background: var(--fb-scrim); }
+html[data-book-open][data-band='wall'] .imprint-band::after { content: none; }
 
 /*
  * The band over the gallery wall (boards G1 and G1b). The page says so on <html>

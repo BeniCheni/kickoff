@@ -77,8 +77,10 @@ it('names the photographs on the Poster and gives only the resting cover priorit
   expect(root.querySelector('img[fetchpriority=high]')?.getAttribute('loading')).toBe('eager')
   expect(root.querySelector('.page-foot')?.textContent).toContain('The cover and plates are generated photographs. Titles and taglines are ILLUSTRATIVE.')
   fireEvent.click(within(root).getByRole('button', { name: /^Open / }))
-  expect(root.querySelector('.opened-book .part-plate picture')?.getAttribute('data-photograph')).toBe('part')
-  expect(root.querySelector('.opened-book .part-plate .photograph-caption')?.textContent).toBe('ILLUSTRATIVE')
+  // The open book shows its own landscape (gallery PR 2), named as the covers are.
+  expect(root.querySelector('.opened-book .opened-photograph picture')?.getAttribute('data-photograph')).toMatch(/^wall-[a-z-]+$/)
+  expect(root.querySelector('.opened-book .opened-photograph .photograph-caption')?.textContent).toBe('ART · ILLUSTRATIVE')
+  expect(root.querySelector('.opened-book .part-plate')).toBeNull()
 })
 
 it('adds the quiet photograph only to a fully covered quiet week', () => {

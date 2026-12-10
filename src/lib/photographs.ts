@@ -66,6 +66,13 @@ export function getWallPhotograph(slot: Book): PhotographFiles | undefined {
   return { name: 'wall-' + wallNames[slot], width: 3840, height: 2000, sources: [{ widths: [1440, 1920, 2880, 3840], sizes: wallSizes }] }
 }
 
+/** The same landscape behind an open book: it fills the window from 840 px, and under that
+ *  it is a strip 128 px tall at the head of the sheet. */
+export function getOpenedPhotograph(slot: Book): PhotographFiles | undefined {
+  const wall = getWallPhotograph(slot)
+  return wall && { ...wall, sources: [{ widths: [1440, 1920, 2880, 3840], sizes: '(min-width: 840px) max(100vw, calc(100vh * 1.92)), 100vw' }] }
+}
+
 /** A book's 4:5 photograph hung on the wall at `width` CSS px. The Second Night and The
  * Night Between hang their own photographs here; under 1280 px they keep the plates the
  * shipped Rack gives them. */

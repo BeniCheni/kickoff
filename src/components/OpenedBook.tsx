@@ -1,9 +1,14 @@
-import { useEffectEvent, useLayoutEffect, useRef, type RefObject } from 'react'
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, type RefObject } from 'react'
 import { bookCalendar } from '../lib/time'
-import { COVER_LIBRARY, matchCount, nextKickoffId, staleLiveIds, type MatchdayBook } from '../lib/lensSelectors'
+import { catalogueNumber, COVER_LIBRARY, matchCount, nextKickoffId, staleLiveIds, type MatchdayBook } from '../lib/lensSelectors'
 import { FIXTURES, totalOn } from '../lib/fixtures'
+import { getOpenedPhotograph } from '../lib/photographs'
 import { BookCover } from './BookCover'
-import { PosterPart } from './PosterPart'
+import { BookDateLine } from './BookDateLine'
+import { FixtureRows } from './FixtureRow'
+import { MatchdayLines } from './MatchdayLines'
+import { Photograph } from './Photograph'
+import { StalenessBanner } from './StalenessBanner'
 
 /** Scale only the empty stock. The separate live cover translates without scaling its type. */
 export function OpeningShell({ book, now, bounds, target, finish }: {
@@ -44,14 +49,59 @@ function backLine(book?: MatchdayBook) {
   return `‹ ${bookCalendar(book.date).weekday} the ${day}${suffix} · ${matchCount(book.shown.length).toLowerCase()} · in ${title}`
 }
 
+/**
+ * The open book (boards G4a to G4d). From 840 px the book's landscape fills the window and
+ * the plaque sits beside it on the cover scrim; under that it is a sheet below the band.
+ * One tree draws both, and the stylesheet chooses. Every line is the cover's or the day's
+ * own: the date line, the hidden count, the matchday line and the rows are the components
+ * the week prints, fed the same book. A stale snapshot says so here too, because the
+ * banner on the page is behind the photograph.
+ */
 export function OpenedBook({ book, back, now, close }: {
   book: MatchdayBook; back?: MatchdayBook; now: string; close: () => void
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
+  const title = useId()
   useLayoutEffect(() => { heading.current?.focus() }, [book.date])
-  return <div className="opened-book">
-    <button type="button" className="book-back" onClick={close}>{backLine(back)}</button>
-    <PosterPart {...book} hidden={totalOn(book.date) - book.shown.length} volumeHeading={heading}
-      nowUtcIso={now} next={nextKickoffId(FIXTURES, now)} stale={staleLiveIds(FIXTURES, now)} />
+  // Escape closes the book as Back does.
+  const leave = useEffectEvent(close)
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      event.preventDefault()
+      leave()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+  const slot = book.closed ? 'closed' : book.slot
+  const [name, tagline] = COVER_LIBRARY[slot]
+  const photograph = getOpenedPhotograph(slot)
+  const hidden = totalOn(book.date) - book.shown.length
+  const weekday = bookCalendar(book.date).weekday
+  return <div className="opened-book" data-stock="black" data-slot={slot}>
+    <div className="sheet-grab" aria-hidden="true"><i /></div>
+    {photograph && <div className="opened-photograph"><Photograph files={photograph} caption="ART · ILLUSTRATIVE" priority /></div>}
+    <section className="book-plaque" data-week-date={book.date} aria-labelledby={title}>
+      <button type="button" className="book-back" onClick={close}>{backLine(back)}</button>
+      <div className="plaque-head">
+        <StalenessBanner />
+        <h3 id={title} className="book-title">{name}</h3>
+        <BookDateLine date={book.date} shown={book.shown} closed={book.closed} showMixedUnset />
+        {!!hidden && <p className="week-hidden">{hidden} hidden by filters</p>}
+        <p className="book-tagline">{tagline}</p>
+        <div className="this-volume">
+          <span>— THIS VOLUME</span>
+          <h2 ref={heading} tabIndex={-1}>{weekday}</h2>
+        </div>
+        <MatchdayLines fixtures={book.shown.slice(0, 1)} />
+      </div>
+      {/* A long day scrolls here, inside the window, so the keyboard has to reach it. */}
+      <div className="plaque-scroll" tabIndex={0} role="group" aria-label={weekday + ', every match'}>
+        <FixtureRows fixtures={book.shown} lens="poster" nowUtcIso={now}
+          next={nextKickoffId(FIXTURES, now)} stale={staleLiveIds(FIXTURES, now)} />
+      </div>
+      <p className="book-imprint">FERGIE TIME BOOKS<span>{catalogueNumber(book.date)}</span></p>
+    </section>
   </div>
 }

@@ -15,6 +15,12 @@ import { releaseRack } from '../../src/lib/rackPause'
  */
 installMatchMedia()
 
+// jsdom traverses session history as queued tasks, so a Back begun in one test would land
+// in a later one and change its URL. Here Back is the popstate a test fires itself (`popTo`,
+// or `backTo` for an entry with state), as tests/dom/urlHistory.test.tsx already does; the
+// call is still there to spy on.
+window.history.back = () => {}
+
 afterEach(() => {
   cleanup()
   window.history.replaceState(null, '', '/')
