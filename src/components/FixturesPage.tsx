@@ -55,8 +55,9 @@ const SETTLED_BAND = 154
  * where the stylesheet reads it, and hands back the band's element for the parts that this
  * page prints inside it.
  */
-function useBandOverWall(wall: WallGeometry | null) {
+function useBandOverWall(wall: WallGeometry | null, hang: string) {
   const [band, setBand] = useState<HTMLElement | null>(null)
+  const settled = useRef<() => void>(undefined)
   useLayoutEffect(() => {
     if (!wall) return
     const root = document.documentElement
@@ -64,18 +65,20 @@ function useBandOverWall(wall: WallGeometry | null) {
     root.style.setProperty('--wall-inset', wall.inset + 'px')
     // The plates need the wall behind them. Before the wall reaches the top of the window
     // (the stale-data banner stands above it) and after its foot has passed under the band,
-    // the band is on its own ground.
-    const hung = document.querySelector('.gallery-wall')
+    // the band is on its own ground. A new week or filter rehangs the wall under the same
+    // window, so each settle reads the wall that hangs now, never one that has gone.
     const settle = () => {
-      const rect = hung?.getBoundingClientRect()
+      const rect = document.querySelector('.gallery-wall')?.getBoundingClientRect()
       root.toggleAttribute('data-band-settled', !rect || rect.top > 0 || rect.bottom < SETTLED_BAND)
     }
+    settled.current = settle
     settle()
     window.addEventListener('scroll', settle, { passive: true })
     const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(settle)
     watch?.observe(document.body)
     setBand(document.querySelector<HTMLElement>('.imprint-band'))
     return () => {
+      settled.current = undefined
       window.removeEventListener('scroll', settle)
       watch?.disconnect()
       delete root.dataset.band
@@ -84,6 +87,8 @@ function useBandOverWall(wall: WallGeometry | null) {
       setBand(null)
     }
   }, [wall])
+  // The wall a new week or filter hangs settles the band at once, before any scroll.
+  useLayoutEffect(() => { settled.current?.() }, [hang])
   return band
 }
 
@@ -188,7 +193,8 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister }: 
   // The wall hangs on the Poster's Fixtures tab from 1280 px, in a week whose Rack has five
   // slides or more (the books and the Register). A shorter week keeps the band as 1279 px has it.
   const wall = useWallWindow()
-  const band = useBandOverWall(lens === 'poster' && !quiet && books.length + 1 >= WALL_SLIDES ? wall : null)
+  const hang = weekStart + ':' + books.map(book => book.date).join(',')
+  const band = useBandOverWall(lens === 'poster' && !quiet && books.length + 1 >= WALL_SLIDES ? wall : null, hang)
   const book = books.find(item => item.date === reading?.date)
   const opened = book && !reading?.opening ? book : undefined
   useEffect(() => {
@@ -282,7 +288,7 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister }: 
           and the Poster's anchored week of books. */}
       {quiet ? <QuietWeek start={weekStart} today={today} active={active} now={nowUtcIso}
         coverage={coverage} showPhotograph={!quietPhotographFailed} onPhotographError={() => setQuietPhotographFailed(true)} /> : lens === 'poster' ? (
-        <PosterRack key={weekStart + ':' + books.map(book => book.date).join(',')}
+        <PosterRack key={hang}
           books={books} resting={resting} now={nowUtcIso} motion={motion} toggleMotion={toggleMotion}
           opening={reading?.opening} locked={!!opened} onOpen={open} onRegister={onRegister} />
       ) : lens === 'ledger' ? (
