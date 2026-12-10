@@ -95,7 +95,8 @@ try {
   let gate, lead, from, mixes
   // A hold is stepped without a capture until its last third of a second: the frame before a
   // crossing is the only one of a hold that a crossing's gate needs.
-  let rested = i - frameOf(FIRST_HOLD) + frameOf(HOLD)
+  // The first hold is nearly over when this loop starts, so its lead frame is due at once.
+  let rested = i - frameOf(HOLD)
   for (; i < 60 * (12 + markers * 10) && results.length < markers; i++) {
     const state = await step(i)
     assert.ok(!state.shake, 'something on the wall was displaced at frame ' + i + ' (G7-1)')

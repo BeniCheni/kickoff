@@ -50,7 +50,7 @@ const SETTLED_BAND = 154
 
 /**
  * Over the gallery wall the band has no ground: its parts sit on plates, inset by the hang
- * margin and never by less than 24 px. Once the wall has scrolled away under it, the band
+ * margin from 1512 px and by 24 px under it (`WallGeometry.inset`). Once the wall has scrolled away under it, the band
  * settles to cover black. The band belongs to the shell, so the page says so on <html>,
  * where the stylesheet reads it, and hands back the band's element for the parts that this
  * page prints inside it.
@@ -61,7 +61,7 @@ function useBandOverWall(wall: WallGeometry | null) {
     if (!wall) return
     const root = document.documentElement
     root.dataset.band = 'wall'
-    root.style.setProperty('--wall-inset', Math.max(24, Math.floor(wall.margin)) + 'px')
+    root.style.setProperty('--wall-inset', wall.inset + 'px')
     // The plates need the wall behind them. Before the wall reaches the top of the window
     // (the stale-data banner stands above it) and after its foot has passed under the band,
     // the band is on its own ground.

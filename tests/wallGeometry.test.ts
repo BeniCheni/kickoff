@@ -39,6 +39,17 @@ it('caps the centre book at 1280 so five books and six minimum gaps fit', () => 
   expect(tall.hangs.center.top + tall.hangs.center.height).toBe(tall.wall - 44)
 })
 
+it('insets the band by the hang margin from 1512 px and by 24 px under it', () => {
+  // G2b's row "Band groups, inset": 24, 28 and 88, "minimum 24; under 1512 px it stays 24".
+  expect([wallGeometry(1440, 900).inset, wallGeometry(1920, 1080).inset, wallGeometry(2560, 1440).inset]).toEqual([24, 28, 88])
+  // G2c draws the groups 24 px in at 1440 × 780, where the smaller books leave a margin of 56.
+  expect([wallGeometry(1440, 780).margin, wallGeometry(1440, 780).inset]).toEqual([56, 24])
+  expect(wallGeometry(1511, 900).inset).toBe(24)
+  const at1512 = wallGeometry(1512, 900)
+  expect(at1512.inset).toBe(Math.floor(at1512.margin))
+  for (let width = 1512; width <= 3840; width += 7) expect(wallGeometry(width, 1080).inset, String(width)).toBeGreaterThanOrEqual(24)
+})
+
 it('keeps every cover 4:5, inside the wall and clear of its neighbours at every window', () => {
   for (let width = 1265; width <= 3840; width += 5) {
     for (const height of [600, 780, 800, 899, 900, 1000, 1080, 1200, 1440, 2160]) {

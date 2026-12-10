@@ -8,6 +8,9 @@ export const WALL_MIN_WIDTH = 1280
 export const CONTROLS_ROW = 108
 /** Under this window height the wall holds its size and the page scrolls to the controls. */
 export const WALL_FLOOR = 780
+/** From this width the band's groups follow the hang margin and the next kickoff is centred on the window. */
+export const BAND_FOLLOWS_HANG = 1512
+const BAND_INSET = 24
 const MIN_GAP = 12
 const MAX_GAP = 96
 
@@ -21,6 +24,11 @@ export type WallGeometry = {
   hangs: Record<WallPosition, Hang>
   gap: number
   margin: number
+  /**
+   * The band's groups, from each edge: the hang margin, never under 24 px, and 24 px under
+   * 1512 px whatever the margin (G2b's table; G2c draws 24 at 1440 × 780, where the margin is 56).
+   */
+  inset: number
   /** The cover title: 64 px, and 96 px once the centre book is at its cap (G2-2). */
   title: 64 | 96
   /** Placards drop their taglines under 900 px of window height. */
@@ -65,6 +73,7 @@ export function wallGeometry(width: number, height: number): WallGeometry {
   const farRight = right + near + gap
   return {
     width, wall, gap, margin,
+    inset: width < BAND_FOLLOWS_HANG ? BAND_INSET : Math.max(BAND_INSET, Math.floor(margin)),
     hangs: {
       'far-left': hang(farLeft, far, .247),
       left: hang(left, near, .14),
