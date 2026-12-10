@@ -22,7 +22,7 @@ const origin = process.argv[2] ?? 'http://localhost:5174'
 const query = process.env.WALL_QUERY ?? '?date=2026-12-07&lens=poster'
 const [width, height] = (process.env.WALL_SIZE ?? '1440x900').split('x').map(Number)
 const chrome = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-const FIRST_HOLD = 4000, SETTLE = 12
+const FIRST_HOLD = 4000, HOLD = 5000, SETTLE = 12
 
 function wallFaces() {
   const wall = document.querySelector('.gallery-wall')
@@ -93,11 +93,19 @@ try {
   const results = []
   // Every crossing, the last book's back to the first included.
   let gate, lead, from, mixes
+  // A hold is stepped without a capture until its last third of a second: the frame before a
+  // crossing is the only one of a hold that a crossing's gate needs.
+  let rested = i - frameOf(FIRST_HOLD) + frameOf(HOLD)
   for (; i < 60 * (12 + markers * 10) && results.length < markers; i++) {
     const state = await step(i)
     assert.ok(!state.shake, 'something on the wall was displaced at frame ' + i + ' (G7-1)')
-    if (!gate && !state.crossing) { lead = await capture(); previous = state; continue }
+    if (!gate && !state.crossing) {
+      if (i - rested >= frameOf(HOLD) - 20) lead = await capture()
+      previous = state
+      continue
+    }
     if (!gate) {
+      assert.ok(lead, 'a crossing began at frame ' + i + ' before its lead frame was captured')
       gate = { flash: flashGate(view.width, view.height, shapes), start: i, tail: 0 }
       from = previous.date; mixes = []
       gate.flash.push(lead)
@@ -111,7 +119,7 @@ try {
       assert.ok(mixes.at(-1) > .98 && mixes[0] < .02, 'the dissolve runs the whole crossing: ' + mixes[0] + ' to ' + mixes.at(-1))
       results.push({ from, to: state.date, startFrame: gate.start, frames, ...summary(gate.flash.result()) })
       console.error(`crossing ${results.length}/${markers}: ${from} to ${state.date} · pass ${results.at(-1).pass} · worst face share ${results.at(-1).maxFaceShare}`)
-      gate = null
+      gate = null; lead = undefined; rested = i - SETTLE
     }
     previous = state
   }

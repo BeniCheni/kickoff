@@ -3,6 +3,7 @@ import { crossingArt } from './crossingArt'
 import { firstSecond, type StrongEffect } from './decorativeTime'
 import { benchCandidates, frames, inBench, strong } from './decorationFrames'
 import { createPipeline, createWallPipeline } from './decorativeCanvas'
+import { DRIFT_SPEED, parseDrift } from './drift'
 import { HOLD } from './rackRotation'
 
 const regionSelector = '.rack-faces, .gallery-wall, .part-plate, .quiet-art, .book-shelf'
@@ -147,8 +148,6 @@ function paintRegion(region: HTMLElement, kind: Exclude<Kind, 'wall'>, canvas: H
   }
 }
 
-/** The Drift's pace (G8-4), as fog-drift.glsl's u_speed. Roll crosses one smoke layer in 10.5 s. */
-export const DRIFT_SPEED = { creep: 4, roll: 7, rush: 12 } as const
 const px = (value: string) => Number.parseFloat(value) || 0
 
 /**
@@ -173,8 +172,8 @@ function paintWall(region: HTMLElement, canvas: HTMLCanvasElement, pipeline: Non
     draw(ms: number) {
       const delta = ms - (previous ?? ms)
       previous = ms
-      const pace = document.documentElement.dataset.drift
-      drift += delta/1000 * (pace === 'creep' || pace === 'rush' ? DRIFT_SPEED[pace] : DRIFT_SPEED.roll)
+      // The Drift's choice, read each frame: a change of pace never jumps the smoke.
+      drift += delta/1000 * DRIFT_SPEED[parseDrift(document.documentElement.dataset.drift) ?? 'roll']
       const book = region.querySelector<HTMLElement>('.wall-book[data-position="center"]')
       if (!book) { canvas.remove(); clear(); return }
       if (canvas.parentElement !== region) {

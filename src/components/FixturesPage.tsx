@@ -21,6 +21,7 @@ import { posterDecoration } from '../lib/decorationFrames'
 import { FilterBar } from './FilterBar'
 import { WeekView } from './WeekView'
 import { NextLine } from './NextLine'
+import { TheDrift } from './TheDrift'
 import { useWallWindow } from '../lib/useWallWindow'
 import type { WallGeometry } from '../lib/wallGeometry'
 
@@ -274,6 +275,8 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister }: 
     <>
       {posterDecoration && lens === 'poster' && motion === 'on' && <PosterDecoration />}
       {band && createPortal(<NextLine today={today} now={nowUtcIso} active={active} />, band)}
+      {/* After the band's own controls in the document, so Tab reaches it next (G8). */}
+      {band && createPortal(<TheDrift motion={motion ?? 'off'} />, band)}
       {/* The hero is the one lens axis that changes the tree: Ledger's Next-up strip,
           and the Poster's anchored week of books. */}
       {quiet ? <QuietWeek start={weekStart} today={today} active={active} now={nowUtcIso}
