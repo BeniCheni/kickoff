@@ -251,3 +251,54 @@ describe('gate post entry point', () => {
       .toEqual(['node:child_process', 'node:fs', 'node:url'])
   })
 })
+
+describe('the workflows that post the gate', () => {
+  const read = (name: string) => readFileSync(new URL(`../.github/workflows/${name}.yml`, import.meta.url), 'utf8')
+  const sync = read('sync')
+  const tier = read('tier')
+  const tokenStep = (workflow: string) => {
+    const start = workflow.indexOf('      # v3.4.0 is commit ')
+    return workflow.slice(start, workflow.indexOf('\n      - name: Post kickoff/360', start))
+  }
+
+  it('mints the App token the same way in both, from an action pinned by full commit', () => {
+    expect(tokenStep(sync)).toBe(tokenStep(tier))
+    expect(tokenStep(sync)).toBe(
+      '      # v3.4.0 is commit f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc:\n' +
+      '      # gh api repos/actions/create-github-app-token/git/ref/tags/v3.4.0 --jq .object.sha\n' +
+      '      - name: Mint the kickoff/360 App token\n' +
+      '        id: app\n' +
+      '        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0\n' +
+      '        with:\n' +
+      '          app-id: ${{ vars.ELENCHUS_APP_ID }}\n' +
+      '          private-key: ${{ secrets.ELENCHUS_APP_PRIVATE_KEY }}\n' +
+      '          permission-statuses: write')
+  })
+
+  it.each([['sync.yml', sync], ['tier.yml', tier]])('%s reads the environment, its id and its key in one job and one step', (_, workflow) => {
+    expect(workflow.match(/^ +environment:\n +name: .+\n +deployment: .+$/gm)).toEqual([
+      '    environment:\n      name: kickoff-360\n      deployment: false',
+    ])
+    expect(workflow.match(/\bkickoff-360\b(?!`)/g)).toHaveLength(1)
+    expect(workflow.match(/\$\{\{[^}]*\b(?:vars|secrets)\.[^}]*\}\}/g))
+      .toEqual(['${{ vars.ELENCHUS_APP_ID }}', '${{ secrets.ELENCHUS_APP_PRIVATE_KEY }}'])
+    expect(workflow.match(/steps\.app\.outputs\.token/g)).toHaveLength(1)
+    expect(workflow.match(/^ +GATE_TOKEN: .+$/gm)).toEqual(['          GATE_TOKEN: ${{ steps.app.outputs.token }}'])
+    expect(workflow.match(/^ +run: node scripts\/gate-post\.ts .+$/gm)).toHaveLength(1)
+  })
+
+  it('gives the sync post a read-only job that takes the commit the sync job pushed', () => {
+    const job = sync.slice(sync.indexOf('\n  gate_status:\n'), sync.indexOf('\n  land:\n'))
+    expect(job).toContain('    permissions:\n      contents: read\n    steps:\n')
+    expect(job).toContain(
+      '      - name: Post kickoff/360 on the snapshot commit\n' +
+      '        id: post\n' +
+      '        env:\n' +
+      '          GH_TOKEN: ${{ github.token }}\n' +
+      '          GATE_TOKEN: ${{ steps.app.outputs.token }}\n' +
+      '          GATE_HEAD_SHA: ${{ needs.sync.outputs.head_sha }}\n' +
+      '        run: node scripts/gate-post.ts sync\n')
+    expect(sync).toContain('      head_sha: ${{ steps.commit.outputs.head_sha }}\n')
+    expect(sync).toContain('          echo "head_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"\n          git push --force origin HEAD:sync/scheduled\n')
+  })
+})

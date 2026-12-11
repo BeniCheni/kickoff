@@ -12,7 +12,7 @@ const workflow = readFileSync('.github/workflows/sync.yml', 'utf8')
 function rig(over: Record<string, string> = {}) {
   const root = mkdtempSync(resolve(tmpdir(), 'sync-publication-')); roots.push(root)
   mkdirSync(resolve(root, 'bin')); mkdirSync(resolve(root, 'scripts'))
-  for (const script of ['ensure-pages.sh', 'finish-sync.sh']) copyFileSync(resolve('scripts', script), resolve(root, 'scripts', script))
+  for (const script of ['ensure-pages.sh', 'finish-sync.sh', 'classify-sync-failure.sh']) copyFileSync(resolve('scripts', script), resolve(root, 'scripts', script))
   writeFileSync(resolve(root, 'bin', 'gh'), `#!/usr/bin/env bash
 set -eu
 echo "$*" >> "$MOCK_CALLS"
@@ -129,8 +129,9 @@ describe('Pages delivery after sync', () => {
 function step(name: string): string {
   const start = workflow.indexOf(`      - name: ${name}\n`)
   if (start < 0) throw new Error(`Missing step ${name}`)
-  const end = workflow.indexOf('\n      - ', start + 1)
-  return workflow.slice(start, end < 0 ? undefined : end)
+  // A step ends at the next step, or at the end of its job.
+  const end = workflow.slice(start + 1).search(/\n {6}- |\n {2}\S/)
+  return workflow.slice(start, end < 0 ? undefined : start + 1 + end)
 }
 
 const reportShell = step('Read the sync report').split('        run: |\n')[1]!
@@ -140,8 +141,15 @@ const cleanReport = 'report: changed=false changes=0 urgent=0 standings=unchange
 const syncPrShell = step('Open or update the sync PR').split('        run: |\n')[1]!
   .split('\n').filter((line) => line.startsWith('          ')).map((line) => line.slice(10)).join('\n')
 
-const classifierShell = step('Classify a red run').split('        run: |\n')[1]!
-  .split('\n').filter((line) => line.startsWith('          ')).map((line) => line.slice(10)).join('\n')
+// Each job classifies its own failure through one script, so the three cannot drift apart.
+const classifierShell = 'bash scripts/classify-sync-failure.sh'
+
+function job(name: string): string {
+  const start = workflow.indexOf(`\n  ${name}:\n`)
+  if (start < 0) throw new Error(`Missing job ${name}`)
+  const end = workflow.slice(start + 1).search(/\n  [a-z_]+:\n/)
+  return workflow.slice(start + 1, end < 0 ? undefined : start + 1 + end)
+}
 
 describe('workflow publication gate', () => {
   it('wires the recovery step to warn visibly while allowing the sync to continue', () => {
@@ -173,13 +181,25 @@ describe('workflow publication gate', () => {
     expect(r.run(code).status).toBe(expected)
   })
   it('publishes through verify, commit and merge only when the gate says so; a dry run never publishes', () => {
-    const names = ['Verify the written snapshot', 'Commit and push the rolling sync branch', 'Open or update the sync PR', "Approve the PR's held verify run", 'Merge the snapshot once verify is green', 'Confirm merge and request Pages delivery', 'Classify a red run']
-    for (const name of names) {
-      const condition = name === 'Classify a red run'
-        ? "if: failure() && github.event.inputs.dry_run != 'true'\n"
-        : "if: steps.mode.outputs.dry_run == 'false' && steps.gate.outputs.publish == 'true'\n"
-      expect(step(name)).toContain(condition)
+    const publishing = ['Verify the written snapshot', 'Commit and push the rolling sync branch', 'Open or update the sync PR', "Approve the PR's held verify run"]
+    for (const name of publishing) {
+      expect(step(name)).toContain("if: steps.mode.outputs.dry_run == 'false' && steps.gate.outputs.publish == 'true'\n")
+      expect(job('sync')).toContain(`      - name: ${name}\n`)
     }
+    expect(step('Classify a red run')).toContain("if: failure() && github.event.inputs.dry_run != 'true'\n")
+    // The gate post and the merge run in later jobs. Each job's own condition repeats the
+    // publish decision, and names no status function, so a failed or skipped job before it
+    // skips it too.
+    expect(job('sync')).toContain("      dry_run: ${{ steps.mode.outputs.dry_run }}\n      publish: ${{ steps.gate.outputs.publish }}\n")
+    const publishes = "needs.sync.outputs.dry_run == 'false' && needs.sync.outputs.publish == 'true'\n"
+    expect(job('gate_status')).toContain(`    needs: sync\n    if: github.ref == 'refs/heads/main' && ${publishes}`)
+    expect(job('land')).toContain(`    needs: [sync, gate_status]\n    if: ${publishes}`)
+    const landing = ['Merge the snapshot once verify is green', 'Confirm merge and request Pages delivery']
+    for (const name of landing) {
+      expect(job('land')).toContain(`      - name: ${name}\n`)
+      expect(step(name)).not.toContain('        if:')
+    }
+    const names = [...publishing, 'Classify a red run', 'Post kickoff/360 on the snapshot commit', ...landing, 'Classify a red landing']
     const gate = step('Decide whether this run publishes')
     expect(gate).toContain("steps.report.conclusion == 'success'")
     expect(gate).toContain('npx tsx scripts/publish-gate.ts')
@@ -197,6 +217,38 @@ describe('workflow publication gate', () => {
     expect(syncPrShell).toContain('npx tsx scripts/sync-pr-body.ts')
     expect(syncPrShell).toContain('--body-file pr-body.md')
     expect(syncPrShell).not.toMatch(/checklist|\[ \]/i)
+  })
+
+  it('classifies each job through the one script, with the values that job holds', () => {
+    const classify = (name: string) => step(name).split('\n').slice(1).join('\n')
+    expect(classify('Classify a red run')).toBe(
+      "        if: failure() && github.event.inputs.dry_run != 'true'\n" +
+      '        env:\n' +
+      '          PR_NUMBER: ${{ steps.pr.outputs.number }}\n' +
+      '        run: bash scripts/classify-sync-failure.sh\n')
+    expect(classify('Classify a red gate')).toMatch(new RegExp(
+      '^        if: failure\\(\\)\\n' +
+      '        env:\\n' +
+      '          DELIVERY: merge_unconfirmed\\n' +
+      "          DETAIL: \\$\\{\\{ steps\\.post\\.outputs\\.delivery_detail \\|\\| '[^'\\n]+' \\}\\}\\n" +
+      '          PR_NUMBER: \\$\\{\\{ needs\\.sync\\.outputs\\.pr_number \\}\\}\\n' +
+      '        run: bash scripts/classify-sync-failure\\.sh\\n'))
+    expect(classify('Classify a red landing')).toBe(
+      '        if: failure()\n' +
+      '        env:\n' +
+      '          DELIVERY: ${{ steps.deliver.outputs.delivery }}\n' +
+      '          DETAIL: ${{ steps.deliver.outputs.delivery_detail }}\n' +
+      '          PR_NUMBER: ${{ needs.sync.outputs.pr_number }}\n' +
+      '        run: bash scripts/classify-sync-failure.sh\n')
+  })
+
+  it('classifies a refused gate post as MERGE UNCONFIRMED with the reason the post recorded', () => {
+    const detail = 'The kickoff/360 status was not posted, so the snapshot cannot merge. Refused: the commit, against its parent, changes 1 path(s) the sync does not stage: ` package.json `'
+    const r = rig({ DELIVERY: 'merge_unconfirmed', DETAIL: detail, PR_NUMBER: '55' })
+    const status = runShell(r, classifierShell)
+    expect(status.status).toBe(0)
+    expect(status.stdout).toContain(`::error title=MERGE UNCONFIRMED::MERGE UNCONFIRMED — ${detail}`)
+    expect(readFileSync(resolve(r.root, 'summary'), 'utf8')).toContain('` package.json `')
   })
 
   it('classifies delivery failures from finish-sync outputs as DELIVERY FAILED', () => {

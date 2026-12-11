@@ -235,27 +235,86 @@ describe('recorded pull requests under the current tier policy', () => {
 })
 
 describe('tier workflow trust boundary', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/tier.yml', import.meta.url), 'utf8')
+  const job = (name: string) => {
+    const text = workflow.split(new RegExp(`\\n  ${name}:\\n`))[1]?.split(/\n  [a-z_]+:\n/)[0]
+    if (!text) throw new Error(`Missing job ${name}`)
+    const [head, steps] = text.replace(/^ *#.*(?:\n|$)/gm, '').split('    steps:\n')
+    return { head, steps: steps?.trimEnd() + '\n' }
+  }
+  const checkout =
+    '      - uses: actions/checkout@v7\n' +
+    '        with:\n' +
+    '          persist-credentials: false\n' +
+    '      - uses: actions/setup-node@v7\n' +
+    '        with:\n' +
+    '          node-version: 24\n' +
+    '          package-manager-cache: false\n'
+
   it('runs only the default-branch script with no PR checkout, dependency install or build', () => {
-    const workflow = readFileSync(new URL('../.github/workflows/tier.yml', import.meta.url), 'utf8')
     expect(workflow).toMatch(/\non:\n  pull_request_target:\n    types: \[opened, synchronize, reopened, ready_for_review\]\n/)
-    const steps = workflow.split('\n    steps:\n')[1]?.replace(/^ *#.*\n/gm, '')
-    expect(steps).toBe(
-      '      - uses: actions/checkout@v7\n' +
-      '        with:\n' +
-      '          persist-credentials: false\n' +
-      '      - uses: actions/setup-node@v7\n' +
-      '        with:\n' +
-      '          node-version: 24\n' +
-      '          package-manager-cache: false\n' +
-      '      - name: Compute and label the review tier\n' +
-      '        env:\n' +
-      '          GH_TOKEN: ${{ github.token }}\n' +
-      '        run: node scripts/tier.ts\n',
-    )
-    expect(workflow.match(/\$\{\{[^}]+\}\}/g)).toEqual(['${{ github.event.pull_request.number }}', '${{ github.token }}'])
+    expect(job('tier')).toEqual({
+      head:
+        '    runs-on: ubuntu-latest\n' +
+        '    outputs:\n' +
+        '      tier: ${{ steps.tier.outputs.tier }}\n' +
+        '      head_sha: ${{ steps.tier.outputs.head_sha }}\n',
+      steps: checkout +
+        '      - name: Compute and label the review tier\n' +
+        '        id: tier\n' +
+        '        env:\n' +
+        '          GH_TOKEN: ${{ github.token }}\n' +
+        '        run: node scripts/tier.ts\n',
+    })
     const script = readFileSync(new URL('../scripts/tier.ts', import.meta.url), 'utf8')
     expect([...script.matchAll(/^import .+ from '([^']+)'$/gm)].map((match) => match[1]))
       .toEqual(['node:child_process', 'node:fs', 'node:url'])
+  })
+
+  // The post has its own job: main only, this repository only, Tier 1 or 2 only, and the
+  // same default-branch checkout. The App's id and key reach one step and no script.
+  it('posts the gate from a second job that names the base, the repository and the tier', () => {
+    expect(job('gate')).toEqual({
+      head:
+        '    needs: tier\n' +
+        '    if: >-\n' +
+        "      github.event.pull_request.base.ref == 'main' &&\n" +
+        '      github.event.pull_request.head.repo.id == github.event.pull_request.base.repo.id &&\n' +
+        "      (needs.tier.outputs.tier == '1' || needs.tier.outputs.tier == '2')\n" +
+        '    runs-on: ubuntu-latest\n' +
+        '    environment:\n' +
+        '      name: kickoff-360\n' +
+        '      deployment: false\n' +
+        '    permissions:\n' +
+        '      contents: read\n' +
+        '      pull-requests: read\n',
+      steps: checkout +
+        '      - name: Mint the kickoff/360 App token\n' +
+        '        id: app\n' +
+        '        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0\n' +
+        '        with:\n' +
+        '          app-id: ${{ vars.ELENCHUS_APP_ID }}\n' +
+        '          private-key: ${{ secrets.ELENCHUS_APP_PRIVATE_KEY }}\n' +
+        '          permission-statuses: write\n' +
+        '      - name: Post kickoff/360 on the classified head\n' +
+        '        env:\n' +
+        '          GH_TOKEN: ${{ github.token }}\n' +
+        '          GATE_TOKEN: ${{ steps.app.outputs.token }}\n' +
+        '          GATE_TIER: ${{ needs.tier.outputs.tier }}\n' +
+        '          GATE_HEAD_SHA: ${{ needs.tier.outputs.head_sha }}\n' +
+        '        run: node scripts/gate-post.ts tier\n',
+    })
+  })
+
+  it('names every expression the workflow evaluates, and no job but the two', () => {
+    expect(workflow.match(/\$\{\{[^}]+\}\}/g)).toEqual([
+      '${{ github.event.pull_request.number }}',
+      '${{ steps.tier.outputs.tier }}', '${{ steps.tier.outputs.head_sha }}', '${{ github.token }}',
+      '${{ vars.ELENCHUS_APP_ID }}', '${{ secrets.ELENCHUS_APP_PRIVATE_KEY }}',
+      '${{ github.token }}', '${{ steps.app.outputs.token }}',
+      '${{ needs.tier.outputs.tier }}', '${{ needs.tier.outputs.head_sha }}',
+    ])
+    expect([...workflow.split('\njobs:\n')[1]!.matchAll(/^  ([a-z_]+):$/gm)].map((match) => match[1])).toEqual(['tier', 'gate'])
   })
 })
 
