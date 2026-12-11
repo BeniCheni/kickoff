@@ -79,7 +79,10 @@ does depends on the tier:
   file list names the same paths. GitHub cuts a comparison's file list at 300, so a PR that
   changes 300 files or more gets no status from the workflow. It goes by the computed tier and
   reads no label, so raising a label does not withhold the status: a reviewer who raises a PR
-  to Tier 3 tells Beni. A fork PR, and a PR into any other branch, gets none.
+  to Tier 3 tells Beni. A fork PR, and a PR into any other branch, gets none. Neither does a
+  re-run: GitHub re-runs a workflow at the commit of its first attempt, with that commit's
+  Tier 3 list, so only a first attempt posts. A push, or closing and reopening the PR, starts
+  a fresh run.
 - **Tier 3.** Beni posts it with `elenchus authorize` after Pass 3's record
   ([`/kickoff-pr-review`](.claude/skills/kickoff-pr-review/SKILL.md#10-seat-records--tier-3-only)).
   No workflow posts it for a Tier 3 PR.

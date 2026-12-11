@@ -40,7 +40,7 @@ function rig(over: {
   const env: Record<string, string | undefined> = {
     GITHUB_REPOSITORY: repo, GITHUB_REF: 'refs/heads/main', GITHUB_EVENT_PATH: `${dir}/event.json`,
     GITHUB_STEP_SUMMARY: `${dir}/summary.md`, GITHUB_OUTPUT: `${dir}/outputs`,
-    GITHUB_SERVER_URL: 'https://github.com', GITHUB_RUN_ID: '77', GATE_HEAD_SHA: HEAD, ...over.env,
+    GITHUB_SERVER_URL: 'https://github.com', GITHUB_RUN_ID: '77', GITHUB_RUN_ATTEMPT: '1', GATE_HEAD_SHA: HEAD, ...over.env,
   }
   const commit: Commit = { sha: HEAD, parents: [{ sha: MAIN }], files: data, ...over.commit }
   const compare: Compare = {
@@ -203,6 +203,29 @@ describe('the tier post (Tiers 1 and 2)', () => {
     expect(r.api).not.toHaveBeenCalled()
     expect(r.post).not.toHaveBeenCalled()
     expect(r.summary()).toContain('Posted nothing. The tier job handed the gate no tier.')
+  })
+
+  // GitHub re-runs a workflow at the commit of its first attempt, so a re-run would classify
+  // with that commit's Tier 3 list. Only a first attempt posts.
+  it.each(['2', '50', '', undefined, '01', '1 '])('posts nothing and fails on run attempt %j, before reading the pull request', (attempt) => {
+    const r = rig({ env: { GATE_TIER: '1', GITHUB_RUN_ATTEMPT: attempt } })
+    expect(r.run('tier')).toBe(1)
+    expect(r.api).not.toHaveBeenCalled()
+    expect(r.post).not.toHaveBeenCalled()
+    expect(r.summary()).toContain(`Posted nothing. Refused: this is attempt \` ${attempt} \` of the run`)
+    expect(r.summary()).toContain('Push to the branch, or close and reopen the pull request, for a fresh run')
+  })
+
+  it('still ends green on a re-run that has nothing to post', () => {
+    const r = rig({ env: { GATE_TIER: '3', GITHUB_RUN_ATTEMPT: '2' } })
+    expect(r.run('tier')).toBe(0)
+    expect(r.summary()).toContain('Posted nothing. Computed tier ` 3 ` is not 1 or 2.')
+  })
+
+  it('leaves the sync post to a re-run: its check reads the commit, not a list from the run\'s day', () => {
+    const r = rig({ env: { GITHUB_RUN_ATTEMPT: '2' } })
+    expect(r.run('sync')).toBe(0)
+    expect(r.post).toHaveBeenCalledTimes(1)
   })
 
   it('posts nothing when the base is not main', () => {

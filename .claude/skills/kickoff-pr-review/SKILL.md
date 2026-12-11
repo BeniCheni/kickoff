@@ -689,6 +689,8 @@ count. No seat posts it, on any tier.
   the PR's own file list, and the two must name the same paths. It reads no label. A fork PR
   and a PR into any other branch get no status. Neither does a PR retargeted to `main` until
   its next push, nor a PR that changes 300 files or more, where GitHub cuts the comparison.
+  A re-run of the workflow posts nothing either, because GitHub re-runs it with the Tier 3
+  list of its first attempt; a push, or closing and reopening the PR, starts a fresh run.
 - **Tier 0: the sync posts it** on its own commit, after its data-only path check
   ([`.claude/rules/sync.md`](../../rules/sync.md)).
 

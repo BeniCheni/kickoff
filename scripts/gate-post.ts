@@ -128,6 +128,14 @@ function postTier(api: Api, post: Api, env: Env, repo: string, context: string):
   if (tier !== '1' && tier !== '2') {
     return { posted: false, note: tier ? `Computed tier ${code(tier)} is not 1 or 2.` : 'The tier job handed the gate no tier.' }
   }
+  // A re-run keeps its first attempt's commit, so it classifies today's head with the Tier 3
+  // list and the scripts of the day the run was created, however old. Only a first attempt
+  // posts; a push, or closing and reopening the pull request, starts a fresh run.
+  const attempt = env.GITHUB_RUN_ATTEMPT
+  if (attempt !== '1') {
+    throw new Refusal(`this is attempt ${code(String(attempt))} of the run, and a re-run reads the Tier 3 list of the run's first day. ` +
+      'Push to the branch, or close and reopen the pull request, for a fresh run')
+  }
   const pr = JSON.parse(api(`repos/${repo}/pulls/${number}`)) as {
     base?: { ref?: string; repo?: { id?: number } | null }; head?: { sha?: string; repo?: { id?: number } | null }
   }
