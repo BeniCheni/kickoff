@@ -332,6 +332,7 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister, ve
         <PosterRack key={hang}
           books={books} resting={resting} now={nowUtcIso} motion={motion} toggleMotion={toggleMotion}
           opening={reading?.opening} locked={!!opened} onOpen={open} onRegister={onRegister}
+          drift={<TheDrift motion={motion ?? 'off'} compact />}
           provenance={version === undefined ? undefined : <ProvenanceLine version={version} />} />
       ) : lens === 'ledger' ? (
         <NextUpStrip today={today} active={active} />

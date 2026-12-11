@@ -2133,13 +2133,15 @@ html[data-book-open][data-band='wall'] .imprint-band::after { content: none; }
  * The Drift (TheDrift, G8): Creep · Roll · Rush on its own plate, the band's second row over
  * the wall, right-aligned under the tools: 266 × 44, 4 px under the tools' plate (G8 at
  * 1440). Each setting is drawn 40 px tall in a 44 px target, the plate's own height. It shows where the wall shows: not on a settled band, and not behind an open book.
- * Its phone placement beside Pause comes with PR 3.
+ * On a phone it sits beside Pause under the wall, in its compact form (below).
  */
 .the-drift { display: none; }
 @media (min-width: 1280px) {
   html[data-band='wall']:not([data-band-settled], [data-book-open]) .the-drift { position: absolute; inset: 68px var(--wall-inset, 24px) auto auto;
     box-sizing: border-box; min-width: 266px; height: 44px; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
     background: var(--fb-scrim); pointer-events: auto; }
+}
+@media (min-width: 1280px), (max-width: 599.98px) {
   .drift-label { font: 600 12px/1 var(--fb-label); letter-spacing: .14em; text-transform: uppercase; color: var(--fb-cover-muted); white-space: nowrap; }
   .drift-settings { display: flex; align-items: center; height: 44px; }
   .drift-settings button { box-sizing: border-box; display: flex; align-items: center; height: 44px; min-width: 44px; margin: 0; padding: 0;
@@ -2222,12 +2224,25 @@ html { --safe-top: env(safe-area-inset-top, 0px); }
 .poster-rack[data-wall='phone'] .rack-controls[data-markers] { height: auto; justify-content: flex-start; align-items: center; column-gap: 10px; padding: 10px 12px 0; }
 .poster-rack[data-wall='phone'] .rack-controls[data-markers]::before { content: none; }
 .poster-rack[data-wall='phone'] .rack-controls[data-markers] .rack-step { display: none; }
+/* Pause is its drawn label, as the calibration draws it, so the row with The Drift fits 360. */
+.poster-rack[data-wall='phone'] .rack-controls[data-markers] .rack-stop { padding-inline: 0; }
 .poster-rack[data-wall='phone'] .rack-controls[data-markers] :is(.rack-stop, .rack-hint) { order: 0; }
 .poster-rack[data-wall='phone'] .rack-controls[data-markers] .rack-hint { flex: 0 1 auto; max-width: none; margin: 0; text-align: left; }
 .poster-rack[data-wall='phone'] .rack-controls[data-markers] .rack-markers { order: 1; flex-basis: 100%; width: auto; justify-content: flex-start; margin: 2px clamp(-8px, calc((100cqw - 376px) / 2), 0px) 0; }
 .poster-rack[data-wall='phone'] .rack-controls[data-markers='8'] .rack-markers { justify-content: space-between; }
 .poster-rack[data-wall='phone'] .rack-controls[data-markers] .rack-marker { flex: 0 0 44px; min-width: 44px; max-width: none; }
 .poster-rack[data-wall='phone'] .rack-controls[data-markers] .provenance { order: 2; flex-basis: 100%; min-height: 0; padding: 4px 0 10px; line-height: 1.35; }
+/* The Drift beside Pause (G8 at 390 and 360): its title and three settings, each a 44 px
+   target with the setting drawn 40 px tall, 8 px after the title. The hint takes its own
+   centred row under them. Still, the title moves into the reason line under the row:
+   "The Drift · still: motion is stopped" (G-Drift-States), so Start motion and the dashed
+   settings fit 360 px. Its parts join the controls' own rows, so the line breaks there. */
+.poster-rack[data-wall='phone'] .rack-controls .the-drift { display: contents; }
+.the-drift[data-size='compact'] .drift-label + .drift-settings { margin-inline-start: -2px; }
+.the-drift[data-size='compact'] .drift-settings button span { min-width: 44px; padding: 0 7px; }
+.the-drift[data-size='compact'] .drift-reason { flex-basis: 100%; margin: 2px 0 0; white-space: normal; }
+.drift-reason-title { font: 600 12px/1 var(--fb-label); font-style: normal; letter-spacing: .14em; text-transform: uppercase; }
+.poster-rack[data-wall='phone'] .rack-controls[data-markers]:has(> .the-drift) .rack-hint { flex-basis: 100%; margin: -2px 0 0; text-align: center; }
 @media (max-width: 374.98px) {
   html[data-band='wall'] .imprint-band .imprint-tabs button:not(:last-child) { margin-right: 6px; }
   .poster-rack[data-wall='phone'] .rack-controls[data-markers] { padding-top: 4px; }
