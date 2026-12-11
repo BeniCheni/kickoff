@@ -16,7 +16,7 @@ jobs:
   tier:
     runs-on: ubuntu-latest
     outputs:
-      tier: ${{ steps.tier.outputs.tier }}
+      gate_tier: ${{ steps.tier.outputs.gate_tier }}
       head_sha: ${{ steps.tier.outputs.head_sha }}
     steps:
       # This job has a write token. Keep the default checkout and treat PR content as data only.
@@ -35,19 +35,21 @@ jobs:
 
   # The required `kickoff/360` status for a Tier 1 or Tier 2 pull request into main. Those
   # tiers carry no 360 record, so the computed tier is the whole decision; labels are not
-  # read. The job runs for no other base and for no fork, and scripts/gate-post.ts reads the
-  # pull request again and posts only on the head the `tier` job classified. Like `tier`, it
-  # checks out the default branch and treats PR content as data only. Tier 0 is posted by
-  # sync.yml; Tier 3 is never posted from a workflow. `deployment: false` takes the
-  # environment's variable and secret without recording a deployment. Only the token step
-  # reads the App's id and key, and its token can write commit statuses on this repository
-  # and nothing else.
+  # read. The tier this job takes is not the label's: scripts/tier.ts computes it from the
+  # comparison of main with the head SHA, so the base a pull request names at any moment
+  # cannot choose it. The job runs for no other base and for no fork, and
+  # scripts/gate-post.ts reads the pull request again and posts only on the head the `tier`
+  # job classified. Like `tier`, it checks out the default branch and treats PR content as
+  # data only. Tier 0 is posted by sync.yml; Tier 3 is never posted from a workflow.
+  # `deployment: false` takes the environment's variable and secret without recording a
+  # deployment. Only the token step reads the App's id and key, and its token can write
+  # commit statuses on this repository and nothing else.
   gate:
     needs: tier
     if: >-
       github.event.pull_request.base.ref == 'main' &&
       github.event.pull_request.head.repo.id == github.event.pull_request.base.repo.id &&
-      (needs.tier.outputs.tier == '1' || needs.tier.outputs.tier == '2')
+      (needs.tier.outputs.gate_tier == '1' || needs.tier.outputs.gate_tier == '2')
     runs-on: ubuntu-latest
     environment:
       name: kickoff-360
@@ -76,6 +78,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GATE_TOKEN: ${{ steps.app.outputs.token }}
-          GATE_TIER: ${{ needs.tier.outputs.tier }}
+          GATE_TIER: ${{ needs.tier.outputs.gate_tier }}
           GATE_HEAD_SHA: ${{ needs.tier.outputs.head_sha }}
         run: node scripts/gate-post.ts tier

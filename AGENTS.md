@@ -74,9 +74,12 @@ does depends on the tier:
   only the four files the workflow stages. Any other path, or a failed read, posts nothing
   and fails the run.
 - **Tiers 1 and 2.** The `tier` workflow posts it for a same-repo PR into `main`, on the head
-  whose file list it classified. It goes by the computed tier and reads no label, so raising a
-  label does not withhold the status: a reviewer who raises a PR to Tier 3 tells Beni. A fork
-  PR, and a PR into any other branch, gets none.
+  it classified. The tier it posts from is the tier of the comparison of `main` with that head
+  commit, which a retarget or a force-push cannot change, and it posts only when the PR's own
+  file list names the same paths. GitHub cuts a comparison's file list at 300, so a PR that
+  changes 300 files or more gets no status from the workflow. It goes by the computed tier and
+  reads no label, so raising a label does not withhold the status: a reviewer who raises a PR
+  to Tier 3 tells Beni. A fork PR, and a PR into any other branch, gets none.
 - **Tier 3.** Beni posts it with `elenchus authorize` after Pass 3's record
   ([`/kickoff-pr-review`](.claude/skills/kickoff-pr-review/SKILL.md#10-seat-records--tier-3-only)).
   No workflow posts it for a Tier 3 PR.

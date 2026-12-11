@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { checkSyncCommit, main, readGateContext, Refusal, SYNC_PATHS, type Api } from '../scripts/gate-post'
+import { main as classify } from '../scripts/tier'
 
 const repo = 'owner/repo'
 const HEAD = 'a'.repeat(40)
@@ -188,13 +189,20 @@ describe('the tier post (Tiers 1 and 2)', () => {
     expect(r.summary()).toContain(`on \` ${HEAD} \`. Tier ${tier}, pull request #382.`)
   })
 
-  it.each(['0', '3', '', undefined, '12', ' 1'])('posts nothing for computed tier %j and reads no pull request', (tier) => {
+  it.each(['0', '3', '12', ' 1'])('posts nothing for computed tier %j and reads no pull request', (tier) => {
     const r = rig({ env: { GATE_TIER: tier } })
     expect(r.run('tier')).toBe(0)
     expect(r.api).not.toHaveBeenCalled()
     expect(r.post).not.toHaveBeenCalled()
-    expect(r.summary()).toContain('Posted nothing. Computed tier')
-    expect(r.summary()).toContain('is not 1 or 2.')
+    expect(r.summary()).toContain(`Posted nothing. Computed tier \` ${tier} \` is not 1 or 2.`)
+  })
+
+  it.each(['', undefined])('posts nothing when the tier job handed over no tier (%j)', (tier) => {
+    const r = rig({ env: { GATE_TIER: tier } })
+    expect(r.run('tier')).toBe(0)
+    expect(r.api).not.toHaveBeenCalled()
+    expect(r.post).not.toHaveBeenCalled()
+    expect(r.summary()).toContain('Posted nothing. The tier job handed the gate no tier.')
   })
 
   it('posts nothing when the base is not main', () => {
@@ -230,6 +238,78 @@ describe('the tier post (Tiers 1 and 2)', () => {
     expect(r.post).not.toHaveBeenCalled()
     expect(r.summary()).toContain(reason)
     expect(r.outputs()).toBe('')
+  })
+})
+
+// The two jobs end to end: scripts/tier.ts classifies, its outputs become the gate job's
+// inputs, and scripts/gate-post.ts decides the post. A pull request can name `main` when the
+// event fires, another base while its files are read, and `main` again when the post is
+// decided. Against `side` the head changes one doc; against `main` it also adds a workflow.
+describe('a pull request retargeted between the two jobs', () => {
+  const doc = { filename: 'docs/guide.md', status: 'modified', patch: '@@ -1 +1 @@\n-a\n+b' }
+  const workflow = { filename: '.github/workflows/x.yml', status: 'added', patch: '@@ -0,0 +1 @@\n+on: push' }
+  const againstMain = [workflow, doc]
+
+  function twoJobs(over: { bases: [string, string, string]; listed: object[]; compared?: object[] }) {
+    const dir = mkdtempSync(`${tmpdir()}/kickoff-gate-retarget-`); dirs.push(dir)
+    writeFileSync(`${dir}/event.json`, '{"number":382}')
+    for (const name of ['summary.md', 'outputs']) writeFileSync(`${dir}/${name}`, '')
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    const bases = [...over.bases]
+    const reads: string[] = []
+    const api = (...args: string[]) => {
+      reads.push(args.at(-1)!)
+      if (args[0] === pull) return JSON.stringify({
+        base: { ref: bases.shift(), sha: MAIN, repo: { id: 1 } }, head: { ref: 'topic', sha: HEAD, repo: { id: 1 } },
+        user: { login: 'seat' }, body: '', labels: [{ name: 'tier-1' }], changed_files: over.listed.length,
+      })
+      if (args.at(-1) === `${pull}/files?per_page=100`) return JSON.stringify([over.listed])
+      if (args[0] === compareEndpoint) return JSON.stringify({ files: over.compared ?? againstMain })
+      if (args.at(-1) === `repos/${repo}/issues/382/events?per_page=100`) return JSON.stringify([[]])
+      if (args.at(-1) === `repos/${repo}/labels?per_page=100`) return JSON.stringify([[{ name: 'tier-1' }, { name: 'tier-3' }]])
+      if (args[1] === 'POST' && args[2] === `repos/${repo}/issues/382/labels`) return JSON.stringify([{ name: 'tier-3' }])
+      throw new Error(`Unexpected read: ${JSON.stringify(args)}`)
+    }
+    const shared = { GITHUB_REPOSITORY: repo, GITHUB_EVENT_PATH: `${dir}/event.json`, GITHUB_STEP_SUMMARY: `${dir}/summary.md` }
+    classify(api, { ...shared, GITHUB_SHA: MAIN, GITHUB_OUTPUT: `${dir}/outputs` })
+    const outputs = Object.fromEntries(readFileSync(`${dir}/outputs`, 'utf8').trimEnd().split('\n').map((line) => line.split('=')))
+    const post = vi.fn<Api>(() => JSON.stringify({ state: 'success', context: 'kickoff/360' }))
+    const exit = main('tier', {
+      ...shared, GITHUB_REF: 'refs/heads/main', GITHUB_RUN_ATTEMPT: '1', GATE_TIER: outputs.gate_tier, GATE_HEAD_SHA: outputs.head_sha,
+    }, api, post)
+    return { outputs, exit, post, reads, summary: readFileSync(`${dir}/summary.md`, 'utf8') }
+  }
+
+  it('posts nothing when the files were read under another base and the post is decided under main', () => {
+    const r = twoJobs({ bases: ['side', 'side', 'main'], listed: [doc] })
+    expect(r.summary).toContain('Computed **Tier 1**.')
+    expect(r.outputs).toEqual({ gate_tier: '', head_sha: HEAD })
+    expect(r.exit).toBe(0)
+    expect(r.post).not.toHaveBeenCalled()
+  })
+
+  it('posts nothing when the base flips to another branch and back inside the classifying job', () => {
+    const r = twoJobs({ bases: ['main', 'main', 'main'], listed: [doc] })
+    expect(r.summary).toContain('Computed **Tier 1**.')
+    expect(r.reads).toContain(compareEndpoint)
+    expect(r.outputs).toEqual({ gate_tier: '', head_sha: HEAD })
+    expect(r.exit).toBe(0)
+    expect(r.post).not.toHaveBeenCalled()
+  })
+
+  it('posts nothing for the same head once its file list is read under main', () => {
+    const r = twoJobs({ bases: ['main', 'main', 'main'], listed: againstMain })
+    expect(r.summary).toContain('Computed **Tier 3**.')
+    expect(r.outputs).toEqual({ gate_tier: '3', head_sha: HEAD })
+    expect(r.post).not.toHaveBeenCalled()
+  })
+
+  it('posts Tier 1 when the head changes only the doc against main too', () => {
+    const r = twoJobs({ bases: ['main', 'main', 'main'], listed: [doc], compared: [doc] })
+    expect(r.outputs).toEqual({ gate_tier: '1', head_sha: HEAD })
+    expect(r.exit).toBe(0)
+    expect(r.post.mock.calls).toEqual([['--method', 'POST', `repos/${repo}/statuses/${HEAD}`,
+      '-f', 'state=success', '-f', 'context=kickoff/360', '-f', "description=Tier 1: computed by the tier workflow from main's list"]])
   })
 })
 

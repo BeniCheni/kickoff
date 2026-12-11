@@ -125,7 +125,9 @@ function postTier(api: Api, post: Api, env: Env, repo: string, context: string):
   const sha = env.GATE_HEAD_SHA ?? ''
   if (!SHA.test(sha)) throw new Error('the classified head SHA is not 40 hex characters')
   // Tier 0 is the sync's own post and Tier 3 is Beni's; labels are not read.
-  if (tier !== '1' && tier !== '2') return { posted: false, note: `Computed tier ${code(String(tier))} is not 1 or 2.` }
+  if (tier !== '1' && tier !== '2') {
+    return { posted: false, note: tier ? `Computed tier ${code(tier)} is not 1 or 2.` : 'The tier job handed the gate no tier.' }
+  }
   const pr = JSON.parse(api(`repos/${repo}/pulls/${number}`)) as {
     base?: { ref?: string; repo?: { id?: number } | null }; head?: { sha?: string; repo?: { id?: number } | null }
   }

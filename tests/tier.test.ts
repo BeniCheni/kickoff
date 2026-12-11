@@ -257,7 +257,7 @@ describe('tier workflow trust boundary', () => {
       head:
         '    runs-on: ubuntu-latest\n' +
         '    outputs:\n' +
-        '      tier: ${{ steps.tier.outputs.tier }}\n' +
+        '      gate_tier: ${{ steps.tier.outputs.gate_tier }}\n' +
         '      head_sha: ${{ steps.tier.outputs.head_sha }}\n',
       steps: checkout +
         '      - name: Compute and label the review tier\n' +
@@ -280,7 +280,7 @@ describe('tier workflow trust boundary', () => {
         '    if: >-\n' +
         "      github.event.pull_request.base.ref == 'main' &&\n" +
         '      github.event.pull_request.head.repo.id == github.event.pull_request.base.repo.id &&\n' +
-        "      (needs.tier.outputs.tier == '1' || needs.tier.outputs.tier == '2')\n" +
+        "      (needs.tier.outputs.gate_tier == '1' || needs.tier.outputs.gate_tier == '2')\n" +
         '    runs-on: ubuntu-latest\n' +
         '    environment:\n' +
         '      name: kickoff-360\n' +
@@ -300,7 +300,7 @@ describe('tier workflow trust boundary', () => {
         '        env:\n' +
         '          GH_TOKEN: ${{ github.token }}\n' +
         '          GATE_TOKEN: ${{ steps.app.outputs.token }}\n' +
-        '          GATE_TIER: ${{ needs.tier.outputs.tier }}\n' +
+        '          GATE_TIER: ${{ needs.tier.outputs.gate_tier }}\n' +
         '          GATE_HEAD_SHA: ${{ needs.tier.outputs.head_sha }}\n' +
         '        run: node scripts/gate-post.ts tier\n',
     })
@@ -309,10 +309,10 @@ describe('tier workflow trust boundary', () => {
   it('names every expression the workflow evaluates, and no job but the two', () => {
     expect(workflow.match(/\$\{\{[^}]+\}\}/g)).toEqual([
       '${{ github.event.pull_request.number }}',
-      '${{ steps.tier.outputs.tier }}', '${{ steps.tier.outputs.head_sha }}', '${{ github.token }}',
+      '${{ steps.tier.outputs.gate_tier }}', '${{ steps.tier.outputs.head_sha }}', '${{ github.token }}',
       '${{ vars.ELENCHUS_APP_ID }}', '${{ secrets.ELENCHUS_APP_PRIVATE_KEY }}',
       '${{ github.token }}', '${{ steps.app.outputs.token }}',
-      '${{ needs.tier.outputs.tier }}', '${{ needs.tier.outputs.head_sha }}',
+      '${{ needs.tier.outputs.gate_tier }}', '${{ needs.tier.outputs.head_sha }}',
     ])
     expect([...workflow.split('\njobs:\n')[1]!.matchAll(/^  ([a-z_]+):$/gm)].map((match) => match[1])).toEqual(['tier', 'gate'])
   })
@@ -357,12 +357,16 @@ describe('tier labeler entry point', () => {
     changedFiles?: number
     changelogBlob?: string
     output?: boolean
+    baseRef?: string
+    nextBaseRef?: string
+    compared?: unknown
   } = {}) {
     const {
       files = [change('scripts/tier.ts')], labels = [], inventory = ['tier-1', 'tier-2', 'tier-3'],
       updated = [...labels, 'tier-3'], events = [[]], fork = false, failure, head = 'head', nextHead = head,
-      changedFiles = files.length, changelogBlob, output = false,
+      changedFiles = files.length, changelogBlob, output = false, baseRef = 'main', nextBaseRef = baseRef,
     } = overrides
+    const compared = 'compared' in overrides ? overrides.compared : files
     const dir = mkdtempSync(`${tmpdir()}/kickoff-tier-test-`)
     const env = {
       GITHUB_EVENT_PATH: `${dir}/event.json`, GITHUB_STEP_SUMMARY: `${dir}/summary.md`,
@@ -375,11 +379,12 @@ describe('tier labeler entry point', () => {
     let reads = 0
     const api = vi.fn((...args: string[]) => {
       if (args[0] === pull) return JSON.stringify({
-        base: { sha: 'stale-base', repo: { id: 1 } },
+        base: { ref: reads ? nextBaseRef : baseRef, sha: 'stale-base', repo: { id: 1 } },
         head: { sha: reads++ ? nextHead : head, ref: 'topic', repo: { id: fork ? 2 : 1 } },
         user: { login: 'someone' }, body: '**Tier 3.**', labels: labels.map(label), changed_files: changedFiles,
       })
       if (args[2] === page(`${pull}/files`)[2]) return JSON.stringify([files.slice(0, 1), files.slice(1)])
+      if (args[0] === `${repo}/compare/main...${head}`) return JSON.stringify({ files: compared })
       if (args[2] === page(`${issue}/events`)[2]) return JSON.stringify(events)
       if (args[2] === page(`${repo}/labels`)[2]) return JSON.stringify([inventory.slice(0, 1).map(label), inventory.slice(1).map(label)])
       if (args[0] === '-H' && args[2] === `${repo}/git/blobs/${'a'.repeat(40)}` && changelogBlob) return changelogBlob
@@ -389,9 +394,10 @@ describe('tier labeler entry point', () => {
       throw new Error(`Unexpected gh arguments: ${JSON.stringify(args)}`)
     })
     try {
-      const error = failure ? `${failure} failed` : nextHead !== head || changedFiles !== files.length
+      const error = failure ? `${failure} failed` : nextHead !== head || nextBaseRef !== baseRef || changedFiles !== files.length
         ? 'The pull request base, head, or file list changed or is incomplete'
-        : output && !/^[a-f0-9]{40}$/.test(head) ? 'The pull request head is not a 40-character SHA' : undefined
+        : output && !/^[a-f0-9]{40}$/.test(head) ? 'The pull request head is not a 40-character SHA'
+          : output && !fork && baseRef === 'main' && !Array.isArray(compared) ? 'GitHub returned no file list for the comparison with main' : undefined
       if (error) expect(() => main(api, env)).toThrow(error)
       else main(api, env)
       const calls = api.mock.calls
@@ -495,34 +501,97 @@ describe('tier labeler entry point', () => {
     expect(summary).not.toMatch(/^::warning::/m)
   })
 
-  it.each([{ nextHead: 'advanced' }, { changedFiles: 2 }])('leaves labels alone when the PR read is inconsistent (%j)', (scenario) => {
+  it.each([{ nextHead: 'advanced' }, { changedFiles: 2 }, { nextBaseRef: 'side' }])('leaves labels alone when the PR read is inconsistent (%j)', (scenario) => {
     const { calls, summary } = run(scenario)
     expect(calls).toEqual([[pull], page(`${pull}/files`), [pull]])
     expect(summary).toContain('Labeler error:')
   })
 
   const classified = 'c'.repeat(40)
+  const comparison = `${repo}/compare/main...${classified}`
 
   it.each<[string, number]>([['docs/guide.md', 1], ['src/app.ts', 2], ['scripts/tier.ts', 3]])(
     'hands the gate job the computed tier and the classified head (%s is Tier %i)', (filename, tier) => {
-      const { outputs } = run({ files: [change(filename)], head: classified, output: true, updated: [`tier-${tier}`] })
-      expect(outputs).toBe(`tier=${tier}\nhead_sha=${classified}\n`)
+      const { outputs, calls, summary } = run({ files: [change(filename)], head: classified, output: true, updated: [`tier-${tier}`] })
+      expect(outputs).toBe(`gate_tier=${tier}\nhead_sha=${classified}\n`)
+      expect(calls.slice(0, 4)).toEqual([[pull], page(`${pull}/files`), [pull], [comparison]])
+      expect(summary).toContain(`Gate: Tier ${tier} for the comparison of \` main \` with \` ${classified} \`.`)
     },
   )
 
   it('hands over the computed tier, not a higher label a reviewer set', () => {
     const { outputs, summary } = run({ files: [change('docs/guide.md')], labels: ['tier-3'], head: classified, output: true })
     expect(summary).toContain('Kept higher label `tier-3` (computed `tier-1`).')
-    expect(outputs).toBe(`tier=1\nhead_sha=${classified}\n`)
+    expect(outputs).toBe(`gate_tier=1\nhead_sha=${classified}\n`)
   })
 
-  it('hands over a fork\'s tier too; the gate job is the one that refuses forks', () => {
-    const { outputs, writes } = run({ files: [change('docs/guide.md')], fork: true, head: classified, output: true })
+  // The gate's tier is the comparison's, read against main and the head SHA. Here both lists
+  // name one path, and only the comparison's patch moves the version badge.
+  it('classifies the comparison of main with the head, not the pull request\'s own list', () => {
+    const { outputs, summary } = run({
+      files: [change('README.md', '@@ -1 +1 @@\n-old words\n+new words')],
+      compared: [change('README.md', '@@ -1 +1 @@\n-badge/version-0.6.1\n+badge/version-0.6.2')],
+      head: classified, output: true, updated: ['tier-1'],
+    })
+    expect(summary).toContain('Computed **Tier 1**.')
+    expect(summary).toContain('Gate: Tier 3 for the comparison')
+    expect(outputs).toBe(`gate_tier=3\nhead_sha=${classified}\n`)
+  })
+
+  // Docs with a standalone Unreleased edit are Tier 1; the same paths without the blob read
+  // are Tier 2. The comparison's entries are separate objects, so the gate reads the blob again.
+  it('reads the changelog blob the comparison names before it classifies an Unreleased edit', () => {
+    const after = '# Changelog\n\n## [Unreleased]\n\n- one\n- two\n\n## [0.6.2]\n'
+    const entry = (): ChangedFile => ({ ...change('CHANGELOG.md', '@@ -5,1 +5,2 @@\n - one\n+- two'), sha: 'a'.repeat(40), additions: 1, deletions: 0 })
+    const { outputs, calls, summary } = run({
+      files: [change('docs/guide.md'), entry()], compared: [change('docs/guide.md'), entry()],
+      head: classified, output: true, changelogBlob: after, updated: ['tier-1'],
+    })
+    expect(summary).toContain('Computed **Tier 1**.')
+    expect(outputs).toBe(`gate_tier=1\nhead_sha=${classified}\n`)
+    expect(calls.filter(([arg]) => arg === '-H')).toHaveLength(2)
+  })
+
+  it.each<[string, Parameters<typeof run>[0], string]>([
+    ['a fork', { fork: true }, 'No gate post: fork pull request.'],
+    ['a base that is not main', { baseRef: 'side' }, 'No gate post: the base is ` side `, not ` main `.'],
+    ['a comparison that names another path', { compared: [change('docs/guide.md'), change('.github/workflows/x.yml')] },
+      'name different paths.'],
+    ['a comparison that names fewer paths', { compared: [] }, 'name different paths.'],
+    ['a comparison that renames from a path the list does not name',
+      { compared: [{ ...change('docs/guide.md'), status: 'renamed', previous_filename: 'scripts/tier.ts' }] }, 'name different paths.'],
+  ])('labels but hands the gate no tier for %s', (_, scenario, note) => {
+    const { outputs, summary, writes } = run({ files: [change('docs/guide.md')], head: classified, output: true, updated: ['tier-1'], ...scenario })
+    expect(outputs).toBe(`gate_tier=\nhead_sha=${classified}\n`)
+    expect(summary).toContain('Computed **Tier 1**.')
+    expect(summary).toContain(note)
+    expect(writes).toHaveLength(scenario?.fork ? 0 : 1)
+  })
+
+  it('reads no comparison for a fork or for another base', () => {
+    for (const scenario of [{ fork: true }, { baseRef: 'side' }]) {
+      const { calls } = run({ files: [change('docs/guide.md')], head: classified, output: true, updated: ['tier-1'], ...scenario })
+      expect(calls.map(([arg]) => arg)).not.toContain(comparison)
+    }
+  })
+
+  // GitHub cuts a comparison's file list at 300, so a list that long cannot be trusted whole.
+  it.each([[299, '1'], [300, ''], [301, '']])('hands the gate a tier for %i files only below GitHub\'s cut', (count, gate) => {
+    const files = Array.from({ length: count }, (_, index) => change(`docs/page-${index}.md`))
+    const { outputs, summary } = run({ files, head: classified, output: true, updated: ['tier-1'] })
+    expect(outputs).toBe(`gate_tier=${gate}\nhead_sha=${classified}\n`)
+    if (!gate) expect(summary).toContain(`lists ${count} files, and GitHub cuts that list at 300.`)
+  })
+
+  it.each([[{}], [{ files: 'none' }], [null]])('fails, labels nothing and hands over nothing when the comparison is %j', (body) => {
+    const compared = body && 'files' in body ? body.files : undefined
+    const { outputs, writes, summary } = run({ files: [change('docs/guide.md')], head: classified, output: true, compared })
+    expect(outputs).toBe('')
     expect(writes).toEqual([])
-    expect(outputs).toBe(`tier=1\nhead_sha=${classified}\n`)
+    expect(summary).toContain('Labeler error: ` GitHub returned no file list for the comparison with main `')
   })
 
-  it.each([{ nextHead: 'd'.repeat(40) }, { changedFiles: 2 }])('hands over nothing when the PR read is inconsistent (%j)', (scenario) => {
+  it.each([{ nextHead: 'd'.repeat(40) }, { changedFiles: 2 }, { nextBaseRef: 'side' }])('hands over nothing when the PR read is inconsistent (%j)', (scenario) => {
     const { outputs, writes } = run({ ...scenario, head: classified, output: true })
     expect(outputs).toBe('')
     expect(writes).toEqual([])

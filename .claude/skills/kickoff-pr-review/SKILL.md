@@ -684,9 +684,11 @@ count. No seat posts it, on any tier.
   status, so a seat can post its record and cannot post the gate. A seat never runs `prep`,
   `authorize` or `handoff`, and never reads the Keychain.
 - **Tier 1 and Tier 2: the `tier` workflow posts it.** For a same-repo PR into `main` that it
-  computes as Tier 1 or Tier 2, the workflow's `gate` job posts `kickoff/360` on the head
-  whose file list it classified. It reads no label. A fork PR and a PR into any other branch
-  get no status, and neither does a PR retargeted to `main` until its next push.
+  computes as Tier 1 or Tier 2, the workflow's `gate` job posts `kickoff/360` on the head it
+  classified. The tier comes from the comparison of `main` with that head commit, not from
+  the PR's own file list, and the two must name the same paths. It reads no label. A fork PR
+  and a PR into any other branch get no status. Neither does a PR retargeted to `main` until
+  its next push, nor a PR that changes 300 files or more, where GitHub cuts the comparison.
 - **Tier 0: the sync posts it** on its own commit, after its data-only path check
   ([`.claude/rules/sync.md`](../../rules/sync.md)).
 
