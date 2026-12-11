@@ -142,7 +142,11 @@ const syncPrShell = step('Open or update the sync PR').split('        run: |\n')
   .split('\n').filter((line) => line.startsWith('          ')).map((line) => line.slice(10)).join('\n')
 
 // Each job classifies its own failure through one script, so the three cannot drift apart.
-const classifierShell = 'bash scripts/classify-sync-failure.sh'
+// The script is a file in the checkout. If the checkout is the step that failed, the `||`
+// says the run was not classified instead of leaving bash's "No such file" as the last word.
+const classifierFallback = 'echo "::error title=NOT CLASSIFIED::scripts/classify-sync-failure.sh did not run to its end, ' +
+  'most likely because the checkout failed. Read the failed step above, since nothing here says which half failed."'
+const classifierShell = `bash scripts/classify-sync-failure.sh || ${classifierFallback}`
 
 function job(name: string): string {
   const start = workflow.indexOf(`\n  ${name}:\n`)
@@ -225,21 +229,39 @@ describe('workflow publication gate', () => {
       "        if: failure() && github.event.inputs.dry_run != 'true'\n" +
       '        env:\n' +
       '          PR_NUMBER: ${{ steps.pr.outputs.number }}\n' +
-      '        run: bash scripts/classify-sync-failure.sh\n')
+      `        run: ${classifierShell}\n`)
     expect(classify('Classify a red gate')).toMatch(new RegExp(
       '^        if: failure\\(\\)\\n' +
       '        env:\\n' +
       '          DELIVERY: merge_unconfirmed\\n' +
       "          DETAIL: \\$\\{\\{ steps\\.post\\.outputs\\.delivery_detail \\|\\| '[^'\\n]+' \\}\\}\\n" +
       '          PR_NUMBER: \\$\\{\\{ needs\\.sync\\.outputs\\.pr_number \\}\\}\\n' +
-      '        run: bash scripts/classify-sync-failure\\.sh\\n'))
+      `        run: ${classifierShell.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\n$`))
     expect(classify('Classify a red landing')).toBe(
       '        if: failure()\n' +
       '        env:\n' +
       '          DELIVERY: ${{ steps.deliver.outputs.delivery }}\n' +
       '          DETAIL: ${{ steps.deliver.outputs.delivery_detail }}\n' +
       '          PR_NUMBER: ${{ needs.sync.outputs.pr_number }}\n' +
-      '        run: bash scripts/classify-sync-failure.sh\n')
+      `        run: ${classifierShell}\n`)
+  })
+
+  it('says the run was not classified when the checkout left no classifier on disk', () => {
+    const r = rig({ DELIVERY: 'merge_unconfirmed', DETAIL: 'unused', PR_NUMBER: '55' })
+    rmSync(resolve(r.root, 'scripts', 'classify-sync-failure.sh'))
+    const status = runShell(r, classifierShell)
+    expect(status.status).toBe(0)
+    expect(status.stdout).toBe('::error title=NOT CLASSIFIED::scripts/classify-sync-failure.sh did not run to its end, ' +
+      'most likely because the checkout failed. Read the failed step above, since nothing here says which half failed.\n')
+    expect(readFileSync(resolve(r.root, 'summary'), 'utf8')).toBe('')
+  })
+
+  it('leaves the fallback silent when the classifier ran', () => {
+    const r = rig({ DELIVERY: '', PR_NUMBER: '' })
+    const status = runShell(r, classifierShell)
+    expect(status.status).toBe(0)
+    expect(status.stdout).toContain('::error title=DATA FAILED::DATA FAILED')
+    expect(status.stdout).not.toContain('NOT CLASSIFIED')
   })
 
   it('classifies a refused gate post as MERGE UNCONFIRMED with the reason the post recorded', () => {

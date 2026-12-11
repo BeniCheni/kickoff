@@ -36,9 +36,11 @@ resolutions.
 Since v0.4.1, a red run says which half failed: **DATA FAILED** means nothing was published
 (fetch, validation, verify, digest, commit or PR creation failed); **MERGE UNCONFIRMED** means
 a snapshot PR exists but was not seen merged, which includes a run whose `kickoff/360` status
-was not posted (below); **DELIVERY FAILED** means the snapshot is on main but its Pages
+was not posted, or was sent and not confirmed (below); **DELIVERY FAILED** means the snapshot is on main but its Pages
 request failed, so the live site may lag. `scripts/classify-sync-failure.sh` writes all three,
-for whichever of the workflow's jobs failed.
+for whichever of the workflow's jobs failed. The script is a file in the checkout, so a job
+whose checkout failed has nothing to run and its error line reads **NOT CLASSIFIED**: read
+the failed step itself.
 
 **Adjudicated 5 Sep 2026 (Beni).** The boundary ships as built with the Step 0 procedure
 referenced in `CLAUDE.md`. The basis for deferring the built reader: 30 sync runs since 1 Sep 2026, zero

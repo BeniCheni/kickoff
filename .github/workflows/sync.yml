@@ -349,12 +349,15 @@ jobs:
             echo "::warning::could not approve run $RUN — the merge box will wait for a human to approve it on the PR page."
           fi
 
-      # A failure in this job is DATA FAILED, or MERGE UNCONFIRMED once the PR exists.
+      # A failure in this job is DATA FAILED, or MERGE UNCONFIRMED once the PR exists. The
+      # classifier is a file in the checkout, so in each job a failed checkout leaves nothing
+      # to run: the `||` then says so, where the step would otherwise end with bash's own
+      # "No such file".
       - name: Classify a red run
         if: failure() && github.event.inputs.dry_run != 'true'
         env:
           PR_NUMBER: ${{ steps.pr.outputs.number }}
-        run: bash scripts/classify-sync-failure.sh
+        run: bash scripts/classify-sync-failure.sh || echo "::error title=NOT CLASSIFIED::scripts/classify-sync-failure.sh did not run to its end, most likely because the checkout failed. Read the failed step above, since nothing here says which half failed."
 
   # The required `kickoff/360` status for the snapshot commit (Tier 0). It runs after the
   # rolling branch is pushed and before `land` arms the merge. scripts/gate-post.ts reads the
@@ -406,7 +409,7 @@ jobs:
           DELIVERY: merge_unconfirmed
           DETAIL: ${{ steps.post.outputs.delivery_detail || 'The kickoff/360 status was not posted, so the snapshot cannot merge. The App token could not be minted, or the post never ran.' }}
           PR_NUMBER: ${{ needs.sync.outputs.pr_number }}
-        run: bash scripts/classify-sync-failure.sh
+        run: bash scripts/classify-sync-failure.sh || echo "::error title=NOT CLASSIFIED::scripts/classify-sync-failure.sh did not run to its end, most likely because the checkout failed. Read the failed step above, since nothing here says which half failed."
 
   # Arms the merge and waits for it. It runs only after `gate_status` succeeded, so the
   # commit carries `kickoff/360` before scripts/finish-sync.sh starts its ten-minute wait.
@@ -474,4 +477,4 @@ jobs:
           DELIVERY: ${{ steps.deliver.outputs.delivery }}
           DETAIL: ${{ steps.deliver.outputs.delivery_detail }}
           PR_NUMBER: ${{ needs.sync.outputs.pr_number }}
-        run: bash scripts/classify-sync-failure.sh
+        run: bash scripts/classify-sync-failure.sh || echo "::error title=NOT CLASSIFIED::scripts/classify-sync-failure.sh did not run to its end, most likely because the checkout failed. Read the failed step above, since nothing here says which half failed."
