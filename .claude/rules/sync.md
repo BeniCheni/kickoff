@@ -64,15 +64,16 @@ posts the status `kickoff/360` on the pushed commit, and `land` arms the merge a
 it. `main` requires that status from the gate's GitHub App as well as `verify`
 ([AGENTS.md](../../AGENTS.md#the-gate-on-main)); a sync PR is Tier 0, so no seat reads it and
 the workflow vouches for its own commit. Before it posts, `scripts/gate-post.ts` reads the
-commit back from GitHub and checks it twice, against its parent and against `main`'s tip: the
-commit must be one commit on top of `main`'s tip, and every path it changes must be one of
-the four files the commit step stages (`src/data/fixtures.json`, `src/data/meta.json`,
-`src/data/standings.json`, `docs/sync-digest.md`). The list is those four names, not
-`src/data/**`, and a test holds it equal to the workflow's `git add` line. Any other path, a
-commit of any other shape, or a failed read posts nothing: `gate_status` fails, `land` is
-skipped, the PR stays open without the status, and the run ends red as MERGE UNCONFIRMED
-with the reason. That includes a run during which `main` moved; the next run starts from the
-new tip and replaces the branch.
+commit back from GitHub and checks it twice, against its parent and in the comparison with
+`main`'s tip: the commit must be the one commit its branch is ahead of `main`, on a parent
+`main` holds, and every path it changes must be one of the four files the commit step stages
+(`src/data/fixtures.json`, `src/data/meta.json`, `src/data/standings.json`,
+`docs/sync-digest.md`). The list is those four names, not `src/data/**`, and a test holds it
+equal to the workflow's `git add` line. `main` may move while the run works: the check does
+not ask that the commit sit on `main`'s tip, since those four files are all the squash
+applies either way (Beni, 10 Dec 2026). Any other path, a commit of any other shape, or a
+failed read posts nothing: `gate_status` fails, `land` is skipped, the PR stays open without
+the status, and the run ends red as MERGE UNCONFIRMED with the reason.
 
 `gate_status` is the only job that names the `kickoff-360` environment, which holds the
 App's id as a variable and its private key as a secret, and whose branch policy admits

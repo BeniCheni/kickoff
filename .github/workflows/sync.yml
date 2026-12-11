@@ -358,9 +358,9 @@ jobs:
 
   # The required `kickoff/360` status for the snapshot commit (Tier 0). It runs after the
   # rolling branch is pushed and before `land` arms the merge. scripts/gate-post.ts reads the
-  # pushed commit back from GitHub and posts only when that commit is one commit on top of
-  # main's tip and changes nothing but the paths the commit step stages; any other path, or
-  # a failed read, posts nothing and fails this job, and `land` is then skipped.
+  # pushed commit back from GitHub and posts only when that commit is the one commit its
+  # branch is ahead of main and changes nothing but the paths the commit step stages; any
+  # other path, or a failed read, posts nothing and fails this job, and `land` is then skipped.
   # `deployment: false` takes the environment's variable and secret without recording a
   # deployment. The job's own token is read-only; the App token can write commit statuses on
   # this repository and nothing else.

@@ -24,7 +24,7 @@ afterEach(() => {
 type Commit = { sha: string; parents: { sha: string }[]; files: unknown }
 type Compare = {
   status: string; ahead_by: number; behind_by: number
-  base_commit: { sha: string }; merge_base_commit: { sha: string }; files: unknown
+  base_commit: { sha: string }; merge_base_commit: { sha: string } | null; files: unknown
 }
 type Pull = { base: { ref: string; repo: { id: number } | null }; head: { sha: string; repo: { id: number } | null } }
 
@@ -98,6 +98,14 @@ describe('the sync post (Tier 0)', () => {
     expect(r.outputs()).toBe('')
   })
 
+  // Beni, 10 Dec 2026: main may move while the sync job runs. The parent is still the merge
+  // base and the branch is still one commit ahead, so the squash applies the same four files.
+  it('posts when main has moved on past the parent since the run started', () => {
+    const r = rig({ compare: { status: 'diverged', behind_by: 3, base_commit: { sha: OTHER } } })
+    expect(r.run('sync')).toBe(0)
+    expect(r.post.mock.calls).toEqual([status('Tier 0: the scheduled sync changed only its own data paths')])
+  })
+
   it('posts for a quiet refresh that leaves the digest alone', () => {
     const quiet = data.filter(({ filename }) => filename !== 'docs/sync-digest.md')
     const r = rig({ commit: { files: quiet }, compare: { files: quiet } })
@@ -119,13 +127,10 @@ describe('the sync post (Tier 0)', () => {
     ['a merge commit', { commit: { parents: [{ sha: MAIN }, { sha: OTHER }] } }, '2 parents, not one'],
     ['a root commit', { commit: { parents: [] } }, '0 parents, not one'],
     ['a different commit in the answer', { commit: { sha: OTHER } }, 'a different commit'],
-    ['main moved past the parent', { compare: { base_commit: { sha: OTHER } } }, `main ${OTHER.slice(0, 7)}, parent ${MAIN.slice(0, 7)}`],
-    ['a parent that is not the merge base', { compare: { merge_base_commit: { sha: OTHER } } }, 'not one commit on top'],
-    ['a branch behind main', { compare: { status: 'diverged', behind_by: 1 } }, 'behind 1'],
-    ['one commit behind in a comparison that says ahead', { compare: { behind_by: 1 } }, 'behind 1'],
+    ['a parent that is not the merge base', { compare: { merge_base_commit: { sha: OTHER } } }, `merge base ${OTHER.slice(0, 7)}, parent ${MAIN.slice(0, 7)}`],
+    ['no merge base in the comparison', { compare: { merge_base_commit: null } }, 'merge base not named'],
     ['two commits ahead', { compare: { ahead_by: 2 } }, 'ahead 2'],
-    ['a comparison that is not ahead', { compare: { status: 'identical' } }, 'not one commit on top'],
-    ['no tip in the comparison', { compare: { base_commit: { sha: '' } } }, "did not name main's tip"],
+    ['a comparison that is not ahead at all', { compare: { status: 'identical', ahead_by: 0 } }, 'ahead 0'],
     ['a failed commit read', { fail: commitEndpoint }, 'Failed: read failed'],
     ['a failed comparison read', { fail: compareEndpoint }, 'Failed: read failed'],
     ['a short SHA', { env: { GATE_HEAD_SHA: 'abc1234' } }, 'not 40 hex characters'],

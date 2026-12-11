@@ -67,10 +67,13 @@ function requireDataOnly(paths: string[], source: string): void {
   }
 }
 
-// The sync's data-only check. The commit must be exactly one commit on top of main's tip, and
-// both readings of what it changes (against its parent, and against main's tip) must name
-// only SYNC_PATHS. Either file list holds at most 300 entries; a longer change cannot hide
-// here, because four paths are allowed and any fifth refuses.
+// The sync's data-only check. The commit must be the one commit its branch is ahead of main,
+// on a parent main already holds, and both readings of what it changes (against its parent,
+// and in the comparison with main's tip) must name only SYNC_PATHS. With the merge base at
+// the parent and one commit ahead, both lists are exactly what the squash applies, so main
+// may have moved on since the run started (Beni, 10 Dec 2026). Either file list holds at
+// most 300 entries; a longer change cannot hide here, because four paths are allowed and any
+// fifth refuses.
 export function checkSyncCommit(api: Api, repo: string, sha: string): string[] {
   if (!SHA.test(sha)) throw new Refusal('the sync commit SHA is not 40 hex characters')
   const commit = JSON.parse(api(`repos/${repo}/commits/${sha}`)) as {
@@ -86,15 +89,12 @@ export function checkSyncCommit(api: Api, repo: string, sha: string): string[] {
   requireDataOnly(againstParent, 'the commit, against its parent,')
 
   const compare = JSON.parse(api(`repos/${repo}/compare/${BASE}...${sha}`)) as {
-    status?: string; ahead_by?: number; behind_by?: number
-    base_commit?: { sha?: string }; merge_base_commit?: { sha?: string }; files?: unknown
+    ahead_by?: number; merge_base_commit?: { sha?: string }; files?: unknown
   }
-  const tip = compare.base_commit?.sha
-  if (!tip || !SHA.test(tip)) throw new Refusal(`GitHub did not name ${BASE}'s tip`)
-  if (tip !== parent || compare.merge_base_commit?.sha !== parent ||
-      compare.status !== 'ahead' || compare.ahead_by !== 1 || compare.behind_by !== 0) {
-    throw new Refusal(`the sync commit is not one commit on top of ${BASE}'s tip ` +
-      `(${BASE} ${tip.slice(0, 7)}, parent ${parent.slice(0, 7)}, ahead ${compare.ahead_by}, behind ${compare.behind_by})`)
+  const mergeBase = compare.merge_base_commit?.sha
+  if (mergeBase !== parent || compare.ahead_by !== 1) {
+    throw new Refusal(`the sync commit is not the one commit its branch is ahead of ${BASE} ` +
+      `(merge base ${mergeBase ? mergeBase.slice(0, 7) : 'not named'}, parent ${parent.slice(0, 7)}, ahead ${compare.ahead_by})`)
   }
   requireDataOnly(pathsOf(compare.files, `the comparison with ${BASE}`), `the commit, against ${BASE}'s tip,`)
   return [...new Set(againstParent)].sort()

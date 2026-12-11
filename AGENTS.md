@@ -70,9 +70,9 @@ GitHub App that [`.elenchus.json`](.elenchus.json) names. No seat can post that 
 does depends on the tier:
 
 - **Tier 0.** `sync.yml` posts it on the commit it pushed, after `scripts/gate-post.ts` has
-  read that commit back and found it one commit on top of `main`'s tip that changes only the
-  four files the workflow stages. Any other path, or a failed read, posts nothing and fails
-  the run.
+  read that commit back and found it the one commit its branch is ahead of `main`, changing
+  only the four files the workflow stages. Any other path, or a failed read, posts nothing
+  and fails the run.
 - **Tiers 1 and 2.** The `tier` workflow posts it for a same-repo PR into `main`, on the head
   whose file list it classified. It goes by the computed tier and reads no label, so raising a
   label does not withhold the status: a reviewer who raises a PR to Tier 3 tells Beni. A fork
