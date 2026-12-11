@@ -35,7 +35,7 @@ const unmoved: Since = { status: 'identical', ahead_by: 0, behind_by: 0, files: 
 
 function rig(over: {
   commit?: Partial<Commit>; compare?: Partial<Compare>; pr?: Pull; since?: Since
-  env?: Record<string, string | undefined>; fail?: string; posted?: object; event?: object
+  env?: Record<string, string | undefined>; fail?: string; posted?: unknown; postFails?: string; event?: object
 } = {}) {
   const dir = mkdtempSync(`${tmpdir()}/kickoff-gate-post-`); dirs.push(dir)
   writeFileSync(`${dir}/event.json`, JSON.stringify(over.event ?? { number: 382, pull_request: { head: { sha: HEAD } } }))
@@ -61,7 +61,10 @@ function rig(over: {
     if (args[0] === sinceEndpoint) return JSON.stringify(over.since ?? unmoved)
     throw new Error(`Unexpected read: ${JSON.stringify(args)}`)
   })
-  const post = vi.fn<Api>(() => JSON.stringify(over.posted ?? { state: 'success', context: 'kickoff/360' }))
+  const post = vi.fn<Api>(() => {
+    if (over.postFails) throw new Error(over.postFails)
+    return 'posted' in over ? JSON.stringify(over.posted) : JSON.stringify({ state: 'success', context: 'kickoff/360' })
+  })
   const log = vi.spyOn(console, 'log').mockImplementation(() => {})
   return {
     api, post, env,
@@ -177,11 +180,28 @@ describe('the sync post (Tier 0)', () => {
     expect(r.summary()).toContain('Refused: no App token was given')
   })
 
-  it('fails when GitHub does not record the status it was sent', () => {
-    const r = rig({ posted: { state: 'pending', context: 'kickoff/360' } })
+  // Once the write is sent, a failure no longer means "nothing was posted". GitHub may have
+  // recorded the status and lost the answer, so the run fails and says the outcome is unknown.
+  it.each<[string, Parameters<typeof rig>[0], string]>([
+    ['answers with another state', { posted: { state: 'pending', context: 'kickoff/360' } },
+      `GitHub's answer to the post does not show \` kickoff/360 \` as success on \` ${HEAD} \`.`],
+    ['answers with another context', { posted: { state: 'success', context: 'other' } },
+      `GitHub's answer to the post does not show \` kickoff/360 \` as success on \` ${HEAD} \`.`],
+    ['answers with no object', { posted: null }, `GitHub's answer to the post does not show \` kickoff/360 \` as success on \` ${HEAD} \`.`],
+    ['gives no answer', { postFails: 'socket hang up' },
+      `the request to post \` kickoff/360 \` on \` ${HEAD} \` was sent and no answer could be read (socket hang up).`],
+  ])('fails without claiming that nothing was posted when GitHub %s', (_, over, reason) => {
+    const r = rig(over)
     expect(r.run('sync')).toBe(1)
     expect(r.post).toHaveBeenCalledTimes(1)
-    expect(r.summary()).toContain(`Failed: GitHub did not record kickoff/360 on ${HEAD}`)
+    expect(r.summary()).toContain(`The post is not confirmed. Not confirmed: ${reason}`)
+    expect(r.summary()).toContain(`The status may or may not be on the commit: read \` repos/${repo}/commits/${HEAD}/statuses \``)
+    expect(r.summary()).not.toContain('Posted nothing')
+    expect(r.logged()).toContain('::error title=kickoff/360 not confirmed::Not confirmed: ')
+    expect(r.logged()).not.toContain('not posted')
+    const [delivery, detail] = r.outputs().trimEnd().split('\n')
+    expect(delivery).toBe('delivery=merge_unconfirmed')
+    expect(detail).toContain('delivery_detail=The kickoff/360 status was sent and not confirmed, so the snapshot may not merge. Not confirmed: ')
   })
 
   it('returns the changed paths, sorted and without repeats', () => {
@@ -333,6 +353,15 @@ describe('the tier post (Tiers 1 and 2)', () => {
     expect(r.api).not.toHaveBeenCalled()
     expect(r.post).not.toHaveBeenCalled()
     expect(r.summary()).toContain(`Posted nothing. This run's event names the head ${named}, not the classified head \` ${HEAD} \`. The run for that head decides.`)
+  })
+
+  it('fails without claiming that nothing was posted when the tier post gets no answer', () => {
+    const r = rig({ env: { GATE_TIER: '2' }, postFails: 'timeout' })
+    expect(r.run('tier')).toBe(1)
+    expect(r.post).toHaveBeenCalledTimes(1)
+    expect(r.summary()).toContain(`The post is not confirmed. Not confirmed: the request to post \` kickoff/360 \` on \` ${HEAD} \` was sent and no answer could be read (timeout).`)
+    expect(r.summary()).not.toContain('Posted nothing')
+    expect(r.outputs()).toBe('')
   })
 
   it.each<[string, Parameters<typeof rig>[0], string]>([

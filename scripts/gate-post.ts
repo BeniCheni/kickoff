@@ -25,6 +25,11 @@ type Outcome = { posted: true; sha: string; note: string } | { posted: false; no
 // A refusal is a checked "no": nothing is posted and the message says why.
 export class Refusal extends Error {}
 
+// The write was sent and GitHub's answer does not confirm it. The status may be on the commit
+// or not: a lost answer says nothing about the request. Every error before the write is sent
+// means nothing was posted; this one does not.
+export class Unconfirmed extends Error {}
+
 const SHA = /^[a-f0-9]{40}$/
 const BASE = 'main'
 
@@ -115,8 +120,17 @@ function postStatus(post: Api, repo: string, sha: string, context: string, descr
   if (env.GITHUB_SERVER_URL && env.GITHUB_RUN_ID) {
     args.push('-f', `target_url=${env.GITHUB_SERVER_URL}/${repo}/actions/runs/${env.GITHUB_RUN_ID}`)
   }
-  const status = JSON.parse(post(...args)) as { state?: string; context?: string }
-  if (status.state !== 'success' || status.context !== context) throw new Error(`GitHub did not record ${context} on ${sha}`)
+  const unknown = `The status may or may not be on the commit: read ${code(`repos/${repo}/commits/${sha}/statuses`)}`
+  let status: { state?: unknown; context?: unknown } | null
+  try {
+    status = JSON.parse(post(...args)) as typeof status
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    throw new Unconfirmed(`the request to post ${code(context)} on ${code(sha)} was sent and no answer could be read (${reason}). ${unknown}`)
+  }
+  if (status?.state !== 'success' || status.context !== context) {
+    throw new Unconfirmed(`GitHub's answer to the post does not show ${code(context)} as success on ${code(sha)}. ${unknown}`)
+  }
 }
 
 function postSync(api: Api, post: Api, env: Env, repo: string, context: string): Outcome {
@@ -222,14 +236,17 @@ export function main(mode: string | undefined, env: Env = process.env, api: Api 
       : `Posted nothing. ${outcome.note}`)
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
-    const detail = `${error instanceof Refusal ? 'Refused' : 'Failed'}: ${reason}`.replace(/[\r\n]+/g, ' ')
-    summary.push(`Posted nothing. ${detail}`)
+    const unconfirmed = error instanceof Unconfirmed
+    const detail = `${error instanceof Refusal ? 'Refused' : unconfirmed ? 'Not confirmed' : 'Failed'}: ${reason}`.replace(/[\r\n]+/g, ' ')
+    summary.push(`${unconfirmed ? 'The post is not confirmed.' : 'Posted nothing.'} ${detail}`)
     // The sync's classifier reads these two lines, as it reads finish-sync.sh's.
     if (mode === 'sync' && env.GITHUB_OUTPUT) {
-      appendFileSync(env.GITHUB_OUTPUT,
-        `delivery=merge_unconfirmed\ndelivery_detail=The kickoff/360 status was not posted, so the snapshot cannot merge. ${detail}\n`)
+      const outcome = unconfirmed
+        ? 'The kickoff/360 status was sent and not confirmed, so the snapshot may not merge.'
+        : 'The kickoff/360 status was not posted, so the snapshot cannot merge.'
+      appendFileSync(env.GITHUB_OUTPUT, `delivery=merge_unconfirmed\ndelivery_detail=${outcome} ${detail}\n`)
     }
-    console.log(`::error title=kickoff/360 not posted::${commandText(detail)}`)
+    console.log(`::error title=kickoff/360 ${unconfirmed ? 'not confirmed' : 'not posted'}::${commandText(detail)}`)
     exit = 1
   } finally {
     if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `${summary.join('\n')}\n`)
