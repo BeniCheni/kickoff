@@ -244,3 +244,29 @@ it('keeps a cover fixture\'s names on one 13 px line, ending in an ellipsis, wit
     if (clocks) expect(getComputedStyle(clocks).whiteSpace).toBe('nowrap')
   }
 })
+
+it('under 360 px trades the lens switch and the tools between the band\'s rows, and hangs eight markers in two rows of four', () => {
+  // The strip's rule keys on its count: the specimen week hangs seven slides, which fit one row
+  // of 44 px targets down to 316 px; the week of 7 December hangs eight, which need 360.
+  const { view } = phone(359)
+  expect(view.container.querySelector('.rack-controls')!.getAttribute('data-markers')).toBe(String(books.length + 1))
+  // jsdom has no layout: this reads the rules; the measured boxes at 320, 344, 359, 360 and 375
+  // are in the PR's receipts (no overlap and no clipped target under 360, no change from 360).
+  const css = readFileSync('src/shell.css', 'utf8')
+  const at = css.indexOf('@media (max-width: 359.98px) {')
+  expect(at).toBeGreaterThan(-1)
+  const narrow = css.slice(at, css.indexOf('\n}\n', at))
+  // The band: the lockup and the lens switch above, the tabs and the tools below, so the tabs
+  // (201.63 px) and the lens switch (130) never share a row they cannot fit.
+  expect(narrow).toContain("html[data-band='wall'] .imprint-band .lens-switch { inset: calc(var(--safe-top) + 8px) 12px auto auto; }")
+  expect(narrow).toContain("html[data-band='wall'] .imprint-band .motion-control { inset: calc(var(--safe-top) + 52px) 56px auto auto; }")
+  expect(narrow).toContain("html[data-band='wall'] .imprint-band .theme-toggle { inset: calc(var(--safe-top) + 52px) 12px auto auto; }")
+  // The strip: eight 44 px targets need 360 px with 4 px each side; under it, two rows of four
+  // from 4 px to 4 px of the edges.
+  expect(narrow).toContain(".poster-rack[data-wall='phone'] .rack-controls[data-markers='8'] .rack-markers { flex-basis: calc(100% + 16px); display: grid; grid-template-columns: repeat(4, 44px); justify-content: space-between; }")
+  // From 360 px the shipped rows stand: the lens switch on the lower row, the tools on the upper.
+  expect(css).toContain("html[data-band='wall'] .imprint-band .lens-switch { inset: calc(var(--safe-top) + 52px) 12px auto auto; }")
+  expect(css).toContain("html[data-band='wall'] .imprint-band .motion-control { inset: calc(var(--safe-top) + 8px) 56px auto auto; }")
+  // Nothing else is scoped under 360 px.
+  expect(css.match(/@media \(max-width: 35\d(\.\d+)?px\)/g)).toEqual(['@media (max-width: 359.98px)'])
+})

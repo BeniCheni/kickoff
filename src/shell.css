@@ -2281,6 +2281,19 @@ html { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-i
   html[data-band='wall'][data-band-settled]:not([data-book-open]) .imprint-band::after { content: ''; position: absolute; inset: 100% 0 auto; height: 26px; pointer-events: none;
     background: linear-gradient(var(--fb-cover-black), rgb(10 10 12 / 0)); }
 }
+/* Under 360 px, which no template draws: from 360 up nothing here applies. The lower row's two
+   plates, the tabs (201.63 px) and the lens switch (130), would meet at 355.63 px and overlap
+   by 19.63 at 320, and the third row the band has no room for would cover the cover at 106
+   px. So the lens switch and the tools trade rows, the lockup and the lens switch above, the
+   tabs and the tools below, 6.37 px apart at 320. Eight 44 px markers fit one row from 360
+   (4 px each side); under it they take two rows of four across the same width, 4 px from
+   each edge, so the Register's stays whole instead of running out of the window. */
+@media (max-width: 359.98px) {
+  html[data-band='wall'] .imprint-band .lens-switch { inset: calc(var(--safe-top) + 8px) 12px auto auto; }
+  html[data-band='wall'] .imprint-band .motion-control { inset: calc(var(--safe-top) + 52px) 56px auto auto; }
+  html[data-band='wall'] .imprint-band .theme-toggle { inset: calc(var(--safe-top) + 52px) 12px auto auto; }
+  .poster-rack[data-wall='phone'] .rack-controls[data-markers='8'] .rack-markers { flex-basis: calc(100% + 16px); display: grid; grid-template-columns: repeat(4, 44px); justify-content: space-between; }
+}
 
 /*
  * Below the wall at desktop (G6a, rulings G6-1 and G6-2): from 1280 px the Poster's contents
