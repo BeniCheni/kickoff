@@ -293,27 +293,31 @@ describe('tier labeler entry point', () => {
     events?: ReturnType<typeof event>[][]
     fork?: boolean
     failure?: 'POST' | 'DELETE'
+    head?: string
     nextHead?: string
     changedFiles?: number
     changelogBlob?: string
+    output?: boolean
   } = {}) {
     const {
       files = [change('scripts/tier.ts')], labels = [], inventory = ['tier-1', 'tier-2', 'tier-3'],
-      updated = [...labels, 'tier-3'], events = [[]], fork = false, failure, nextHead = 'head',
-      changedFiles = files.length, changelogBlob,
+      updated = [...labels, 'tier-3'], events = [[]], fork = false, failure, head = 'head', nextHead = head,
+      changedFiles = files.length, changelogBlob, output = false,
     } = overrides
     const dir = mkdtempSync(`${tmpdir()}/kickoff-tier-test-`)
     const env = {
       GITHUB_EVENT_PATH: `${dir}/event.json`, GITHUB_STEP_SUMMARY: `${dir}/summary.md`,
       GITHUB_REPOSITORY: 'owner/repo', GITHUB_SHA: 'default-branch-sha',
+      ...(output ? { GITHUB_OUTPUT: `${dir}/outputs` } : {}),
     }
     writeFileSync(env.GITHUB_EVENT_PATH, '{"number":382}')
+    writeFileSync(`${dir}/outputs`, '')
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     let reads = 0
     const api = vi.fn((...args: string[]) => {
       if (args[0] === pull) return JSON.stringify({
         base: { sha: 'stale-base', repo: { id: 1 } },
-        head: { sha: reads++ ? nextHead : 'head', ref: 'topic', repo: { id: fork ? 2 : 1 } },
+        head: { sha: reads++ ? nextHead : head, ref: 'topic', repo: { id: fork ? 2 : 1 } },
         user: { login: 'someone' }, body: '**Tier 3.**', labels: labels.map(label), changed_files: changedFiles,
       })
       if (args[2] === page(`${pull}/files`)[2]) return JSON.stringify([files.slice(0, 1), files.slice(1)])
@@ -326,12 +330,16 @@ describe('tier labeler entry point', () => {
       throw new Error(`Unexpected gh arguments: ${JSON.stringify(args)}`)
     })
     try {
-      const error = failure ? `${failure} failed` : nextHead !== 'head' || changedFiles !== files.length
-        ? 'The pull request base, head, or file list changed or is incomplete' : undefined
+      const error = failure ? `${failure} failed` : nextHead !== head || changedFiles !== files.length
+        ? 'The pull request base, head, or file list changed or is incomplete'
+        : output && !/^[a-f0-9]{40}$/.test(head) ? 'The pull request head is not a 40-character SHA' : undefined
       if (error) expect(() => main(api, env)).toThrow(error)
       else main(api, env)
       const calls = api.mock.calls
-      return { calls, writes: calls.filter(([arg]) => arg === '--method'), summary: readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8') }
+      return {
+        calls, writes: calls.filter(([arg]) => arg === '--method'), summary: readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8'),
+        outputs: readFileSync(`${dir}/outputs`, 'utf8'),
+      }
     } finally {
       log.mockRestore()
       rmSync(dir, { recursive: true, force: true })
@@ -432,5 +440,39 @@ describe('tier labeler entry point', () => {
     const { calls, summary } = run(scenario)
     expect(calls).toEqual([[pull], page(`${pull}/files`), [pull]])
     expect(summary).toContain('Labeler error:')
+  })
+
+  const classified = 'c'.repeat(40)
+
+  it.each<[string, number]>([['docs/guide.md', 1], ['src/app.ts', 2], ['scripts/tier.ts', 3]])(
+    'hands the gate job the computed tier and the classified head (%s is Tier %i)', (filename, tier) => {
+      const { outputs } = run({ files: [change(filename)], head: classified, output: true, updated: [`tier-${tier}`] })
+      expect(outputs).toBe(`tier=${tier}\nhead_sha=${classified}\n`)
+    },
+  )
+
+  it('hands over the computed tier, not a higher label a reviewer set', () => {
+    const { outputs, summary } = run({ files: [change('docs/guide.md')], labels: ['tier-3'], head: classified, output: true })
+    expect(summary).toContain('Kept higher label `tier-3` (computed `tier-1`).')
+    expect(outputs).toBe(`tier=1\nhead_sha=${classified}\n`)
+  })
+
+  it('hands over a fork\'s tier too; the gate job is the one that refuses forks', () => {
+    const { outputs, writes } = run({ files: [change('docs/guide.md')], fork: true, head: classified, output: true })
+    expect(writes).toEqual([])
+    expect(outputs).toBe(`tier=1\nhead_sha=${classified}\n`)
+  })
+
+  it.each([{ nextHead: 'd'.repeat(40) }, { changedFiles: 2 }])('hands over nothing when the PR read is inconsistent (%j)', (scenario) => {
+    const { outputs, writes } = run({ ...scenario, head: classified, output: true })
+    expect(outputs).toBe('')
+    expect(writes).toEqual([])
+  })
+
+  it('hands over nothing and labels nothing when the head is not a full SHA', () => {
+    const { outputs, writes, summary } = run({ head: 'c0ffee', output: true })
+    expect(outputs).toBe('')
+    expect(writes).toEqual([])
+    expect(summary).toContain('Labeler error: ` The pull request head is not a 40-character SHA `')
   })
 })

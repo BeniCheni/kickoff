@@ -1,0 +1,253 @@
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { fileURLToPath } from 'node:url'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { checkSyncCommit, main, readGateContext, Refusal, SYNC_PATHS, type Api } from '../scripts/gate-post'
+
+const repo = 'owner/repo'
+const HEAD = 'a'.repeat(40)
+const MAIN = 'b'.repeat(40)
+const OTHER = 'c'.repeat(40)
+const commitEndpoint = `repos/${repo}/commits/${HEAD}`
+const compareEndpoint = `repos/${repo}/compare/main...${HEAD}`
+const pull = `repos/${repo}/pulls/382`
+const file = (filename: string, previous_filename?: string) => ({ filename, status: 'modified', previous_filename })
+const data = SYNC_PATHS.map((path) => file(path))
+
+const dirs: string[] = []
+afterEach(() => {
+  vi.restoreAllMocks()
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
+})
+
+type Commit = { sha: string; parents: { sha: string }[]; files: unknown }
+type Compare = {
+  status: string; ahead_by: number; behind_by: number
+  base_commit: { sha: string }; merge_base_commit: { sha: string }; files: unknown
+}
+type Pull = { base: { ref: string; repo: { id: number } | null }; head: { sha: string; repo: { id: number } | null } }
+
+function rig(over: {
+  commit?: Partial<Commit>; compare?: Partial<Compare>; pr?: Pull
+  env?: Record<string, string | undefined>; fail?: string; posted?: object
+} = {}) {
+  const dir = mkdtempSync(`${tmpdir()}/kickoff-gate-post-`); dirs.push(dir)
+  writeFileSync(`${dir}/event.json`, '{"number":382}')
+  writeFileSync(`${dir}/summary.md`, '')
+  writeFileSync(`${dir}/outputs`, '')
+  const env: Record<string, string | undefined> = {
+    GITHUB_REPOSITORY: repo, GITHUB_REF: 'refs/heads/main', GITHUB_EVENT_PATH: `${dir}/event.json`,
+    GITHUB_STEP_SUMMARY: `${dir}/summary.md`, GITHUB_OUTPUT: `${dir}/outputs`,
+    GITHUB_SERVER_URL: 'https://github.com', GITHUB_RUN_ID: '77', GATE_HEAD_SHA: HEAD, ...over.env,
+  }
+  const commit: Commit = { sha: HEAD, parents: [{ sha: MAIN }], files: data, ...over.commit }
+  const compare: Compare = {
+    status: 'ahead', ahead_by: 1, behind_by: 0, base_commit: { sha: MAIN }, merge_base_commit: { sha: MAIN },
+    files: data, ...over.compare,
+  }
+  const pr: Pull = over.pr ?? { base: { ref: 'main', repo: { id: 1 } }, head: { sha: HEAD, repo: { id: 1 } } }
+  const api = vi.fn<Api>((...args) => {
+    if (over.fail && args[0] === over.fail) throw new Error('read failed')
+    if (args[0] === commitEndpoint) return JSON.stringify(commit)
+    if (args[0] === compareEndpoint) return JSON.stringify(compare)
+    if (args[0] === pull) return JSON.stringify(pr)
+    throw new Error(`Unexpected read: ${JSON.stringify(args)}`)
+  })
+  const post = vi.fn<Api>(() => JSON.stringify(over.posted ?? { state: 'success', context: 'kickoff/360' }))
+  const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+  return {
+    api, post, env,
+    run: (mode: string) => main(mode, env, api, post),
+    summary: () => readFileSync(`${dir}/summary.md`, 'utf8'),
+    outputs: () => readFileSync(`${dir}/outputs`, 'utf8'),
+    logged: () => log.mock.calls.map(([line]) => String(line)).join('\n'),
+  }
+}
+
+const status = (description: string) => ['--method', 'POST', `repos/${repo}/statuses/${HEAD}`,
+  '-f', 'state=success', '-f', 'context=kickoff/360', '-f', `description=${description}`,
+  '-f', `target_url=https://github.com/${repo}/actions/runs/77`]
+
+describe('the gate context', () => {
+  it('is the one this repository configures', () => {
+    const config = readFileSync(new URL('../.elenchus.json', import.meta.url), 'utf8')
+    expect(readGateContext(config)).toBe('kickoff/360')
+    expect(readGateContext('{"gate":{"context":"other/gate"}}')).toBe('other/gate')
+  })
+
+  it.each(['{}', '{"gate":{}}', '{"gate":{"context":" "}}', '{"gate":{"context":360}}'])('refuses %s', (config) => {
+    expect(() => readGateContext(config)).toThrow(Refusal)
+  })
+})
+
+describe('the sync post (Tier 0)', () => {
+  it('stages exactly the paths the gate allows', () => {
+    const workflow = readFileSync(new URL('../.github/workflows/sync.yml', import.meta.url), 'utf8')
+    const staged = [...workflow.matchAll(/^ +git add (.+)$/gm)].map((match) => match[1]!.split(' '))
+    expect(staged).toEqual([[...SYNC_PATHS]])
+    expect(SYNC_PATHS).toEqual(['src/data/fixtures.json', 'src/data/meta.json', 'src/data/standings.json', 'docs/sync-digest.md'])
+  })
+
+  it('posts once, on the commit, after both readings name only the sync paths', () => {
+    const r = rig()
+    expect(r.run('sync')).toBe(0)
+    expect(r.api.mock.calls).toEqual([[commitEndpoint], [compareEndpoint]])
+    expect(r.post.mock.calls).toEqual([status('Tier 0: the scheduled sync changed only its own data paths')])
+    expect(r.summary()).toContain(`Posted \` kickoff/360 \` (success) on \` ${HEAD} \`. Tier 0.`)
+    expect(r.outputs()).toBe('')
+  })
+
+  it('posts for a quiet refresh that leaves the digest alone', () => {
+    const quiet = data.filter(({ filename }) => filename !== 'docs/sync-digest.md')
+    const r = rig({ commit: { files: quiet }, compare: { files: quiet } })
+    expect(r.run('sync')).toBe(0)
+    expect(r.post).toHaveBeenCalledTimes(1)
+    expect(r.summary()).not.toContain('docs/sync-digest.md')
+  })
+
+  it.each<[string, Parameters<typeof rig>[0], string]>([
+    ['a workflow in the commit', { commit: { files: [...data, file('.github/workflows/sync.yml')] } }, '.github/workflows/sync.yml'],
+    ['another file under src/data', { commit: { files: [file('src/data/other.json')] } }, 'src/data/other.json'],
+    ['a rename out of a script', { commit: { files: [file('src/data/meta.json', 'scripts/sync.ts')] } }, 'scripts/sync.ts'],
+    ['a path only the comparison shows', { compare: { files: [...data, file('package.json')] } }, 'package.json'],
+    ['a rename only the comparison shows', { compare: { files: [file('docs/sync-digest.md', 'AGENTS.md')] } }, 'AGENTS.md'],
+    ['an empty commit', { commit: { files: [] } }, 'the commit lists no changed file'],
+    ['a commit with no file list', { commit: { files: undefined } }, 'the commit lists no changed file'],
+    ['a comparison with no file list', { compare: { files: undefined } }, 'the comparison with main lists no changed file'],
+    ['a file entry with no name', { commit: { files: [{ status: 'modified' }] } }, 'a file entry with no name'],
+    ['a merge commit', { commit: { parents: [{ sha: MAIN }, { sha: OTHER }] } }, '2 parents, not one'],
+    ['a root commit', { commit: { parents: [] } }, '0 parents, not one'],
+    ['a different commit in the answer', { commit: { sha: OTHER } }, 'a different commit'],
+    ['main moved past the parent', { compare: { base_commit: { sha: OTHER } } }, `main ${OTHER.slice(0, 7)}, parent ${MAIN.slice(0, 7)}`],
+    ['a parent that is not the merge base', { compare: { merge_base_commit: { sha: OTHER } } }, 'not one commit on top'],
+    ['a branch behind main', { compare: { status: 'diverged', behind_by: 1 } }, 'behind 1'],
+    ['two commits ahead', { compare: { ahead_by: 2 } }, 'ahead 2'],
+    ['a comparison that is not ahead', { compare: { status: 'identical' } }, 'not one commit on top'],
+    ['no tip in the comparison', { compare: { base_commit: { sha: '' } } }, "did not name main's tip"],
+    ['a failed commit read', { fail: commitEndpoint }, 'Failed: read failed'],
+    ['a failed comparison read', { fail: compareEndpoint }, 'Failed: read failed'],
+    ['a short SHA', { env: { GATE_HEAD_SHA: 'abc1234' } }, 'not 40 hex characters'],
+    ['a feature branch', { env: { GITHUB_REF: 'refs/heads/sprint-5-gate' } }, 'the sync posts only from main'],
+  ])('posts nothing and fails for %s', (_, over, reason) => {
+    const r = rig(over)
+    expect(r.run('sync')).toBe(1)
+    expect(r.post).not.toHaveBeenCalled()
+    expect(r.summary()).toContain('Posted nothing.')
+    expect(r.summary()).toContain(reason)
+    expect(r.logged()).toContain('::error title=kickoff/360 not posted::')
+    const [delivery, detail, ...rest] = r.outputs().trimEnd().split('\n')
+    expect(delivery).toBe('delivery=merge_unconfirmed')
+    expect(detail).toContain('delivery_detail=The kickoff/360 status was not posted, so the snapshot cannot merge.')
+    expect(detail).toContain(reason)
+    expect(rest).toEqual([])
+  })
+
+  it('keeps a hostile path on one output line and out of workflow commands', () => {
+    const hostile = 'src/data/x\ndelivery=merged\n::notice::%0Aowned'
+    const r = rig({ commit: { files: [file(hostile)] } })
+    expect(r.run('sync')).toBe(1)
+    expect(r.outputs().trimEnd().split('\n')).toHaveLength(2)
+    expect(r.outputs()).toContain('src/data/x\\ndelivery=merged\\n::notice::%0Aowned')
+    for (const line of r.logged().split('\n')) expect(line).not.toMatch(/^(?:delivery=|::notice::)/)
+    expect(r.logged()).toContain('%250Aowned')
+  })
+
+  it('reads nothing and posts nothing without the App token', () => {
+    const r = rig()
+    expect(main('sync', r.env, r.api)).toBe(1)
+    expect(r.api).not.toHaveBeenCalled()
+    expect(r.summary()).toContain('Refused: no App token was given')
+  })
+
+  it('fails when GitHub does not record the status it was sent', () => {
+    const r = rig({ posted: { state: 'pending', context: 'kickoff/360' } })
+    expect(r.run('sync')).toBe(1)
+    expect(r.post).toHaveBeenCalledTimes(1)
+    expect(r.summary()).toContain(`Failed: GitHub did not record kickoff/360 on ${HEAD}`)
+  })
+
+  it('returns the changed paths, sorted and without repeats', () => {
+    const r = rig({ commit: { files: [file('src/data/meta.json'), file('docs/sync-digest.md'), file('src/data/meta.json')] } })
+    expect(checkSyncCommit(r.api, repo, HEAD)).toEqual(['docs/sync-digest.md', 'src/data/meta.json'])
+  })
+})
+
+describe('the tier post (Tiers 1 and 2)', () => {
+  it.each(['1', '2'])('posts Tier %s on the classified head of a same-repo pull request into main', (tier) => {
+    const r = rig({ env: { GATE_TIER: tier, GITHUB_REF: 'refs/heads/main' } })
+    expect(r.run('tier')).toBe(0)
+    expect(r.api.mock.calls).toEqual([[pull]])
+    expect(r.post.mock.calls).toEqual([status(`Tier ${tier}: computed by the tier workflow from main's list`)])
+    expect(r.summary()).toContain(`on \` ${HEAD} \`. Tier ${tier}, pull request #382.`)
+  })
+
+  it.each(['0', '3', '', undefined, '12', ' 1'])('posts nothing for computed tier %j and reads no pull request', (tier) => {
+    const r = rig({ env: { GATE_TIER: tier } })
+    expect(r.run('tier')).toBe(0)
+    expect(r.api).not.toHaveBeenCalled()
+    expect(r.post).not.toHaveBeenCalled()
+    expect(r.summary()).toContain('Posted nothing. Computed tier')
+    expect(r.summary()).toContain('is not 1 or 2.')
+  })
+
+  it('posts nothing when the base is not main', () => {
+    const r = rig({ env: { GATE_TIER: '2' }, pr: { base: { ref: 'gallery/integration', repo: { id: 1 } }, head: { sha: HEAD, repo: { id: 1 } } } })
+    expect(r.run('tier')).toBe(0)
+    expect(r.post).not.toHaveBeenCalled()
+    expect(r.summary()).toContain('The base is ` gallery/integration `, not ` main `.')
+  })
+
+  it.each<[string, { id: number } | null]>([['another repository', { id: 2 }], ['a deleted fork', null]])(
+    'posts nothing for a head in %s', (_, headRepo) => {
+      const r = rig({ env: { GATE_TIER: '1' }, pr: { base: { ref: 'main', repo: { id: 1 } }, head: { sha: HEAD, repo: headRepo } } })
+      expect(r.run('tier')).toBe(0)
+      expect(r.post).not.toHaveBeenCalled()
+      expect(r.summary()).toContain('Posted nothing. Fork pull request.')
+    },
+  )
+
+  it('posts nothing when the head moved after it was classified', () => {
+    const r = rig({ env: { GATE_TIER: '2' }, pr: { base: { ref: 'main', repo: { id: 1 } }, head: { sha: OTHER, repo: { id: 1 } } } })
+    expect(r.run('tier')).toBe(0)
+    expect(r.post).not.toHaveBeenCalled()
+    expect(r.summary()).toContain(`The head moved from \` ${HEAD} \` to \` ${OTHER} \` after it was classified.`)
+  })
+
+  it.each<[string, Parameters<typeof rig>[0], string]>([
+    ['a failed pull request read', { env: { GATE_TIER: '1' }, fail: pull }, 'Failed: read failed'],
+    ['a head that is not a SHA', { env: { GATE_TIER: '1', GATE_HEAD_SHA: 'head' } }, 'the classified head SHA is not 40 hex characters'],
+    ['no repository', { env: { GATE_TIER: '1', GITHUB_REPOSITORY: undefined } }, 'Run the gate post in a GitHub workflow'],
+  ])('posts nothing and fails for %s', (_, over, reason) => {
+    const r = rig(over)
+    expect(r.run('tier')).toBe(1)
+    expect(r.post).not.toHaveBeenCalled()
+    expect(r.summary()).toContain(reason)
+    expect(r.outputs()).toBe('')
+  })
+})
+
+describe('gate post entry point', () => {
+  it.each(['', 'both', 'Sync'])('refuses mode %j', (mode) => {
+    const r = rig()
+    expect(r.run(mode)).toBe(1)
+    expect(r.api).not.toHaveBeenCalled()
+    expect(r.post).not.toHaveBeenCalled()
+    expect(r.summary()).toContain('Usage: node scripts/gate-post.ts <sync|tier>')
+  })
+
+  it('runs under plain Node, as the workflows call it', () => {
+    const script = fileURLToPath(new URL('../scripts/gate-post.ts', import.meta.url))
+    const result = spawnSync(process.execPath, [script, 'sync'], {
+      env: { ...process.env, GITHUB_REPOSITORY: repo, GATE_TOKEN: '', GITHUB_STEP_SUMMARY: '', GITHUB_OUTPUT: '' }, encoding: 'utf8',
+    })
+    expect(result.status).toBe(1)
+    expect(result.stdout).toContain('::error title=kickoff/360 not posted::Refused: no App token was given')
+  })
+
+  it('imports only Node built-ins', () => {
+    const script = readFileSync(new URL('../scripts/gate-post.ts', import.meta.url), 'utf8')
+    expect([...script.matchAll(/^import .+ from '([^']+)'$/gm)].map((match) => match[1]))
+      .toEqual(['node:child_process', 'node:fs', 'node:url'])
+  })
+})

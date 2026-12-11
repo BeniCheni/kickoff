@@ -260,6 +260,11 @@ export function main(api: typeof gh = gh, env: NodeJS.ProcessEnv = process.env):
       sameRepo: latest.head.repo !== null && latest.head.repo.id === latest.base.repo?.id,
     }
     const { tier, reasons } = classifyTier(agents, files, facts)
+    // The gate job posts kickoff/360 on this head and no other, and only for Tier 1 or 2.
+    if (env.GITHUB_OUTPUT) {
+      if (!/^[a-f0-9]{40}$/.test(latest.head.sha)) throw new Error('The pull request head is not a 40-character SHA')
+      appendFileSync(env.GITHUB_OUTPUT, `tier=${tier}\nhead_sha=${latest.head.sha}\n`)
+    }
     summary.push(`Computed **Tier ${tier}**.`, '')
     for (const { file, rule } of reasons) summary.push(`- ${inlineCode(file)} — ${inlineCode(rule)}`)
     if (reasons.length === 0) summary.push('- Tier 2 default for an empty file list.')
