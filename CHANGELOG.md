@@ -59,7 +59,9 @@ releases.
   first included, and puts each frame through the WCAG 2.3.1 gate in
   `web/scripts/flash-gate.mjs`. It sets the page's clock to an hour after the snapshot's
   sync, so no staleness notice pushes the wall down, and it fails unless every frame it
-  checks is the whole wall.
+  checks is the whole wall. `web/scripts/wall-swap-flash.mjs` puts the swap across 1280 px
+  through the same gate: a keyboard reader on the Rack's centre face widens the window,
+  scrolled and at the top, in the light and the dark theme, with a fresh and a stale clock.
 
 ### Changed
 
