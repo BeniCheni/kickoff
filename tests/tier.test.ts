@@ -365,6 +365,7 @@ describe('tier labeler entry point', () => {
     baseRef?: string
     nextBaseRef?: string
     compared?: unknown
+    event?: object
   } = {}) {
     const {
       files = [change('scripts/tier.ts')], labels = [], inventory = ['tier-1', 'tier-2', 'tier-3'],
@@ -378,7 +379,7 @@ describe('tier labeler entry point', () => {
       GITHUB_REPOSITORY: 'owner/repo', GITHUB_SHA: 'default-branch-sha',
       ...(output ? { GITHUB_OUTPUT: `${dir}/outputs` } : {}),
     }
-    writeFileSync(env.GITHUB_EVENT_PATH, '{"number":382}')
+    writeFileSync(env.GITHUB_EVENT_PATH, JSON.stringify(overrides.event ?? { number: 382, pull_request: { head: { sha: head } } }))
     writeFileSync(`${dir}/outputs`, '')
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     let reads = 0
@@ -571,6 +572,20 @@ describe('tier labeler entry point', () => {
     expect(summary).toContain('Computed **Tier 1**.')
     expect(summary).toContain(note)
     expect(writes).toHaveLength(scenario?.fork ? 0 : 1)
+  })
+
+  // The event fired for one head and both reads of the pull request agree on a later one. The
+  // label is still computed for the head that was read; the gate waits for that head's own run.
+  it.each<[string, object, string]>([
+    ['an earlier head', { number: 382, pull_request: { head: { sha: 'e'.repeat(40) } } }, `\` ${'e'.repeat(40)} \``],
+    ['no head', { number: 382 }, '` undefined `'],
+  ])('labels but hands the gate no tier when the event names %s', (_, event, named) => {
+    const { outputs, summary, writes, calls } = run({ files: [change('docs/guide.md')], head: classified, output: true, updated: ['tier-1'], event })
+    expect(outputs).toBe(`gate_tier=\nhead_sha=${classified}\npolicy_sha=default-branch-sha\n`)
+    expect(summary).toContain('Computed **Tier 1**.')
+    expect(summary).toContain(`No gate post: this run's event names the head ${named}, and the head is now \` ${classified} \`. The run for that head decides.`)
+    expect(calls.map(([arg]) => arg)).not.toContain(comparison)
+    expect(writes).toEqual([['--method', 'POST', `${issue}/labels`, '-f', 'labels[]=tier-1']])
   })
 
   it('reads no comparison for a fork or for another base', () => {

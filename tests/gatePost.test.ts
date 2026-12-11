@@ -35,10 +35,10 @@ const unmoved: Since = { status: 'identical', ahead_by: 0, behind_by: 0, files: 
 
 function rig(over: {
   commit?: Partial<Commit>; compare?: Partial<Compare>; pr?: Pull; since?: Since
-  env?: Record<string, string | undefined>; fail?: string; posted?: object
+  env?: Record<string, string | undefined>; fail?: string; posted?: object; event?: object
 } = {}) {
   const dir = mkdtempSync(`${tmpdir()}/kickoff-gate-post-`); dirs.push(dir)
-  writeFileSync(`${dir}/event.json`, '{"number":382}')
+  writeFileSync(`${dir}/event.json`, JSON.stringify(over.event ?? { number: 382, pull_request: { head: { sha: HEAD } } }))
   writeFileSync(`${dir}/summary.md`, '')
   writeFileSync(`${dir}/outputs`, '')
   const env: Record<string, string | undefined> = {
@@ -316,6 +316,19 @@ describe('the tier post (Tiers 1 and 2)', () => {
     expect(r.summary()).toContain(`Refused: this job runs \` ${OTHER} \`, not \` ${MAIN} \`, the commit whose Tier 3 list the tier job read`)
   })
 
+  // A push can land between the event and this run's first read. Both of the tier job's reads
+  // then agree on the new head, which has an event and a run of its own.
+  it.each<[string, object, string]>([
+    ['an earlier head', { number: 382, pull_request: { head: { sha: OTHER } } }, `\` ${OTHER} \``],
+    ['no head', { number: 382 }, '` undefined `'],
+  ])('posts nothing and reads nothing when the event names %s', (_, event, named) => {
+    const r = rig({ env: { GATE_TIER: '1' }, event })
+    expect(r.run('tier')).toBe(0)
+    expect(r.api).not.toHaveBeenCalled()
+    expect(r.post).not.toHaveBeenCalled()
+    expect(r.summary()).toContain(`Posted nothing. This run's event names the head ${named}, not the classified head \` ${HEAD} \`. The run for that head decides.`)
+  })
+
   it.each<[string, Parameters<typeof rig>[0], string]>([
     ['a failed read of what main has taken', { env: { GATE_TIER: '1' }, fail: sinceEndpoint }, 'Failed: read failed'],
     ['a list commit that is not a SHA', { env: { GATE_TIER: '1', GATE_POLICY_SHA: 'main' } }, 'the commit of the Tier 3 list is not 40 hex characters'],
@@ -341,9 +354,9 @@ describe('a pull request retargeted between the two jobs', () => {
   const workflow = { filename: '.github/workflows/x.yml', status: 'added', patch: '@@ -0,0 +1 @@\n+on: push' }
   const againstMain = [workflow, doc]
 
-  function twoJobs(over: { bases: [string, string, string]; listed: object[]; compared?: object[]; since?: Since }) {
+  function twoJobs(over: { bases: [string, string, string]; listed: object[]; compared?: object[]; since?: Since; eventHead?: string }) {
     const dir = mkdtempSync(`${tmpdir()}/kickoff-gate-retarget-`); dirs.push(dir)
-    writeFileSync(`${dir}/event.json`, '{"number":382}')
+    writeFileSync(`${dir}/event.json`, JSON.stringify({ number: 382, pull_request: { head: { sha: over.eventHead ?? HEAD } } }))
     for (const name of ['summary.md', 'outputs']) writeFileSync(`${dir}/${name}`, '')
     vi.spyOn(console, 'log').mockImplementation(() => {})
     const bases = [...over.bases]
@@ -404,6 +417,18 @@ describe('a pull request retargeted between the two jobs', () => {
     expect(r.reads.at(-1)).toBe(sinceEndpoint)
     expect(r.post.mock.calls).toEqual([['--method', 'POST', `repos/${repo}/statuses/${HEAD}`,
       '-f', 'state=success', '-f', 'context=kickoff/360', '-f', "description=Tier 1: computed by the tier workflow from main's list"]])
+  })
+
+  // The event fired for an earlier head. By the time the run starts, HEAD has been pushed, and
+  // every read of the pull request agrees on it. The synchronize run for HEAD decides.
+  it('posts nothing for a head pushed after the event and before the run\'s first read', () => {
+    const r = twoJobs({ bases: ['main', 'main', 'main'], listed: [doc], compared: [doc], eventHead: OTHER })
+    expect(r.summary).toContain('Computed **Tier 1**.')
+    expect(r.summary).toContain(`No gate post: this run's event names the head \` ${OTHER} \`, and the head is now \` ${HEAD} \`.`)
+    expect(r.outputs).toEqual({ gate_tier: '', head_sha: HEAD, policy_sha: MAIN })
+    expect(r.reads).not.toContain(compareEndpoint)
+    expect(r.exit).toBe(0)
+    expect(r.post).not.toHaveBeenCalled()
   })
 
   // The same doc-only head, Tier 1 by the list the tier job read at MAIN. Before the gate job

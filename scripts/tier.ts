@@ -244,9 +244,14 @@ const pathList = (files: readonly ChangedFile[]) => files.flatMap(pathsOf).sort(
 // into main applies. The gate's tier is that list's tier, and only when the pull request's
 // own list names the same paths.
 function gateTier(api: typeof gh, repo: string, agents: string, pr: GitHubPr, files: readonly ChangedFile[],
-  facts: PullRequestFacts): { tier?: Tier; note: string } {
+  facts: PullRequestFacts, eventHead: unknown): { tier?: Tier; note: string } {
   if (pr.base.ref !== gateBase) return { note: `No gate post: the base is ${inlineCode(String(pr.base.ref))}, not ${inlineCode(gateBase)}.` }
   if (!facts.sameRepo) return { note: 'No gate post: fork pull request.' }
+  // This run serves the head its event names. A head pushed before the first read here has
+  // an event and a run of its own, and that run decides for it.
+  if (eventHead !== pr.head.sha) {
+    return { note: `No gate post: this run's event names the head ${inlineCode(String(eventHead))}, and the head is now ${inlineCode(pr.head.sha)}. The run for that head decides.` }
+  }
   const compared = (JSON.parse(api(`repos/${repo}/compare/${gateBase}...${pr.head.sha}`)) as { files?: ChangedFile[] }).files
   if (!Array.isArray(compared)) throw new Error(`GitHub returned no file list for the comparison with ${gateBase}`)
   if (compared.length >= compareFileLimit) {
@@ -274,7 +279,9 @@ export function main(api: typeof gh = gh, env: NodeJS.ProcessEnv = process.env):
   }
   const summary = ['## Review tier', '']
   try {
-    const { number } = JSON.parse(readFileSync(GITHUB_EVENT_PATH, 'utf8')) as { number: number }
+    const { number, pull_request: eventPr } = JSON.parse(readFileSync(GITHUB_EVENT_PATH, 'utf8')) as {
+      number: number; pull_request?: { head?: { sha?: unknown } }
+    }
     if (!Number.isSafeInteger(number) || number < 1) throw new Error('Invalid pull request number')
     const repo = GITHUB_REPOSITORY
     const endpoint = `repos/${repo}/pulls/${number}`
@@ -300,7 +307,7 @@ export function main(api: typeof gh = gh, env: NodeJS.ProcessEnv = process.env):
     let gateNote: string | undefined
     if (env.GITHUB_OUTPUT) {
       if (!/^[a-f0-9]{40}$/.test(latest.head.sha)) throw new Error('The pull request head is not a 40-character SHA')
-      const gate = gateTier(api, repo, agents, latest, files, facts)
+      const gate = gateTier(api, repo, agents, latest, files, facts, eventPr?.head?.sha)
       gateNote = gate.note
       // GITHUB_SHA is the checkout: the commit whose Tier 3 list and scripts made this decision.
       appendFileSync(env.GITHUB_OUTPUT, `gate_tier=${gate.tier ?? ''}\nhead_sha=${latest.head.sha}\npolicy_sha=${GITHUB_SHA}\n`)

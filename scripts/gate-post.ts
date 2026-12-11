@@ -158,7 +158,9 @@ function requireCurrentList(api: Api, repo: string, env: Env): void {
 }
 
 function postTier(api: Api, post: Api, env: Env, repo: string, context: string): Outcome {
-  const { number } = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH ?? '', 'utf8')) as { number: number }
+  const { number, pull_request: eventPr } = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH ?? '', 'utf8')) as {
+    number: number; pull_request?: { head?: { sha?: unknown } }
+  }
   if (!Number.isSafeInteger(number) || number < 1) throw new Error('Invalid pull request number')
   const tier = env.GATE_TIER
   const sha = env.GATE_HEAD_SHA ?? ''
@@ -173,6 +175,11 @@ function postTier(api: Api, post: Api, env: Env, repo: string, context: string):
   const attempt = env.GITHUB_RUN_ATTEMPT
   if (attempt !== '1') {
     throw new Refusal(`this is attempt ${code(String(attempt))} of the run, and a re-run reads the Tier 3 list of the run's first day. ${FRESH_RUN}`)
+  }
+  // This run serves the head its event names, and no head pushed since.
+  const eventHead = eventPr?.head?.sha
+  if (eventHead !== sha) {
+    return { posted: false, note: `This run's event names the head ${code(String(eventHead))}, not the classified head ${code(sha)}. The run for that head decides.` }
   }
   const pr = JSON.parse(api(`repos/${repo}/pulls/${number}`)) as {
     base?: { ref?: string; repo?: { id?: number } | null }; head?: { sha?: string; repo?: { id?: number } | null }
