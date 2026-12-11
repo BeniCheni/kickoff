@@ -488,9 +488,10 @@ efforts it accepts, and [`pr-comment.md`](pr-comment.md) shows a record.
   used, so one number never names two findings. Every Pass 2, Pass 2.5 and Pass 3 record
   repeats every id in every record posted before it, the records of earlier rounds included:
   Pass 1's ids, and each id a Pass 2 or a Pass 2.5 has added since. Only a record that a
-  correction replaced is left out. `check` holds a record to part of that and not the rest
-  (below). So before it posts, the seat reads the earlier records in the PR's comments, lists
-  their ids and compares the list with its own record.
+  correction replaced is left out. `check` holds each of those records to that (below), but
+  it reads a record only after it is posted, and not every `FAIL` can be corrected. So before
+  it posts, the seat reads the earlier records in the PR's comments, lists their ids and
+  compares the list with its own record.
   `severity` is `blocking` for high, `should-fix` for medium and `note` for low, as the
   [glossary](../../../docs/GLOSSARY.md) maps them. Pass 2's `disposition` is `accept`,
   `contest`, or `accept-observation-contest-severity` for "accept but contest the
@@ -500,7 +501,8 @@ efforts it accepts, and [`pr-comment.md`](pr-comment.md) shows a record.
   Pass 3 it is the ruling in one line.
 - Passes 1 and 2.5 give `coverage`. It accounts for every path in
   `git diff --name-status --no-renames origin/<base>...<input_sha>`: each is counted in
-  `reviewed` or listed in `skipped` with a reason.
+  `reviewed` or listed in `skipped` with a reason. `.elenchus.json` marks both passes
+  `"required"`, so `check` fails a Pass 1 or Pass 2.5 record that gives none.
 - A re-read is a later record of the same pass with `"reread": true` and a later `output_sha`.
   Pass 2.5's re-read of a fix round is one, and so is the builder's record of a second round.
   A standing Pass 2.5 record is stale once an earlier pass posts a record after it: `status`
@@ -516,20 +518,20 @@ the README's seats table. Pass 2.5 does that for the records posted when it runs
 included: it compares each record's runtime, model and effort with the README's column for
 the build, and says what it found in its comment.
 
-`check` follows finding ids only part of the way. The standing Pass 2 and Pass 2.5 records must
-repeat Pass 1's ids, and a Pass 2.5 re-read must repeat the ids of the Pass 2.5 records before
-it. `check` holds an id that a Pass 2 added to nothing: every later record can drop it. It does
-not require a later Pass 2 to repeat an id that a Pass 2.5 added. And it cannot tell two
-findings under one number apart. Each of those prints `ok`. So the comparison above is each
-seat's own, and Pass 2.5 makes it for the latest Pass 2 record as well as for its own: its
-comment names any id an earlier record gave that either one lacks.
+`check` follows every finding id. `.elenchus.json` sets `finding_flow.carry_every_id`, so every
+Pass 2, Pass 2.5 and Pass 3 record, the records of earlier rounds included, must repeat every
+id in every record posted before it, whichever pass first gave it. A record that a correction
+replaced is left out. What `check` cannot do is tell two findings under one number apart: that
+prints `ok`. So Pass 2.5 reads the earlier records' findings beside their ids, and its comment
+names any number that two findings share.
 
-Pass 3's record comes after that, and no pass follows it. `check` holds it to no commits, and
-to neither Beni's ruling on the PM seat nor the finding ids: Pass 3 is the ruling pass, and
-`check` requires only Passes 2 and 2.5 to repeat Pass 1's ids. So the PM seat checks its own
-record before posting it: Claude Code on Opus 5.5, `"commits": []`, and every id in every
-earlier record, each round's Pass 2 and Pass 2.5 records included, each with the status Beni
-ruled. It gives Beni that comparison with the readback.
+Pass 3's record comes after that, and no pass follows it. `check` holds it to no commits and
+to every id in the records before it. It holds it to neither Beni's ruling on the PM seat nor
+the status he ruled for each id: `.elenchus.json` gives no pass a route or a poster of its
+own. So the PM seat checks its own record before posting it: Claude Code on Opus 5.5,
+`"commits": []`, and every id in every earlier record, each round's Pass 2 and Pass 2.5
+records included, each with the status Beni ruled. It gives Beni that comparison with the
+readback.
 
 **Validate, post, read back.** Run these from the repository root, with Node 24 or later.
 Install the pin. Immediately before posting, fetch the PR's head
@@ -572,7 +574,7 @@ for (const name of ["model", "effort"]) {
   if (observed === null && source !== "not reported") throw new Error(name + ": a null observed value needs the source \"not reported\"");
   if (observed !== null && (typeof source !== "string" || source.trim() === "" || source === "not reported")) throw new Error(name + ": an observed value needs the source the seat read it from");
 }
-if (configured.coverage === true && record.coverage === undefined) throw new Error("pass " + record.pass + " needs coverage");
+if (configured.coverage && record.coverage === undefined) throw new Error("pass " + record.pass + " needs coverage");
 console.log("valid v1.2 seat record: pr " + record.pr + ", pass " + record.pass + ", output_sha " + record.output_sha);
 ' <comment file> <N> <pass> <head>
 ```

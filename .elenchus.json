@@ -1,10 +1,10 @@
 {
   "passes": [
     { "id": "0", "role": "brief the cold review", "seat": "briefing", "seat_kind": "read-only" },
-    { "id": "1", "role": "cold review", "seat": "reviewer", "seat_kind": "read-only", "coverage": true },
+    { "id": "1", "role": "cold review", "seat": "reviewer", "seat_kind": "read-only", "coverage": "required" },
     { "id": "1.5", "role": "rebuttal brief", "seat": "briefing", "seat_kind": "read-only" },
     { "id": "2", "role": "rebuttal", "seat": "builder", "seat_kind": "writing" },
-    { "id": "2.5", "role": "synthesis", "seat": "synthesis", "seat_kind": "read-only", "coverage": true },
+    { "id": "2.5", "role": "synthesis", "seat": "synthesis", "seat_kind": "read-only", "coverage": "required" },
     { "id": "3", "role": "adjudication", "seat": "CEO", "seat_kind": "none" }
   ],
   "vendors": {
@@ -18,7 +18,8 @@
       "efforts": {
         "high": ["high"],
         "xhigh": ["xhigh"]
-      }
+      },
+      "read_only_seat": true
     },
     "codex": {
       "authors": ["Codex <noreply@openai.com>"],
@@ -30,11 +31,70 @@
       "efforts": {
         "high": ["high"],
         "xhigh": ["xhigh"]
+      },
+      "read_only_seat": true,
+      "binary": "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"
+    }
+  },
+  "finding_flow": { "opens": "1", "carries": ["2", "2.5"], "ruling": "3", "carry_every_id": true },
+  "escalate_to": "Beni",
+  "gate": {
+    "context": "kickoff/360",
+    "app_id": 5804709,
+    "required_checks": [{ "name": "verify", "app_id": 15368 }],
+    "blocking_unverified": ["model"],
+    "allowed_changes": {
+      "paths": ["CHANGELOG.md", "**/README.md", "CLAUDE.md", "docs/**"],
+      "reread_pass": "2.5",
+      "version_only": {
+        "file": "package.json",
+        "tests": ["**/*.test.*", "**/*.spec.*", "**/test/**", "**/tests/**"],
+        "pattern": "(?:0|[1-9][0-9]*)(?:\\.(?:0|[1-9][0-9]*)){2}(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?"
       }
     }
   },
-  "finding_flow": { "opens": "1", "carries": ["2", "2.5"], "ruling": "3" },
-  "escalate_to": "Beni",
   "retry_cap": 2,
-  "record_authors": ["BeniCheni"]
+  "record_authors": ["BeniCheni"],
+  "forbidden": [
+    "git tag",
+    "git push --force",
+    "git push -f",
+    "git push +",
+    "gh pr merge",
+    "gh release"
+  ],
+  "installs": [
+    { "dir": ".", "lockfile": "package-lock.json" },
+    { "dir": "web", "lockfile": "package-lock.json" },
+    { "dir": "studio", "lockfile": "package-lock.json" },
+    { "dir": "tools/elenchus", "lockfile": "package-lock.json" }
+  ],
+  "handoff": {
+    "version_file": "package.json",
+    "changelog": "CHANGELOG.md",
+    "section_heading": "## [{version}]",
+    "tag": "v{version}",
+    "tag_message": "v{version} — {subject}",
+    "merge_message": "v{version} — {subject}",
+    "merge_args": ["--squash", "--match-head-commit", "{head}", "--subject", "{merge_message}", "--body", "{merge_body}"],
+    "green": [
+      "npm ci",
+      "npm run typecheck",
+      "npm test",
+      "npm run build",
+      "npm run build:offline",
+      "node node_modules/tsx/dist/cli.mjs scripts/scan-offline-bundle.ts",
+      "npm run build:single",
+      "node node_modules/tsx/dist/cli.mjs scripts/scan-offline-bundle.ts --single",
+      "npm ci --no-audit --no-fund --prefix web",
+      "npm --prefix web run typecheck",
+      "npm --prefix web test",
+      "npm --prefix web run build",
+      "npm --prefix web run check:client",
+      "npm --prefix web run check:css",
+      "npm ci --no-audit --no-fund --prefix studio",
+      "npm --prefix studio run typecheck",
+      "npm --prefix studio run test:contract"
+    ]
+  }
 }
