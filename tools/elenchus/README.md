@@ -2,7 +2,7 @@
 
 This folder pins [elenchus](https://github.com/BeniCheni/elenchus), the CLI that reads seat
 records back from a pull request, at one commit:
-`9daa76e8742c0daccce878e5438fd0abb031186c`. Kickoff's Tier 3 seats run its `status` and `check`
+`7291b4d9ea4a8cedebd26704b9658e5b335a7ba6`. Kickoff's Tier 3 seats run its `status` and `check`
 by hand, as [the review skill](../../.claude/skills/kickoff-pr-review/SKILL.md) says in §10.
 [`.elenchus.json`](../../.elenchus.json) at the repository root describes Kickoff's review to
 it.
@@ -13,11 +13,11 @@ not use it.
 
 ## Why that commit
 
-`9daa76e` was elenchus's `main` on 5 Dec 2026. Its code is the code elenchus PR 9 shipped as
-`fbe4e38`, "a commit adopters can pin": in a clone of elenchus,
-`git diff --quiet fbe4e38 9daa76e -- src schema package.json package-lock.json tsconfig.build.json`
-exits 0. The two commits between them (PRs 10 and 11) changed documents only, and the README
-and glossary the review skill links are the ones at `9daa76e`.
+`7291b4d` was elenchus's `main` on 10 Dec 2026. It is the squash of elenchus PR 12, "Sprint 5:
+what the gate must hold before an adopter's main trusts it", and its one parent is `9daa76e`,
+the commit this folder pinned before it: in a clone of elenchus, `git rev-parse 7291b4d^`
+prints `9daa76e8742c0daccce878e5438fd0abb031186c`. The pin names a full commit, never a tag or
+a branch. The README and glossary the review skill links are the ones at `7291b4d`.
 
 ## The two commands seats run
 
@@ -42,7 +42,7 @@ needs it while it is open and after it merges, since its first parent has no con
 
 `npm ci` needs no SSH key and no git login. The lockfile records a `git+ssh` URL, and npm
 fetches the commit over HTTPS. It then installs elenchus's build dependencies and runs its
-`prepare` script, which compiles the CLI. Checked on 5 Dec 2026 with Node 24.15.0 and npm
+`prepare` script, which compiles the CLI. Checked on 10 Dec 2026 with Node 24.15.0 and npm
 11.12.1 on macOS, in an empty copy of this folder with an empty npm cache:
 
 ```bash

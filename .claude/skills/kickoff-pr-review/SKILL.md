@@ -435,7 +435,7 @@ The PM seat carries changes to the cycle into the owning instructions.
 
 On a Tier 3 PR every pass ends the one PR comment it posts with one **seat record**: the
 comment's last fenced `json` block, with nothing after it and no other `json` fence in the
-comment. [elenchus](https://github.com/BeniCheni/elenchus/blob/9daa76e8742c0daccce878e5438fd0abb031186c/README.md)
+comment. [elenchus](https://github.com/BeniCheni/elenchus/blob/7291b4d9ea4a8cedebd26704b9658e5b335a7ba6/README.md)
 reads the records back from the PR. Its README says what each field means and what each rule of
 `check` holds a record to; this section says only what Kickoff's seats do.
 [`tools/elenchus/`](../../../tools/elenchus/README.md) pins the tool,
@@ -503,17 +503,18 @@ efforts it accepts, and [`pr-comment.md`](pr-comment.md) shows a record.
   `reviewed` or listed in `skipped` with a reason.
 - A re-read is a later record of the same pass with `"reread": true` and a later `output_sha`.
   Pass 2.5's re-read of a fix round is one, and so is the builder's record of a second round.
-  `status` does not hold the cycle to Pass 2.5's re-read: once a second round's Pass 2 record
-  stands it names Pass 3, though the standing Pass 2.5 covers the earlier head. So after every
-  fix round the builder compares its `output_sha` with the latest Pass 2.5's, and where they
-  differ Pass 2.5 re-reads before anything goes to Beni.
+  A standing Pass 2.5 record is stale once an earlier pass posts a record after it: `status`
+  then names Pass 2.5, not Pass 3. So after every fix round Pass 2.5 re-reads before anything
+  goes to Beni, and the builder confirms it by comparing its `output_sha` with the latest
+  Pass 2.5's.
 
 **What `check` does not hold a record to.** `check` compares what a record observed with what
 it requested and with `.elenchus.json`, which accepts either vendor and any listed model and
-effort for every pass. It does not compare a record with the README's seats table, and it does
-not hold a read-only pass to no commits. Pass 2.5 does both for the records posted when it
-runs, its own included: it compares each record's runtime, model, effort and commits with the
-README's column for the build, and says what it found in its comment.
+effort for every pass. It holds the record of a pass that does not write to no commits: every
+pass but Pass 2, by the seat kinds `.elenchus.json` gives. It does not compare a record with
+the README's seats table. Pass 2.5 does that for the records posted when it runs, its own
+included: it compares each record's runtime, model and effort with the README's column for
+the build, and says what it found in its comment.
 
 `check` follows finding ids only part of the way. The standing Pass 2 and Pass 2.5 records must
 repeat Pass 1's ids, and a Pass 2.5 re-read must repeat the ids of the Pass 2.5 records before
@@ -523,8 +524,8 @@ findings under one number apart. Each of those prints `ok`. So the comparison ab
 seat's own, and Pass 2.5 makes it for the latest Pass 2 record as well as for its own: its
 comment names any id an earlier record gave that either one lacks.
 
-Pass 3's record comes after that, and no pass follows it. `check` holds it to neither Beni's
-ruling on the PM seat, nor no commits, nor the finding ids: Pass 3 is the ruling pass, and
+Pass 3's record comes after that, and no pass follows it. `check` holds it to no commits, and
+to neither Beni's ruling on the PM seat nor the finding ids: Pass 3 is the ruling pass, and
 `check` requires only Passes 2 and 2.5 to repeat Pass 1's ids. So the PM seat checks its own
 record before posting it: Claude Code on Opus 5.5, `"commits": []`, and every id in every
 earlier record, each round's Pass 2 and Pass 2.5 records included, each with the status Beni
