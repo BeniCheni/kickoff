@@ -214,11 +214,14 @@
 }
 
 /* The Drift sits on the wall's black plate in both themes, so its tokens, its focus ring's
-   green among them, are the black stock's (finding 9 of the gallery PR 2 cold read). */
+   green among them, are the black stock's (finding 9 of the gallery PR 2 cold read). So are
+   the phone wall's controls: the templates draw them in the black stock, and they carry the
+   provenance line on cover black, where the paper's amber would read at 2.5 to 1 (G5a). */
 [data-stock='black'],
 :root[data-theme='dark'],
 :root[data-theme='dark'] [data-stock='paper'],
 :root[data-theme='dark'] [data-stock='black'],
+.poster-rack[data-wall='phone'] .rack-controls,
 .the-drift {
   --fb-pulp: #0E1420;
   --fb-typescript: #0E1420;

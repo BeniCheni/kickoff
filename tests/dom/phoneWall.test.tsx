@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { FixturesPage } from '../../src/components/FixturesPage'
@@ -33,6 +34,13 @@ function phone(width: number, url = URL, lens: 'poster' | 'ledger' = 'poster') {
   const hung = (position: string) => view.container.querySelector<HTMLElement>(`.wall-book[data-position="${position}"]`)
   return { view, band, hung }
 }
+/** The shipped stylesheet, for a token the cascade sets. */
+function shellCss() {
+  const style = document.createElement('style')
+  style.textContent = readFileSync('src/shell.css', 'utf8')
+  document.head.append(style)
+  undo.push(() => style.remove())
+}
 
 it('hangs the cover and a sliver each side under 600 px, where the phone template draws them', () => {
   const { view, hung } = phone(390)
@@ -62,6 +70,7 @@ it('hangs the cover and a sliver each side under 600 px, where the phone templat
 })
 
 it('leaves the next-kickoff line out of the band and prints the provenance line under the markers', () => {
+  shellCss()
   const { view, band } = phone(360)
   expect(band.querySelector('.next-line')).toBeNull()
   expect(band.querySelector('.the-drift')).toBeNull()
@@ -73,6 +82,9 @@ it('leaves the next-kickoff line out of the band and prints the provenance line 
   const markers = controls.querySelector('.rack-markers')!
   expect(markers.compareDocumentPosition(provenance) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(markers.querySelectorAll('.rack-marker')).toHaveLength(books.length + 1)
+  // The controls take the black stock's tokens, as the templates draw them, so the line reads
+  // on cover black in the light theme too (the paper's #6E4B00 would be 2.5 to 1 there).
+  expect(getComputedStyle(controls).getPropertyValue('--fb-amber').trim()).toBe('#F7C948')
 })
 
 it('keeps the Rack from 600 px, in a week shorter than five slides, and on the Ledger', () => {
@@ -82,10 +94,12 @@ it('keeps the Rack from 600 px, in a week shorter than five slides, and on the L
   expect(document.documentElement.dataset.band).toBeUndefined()
   cleanup()
   // Champions League alone: two nights and the Register.
+  shellCss()
   const short = phone(390, '/?only=ucl&date=' + SPECIMEN_MONDAY)
   expect(short.view.container.querySelector('.gallery-wall')).toBeNull()
   expect(short.view.container.querySelector('.rack-faces')).not.toBeNull()
   expect(short.view.container.querySelector('.rack-controls .provenance')).toBeNull()
+  expect(getComputedStyle(short.view.container.querySelector('.rack-controls')!).getPropertyValue('--fb-amber').trim()).not.toBe('#F7C948')
   cleanup()
   const ledger = phone(390, URL, 'ledger')
   expect(ledger.view.container.querySelector('.gallery-wall')).toBeNull()
