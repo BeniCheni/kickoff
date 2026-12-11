@@ -122,6 +122,7 @@ describe('the sync post (Tier 0)', () => {
     ['main moved past the parent', { compare: { base_commit: { sha: OTHER } } }, `main ${OTHER.slice(0, 7)}, parent ${MAIN.slice(0, 7)}`],
     ['a parent that is not the merge base', { compare: { merge_base_commit: { sha: OTHER } } }, 'not one commit on top'],
     ['a branch behind main', { compare: { status: 'diverged', behind_by: 1 } }, 'behind 1'],
+    ['one commit behind in a comparison that says ahead', { compare: { behind_by: 1 } }, 'behind 1'],
     ['two commits ahead', { compare: { ahead_by: 2 } }, 'ahead 2'],
     ['a comparison that is not ahead', { compare: { status: 'identical' } }, 'not one commit on top'],
     ['no tip in the comparison', { compare: { base_commit: { sha: '' } } }, "did not name main's tip"],
