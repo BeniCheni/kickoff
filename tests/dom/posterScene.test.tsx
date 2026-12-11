@@ -134,12 +134,21 @@ it('mounts one hidden decorative canvas on the visible centre cover', async () =
   expect(rack.querySelector('[data-position="right"] canvas')).toBeNull()
 })
 
-it.each(['fri', 'midweek'] as const)('leaves the %s lightning photograph still', async slot => {
-  const { rack, make } = await rackScene(slot)
+it('leaves the fri lightning photograph still', async () => {
+  const { rack, make } = await rackScene('fri')
   advanceFrames(3000)
   expect(rack.querySelector('picture')?.dataset.photograph).toBe('fri')
   expect(make).not.toHaveBeenCalled()
   expect(rack.querySelector('canvas, [data-foil], [style*="--push"]')).toBeNull()
+})
+
+it('gives The Night Between its own plate, not Friday\'s lightning, and never pushes it (gallery PR 3)', async () => {
+  const { rack, make } = await rackScene('midweek')
+  advanceFrames(1200)
+  expect(rack.querySelector('picture')?.dataset.photograph).toBe('midweek')
+  expect(make).toHaveBeenCalledOnce()
+  // No row of it is certified to move (photographicMotion), so it is not pushed either.
+  expect(rack.querySelector('[style*="--push"]')).toBeNull()
 })
 
 it('pauses the shipping painter and retains its context through a static crossing', async () => {

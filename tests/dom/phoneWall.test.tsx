@@ -5,6 +5,7 @@ import { BY_DATE, META } from '../../src/lib/fixtures'
 import { bookWeek, posterBooks } from '../../src/lib/lensSelectors'
 import { COMPETITION_KEYS } from '../../src/lib/competitions'
 import { phoneWallGeometry } from '../../src/lib/wallGeometry'
+import { getPhotograph, getWallBook } from '../../src/lib/photographs'
 import { SPECIMEN_MONDAY } from './specimenSnapshot'
 import { popTo, wideWindow } from './rig'
 
@@ -107,4 +108,21 @@ it('opens the cover\'s book as the existing sheet, at the same URL, and Back clo
   act(() => popTo(href.slice(window.location.origin.length)))
   expect(view.container.querySelector('.opened-book')).toBeNull()
   expect(window.location.href).toBe(href)
+})
+
+it('shows The Second Night and The Night Between in their own plates on every surface under 1280 px', () => {
+  // Their own plates, not Tuesday's and Friday's, which the same week shows beside them.
+  expect(getPhotograph('secondNight')!.name).toBe('second-night')
+  expect(getPhotograph('midweek')!.name).toBe('midweek')
+  expect(getWallBook('secondNight', 304)!.name).toBe('second-night')
+  expect(getWallBook('midweek', 304)!.name).toBe('midweek')
+  const second = books.find(book => book.slot === 'secondNight')!
+  for (const width of [390, 1000]) {
+    const { view } = phone(width)
+    fireEvent.click(view.container.querySelectorAll('.rack-marker')[books.indexOf(second)]!)
+    const face = view.container.querySelector(`:is(.wall-book, .rack-slide)[data-date="${second.date}"]`)!
+    expect(face.getAttribute('data-position')).toBe('center')
+    expect(face.querySelector('picture')!.getAttribute('data-photograph')).toBe('second-night')
+    cleanup()
+  }
 })

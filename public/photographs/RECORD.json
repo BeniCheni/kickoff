@@ -1075,8 +1075,7 @@
     {
       "file": "fri-360.avif",
       "slots": [
-        "fri",
-        "midweek"
+        "fri"
       ],
       "width": 360,
       "height": 450,
@@ -1087,8 +1086,7 @@
     {
       "file": "fri-360.webp",
       "slots": [
-        "fri",
-        "midweek"
+        "fri"
       ],
       "width": 360,
       "height": 450,
@@ -1099,8 +1097,7 @@
     {
       "file": "fri-390.avif",
       "slots": [
-        "fri",
-        "midweek"
+        "fri"
       ],
       "width": 390,
       "height": 488,
@@ -1111,8 +1108,7 @@
     {
       "file": "fri-390.webp",
       "slots": [
-        "fri",
-        "midweek"
+        "fri"
       ],
       "width": 390,
       "height": 488,
@@ -1123,8 +1119,7 @@
     {
       "file": "fri-720.avif",
       "slots": [
-        "fri",
-        "midweek"
+        "fri"
       ],
       "width": 720,
       "height": 900,
@@ -1135,8 +1130,7 @@
     {
       "file": "fri-720.webp",
       "slots": [
-        "fri",
-        "midweek"
+        "fri"
       ],
       "width": 720,
       "height": 900,
@@ -1147,8 +1141,7 @@
     {
       "file": "fri-780.avif",
       "slots": [
-        "fri",
-        "midweek"
+        "fri"
       ],
       "width": 780,
       "height": 975,
@@ -1159,8 +1152,7 @@
     {
       "file": "fri-780.webp",
       "slots": [
-        "fri",
-        "midweek"
+        "fri"
       ],
       "width": 780,
       "height": 975,
@@ -1171,8 +1163,7 @@
     {
       "file": "fri-1080.avif",
       "slots": [
-        "fri",
-        "midweek"
+        "fri"
       ],
       "width": 1080,
       "height": 1350,
@@ -1183,8 +1174,7 @@
     {
       "file": "fri-1080.webp",
       "slots": [
-        "fri",
-        "midweek"
+        "fri"
       ],
       "width": 1080,
       "height": 1350,
@@ -1195,8 +1185,7 @@
     {
       "file": "fri-1170.avif",
       "slots": [
-        "fri",
-        "midweek"
+        "fri"
       ],
       "width": 1170,
       "height": 1463,
@@ -1207,8 +1196,7 @@
     {
       "file": "fri-1170.webp",
       "slots": [
-        "fri",
-        "midweek"
+        "fri"
       ],
       "width": 1170,
       "height": 1463,
@@ -1593,8 +1581,7 @@
     {
       "file": "first-night-360.avif",
       "slots": [
-        "firstNight",
-        "secondNight"
+        "firstNight"
       ],
       "width": 360,
       "height": 450,
@@ -1605,8 +1592,7 @@
     {
       "file": "first-night-360.webp",
       "slots": [
-        "firstNight",
-        "secondNight"
+        "firstNight"
       ],
       "width": 360,
       "height": 450,
@@ -1617,8 +1603,7 @@
     {
       "file": "first-night-390.avif",
       "slots": [
-        "firstNight",
-        "secondNight"
+        "firstNight"
       ],
       "width": 390,
       "height": 488,
@@ -1629,8 +1614,7 @@
     {
       "file": "first-night-390.webp",
       "slots": [
-        "firstNight",
-        "secondNight"
+        "firstNight"
       ],
       "width": 390,
       "height": 488,
@@ -1641,8 +1625,7 @@
     {
       "file": "first-night-720.avif",
       "slots": [
-        "firstNight",
-        "secondNight"
+        "firstNight"
       ],
       "width": 720,
       "height": 900,
@@ -1653,8 +1636,7 @@
     {
       "file": "first-night-720.webp",
       "slots": [
-        "firstNight",
-        "secondNight"
+        "firstNight"
       ],
       "width": 720,
       "height": 900,
@@ -1665,8 +1647,7 @@
     {
       "file": "first-night-780.avif",
       "slots": [
-        "firstNight",
-        "secondNight"
+        "firstNight"
       ],
       "width": 780,
       "height": 975,
@@ -1677,8 +1658,7 @@
     {
       "file": "first-night-780.webp",
       "slots": [
-        "firstNight",
-        "secondNight"
+        "firstNight"
       ],
       "width": 780,
       "height": 975,
@@ -1689,8 +1669,7 @@
     {
       "file": "first-night-1080.avif",
       "slots": [
-        "firstNight",
-        "secondNight"
+        "firstNight"
       ],
       "width": 1080,
       "height": 1350,
@@ -1701,8 +1680,7 @@
     {
       "file": "first-night-1080.webp",
       "slots": [
-        "firstNight",
-        "secondNight"
+        "firstNight"
       ],
       "width": 1080,
       "height": 1350,
@@ -1713,8 +1691,7 @@
     {
       "file": "first-night-1170.avif",
       "slots": [
-        "firstNight",
-        "secondNight"
+        "firstNight"
       ],
       "width": 1170,
       "height": 1463,
@@ -1725,8 +1702,7 @@
     {
       "file": "first-night-1170.webp",
       "slots": [
-        "firstNight",
-        "secondNight"
+        "firstNight"
       ],
       "width": 1170,
       "height": 1463,
@@ -2727,7 +2703,7 @@
     {
       "file": "second-night-360.avif",
       "slots": [
-        "wall book secondNight"
+        "secondNight"
       ],
       "width": 360,
       "height": 450,
@@ -2738,7 +2714,7 @@
     {
       "file": "second-night-360.webp",
       "slots": [
-        "wall book secondNight"
+        "secondNight"
       ],
       "width": 360,
       "height": 450,
@@ -2749,7 +2725,7 @@
     {
       "file": "second-night-390.avif",
       "slots": [
-        "wall book secondNight"
+        "secondNight"
       ],
       "width": 390,
       "height": 488,
@@ -2760,7 +2736,7 @@
     {
       "file": "second-night-390.webp",
       "slots": [
-        "wall book secondNight"
+        "secondNight"
       ],
       "width": 390,
       "height": 488,
@@ -2771,7 +2747,7 @@
     {
       "file": "second-night-720.avif",
       "slots": [
-        "wall book secondNight"
+        "secondNight"
       ],
       "width": 720,
       "height": 900,
@@ -2782,7 +2758,7 @@
     {
       "file": "second-night-720.webp",
       "slots": [
-        "wall book secondNight"
+        "secondNight"
       ],
       "width": 720,
       "height": 900,
@@ -2793,7 +2769,7 @@
     {
       "file": "second-night-780.avif",
       "slots": [
-        "wall book secondNight"
+        "secondNight"
       ],
       "width": 780,
       "height": 975,
@@ -2804,7 +2780,7 @@
     {
       "file": "second-night-780.webp",
       "slots": [
-        "wall book secondNight"
+        "secondNight"
       ],
       "width": 780,
       "height": 975,
@@ -2815,7 +2791,7 @@
     {
       "file": "second-night-1080.avif",
       "slots": [
-        "wall book secondNight"
+        "secondNight"
       ],
       "width": 1080,
       "height": 1350,
@@ -2826,7 +2802,7 @@
     {
       "file": "second-night-1080.webp",
       "slots": [
-        "wall book secondNight"
+        "secondNight"
       ],
       "width": 1080,
       "height": 1350,
@@ -2837,7 +2813,7 @@
     {
       "file": "second-night-1170.avif",
       "slots": [
-        "wall book secondNight"
+        "secondNight"
       ],
       "width": 1170,
       "height": 1463,
@@ -2848,7 +2824,7 @@
     {
       "file": "second-night-1170.webp",
       "slots": [
-        "wall book secondNight"
+        "secondNight"
       ],
       "width": 1170,
       "height": 1463,
@@ -3299,7 +3275,7 @@
     {
       "file": "midweek-360.avif",
       "slots": [
-        "wall book midweek"
+        "midweek"
       ],
       "width": 360,
       "height": 450,
@@ -3310,7 +3286,7 @@
     {
       "file": "midweek-360.webp",
       "slots": [
-        "wall book midweek"
+        "midweek"
       ],
       "width": 360,
       "height": 450,
@@ -3321,7 +3297,7 @@
     {
       "file": "midweek-390.avif",
       "slots": [
-        "wall book midweek"
+        "midweek"
       ],
       "width": 390,
       "height": 488,
@@ -3332,7 +3308,7 @@
     {
       "file": "midweek-390.webp",
       "slots": [
-        "wall book midweek"
+        "midweek"
       ],
       "width": 390,
       "height": 488,
@@ -3343,7 +3319,7 @@
     {
       "file": "midweek-720.avif",
       "slots": [
-        "wall book midweek"
+        "midweek"
       ],
       "width": 720,
       "height": 900,
@@ -3354,7 +3330,7 @@
     {
       "file": "midweek-720.webp",
       "slots": [
-        "wall book midweek"
+        "midweek"
       ],
       "width": 720,
       "height": 900,
@@ -3365,7 +3341,7 @@
     {
       "file": "midweek-780.avif",
       "slots": [
-        "wall book midweek"
+        "midweek"
       ],
       "width": 780,
       "height": 975,
@@ -3376,7 +3352,7 @@
     {
       "file": "midweek-780.webp",
       "slots": [
-        "wall book midweek"
+        "midweek"
       ],
       "width": 780,
       "height": 975,
@@ -3387,7 +3363,7 @@
     {
       "file": "midweek-1080.avif",
       "slots": [
-        "wall book midweek"
+        "midweek"
       ],
       "width": 1080,
       "height": 1350,
@@ -3398,7 +3374,7 @@
     {
       "file": "midweek-1080.webp",
       "slots": [
-        "wall book midweek"
+        "midweek"
       ],
       "width": 1080,
       "height": 1350,
@@ -3409,7 +3385,7 @@
     {
       "file": "midweek-1170.avif",
       "slots": [
-        "wall book midweek"
+        "midweek"
       ],
       "width": 1170,
       "height": 1463,
@@ -3420,7 +3396,7 @@
     {
       "file": "midweek-1170.webp",
       "slots": [
-        "wall book midweek"
+        "midweek"
       ],
       "width": 1170,
       "height": 1463,
