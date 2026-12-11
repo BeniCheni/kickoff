@@ -155,6 +155,10 @@ const px = (value: string) => Number.parseFloat(value) || 0
  * photograph's push-in and the title's throb. They share this playhead, so the governor that
  * stills the canvas stills them too, and a wall whose WebGL is refused is the photograph and
  * the scrim. The canvas sits under the books: fire and smoke are never over type.
+ *
+ * A phone wall (G7-3) keeps the smoke, the rift and the crossing's dissolve, and has no rim
+ * fire, no push-in and no throb: the cover there is 304 px wide, and the fire's tongues and a
+ * moving photograph would crowd it.
  */
 function paintWall(region: HTMLElement, canvas: HTMLCanvasElement, pipeline: NonNullable<ReturnType<typeof createWallPipeline>>) {
   let previous: number | undefined
@@ -186,15 +190,19 @@ function paintWall(region: HTMLElement, canvas: HTMLCanvasElement, pipeline: Non
       // dissolve into Friday fades the layer out, over 600 ms; leaving it fades the layer in.
       calm = friday && crossing < 0 ? 0 : Math.min(1,Math.max(0,calm + (friday ? -1 : 1)*delta/600))
       const t = ms/1000
-      // wall-run.glsl's push: out and back over 48 s, from the rest frame.
-      region.style.setProperty('--wall-push',(1 + .05*.5*(1-Math.cos(2*Math.PI*t/48))).toFixed(5))
-      // rift.glsl's pulse, which the title's glow keeps time with.
-      region.style.setProperty('--wall-throb',(calm*(.35+.65*(.5+.5*Math.sin(t*.9))**3)).toFixed(3))
+      const phone = region.dataset.size === 'phone'
+      if (phone) clear()
+      else {
+        // wall-run.glsl's push: out and back over 48 s, from the rest frame.
+        region.style.setProperty('--wall-push',(1 + .05*.5*(1-Math.cos(2*Math.PI*t/48))).toFixed(5))
+        // rift.glsl's pulse, which the title's glow keeps time with.
+        region.style.setProperty('--wall-throb',(calm*(.35+.65*(.5+.5*Math.sin(t*.9))**3)).toFixed(3))
+      }
       // The hang is the geometry's own inline box, so no layout is read in a frame. A phone
       // wall's height is the stylesheet's (75 svh, held between 486 and 498 px), so there it is
       // read from the wall, as the Rack's painter reads its own.
       pipeline.draw(px(region.style.width) || region.clientWidth,px(region.style.height) || region.clientHeight,{
-        time: t, drift, lit: calm*Math.min(1,Math.max(0,(ms-220)/900)), flare: crossing < 0 ? 0 : Math.sin(Math.PI*crossing),
+        time: t, drift, lit: calm*Math.min(1,Math.max(0,(ms-220)/900)), flare: crossing < 0 ? 0 : Math.sin(Math.PI*crossing), fire: phone ? 0 : 1,
         centre: { left: px(book.style.left), top: px(book.style.top), width: px(book.style.width), height: px(book.style.height) },
       })
     },
