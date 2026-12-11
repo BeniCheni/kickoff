@@ -223,3 +223,24 @@ it('keeps focus on the cover and on a marker, and an open book open, across 600 
   resizeTo(600)
   expect(view.container.querySelector('.opened-book')).not.toBeNull()
 })
+
+it('keeps a cover fixture\'s names on one 13 px line, ending in an ellipsis, with its whole text', () => {
+  shellCss()
+  const { hung } = phone(390)
+  const entries = [...hung('center')!.querySelectorAll<HTMLElement>('.cover-band .band-entry')]
+  expect(entries.length).toBeGreaterThan(0)
+  for (const entry of entries) {
+    const names = entry.querySelector<HTMLElement>('.band-names')!
+    const style = getComputedStyle(names)
+    // G5-1: two lines a row, the names and then both clocks. A pair too long for the cover's
+    // 272 px (Brighton & Hove Albion v Manchester United, Paris Saint-Germain v Olympique de
+    // Marseille) took a second name line under the shared two-line clamp.
+    expect([style.display, style.whiteSpace, style.overflow, style.textOverflow, style.fontSize]).toEqual(['block', 'nowrap', 'hidden', 'ellipsis', '13px'])
+    // The text is the whole pair, so its accessible name is too; the clocks are never cut.
+    const id = entry.dataset.bandFixture!
+    const fixture = books.flatMap(book => book.shown).find(f => f.id === id)!
+    expect(names.textContent).toBe(`${fixture.home.name} v ${fixture.away.name}`)
+    const clocks = entry.querySelector<HTMLElement>('.band-clocks, .band-result')
+    if (clocks) expect(getComputedStyle(clocks).whiteSpace).toBe('nowrap')
+  }
+})
