@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { render } from '@testing-library/react'
 import { FixtureRow } from '../../src/components/FixtureRow'
@@ -90,4 +91,40 @@ it.each(['poster', 'ledger'] as const)('%s sets each separator in its own elemen
   expect(seps()[1]!.parentElement!.nextElementSibling!.querySelector('.stadium-clock')).not.toBeNull()
   view.rerender(<FixtureRow lens={lens} fixture={{ ...fixture, venue: undefined }} />)
   expect(seps().map(sep => sep.parentElement!.className)).toEqual(['fixture-competition'])
+})
+
+it('from 1280 px holds the NEXT pill with the names, before the leader, in the 340 px group', () => {
+  // The stylesheet finds NEXT as the one Poster pill in pitch: no other row state takes it.
+  for (const [name, fixture, label] of rowStates) {
+    const view = render(<FixtureRow {...specimenRowProps(fixture)} lens="poster" />)
+    expect(view.container.querySelector('.fixture-status-poster[data-voice="pitch"]')?.textContent ?? null, name).toBe(label === 'NEXT' ? 'NEXT' : null)
+    view.unmount()
+  }
+  // G6a's row (handoff 15.3): names, NEXT and the leader in 340; result, competition and venue
+  // in 348; both clocks in 240; 16 between. jsdom has no grid, so this reads the rules the
+  // browser lays out (the measured groups are in the PR's receipts).
+  const css = readFileSync('src/shell.css', 'utf8')
+  const desk = css.slice(css.indexOf(' * Below the wall at desktop (G6a'), css.indexOf('/* Online Poster decoration begins. */'))
+  const rule = (selector: string) => {
+    const at = desk.indexOf(selector + ' {')
+    expect(at, selector).toBeGreaterThan(-1)
+    return desk.slice(at + selector.length + 2, desk.indexOf('}', at)).replace(/\s+/g, ' ').trim()
+  }
+  const row = '.poster-week .fixture-poster'
+  // Three tracks for the names' group, the leader's 0fr taking only what the names and the
+  // pill leave; then the metadata's three, the venue's the one that gives way.
+  for (const clocks of ['11ch', '20ch']) expect(desk).toContain(
+    `grid-template-columns: auto auto 0fr 16px auto auto minmax(0, 1fr) 16px minmax(max-content, calc(230px - ${clocks})) 10px ${clocks};`)
+  expect(rule(row + '::before')).toBe("content: ''; grid-area: 1 / 1 / 2 / 4; width: 340px;")
+  expect(rule(row + ' .fixture-names')).toBe('grid-area: 1 / 1; min-width: max-content; white-space: nowrap; overflow-wrap: normal;')
+  expect(rule(row + " .fixture-outcome:has(> .fixture-status-poster[data-voice='pitch'])")).toBe('grid-area: 1 / 2; margin: 0 0 0 8px;')
+  expect(rule(row + ' .fixture-leader')).toMatch(/^grid-area: 1 \/ 3;/)
+  // A result or a status word (LIVE, FT, POSTPONED) stays at the head of the metadata.
+  expect(rule(row + ' .fixture-outcome')).toBe('grid-area: 1 / 5; margin-right: 6px;')
+  expect(rule(row + ' .fixture-competition')).toMatch(/^grid-area: 1 \/ 6;/)
+  expect(rule(row + ' .fixture-competition + span:not(:has(.stadium-clock))')).toMatch(/^grid-area: 1 \/ 7;/)
+  expect(rule(row + ' .fixture-clock')).toMatch(/^grid-area: 1 \/ 9;/)
+  expect(rule(row + ' .fixture-meta > span:has(> .stadium-clock)')).toMatch(/^grid-area: 1 \/ 11;/)
+  // The leader is no longer the names' own ::after, which never shrank under 24 px.
+  expect(desk).not.toContain('.fixture-names:has(+ .fixture-leader)::after')
 })
