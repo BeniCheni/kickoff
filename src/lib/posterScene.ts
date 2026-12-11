@@ -190,8 +190,10 @@ function paintWall(region: HTMLElement, canvas: HTMLCanvasElement, pipeline: Non
       region.style.setProperty('--wall-push',(1 + .05*.5*(1-Math.cos(2*Math.PI*t/48))).toFixed(5))
       // rift.glsl's pulse, which the title's glow keeps time with.
       region.style.setProperty('--wall-throb',(calm*(.35+.65*(.5+.5*Math.sin(t*.9))**3)).toFixed(3))
-      // The hang is the geometry's own inline box, so no layout is read in a frame.
-      pipeline.draw(px(region.style.width) || region.clientWidth,px(region.style.height),{
+      // The hang is the geometry's own inline box, so no layout is read in a frame. A phone
+      // wall's height is the stylesheet's (75 svh, held between 486 and 498 px), so there it is
+      // read from the wall, as the Rack's painter reads its own.
+      pipeline.draw(px(region.style.width) || region.clientWidth,px(region.style.height) || region.clientHeight,{
         time: t, drift, lit: calm*Math.min(1,Math.max(0,(ms-220)/900)), flare: crossing < 0 ? 0 : Math.sin(Math.PI*crossing),
         centre: { left: px(book.style.left), top: px(book.style.top), width: px(book.style.width), height: px(book.style.height) },
       })

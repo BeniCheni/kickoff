@@ -2184,6 +2184,82 @@ html[data-book-open][data-band='wall'] .imprint-band::after { content: none; }
   html[data-band='wall'] .next-line { max-width: calc(100% - 2 * var(--wall-inset, 24px) - 896px); transform: translateX(-50%); }
 }
 
+/*
+ * The wall on a phone (boards G5a to G5e; handoff 15.3, "The wall on a phone"). Under 600 px,
+ * in a week of five slides, the Poster's first screen is the wall, full-bleed under the top
+ * safe area: 498 px tall at 390 and 402 (75 svh of the 664 px Safari shows at 390 x 844, and
+ * never more), 486 under 375 px. The cover is 304 x 380, 106 px down, and each neighbour a
+ * 274 x 342 sliver at the window's edge, 10 px off it (src/lib/wallGeometry.ts). The band is
+ * four plates in two 44 px rows over the sky (G5-3): the lockup and the tools, then the tabs
+ * and the lens switch, 12 px in and 8 px under the safe area. There is no next-kickoff line,
+ * and the provenance line moves under the markers. Once the wall has gone under it the band
+ * settles to cover black, 104 px under the safe area (G5d). `--safe-top` is the device's top
+ * inset: 0 wherever the browser keeps the page below its own status bar.
+ */
+html { --safe-top: env(safe-area-inset-top, 0px); }
+.gallery-wall[data-size='phone'] { height: clamp(486px, 75svh, 498px); }
+@media (max-width: 374.98px) { .gallery-wall[data-size='phone'] { height: 486px; } }
+.poster-rack[data-wall='phone'] { padding-top: var(--safe-top); background: var(--fb-cover-black); }
+/* A sliver is scenery: 18 to 33 px of it shows, too narrow for a target. Swipe and the
+   markers step the wall; the cover opens its book. */
+.gallery-wall[data-size='phone'] .wall-book:not([data-position='center']) > .rack-face-hit { display: none; }
+/* The cover keeps its first fixtures at 13 px, two lines a row: the names, then both clocks
+   (G5-1). Where the block would rise over the photograph's caption the tagline gives way
+   first (PosterRack). */
+.gallery-wall[data-size='phone'] .wall-book .book-cover .book-scrim { padding: 10px 16px 0; }
+.gallery-wall[data-size='phone'] .wall-book .book-title { margin-bottom: 7px; }
+.gallery-wall[data-size='phone'] .wall-book .book-cover .book-date { font-size: 13px; }
+.gallery-wall[data-size='phone'] .wall-book .book-cover .book-tagline { font-size: 13.5px; }
+.gallery-wall[data-size='phone'] .book-cover[data-tagline='gives-way'] .book-tagline { display: none; }
+.gallery-wall[data-size='phone'] .wall-book .cover-band { margin-top: 8px; font-size: 13px; }
+.gallery-wall[data-size='phone'] .wall-book .band-entry { display: block; }
+.gallery-wall[data-size='phone'] .wall-book .band-names { font-size: 13px; }
+.gallery-wall[data-size='phone'] .wall-book .band-clocks small { margin-inline-start: 8px; }
+.gallery-wall[data-size='phone'] .wall-book .book-imprint { margin: 0 -16px; padding: 6px 16px; }
+/* The controls under the wall: Pause and the hint, the eight markers in one row of 44 px
+   targets, and the provenance line (G5a). Under 375 px the markers reach 4 px from each
+   edge and the row tightens, so the provenance line clears a phone's navigation strip. */
+.poster-rack[data-wall='phone'] .rack-controls[data-markers] { height: auto; justify-content: flex-start; align-items: center; column-gap: 10px; padding: 10px 12px 0; }
+.poster-rack[data-wall='phone'] .rack-controls[data-markers]::before { content: none; }
+.poster-rack[data-wall='phone'] .rack-controls[data-markers] .rack-step { display: none; }
+.poster-rack[data-wall='phone'] .rack-controls[data-markers] :is(.rack-stop, .rack-hint) { order: 0; }
+.poster-rack[data-wall='phone'] .rack-controls[data-markers] .rack-hint { flex: 0 1 auto; max-width: none; margin: 0; text-align: left; }
+.poster-rack[data-wall='phone'] .rack-controls[data-markers] .rack-markers { order: 1; flex-basis: 100%; width: auto; justify-content: flex-start; margin: 2px clamp(-8px, calc((100cqw - 376px) / 2), 0px) 0; }
+.poster-rack[data-wall='phone'] .rack-controls[data-markers='8'] .rack-markers { justify-content: space-between; }
+.poster-rack[data-wall='phone'] .rack-controls[data-markers] .rack-marker { flex: 0 0 44px; min-width: 44px; max-width: none; }
+.poster-rack[data-wall='phone'] .rack-controls[data-markers] .provenance { order: 2; flex-basis: 100%; min-height: 0; padding: 4px 0 10px; line-height: 1.35; }
+@media (max-width: 374.98px) {
+  html[data-band='wall'] .imprint-band .imprint-tabs button:not(:last-child) { margin-right: 6px; }
+  .poster-rack[data-wall='phone'] .rack-controls[data-markers] { padding-top: 4px; }
+  .poster-rack[data-wall='phone'] .rack-controls[data-markers] .provenance { padding: 2px 0 4px; }
+}
+@media (max-width: 599.98px) {
+  html[data-band='wall'] .imprint-band { box-sizing: border-box; height: calc(var(--safe-top) + 104px); margin-bottom: calc(-1 * (var(--safe-top) + 104px));
+    background: none; pointer-events: none; }
+  html[data-band='wall'] .imprint-band :is(.imprint-controls, .imprint-tools) { display: contents; }
+  html[data-band='wall'] .imprint-band > .provenance { display: none; }
+  html[data-band='wall'] .imprint-band :is(.wordmark, .imprint-tabs, .lens-switch, .motion-control, .theme-toggle) { position: absolute; box-sizing: border-box;
+    height: 44px; background: var(--fb-scrim); pointer-events: auto; }
+  html[data-band='wall'] .imprint-band :is(.wordmark, .imprint-tabs, .lens-switch) { padding: 0 8px; }
+  html[data-band='wall'] .imprint-band .wordmark { inset: calc(var(--safe-top) + 8px) auto auto 12px; }
+  html[data-band='wall'] .imprint-band .motion-control { inset: calc(var(--safe-top) + 8px) 56px auto auto; }
+  html[data-band='wall'] .imprint-band .theme-toggle { inset: calc(var(--safe-top) + 8px) 12px auto auto; }
+  html[data-band='wall'] .imprint-band .imprint-tabs { inset: calc(var(--safe-top) + 52px) auto auto 12px; gap: 0; box-shadow: none; }
+  html[data-band='wall'] .imprint-band .imprint-tabs button { padding: 0 8px 0 0; margin-right: 8px; }
+  /* The plate ends 8 px after its last tab, as it starts. With the shipped tabs' .12em the
+     two lower plates would meet at 360 px, so under 375 px the tabs stand 6 px apart. */
+  html[data-band='wall'] .imprint-band .imprint-tabs button:last-child { margin-right: 0; }
+  html[data-band='wall'] .imprint-band .lens-switch { inset: calc(var(--safe-top) + 52px) 12px auto auto; }
+  html[data-band='wall'] .poster-rack[data-wall='phone'] { margin-block-start: -28px; }
+  /* A staleness banner stands 16 px under the settled band, on the page, and the wall follows. */
+  html[data-band='wall'] .staleness { margin-block: calc(var(--safe-top) + 92px) 44px; }
+  html[data-band='wall'][data-band-settled] .imprint-band,
+  html[data-band='wall'][data-book-open] .imprint-band { background: var(--fb-cover-black); }
+  html[data-band='wall'][data-band-settled] .imprint-band :is(.wordmark, .imprint-tabs, .lens-switch, .motion-control, .theme-toggle) { background: none; }
+  html[data-band='wall'][data-band-settled]:not([data-book-open]) .imprint-band::after { content: ''; position: absolute; inset: 100% 0 auto; height: 26px; pointer-events: none;
+    background: linear-gradient(var(--fb-cover-black), rgb(10 10 12 / 0)); }
+}
+
 /* Online Poster decoration begins. */
 .poster-ornament { position: absolute; inset: 0 0 auto; width: 100%; pointer-events: none; }
 .book-shelf:has(> .poster-ornament) { position: relative; }

@@ -1,0 +1,110 @@
+import { afterEach, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render } from '@testing-library/react'
+import { FixturesPage } from '../../src/components/FixturesPage'
+import { BY_DATE, META } from '../../src/lib/fixtures'
+import { bookWeek, posterBooks } from '../../src/lib/lensSelectors'
+import { COMPETITION_KEYS } from '../../src/lib/competitions'
+import { phoneWallGeometry } from '../../src/lib/wallGeometry'
+import { SPECIMEN_MONDAY } from './specimenSnapshot'
+import { popTo, wideWindow } from './rig'
+
+// The phone wall (G5): under 600 px, on the Poster's Fixtures tab, in a week of five slides.
+// One European week, eight slides, as the desktop wall's tests use.
+vi.mock('../../src/data/fixtures.json', async () => ({ default: (await import('./specimenSnapshot')).specimenSnapshot([0]).fixtures }))
+vi.mock('../../src/data/meta.json', async () => ({ default: (await import('./specimenSnapshot')).specimenSnapshot([0]).meta }))
+
+const books = posterBooks(bookWeek(SPECIMEN_MONDAY, BY_DATE, META.window), new Set(COMPETITION_KEYS))
+const URL = '/?date=' + SPECIMEN_MONDAY
+
+let undo: (() => void)[] = []
+afterEach(() => { cleanup(); for (const step of undo.reverse()) step(); undo = [] })
+
+function phone(width: number, url = URL, lens: 'poster' | 'ledger' = 'poster') {
+  undo.push(wideWindow(width, 844))
+  window.history.replaceState(null, '', url)
+  // The shell's band: the page prints parts into it over the wall.
+  const band = document.createElement('header')
+  band.className = 'imprint-band'
+  band.innerHTML = '<div class="imprint-tools"><button type="button">Stop motion</button></div>'
+  document.body.prepend(band)
+  undo.push(() => band.remove())
+  const view = render(<FixturesPage today={SPECIMEN_MONDAY} lens={lens} motion="off" version="9.9.9" />)
+  const hung = (position: string) => view.container.querySelector<HTMLElement>(`.wall-book[data-position="${position}"]`)
+  return { view, band, hung }
+}
+
+it('hangs the cover and a sliver each side under 600 px, where the phone template draws them', () => {
+  const { view, hung } = phone(390)
+  const wall = view.container.querySelector<HTMLElement>('.gallery-wall')!
+  expect(wall.dataset.size).toBe('phone')
+  expect(view.container.querySelector('.poster-rack')!.getAttribute('data-wall')).toBe('phone')
+  expect(view.container.querySelector('.rack-faces')).toBeNull()
+  expect(document.documentElement.dataset.band).toBe('wall')
+  // The stylesheet sets the wall's height on a phone: 75 svh, held between 486 and 498.
+  expect(wall.style.height).toBe('')
+  const geometry = phoneWallGeometry(390)
+  for (const position of ['left', 'center', 'right'] as const) {
+    const { left, top, width, height } = geometry.hangs[position]
+    expect(hung(position)!.style.cssText).toBe(`left: ${left}px; top: ${top}px; width: ${width}px; height: ${height}px;`)
+  }
+  // Three hang; the rest of the week waits outside, the far hangs too.
+  expect(hung('far-left')).toBeNull()
+  expect(hung('far-right')).toBeNull()
+  expect(view.container.querySelectorAll('.wall-book[data-position="outside"]')).toHaveLength(books.length + 1 - 3)
+  // A sliver is its photograph in its frame: no caption and no placard (G5a).
+  for (const position of ['left', 'right']) {
+    expect(hung(position)!.querySelector('.book-frame picture')).not.toBeNull()
+    expect(hung(position)!.querySelector('.photograph-caption')).toBeNull()
+    expect(hung(position)!.querySelector('.wall-placard')).toBeNull()
+  }
+  expect(hung('center')!.querySelector('.book-cover .book-title')).not.toBeNull()
+})
+
+it('leaves the next-kickoff line out of the band and prints the provenance line under the markers', () => {
+  const { view, band } = phone(360)
+  expect(band.querySelector('.next-line')).toBeNull()
+  expect(band.querySelector('.the-drift')).toBeNull()
+  const controls = view.container.querySelector('.rack-controls')!
+  const provenance = controls.querySelector('.provenance')!
+  expect(provenance.textContent).toContain('v9.9.9')
+  expect(provenance.textContent).toContain(`${META.total} fixtures`)
+  // After the markers in the document, as the template stacks them.
+  const markers = controls.querySelector('.rack-markers')!
+  expect(markers.compareDocumentPosition(provenance) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(markers.querySelectorAll('.rack-marker')).toHaveLength(books.length + 1)
+})
+
+it('keeps the Rack from 600 px, in a week shorter than five slides, and on the Ledger', () => {
+  const wide = phone(600)
+  expect(wide.view.container.querySelector('.gallery-wall')).toBeNull()
+  expect(wide.view.container.querySelector('.rack-faces')).not.toBeNull()
+  expect(document.documentElement.dataset.band).toBeUndefined()
+  cleanup()
+  // Champions League alone: two nights and the Register.
+  const short = phone(390, '/?only=ucl&date=' + SPECIMEN_MONDAY)
+  expect(short.view.container.querySelector('.gallery-wall')).toBeNull()
+  expect(short.view.container.querySelector('.rack-faces')).not.toBeNull()
+  expect(short.view.container.querySelector('.rack-controls .provenance')).toBeNull()
+  cleanup()
+  const ledger = phone(390, URL, 'ledger')
+  expect(ledger.view.container.querySelector('.gallery-wall')).toBeNull()
+  expect(document.documentElement.dataset.band).toBeUndefined()
+})
+
+it('opens the cover\'s book as the existing sheet, at the same URL, and Back closes it there', () => {
+  const { view, hung } = phone(390, '/?only=ucl,pl,laliga,seriea,bundesliga,ligue1,uel&date=' + SPECIMEN_MONDAY + '&lens=poster')
+  const href = window.location.href
+  // The week's first book, by its marker.
+  fireEvent.click(view.container.querySelector('.rack-marker')!)
+  const centre = hung('center')!
+  const date = centre.dataset.date!
+  expect(date).toBe(books[0]!.date)
+  fireEvent.click(centre.querySelector('.rack-face-hit')!)
+  const opened = view.container.querySelector<HTMLElement>('.opened-book')
+  expect(opened).not.toBeNull()
+  expect(window.history.state).toEqual({ kickoffBook: date })
+  expect(window.location.href).toBe(href)
+  act(() => popTo(href.slice(window.location.origin.length)))
+  expect(view.container.querySelector('.opened-book')).toBeNull()
+  expect(window.location.href).toBe(href)
+})

@@ -22,6 +22,7 @@ import { FilterBar } from './FilterBar'
 import { WeekView } from './WeekView'
 import { NextLine } from './NextLine'
 import { TheDrift } from './TheDrift'
+import { ProvenanceLine } from './ProvenanceLine'
 import { markSmokeOff } from '../lib/drift'
 import { useWallWindow } from '../lib/useWallWindow'
 import { WALL_SLIDES, type WallGeometry } from '../lib/wallGeometry'
@@ -49,7 +50,9 @@ function here() { return window.location.pathname + window.location.search + win
  *  history entry, or from the Register), and the line says only "Back to the week". */
 type Reading = { date: string; source: HTMLButtonElement | null; bounds: DOMRect | null; opening: boolean; centre: string | null }
 
-/** The settled band's height: the two plates' 130 px between 12 px margins (board G1b). */
+/** The settled band's height: the two plates' 130 px between 12 px margins (board G1b). On a
+ *  phone it is the two rows' 88 px between 8 px margins, under the top safe area (G5d); the
+ *  band's own measured height is what the page reads, and this is only the fallback. */
 const SETTLED_BAND = 154
 
 /**
@@ -71,9 +74,14 @@ function useBandOverWall(wall: WallGeometry | null, hang: string) {
     // (the stale-data banner stands above it) and after its foot has passed under the band,
     // the band is on its own ground. A new week or filter rehangs the wall under the same
     // window, so each settle reads the wall that hangs now, never one that has gone.
+    // On a phone the wall hangs under the top safe area, the Rack's own top padding, so it
+    // has arrived when it stands that far down.
     const settle = () => {
-      const rect = document.querySelector('.gallery-wall')?.getBoundingClientRect()
-      root.toggleAttribute('data-band-settled', !rect || rect.top > 0 || rect.bottom < SETTLED_BAND)
+      const hung = document.querySelector('.gallery-wall')
+      const rect = hung?.getBoundingClientRect()
+      const safe = hung?.parentElement ? Number.parseFloat(getComputedStyle(hung.parentElement).paddingTop) || 0 : 0
+      const foot = document.querySelector<HTMLElement>('.imprint-band')?.offsetHeight || SETTLED_BAND
+      root.toggleAttribute('data-band-settled', !rect || rect.top > safe || rect.bottom < foot)
     }
     settled.current = settle
     settle()
@@ -126,8 +134,10 @@ const FICTION_FOOT = 'Titles and taglines are ILLUSTRATIVE.'
  * tab is active. Its navigation state (`date`, `only`) stays in the URL, so it survives
  * a hop to the Table tab and back.
  */
-export function FixturesPage({ today, lens, motion, toggleMotion, onRegister }: {
+export function FixturesPage({ today, lens, motion, toggleMotion, onRegister, version }: {
   today: string; lens: Lens; motion?: Motion; toggleMotion?: (() => void) | null; onRegister?: () => void
+  /** The shell's version, for the ProvenanceLine the phone wall prints under its markers (G5-3). */
+  version?: string
 }) {
   const encodeAnchor = useCallback((v: string) => encodeDate(v, today), [today])
   const decodeAnchor = useCallback((s: string) => parseDateParam(s, today), [today])
@@ -204,7 +214,11 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister }: 
   // slides or more (the books and the Register). A shorter week keeps the band as 1279 px has it.
   const wall = useWallWindow()
   const hang = weekStart + ':' + books.map(book => book.date).join(',')
-  const band = useBandOverWall(lens === 'poster' && !quiet && books.length + 1 >= WALL_SLIDES ? wall : null, hang)
+  const hung = lens === 'poster' && !quiet && books.length + 1 >= WALL_SLIDES ? wall : null
+  const band = useBandOverWall(hung, hang)
+  // Under 600 px the wall is the phone's (G5): its band is four plates with no next-kickoff
+  // line (G5-3), and The Drift and the ProvenanceLine sit in the controls under the wall.
+  const desk = hung?.size === 'desk'
   const book = books.find(item => item.date === reading?.date)
   const opened = book && !reading?.opening ? book : undefined
   useEffect(() => {
@@ -308,16 +322,17 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister }: 
   return (
     <>
       {posterDecoration && lens === 'poster' && motion === 'on' && <PosterDecoration />}
-      {band && createPortal(<NextLine today={today} now={nowUtcIso} active={active} />, band)}
+      {band && desk && createPortal(<NextLine today={today} now={nowUtcIso} active={active} />, band)}
       {/* After the band's own controls in the document, so Tab reaches it next (G8). */}
-      {band && createPortal(<TheDrift motion={motion ?? 'off'} />, band)}
+      {band && desk && createPortal(<TheDrift motion={motion ?? 'off'} />, band)}
       {/* The hero is the one lens axis that changes the tree: Ledger's Next-up strip,
           and the Poster's anchored week of books. */}
       {quiet ? <QuietWeek start={weekStart} today={today} active={active} now={nowUtcIso}
         coverage={coverage} showPhotograph={!quietPhotographFailed} onPhotographError={() => setQuietPhotographFailed(true)} /> : lens === 'poster' ? (
         <PosterRack key={hang}
           books={books} resting={resting} now={nowUtcIso} motion={motion} toggleMotion={toggleMotion}
-          opening={reading?.opening} locked={!!opened} onOpen={open} onRegister={onRegister} />
+          opening={reading?.opening} locked={!!opened} onOpen={open} onRegister={onRegister}
+          provenance={version === undefined ? undefined : <ProvenanceLine version={version} />} />
       ) : lens === 'ledger' ? (
         <NextUpStrip today={today} active={active} />
       ) : null}
