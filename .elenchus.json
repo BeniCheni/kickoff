@@ -89,7 +89,7 @@
       "npm ci --no-audit --no-fund --prefix web",
       "npm --prefix web run typecheck",
       "npm --prefix web test",
-      "npm --prefix web run build",
+      "NEXT_TELEMETRY_DISABLED=1 npm --prefix web run build",
       "npm --prefix web run check:client",
       "npm --prefix web run check:css",
       "npm ci --no-audit --no-fund --prefix studio",

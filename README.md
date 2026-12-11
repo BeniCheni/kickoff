@@ -360,7 +360,7 @@ merges only on “Mergeable now” with `verify` green at the tip.
 
 **The gate on `main`.** Nothing merges into `main` on `verify` alone. A ruleset also requires
 the status `kickoff/360` on the PR's head, and counts it only from one GitHub App, so no
-agent's token can post it. For a Tier 3 PR, Beni posts it with
+agent's token can post one that counts. For a Tier 3 PR, Beni posts it with
 [elenchus](tools/elenchus/README.md)'s `authorize`, which first checks that every pass of the
 360 left a valid record, that `verify` is green and that the head has not moved past what the
 review read. The scheduled sync posts its own, after reading its commit back and finding

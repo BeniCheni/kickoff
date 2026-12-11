@@ -66,8 +66,9 @@ can lower it.
 ### The gate on `main`
 
 `main` requires two checks on a PR's head: `verify`, and the status `kickoff/360` from the
-GitHub App that [`.elenchus.json`](.elenchus.json) names. No seat can post that status. Who
-does depends on the tier:
+GitHub App that [`.elenchus.json`](.elenchus.json) names. Any write token can post a status
+of that name, and none but the App's counts, so no seat can post one that counts. Who does
+depends on the tier:
 
 - **Tier 0.** `sync.yml` posts it on the commit it pushed, after `scripts/gate-post.ts` has
   read that commit back and found it the one commit its branch is ahead of `main`, changing
@@ -87,7 +88,10 @@ does depends on the tier:
   ([`/kickoff-pr-review`](.claude/skills/kickoff-pr-review/SKILL.md#10-seat-records--tier-3-only)).
   No workflow posts it for a Tier 3 PR.
 
-A status rests on a commit. A head that moves needs its own.
+A status rests on a commit. A head that moves needs its own. Nothing withdraws one: a head
+that carries a Tier 1 or Tier 2 status keeps it when the Tier 3 list grows to cover what it
+changes. Before merging a change to that list, Beni checks every open PR that touches the
+new paths.
 
 ### Tier 3 paths
 

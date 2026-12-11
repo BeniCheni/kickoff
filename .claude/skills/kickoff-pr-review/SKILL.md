@@ -694,6 +694,10 @@ count. No seat posts it, on any tier.
 - **Tier 0: the sync posts it** on its own commit, after its data-only path check
   ([`.claude/rules/sync.md`](../../rules/sync.md)).
 
+Nothing withdraws a status. A head that carries a Tier 1 or Tier 2 status keeps it when the
+Tier 3 list grows to cover what it changes, so before merging a change to that list Beni
+checks every open PR that touches the new paths.
+
 **Tier 1 and Tier 2 reads post no record.** `.elenchus.json` describes the six passes of the
 360, so `check` would fail a lone cold-read record for the passes it skipped. The `tier`
 workflow posts their gate from the computed tier alone, and they still post no record.
