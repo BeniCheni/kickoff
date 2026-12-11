@@ -288,7 +288,9 @@ describe('tier workflow trust boundary', () => {
         '    permissions:\n' +
         '      contents: read\n' +
         '      pull-requests: read\n',
-      steps: checkout +
+      steps: checkout
+        .replace('actions/checkout@v7', 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1')
+        .replace('actions/setup-node@v7', 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0') +
         '      - name: Mint the kickoff/360 App token\n' +
         '        id: app\n' +
         '        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0\n' +

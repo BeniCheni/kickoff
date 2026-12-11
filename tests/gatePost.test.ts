@@ -384,6 +384,19 @@ describe('the workflows that post the gate', () => {
       '          permission-statuses: write')
   })
 
+  // A tag can be moved to another commit; a commit cannot. Every action that runs in the job
+  // holding the key is named by its commit, and the other jobs in these files hold no key.
+  it.each([['sync.yml', sync, 'gate_status'], ['tier.yml', tier, 'gate']])('%s pins every action in its key job by full commit', (_, workflow, name) => {
+    const jobs = workflow.replace(/^ *#.*\n/gm, '').split('\njobs:\n')[1]!.split(/\n(?=  [a-z_]+:\n)/)
+    const keyJobs = jobs.filter((job) => /\b(?:vars|secrets)\.|^ +environment:/m.test(job))
+    expect(keyJobs.map((job) => /^ {2}([a-z_]+):/m.exec(job)?.[1])).toEqual([name])
+    expect(keyJobs[0]!.match(/^ +(?:- )?uses: .+$/gm)?.map((line) => line.trim().replace(/^- /, ''))).toEqual([
+      'uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1',
+      'uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0',
+      'uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0',
+    ])
+  })
+
   it.each([['sync.yml', sync], ['tier.yml', tier]])('%s reads the environment, its id and its key in one job and one step', (_, workflow) => {
     expect(workflow.match(/^ +environment:\n +name: .+\n +deployment: .+$/gm)).toEqual([
       '    environment:\n      name: kickoff-360\n      deployment: false',
