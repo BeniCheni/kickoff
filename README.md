@@ -385,7 +385,7 @@ no pre-read.
 
 | Seat | When Claude builds (default) | When Codex builds |
 |---|---|---|
-| Product manager / scoping / build brief | Claude (Cowork, then Claude Code) | Claude (Cowork, then Claude Code) |
+| Product manager / scoping / build brief | Claude (Cowork, then Claude Code): Sonnet 5.5 `high` for Tier 1 docs, records and logistics (`medium` for pure logistics if needed), Opus 5.5 `high` for Tier 2 code, Opus 5.5 `xhigh` or Fable 5.2 for Tier 3 and hard design as Beni rules | Claude (Cowork, then Claude Code): Sonnet 5.5 `high` for Tier 1 docs, records and logistics (`medium` for pure logistics if needed), Opus 5.5 `high` for Tier 2 code, Opus 5.5 `xhigh` or Fable 5.2 for Tier 3 and hard design as Beni rules |
 | Build, Pass 2 and fix rounds | Claude Code: Sonnet 5.5 `high` on Tier 1, Opus 5.5 `xhigh` on Tier 2, Fable 5.2 `high` on Tier 3 | Codex (GPT-6.2 Sol, `high`) |
 | Pre-read, Fable-built Tier 3 only, not a pass | Fresh Claude Code session (Opus 5.5, `xhigh`) | None |
 | Passes 0 and 1.5 | Codex (GPT-6.2 Sol, `high`) | The PM seat |
@@ -393,6 +393,10 @@ no pre-read.
 | Pass 2.5 · Synthesis | Fresh Codex session (GPT-6.2 Sol, `high`), read-only | Fresh Claude Code session (Opus 5.5, `xhigh`), writes nothing |
 | Designer | Claude Design against *Fergie Time*, using pen.dev | Claude Design against *Fergie Time*, using pen.dev |
 | CEO / Pass 3 | Beni adjudicates and gives the word to merge | Beni adjudicates and gives the word to merge |
+
+By Beni's ruling of 11 December 2026, the PM, who never plans on Haiku, stops at Tier 3 or
+sensitive-path work, a release or version number, or a seat-routing ruling and asks Beni
+“Switch?”, even at the first prompt, and changes model only on Beni's word at one of those triggers.
 
 `xhigh` is the cap: no seat runs deeper. Codex's quota is the scarcer, so Codex spends it on the
 cold reads and briefs that independence needs, and GPT-6.2 Astra only on a Tier 3 cold review.
