@@ -76,6 +76,20 @@ describe('review tier', () => {
     ['scripts/tier.ts', 'scripts/tier.ts'],
     ['tests/tier.test.ts', 'tests/tier.test.ts'],
     ['tests/fixtures/tier/369.json', 'tests/fixtures/tier/**'],
+    // What the gate on main rests on, each by name. The count of entries above cannot tell
+    // `tools/elenchus/**` from one file under it, so a narrowed entry has to fail here.
+    ['.github/workflows/ci.yml', '.github/workflows/**'],
+    ['.github/workflows/sync.yml', '.github/workflows/**'],
+    ['.github/workflows/tier.yml', '.github/workflows/**'],
+    ['scripts/classify-sync-failure.sh', 'scripts/*sync*'],
+    ['scripts/gate-post.ts', 'scripts/gate-post.ts'],
+    ['tests/gatePost.test.ts', 'tests/gatePost.test.ts'],
+    ['tests/syncPublication.test.ts', 'tests/syncPublication.test.ts'],
+    ['.elenchus.json', '.elenchus.json'],
+    ['tools/elenchus/package.json', 'tools/elenchus/**'],
+    ['tools/elenchus/package-lock.json', 'tools/elenchus/**'],
+    ['tools/elenchus/README.md', 'tools/elenchus/**'],
+    ['tools/elenchus/node_modules/elenchus/dist/cli.js', 'tools/elenchus/**'],
   ])('takes Tier 3 for %s', (filename, pattern) => {
     expect(classifyTier(agents, [change(filename)], human)).toEqual({
       tier: 3,

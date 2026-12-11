@@ -541,6 +541,22 @@ describe('the workflows that post the gate', () => {
     ])
   })
 
+  // The checkout step keeps its token in the clone's git config unless told not to, where every
+  // later step of the job could read it, the script that holds the App token included.
+  it.each([['sync.yml', sync, 'gate_status'], ['tier.yml', tier, 'gate']])('%s checks out without credentials in its key job', (_, workflow, name) => {
+    const jobs = workflow.replace(/^ *#.*\n/gm, '').split('\njobs:\n')[1]!.split(/\n(?=  [a-z_]+:\n)/)
+    const job = jobs.find((text) => text.startsWith(`  ${name}:\n`))!
+    expect(/\b(?:vars|secrets)\./.test(job)).toBe(true)
+    const steps = job.split('    steps:\n')[1]!.split(/\n(?=      - )/)
+    const checkouts = steps.filter((step) => /^ {6}- uses: actions\/checkout@/.test(step))
+    expect(checkouts).toEqual([
+      '      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n' +
+      '        with:\n' +
+      '          persist-credentials: false',
+    ])
+    expect(steps.indexOf(checkouts[0]!)).toBe(0)
+  })
+
   it.each([['sync.yml', sync], ['tier.yml', tier]])('%s reads the environment, its id and its key in one job and one step', (_, workflow) => {
     expect(workflow.match(/^ +environment:\n +name: .+\n +deployment: .+$/gm)).toEqual([
       '    environment:\n      name: kickoff-360\n      deployment: false',
