@@ -65,18 +65,25 @@ function seen(face: Element): Seen | null {
   return { top: box.top, shown: box.bottom > top && box.top < foot }
 }
 /**
+ * How much of a hidden face comes into view when it has no place to go back to: a strip along
+ * its nearest edge. The focus ring is drawn 4 to 6 px inside the face, so 32 px shows the ring's
+ * edge and both its sides, and the whole of the cover's imprint at its foot, "FERGIE TIME BOOKS"
+ * and the book's number (26 px tall on the Rack, 30 on the wall).
+ */
+const FOCUS_STRIP = 32
+/**
  * Brings back a focused face the swap left wholly hidden, and leaves a face that shows at all
  * where it is. What a reader sees starts at the foot of the pinned band, not at the top of the
  * window: a face under the settled band is as hidden as one above the window.
  *
  * A face the reader could see before the swap goes back to where it stood in the window. What
  * hid it is the browser's scroll anchoring, which holds the page under the Rack in place as the
- * taller wall replaces it (342 px further down at 1440 x 900). Showing the face whole instead
- * would bring the dark wall into most of the window in the frame that hangs it: over the flash
- * cap in the light theme (#20). A face that was already out of view, or that the wall's taller
- * band would still cover where it stood, comes in by the least scroll that shows it: its nearest
- * edge to the band's foot or to the window's foot, and the top of a face taller than the field.
- * The page never scrolls sideways.
+ * taller wall replaces it (342 px further down at 1440 x 900). A face that was already out of
+ * view, or that the wall's taller band would still cover where it stood, comes in by the least
+ * scroll that shows `FOCUS_STRIP` of it: its nearest edge that far below the band's foot, or that
+ * far above the window's foot. Either way the page never brings the face in whole: that is a
+ * scroll of 500 to 850 px, and in the light theme it brings most of the dark wall into the window
+ * in one frame, over the flash cap (#20, #24). The page never scrolls sideways.
  */
 function reveal(face: HTMLElement, before: Seen | null) {
   const box = face.getBoundingClientRect()
@@ -87,7 +94,8 @@ function reveal(face: HTMLElement, before: Seen | null) {
     const by = box.top - before.top
     if (box.bottom - by > top && box.top - by < foot) return window.scrollBy(0, by)
   }
-  window.scrollBy(0, box.bottom <= top ? box.top - top : Math.min(box.bottom - foot, box.top - top))
+  const strip = Math.min(FOCUS_STRIP, box.height)
+  window.scrollBy(0, box.bottom <= top ? box.bottom - (top + strip) : box.top - (foot - strip))
 }
 
 /** Two elements: `base` is the one shown, the other is under it or over it. `ready` names the

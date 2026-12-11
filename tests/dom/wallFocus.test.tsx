@@ -111,16 +111,17 @@ it('moves focus across the swap without scrolling, and brings in only a face who
   expect(focusing.mock.calls.at(-1)).toEqual([{ preventScroll: true }])
   expect(reveal).not.toHaveBeenCalled()
   // The reader scrolls the face wholly below the window, then narrows it under 1280 px: a face
-  // that was out of view before the swap is brought into view by the least scroll that shows
-  // it, its foot to the window's foot. (A face that showed before the swap goes back to where
-  // it stood instead: the next test.)
+  // that was out of view before the swap is brought into view by the least scroll that shows a
+  // 32 px strip of it, its ring and its edge, its head 32 px above the window's foot (finding 24:
+  // the whole face, 600 px here, was over the flash cap in the light theme). A face that showed
+  // before the swap goes back to where it stood instead: the next test.
   Object.assign(box, { top: 1200, bottom: 1500 })
   fireEvent.scroll(window)
   resize(1279)
   paint()
   expect(document.activeElement).toBe(face(view.container, 'rack-slide', date))
   expect(focusing.mock.calls.at(-1)).toEqual([{ preventScroll: true }])
-  expect(reveal.mock.calls).toEqual([[0, 600]])
+  expect(reveal.mock.calls).toEqual([[0, 332]])
 })
 
 /**
@@ -141,6 +142,11 @@ it('moves focus across the swap without scrolling, and brings in only a face who
  * a face the reader could see before the swap goes back to where it stood in the window
  * (-340 px here, where the whole face took -668), and only a face that was out of view, or
  * that the wall's taller band would still cover there, comes in by the nearest edge.
+ *
+ * Finding 24 of the re-read after that: that nearest edge still brought the face in whole, and
+ * from a face already under the band the light theme's pair was 61.74% and 62.34% widening,
+ * 51.89% narrowing. By the PM's ruling of 10 Dec 2026, made as finding 20's was, such a face
+ * comes in by the least scroll that shows a 32 px strip of it: its ring and its edge.
  */
 it('puts a face the swap hides back where it stood, brings in one the band would still cover, and leaves one partly below it', () => {
   undo.push(wideWindow(1279, 900))
@@ -202,7 +208,8 @@ it('puts a face the swap hides back where it stood, brings in one the band would
   expect(shown()).toEqual([-354, 246])
   // A Rack face taller than the build's, 590 px, showing only its last 12 px below the Rack's
   // band at 606: where it stood, -460 to 140, the wall's taller band would still cover it, so
-  // it comes in by the nearest edge, its top to the band's foot. Here that is the top of the page.
+  // it comes in by the least scroll that shows 32 px of it, its foot at 186, 32 px below the
+  // band's foot. The whole face, to the top of the page, would scroll 954 px.
   resize(1279)
   paint()
   face(view.container, 'rack-slide', date)!.focus()
@@ -214,7 +221,7 @@ it('puts a face the swap hides back where it stood, brings in one the band would
   resize(1440)
   paint()
   expect(document.activeElement).toBe(face(view.container, 'wall-book', date))
-  expect(scrolled.mock.calls).toEqual([[0, -954]])
-  expect(y).toBe(0)
-  expect(shown()).toEqual([148, 748])
+  expect(scrolled.mock.calls).toEqual([[0, -386]])
+  expect(y).toBe(562)
+  expect(shown()).toEqual([-414, 186])
 })
