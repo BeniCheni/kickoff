@@ -60,8 +60,10 @@ releases.
   `web/scripts/flash-gate.mjs`. It sets the page's clock to an hour after the snapshot's
   sync, so no staleness notice pushes the wall down, and it fails unless every frame it
   checks is the whole wall. `web/scripts/wall-swap-flash.mjs` puts the swap across 1280 px
-  through the same gate: a keyboard reader on the Rack's centre face widens the window,
-  scrolled and at the top, in the light and the dark theme, with a fresh and a stale clock.
+  through the same gate: a keyboard reader on the centre face widens or narrows the window,
+  at the top, from a face partly in view and from one already hidden, in the light and the
+  dark theme, with a fresh and a stale clock. It fails on any captured pair over the cap as
+  well as on the gate's replay, and checks where the page ends up.
 
 ### Changed
 

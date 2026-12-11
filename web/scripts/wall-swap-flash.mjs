@@ -5,46 +5,119 @@
 //   node scripts/wall-swap-flash.mjs http://127.0.0.1:4176 > wall-swap-flash.json
 // Env: CHROME_PATH.
 //
-// A reader at 1279 x 900 with motion off tabs to the Rack's centre face, scrolls the page, and
-// widens the window to 1440. The wall replaces the Rack, focus moves to the same book's face,
-// and the page scrolls only as far as the swap's rule allows. Each case pins the theme and the
-// page's clock before any script of the page runs: the light and the dark theme, each with a
-// fresh clock (an hour after the snapshot's sync, no staleness notice) scrolled to 320 and to 0,
-// and a stale one (48 hours after it, the notice above the Rack) scrolled to 545 and to 0.
+// A keyboard reader, motion off, focuses the centre face, scrolls the page, and the window
+// crosses 1280 px: widened from 1279 to 1440 the wall replaces the Rack, and narrowed from 1440
+// to 1279 the Rack replaces the wall. Focus moves to the same book's face, and the page scrolls
+// only as the swap's rule allows. Each case pins the theme (light and dark) and the page's
+// clock before any script of the page runs: fresh, an hour after the snapshot's sync (no
+// staleness notice), or stale, 48 hours after it (the notice above the Rack). The cases start
+// at the top of the page, from a face partly in view, and from a face already wholly hidden.
 //
-// The captures run back to back across the resize, 4 at 1279 and 16 at 1440, and are compared
-// on the 1279 x 900 field the two windows share, at the same screen coordinates. They are
-// replayed at 60 frames a second, each held until the next capture was taken, through
-// flash-gate.mjs with that field as the one face. A case passes when the gate passes, focus is
-// on the same book with its ring drawn, and some of the face shows below the band.
+// The captures run back to back across the resize, 4 before it and 16 after, and are compared
+// on the 1279 x 900 field the two windows share, at the same screen coordinates. A case fails
+//   · if any two captures that may have been under a third of a second apart differ on more
+//     than half the field: the gate's cap, measured on the captures themselves;
+//   · if no two captures either side of the width change were taken within a third of a
+//     second, so the swap's own pair went unseen;
+//   · if the captures, replayed at 60 frames a second, each held until the next was taken, fail
+//     flash-gate.mjs with that field as the one face;
+//   · if the page did not end where the swap's rule puts it (`expectedScroll`);
+//   · or if focus is not on the same book with its ring drawn, or the page scrolls sideways.
+// `judge` and `expectedScroll` are exported, so their verdicts can be checked without a browser.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
 import puppeteer from 'puppeteer-core'
 import { decodePng } from '../../scripts/decode-png.mjs'
 import { flashGate } from './flash-gate.mjs'
 
-const origin = process.argv[2] ?? 'http://localhost:5174'
-const query = '?date=2026-12-07&lens=poster'
-const chrome = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-const synced = Date.parse(JSON.parse(readFileSync(new URL('../../src/data/meta.json', import.meta.url), 'utf8')).lastSyncAt)
-const CLOCKS = { fresh: synced + 3600e3, stale: synced + 48 * 3600e3 }
-const CASES = ['light', 'dark'].flatMap(theme => [['fresh', 320], ['stale', 545], ['fresh', 0], ['stale', 0]]
-  .map(([clock, y]) => ({ theme, clock, y })))
 const NARROW = 1279, WIDE = 1440, HEIGHT = 900
-const centre = '.rack-slide[data-position="center"] .rack-face-hit'
+/** The gate's cap on one pair, and its window: flash-gate.mjs fails a pair over half the field. */
+export const CAP = .5, WINDOW = 1000 / 3
+/** How much of an already hidden face the page brings in (PosterRack's FOCUS_STRIP). */
+export const STRIP = 32
 
 const lin = Float64Array.from({ length: 256 }, (_, v) => v <= 10.31475 ? v / 3294.6 : ((v / 255 + .055) / 1.055) ** 2.4)
-/** The shared field of a capture: its RGB, for the gate, and its luminance, for the pairs. */
+/**
+ * The verdict on one run's captures. Each frame is `{ start, end, width, rgb }`: when the
+ * capture began and ended (ms), the window's width, and the RGB of the shared field.
+ */
+export function judge(frames, width, height) {
+  const at = frame => (frame.start + frame.end) / 2
+  const light = frames.map(({ rgb }) => {
+    const out = new Float32Array(width * height)
+    for (let j = 0; j < out.length; j++) out[j] = .2126 * lin[rgb[3 * j]] + .7152 * lin[rgb[3 * j + 1]] + .0722 * lin[rgb[3 * j + 2]]
+    return out
+  })
+  const reasons = []
+  let worst = { share: 0 }, cross = null
+  for (let i = 0; i < frames.length; i++) for (let j = i + 1; j < frames.length; j++) {
+    // Two captures may have been this close: the later one began before the earlier one ended
+    // plus the window.
+    if (frames[j].start - frames[i].end >= WINDOW) continue
+    let n = 0
+    for (let k = 0; k < light[i].length; k++) if (Math.abs(light[i][k] - light[j][k]) >= .1) n++
+    const pair = { i, j, gap: Number((at(frames[j]) - at(frames[i])).toFixed(1)), share: Number((n / light[i].length).toFixed(6)) }
+    if (pair.share > worst.share) worst = pair
+    // The swap's own pair: either side of the width change, certainly inside the window.
+    if (frames[i].width !== frames[j].width && frames[j].end - frames[i].start < WINDOW && (!cross || pair.share > cross.share)) cross = pair
+  }
+  if (worst.share > CAP) reasons.push(`a captured pair changes ${(100 * worst.share).toFixed(2)}% of the field, over the ${100 * CAP}% cap`)
+  if (!cross) reasons.push('no pair across the width change was captured within a third of a second')
+  const gate = flashGate(width, height, [{ position: 'shared field', x: 0, y: 0, width, height }])
+  for (let t = at(frames[0]) - 100, k = 0; t <= at(frames.at(-1)) + 340; t += 1000 / 60) {
+    while (k + 1 < frames.length && at(frames[k + 1]) <= t) k++
+    gate.push(frames[k].rgb)
+  }
+  const { pass, areaPass, maxPairs, maxFaceShare } = gate.result()
+  if (!pass) reasons.push('the 60 Hz replay fails the gate')
+  return { pass: !reasons.length, reasons, worstPair: worst, crossPair: cross, gate: { pass, areaPass, maxFaceShare: Number(maxFaceShare.toFixed(6)), maxPairs } }
+}
+
+const shows = (face, band, height) => face.bottom > band && face.top < height
+const near = (a, b) => Math.abs(a - b) <= 1
+/**
+ * Where the swap's rule leaves the page, checked from what the page did. `before` is the face
+ * and band in the tree the reader left; `calls` the page's own scrolls after the swap, each with
+ * the face and band as they stood when it scrolled; `after` the face, band and scroll at the end.
+ *  · A face that shows at all after the swap does not move: no scroll of the page's own.
+ *  · A face the swap hid, that showed before it, goes back to its old top in the window, if the
+ *    band does not cover it there (Anchor).
+ *  · Any other hidden face comes in by the least scroll that shows STRIP px of it: its foot that
+ *    far below the band, or its head that far above the window's foot.
+ */
+export function expectedScroll(before, calls, after) {
+  const reasons = []
+  if (!calls.length) {
+    if (!shows(after.face, after.band, after.height)) reasons.push('the face is hidden and the page did not bring it in')
+    return { rule: 'none', reasons }
+  }
+  if (calls.length > 1) return { rule: 'more than one scroll', reasons: [`the page scrolled ${calls.length} times`] }
+  const [call] = calls
+  if (shows(call.face, call.band, call.height)) reasons.push('the page scrolled a face that showed')
+  const height = call.face.bottom - call.face.top, by = call.face.top - before.face.top
+  const back = { top: call.face.top - by, bottom: call.face.bottom - by }
+  let rule, want
+  if (shows(before.face, before.band, before.height) && shows(back, call.band, call.height)) {
+    rule = 'restore'; want = { top: before.face.top }
+  } else {
+    const strip = Math.min(STRIP, height)
+    rule = 'strip'
+    want = call.face.bottom <= call.band ? { bottom: call.band + strip } : { top: call.height - strip }
+  }
+  if (want.top !== undefined && !near(after.face.top, want.top)) reasons.push(`${rule}: the face's top is at ${after.face.top}, not ${want.top}`)
+  if (want.bottom !== undefined && !near(after.face.bottom, want.bottom)) reasons.push(`${rule}: the face's foot is at ${after.face.bottom}, not ${want.bottom}`)
+  if (!near(after.scrollY, call.after)) reasons.push(`the page moved again after its scroll: ${call.after} to ${after.scrollY}`)
+  return { rule, want, reasons }
+}
+
+/** The shared field of a capture, and the decoded capture for the ring count. */
 function field(png) {
   const p = decodePng(png)
   assert.ok(p.width >= NARROW && p.height >= HEIGHT, 'a capture smaller than the shared field')
-  const rgb = new Uint8Array(NARROW * HEIGHT * 3), light = new Float32Array(NARROW * HEIGHT)
-  for (let y = 0, j = 0; y < HEIGHT; y++) for (let x = 0; x < NARROW; x++, j++) {
-    const i = 4 * (y * p.width + x)
-    rgb.set(p.data.subarray(i, i + 3), 3 * j)
-    light[j] = .2126 * lin[p.data[i]] + .7152 * lin[p.data[i + 1]] + .0722 * lin[p.data[i + 2]]
-  }
-  return { rgb, light, png: p }
+  const rgb = new Uint8Array(NARROW * HEIGHT * 3)
+  for (let y = 0, j = 0; y < HEIGHT; y++) for (let x = 0; x < NARROW; x++, j++) rgb.set(p.data.subarray(4 * (y * p.width + x), 4 * (y * p.width + x) + 3), 3 * j)
+  return { rgb, png: p }
 }
 /** Pixels in the face's ring band, 2 to 7 px inside its edges, drawn in the outline's colour. */
 function ring({ png }, face, colour) {
@@ -66,84 +139,118 @@ function reading() {
     book: face.closest('[data-date]')?.getAttribute('data-date'), focusVisible: face.matches(':focus-visible'),
     outline: getComputedStyle(face).outlineColor, face: { top: r.top, bottom: r.bottom, left: r.left, right: r.right },
     band: Math.max(0, band.getBoundingClientRect().bottom), height: innerHeight,
-    fits: document.documentElement.scrollWidth === innerWidth,
+    fits: document.documentElement.scrollWidth === innerWidth, calls: window.swapScrolls.slice(),
   }
 }
 
-const browser = await puppeteer.launch({ executablePath: chrome, headless: true })
-const results = []
-try {
-  for (const { theme, clock, y } of CASES) {
-    const context = await browser.createBrowserContext()
-    try {
-      const page = await context.newPage()
-      await page.setViewport({ width: NARROW, height: HEIGHT, deviceScaleFactor: 1 })
-      await page.evaluateOnNewDocument((target, theme) => {
-        localStorage.setItem('kickoff-motion', 'off')
-        localStorage.setItem('kickoff-theme', theme)
-        const Real = Date, shift = target - Real.now()
-        globalThis.Date = class extends Real {
-          constructor(...args) { if (args.length) super(...args); else super(Real.now() + shift) }
-          static now() { return Real.now() + shift }
+/** Each case: the way the window crosses, the clock, the scroll, and the rules it may end under. */
+const CASES = ['light', 'dark'].flatMap(theme => [
+  ['widen', 'fresh', 320, ['restore']], ['widen', 'stale', 545, ['restore']],
+  ['widen', 'fresh', 0, ['none']], ['widen', 'stale', 0, ['none']],
+  // The face already wholly under the Rack's band (#24).
+  ['widen', 'fresh', 480, ['strip']], ['widen', 'stale', 555, ['strip']],
+  // Narrowing: the wall's face already wholly under the band at 880 (#24). At 965 the browser's
+  // anchoring sometimes leaves the Rack's face partly in view, and then nothing scrolls.
+  ['narrow', 'fresh', 880, ['strip']], ['narrow', 'stale', 965, ['strip', 'none']],
+  ['narrow', 'fresh', 320, ['none']], ['narrow', 'stale', 545, ['none']],
+  ['narrow', 'fresh', 0, ['none']], ['narrow', 'stale', 0, ['none']],
+].map(([way, clock, y, rules]) => ({ theme, way, clock, y, rules })))
+
+async function main() {
+  const origin = process.argv[2] ?? 'http://localhost:5174'
+  const query = '?date=2026-12-07&lens=poster'
+  const chrome = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+  const synced = Date.parse(JSON.parse(readFileSync(new URL('../../src/data/meta.json', import.meta.url), 'utf8')).lastSyncAt)
+  const clocks = { fresh: synced + 3600e3, stale: synced + 48 * 3600e3 }
+  const browser = await puppeteer.launch({ executablePath: chrome, headless: true })
+  const results = []
+  try {
+    for (const { theme, way, clock, y, rules } of CASES) {
+      const [from, to] = way === 'widen' ? [NARROW, WIDE] : [WIDE, NARROW]
+      const centre = (way === 'widen' ? '.rack-slide' : '.wall-book') + '[data-position="center"] .rack-face-hit'
+      const context = await browser.createBrowserContext()
+      try {
+        const page = await context.newPage()
+        await page.setViewport({ width: from, height: HEIGHT, deviceScaleFactor: 1 })
+        await page.evaluateOnNewDocument((target, theme) => {
+          localStorage.setItem('kickoff-motion', 'off')
+          localStorage.setItem('kickoff-theme', theme)
+          const Real = Date, shift = target - Real.now()
+          globalThis.Date = class extends Real {
+            constructor(...args) { if (args.length) super(...args); else super(Real.now() + shift) }
+            static now() { return Real.now() + shift }
+          }
+          // The page's own scrolls, each with the focused face and the band as they stood.
+          window.swapScrolls = []
+          const scrollBy = window.scrollBy
+          window.scrollBy = function (...args) {
+            const r = document.activeElement.getBoundingClientRect()
+            const band = Math.max(0, document.querySelector('.imprint-band')?.getBoundingClientRect().bottom ?? 0)
+            const result = scrollBy.apply(this, args)
+            window.swapScrolls.push({ by: args[1], face: { top: r.top, bottom: r.bottom }, band, height: innerHeight, after: scrollY })
+            return result
+          }
+        }, clocks[clock], theme)
+        await page.goto(origin + '/' + query, { waitUntil: 'networkidle0' })
+        await page.waitForSelector(centre)
+        await page.evaluate(async () => {
+          await document.fonts.ready
+          await Promise.all([...document.querySelectorAll('.rack-faces img, .gallery-wall img')].map(img => img.decode().catch(() => {})))
+        })
+        // A keyboard reader: the Tab makes the focus visible, as a reader's would be.
+        await page.keyboard.press('Tab')
+        await page.$eval(centre, face => face.focus({ preventScroll: true }))
+        await page.evaluate(y => scrollTo(0, y), y)
+        await new Promise(resolve => setTimeout(resolve, 240))
+        await page.evaluate(() => { window.swapScrolls = [] })
+        const before = await page.evaluate(reading)
+        assert.ok(before.wall === (way === 'narrow') && before.focusVisible && before.scrollY === y, `focused at ${y} before the swap: ${JSON.stringify(before)}`)
+        assert.equal(before.notice, clock === 'stale', 'the staleness notice stands only with the stale clock')
+        const cdp = await page.createCDPSession()
+        const shots = []
+        const take = async width => {
+          const start = performance.now()
+          const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false, optimizeForSpeed: true })
+          shots.push({ start, end: performance.now(), png: Buffer.from(data, 'base64'), width })
         }
-      }, CLOCKS[clock], theme)
-      await page.goto(origin + '/' + query, { waitUntil: 'networkidle0' })
-      await page.waitForSelector(centre)
-      await page.evaluate(async () => {
-        await document.fonts.ready
-        await Promise.all([...document.querySelectorAll('.rack-faces img')].map(img => img.decode().catch(() => {})))
-      })
-      // A keyboard reader: the Tab makes the focus visible, as a reader's would be.
-      await page.keyboard.press('Tab')
-      await page.$eval(centre, face => face.focus({ preventScroll: true }))
-      await page.evaluate(y => scrollTo(0, y), y)
-      await new Promise(resolve => setTimeout(resolve, 240))
-      const before = await page.evaluate(reading)
-      assert.ok(!before.wall && before.focusVisible && before.scrollY === y, `the Rack, focused, at ${y}: ${JSON.stringify(before)}`)
-      assert.equal(before.notice, clock === 'stale', 'the staleness notice stands only with the stale clock')
-      const cdp = await page.createCDPSession()
-      const shots = []
-      const take = async () => {
-        const start = performance.now()
-        const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false, optimizeForSpeed: true })
-        shots.push({ at: (start + performance.now()) / 2, png: Buffer.from(data, 'base64') })
+        for (let i = 0; i < 4; i++) await take(from)
+        await page.setViewport({ width: to, height: HEIGHT, deviceScaleFactor: 1 })
+        for (let i = 0; i < 16; i++) await take(to)
+        const after = await page.evaluate(reading)
+        const frames = shots.map(shot => ({ ...shot, ...field(shot.png) }))
+        for (const frame of frames) assert.equal(frame.png.width, frame.width, 'a capture as wide as the window it was taken in')
+        const verdict = judge(frames, NARROW, HEIGHT)
+        const scroll = expectedScroll(before, after.calls, after)
+        const rings = ring(frames.at(-1), after.face, after.outline)
+        const reasons = [...verdict.reasons, ...scroll.reasons]
+        if (!rules.includes(scroll.rule)) reasons.push(`ended under "${scroll.rule}", where this case expects ${rules.join(' or ')}`)
+        if (!(after.wall === (way === 'widen') && after.book === before.book && after.focusVisible)) reasons.push('focus is not on the same book\'s face, visibly, in the new tree')
+        if (!(rings > 0)) reasons.push('no ring pixels on the face')
+        if (!after.fits) reasons.push('the page scrolls sideways')
+        const row = {
+          theme, way, clock, y, pass: !reasons.length, reasons, rule: scroll.rule, want: scroll.want,
+          worstPair: verdict.worstPair, crossPair: verdict.crossPair, gate: verdict.gate,
+          scroll: [before.scrollY, after.scrollY], calls: after.calls.map(call => call.by),
+          face: [[before.face.top, before.face.bottom], [after.face.top, after.face.bottom]], band: [before.band, after.band],
+          book: after.book, focusVisible: after.focusVisible, ring: rings, fits: after.fits,
+        }
+        results.push(row)
+        console.error(`${theme} ${way} ${clock} ${y}: ${row.pass ? 'pass' : 'FAIL'} · ${row.rule} · worst pair ${(100 * row.worstPair.share).toFixed(2)}% · scroll ${row.scroll.join(' to ')} · ring ${rings}${reasons.length ? ' · ' + reasons.join('; ') : ''}`)
+      } finally {
+        await context.close()
       }
-      for (let i = 0; i < 4; i++) await take()
-      await page.setViewport({ width: WIDE, height: HEIGHT, deviceScaleFactor: 1 })
-      for (let i = 0; i < 16; i++) await take()
-      const after = await page.evaluate(reading)
-      const frames = shots.map(shot => ({ at: shot.at, ...field(shot.png) }))
-      // The worst pair under a third of a second apart, as the gate counts them.
-      let worst = 0
-      for (let i = 0; i < frames.length; i++) for (let j = i + 1; j < frames.length && frames[j].at - frames[i].at < 1000 / 3; j++) {
-        let n = 0
-        for (let k = 0; k < frames[i].light.length; k++) if (Math.abs(frames[i].light[k] - frames[j].light[k]) >= .1) n++
-        worst = Math.max(worst, n / frames[i].light.length)
-      }
-      const gate = flashGate(NARROW, HEIGHT, [{ position: 'shared field', x: 0, y: 0, width: NARROW, height: HEIGHT }])
-      for (let t = frames[0].at - 100, at = 0; t <= frames.at(-1).at + 340; t += 1000 / 60) {
-        while (at + 1 < frames.length && frames[at + 1].at <= t) at++
-        gate.push(frames[at].rgb)
-      }
-      const { pass, areaPass, maxPairs, maxFaceShare } = gate.result()
-      const rings = ring(frames.at(-1), after.face, after.outline)
-      const shows = after.face.bottom > after.band && after.face.top < after.height
-      const ok = pass && after.wall && after.book === before.book && after.focusVisible && rings > 0 && shows && after.fits
-      results.push({
-        theme, clock, y, pass: ok, gate: { pass, areaPass, maxFaceShare: Number(maxFaceShare.toFixed(6)), maxPairs },
-        worstPair: Number(worst.toFixed(6)), scroll: [before.scrollY, after.scrollY], book: after.book, sameBook: after.book === before.book,
-        focusVisible: after.focusVisible, ring: rings, face: [after.face.top, after.face.bottom], band: after.band, shows, fits: after.fits,
-      })
-      console.error(`${theme} ${clock} ${y}: ${ok ? 'pass' : 'FAIL'} · worst pair ${(100 * worst).toFixed(2)}% · scroll ${before.scrollY} to ${after.scrollY} · ring ${rings}`)
-    } finally {
-      await context.close()
     }
+  } finally {
+    await browser.close()
   }
-} finally {
-  await browser.close()
+  const report = {
+    when: new Date().toISOString(), origin, query, windows: [[NARROW, HEIGHT], [WIDE, HEIGHT]], strip: STRIP,
+    clocks: Object.fromEntries(Object.entries(clocks).map(([k, v]) => [k, new Date(v).toISOString()])), cases: results,
+  }
+  report.pass = results.length === CASES.length && results.every(row => row.pass)
+  console.log(JSON.stringify(report, null, 2))
+  console.error('overall ' + (report.pass ? 'PASS' : 'FAIL'))
+  if (!report.pass) process.exitCode = 1
 }
-const report = { when: new Date().toISOString(), origin, query, windows: [[NARROW, HEIGHT], [WIDE, HEIGHT]], clocks: Object.fromEntries(Object.entries(CLOCKS).map(([k, v]) => [k, new Date(v).toISOString()])), cases: results }
-report.pass = results.length === CASES.length && results.every(row => row.pass)
-console.log(JSON.stringify(report, null, 2))
-console.error('overall ' + (report.pass ? 'PASS' : 'FAIL'))
-if (!report.pass) process.exitCode = 1
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) await main()
