@@ -278,6 +278,7 @@ export function main(api: typeof gh = gh, env: NodeJS.ProcessEnv = process.env):
     throw new Error('Run the tier labeler in a GitHub pull_request_target workflow')
   }
   const summary = ['## Review tier', '']
+  let stage = 'Labeler'
   try {
     const { number, pull_request: eventPr } = JSON.parse(readFileSync(GITHUB_EVENT_PATH, 'utf8')) as {
       number: number; pull_request?: { head?: { sha?: unknown } }
@@ -303,25 +304,26 @@ export function main(api: typeof gh = gh, env: NodeJS.ProcessEnv = process.env):
       sameRepo: latest.head.repo !== null && latest.head.repo.id === latest.base.repo?.id,
     }
     const { tier, reasons } = classifyTier(agents, files, facts)
-    // The gate job posts kickoff/360 on this head and no other, and only for Tier 1 or 2.
-    let gateNote: string | undefined
-    if (env.GITHUB_OUTPUT) {
-      if (!/^[a-f0-9]{40}$/.test(latest.head.sha)) throw new Error('The pull request head is not a 40-character SHA')
-      const gate = gateTier(api, repo, agents, latest, files, facts, eventPr?.head?.sha)
-      gateNote = gate.note
-      // GITHUB_SHA is the checkout: the commit whose Tier 3 list and scripts made this decision.
-      appendFileSync(env.GITHUB_OUTPUT, `gate_tier=${gate.tier ?? ''}\nhead_sha=${latest.head.sha}\npolicy_sha=${GITHUB_SHA}\n`)
-    }
     summary.push(`Computed **Tier ${tier}**.`, '')
     for (const { file, rule } of reasons) summary.push(`- ${inlineCode(file)} — ${inlineCode(rule)}`)
     if (reasons.length === 0) summary.push('- Tier 2 default for an empty file list.')
-    if (gateNote) summary.push('', gateNote)
     const declared = latest.body?.match(/^[ \t#>*-]*(?:Review[ \t]+)?Tier[*:]*[ \t]+(?:\**Tier[ \t]+)?\**([0-3])\b/im)?.[1]
     if (declared !== undefined) summary.push('', `PR body names **Tier ${declared}**.`)
     const label = facts.sameRepo ? applyTierLabel(api, repo, number, tier, latest.labels) : 'Fork PR. Summary only.'
     summary.push('', label)
+    // The gate job posts kickoff/360 on this head and no other, and only for Tier 1 or 2.
+    // Its reads come after the label, so a failure in them cannot cost the pull request its
+    // label. Such a failure writes no output and fails the job, which skips the gate job.
+    if (env.GITHUB_OUTPUT) {
+      stage = 'Gate'
+      if (!/^[a-f0-9]{40}$/.test(latest.head.sha)) throw new Error('The pull request head is not a 40-character SHA')
+      const gate = gateTier(api, repo, agents, latest, files, facts, eventPr?.head?.sha)
+      summary.push('', gate.note)
+      // GITHUB_SHA is the checkout: the commit whose Tier 3 list and scripts made this decision.
+      appendFileSync(env.GITHUB_OUTPUT, `gate_tier=${gate.tier ?? ''}\nhead_sha=${latest.head.sha}\npolicy_sha=${GITHUB_SHA}\n`)
+    }
   } catch (error) {
-    summary.push('', `Labeler error: ${inlineCode(error instanceof Error ? error.message : String(error))}`)
+    summary.push('', `${stage} error: ${inlineCode(error instanceof Error ? error.message : String(error))}`)
     throw error
   } finally {
     appendFileSync(GITHUB_STEP_SUMMARY, `${summary.join('\n')}\n`)

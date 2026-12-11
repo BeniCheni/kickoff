@@ -520,7 +520,8 @@ describe('tier labeler entry point', () => {
     'hands the gate job the computed tier and the classified head (%s is Tier %i)', (filename, tier) => {
       const { outputs, calls, summary } = run({ files: [change(filename)], head: classified, output: true, updated: [`tier-${tier}`] })
       expect(outputs).toBe(`gate_tier=${tier}\nhead_sha=${classified}\npolicy_sha=default-branch-sha\n`)
-      expect(calls.slice(0, 4)).toEqual([[pull], page(`${pull}/files`), [pull], [comparison]])
+      expect(calls.slice(0, 3)).toEqual([[pull], page(`${pull}/files`), [pull]])
+      expect(calls.at(-1)).toEqual([comparison])
       expect(summary).toContain(`Gate: Tier ${tier} for the comparison of \` main \` with \` ${classified} \`.`)
     },
   )
@@ -603,12 +604,16 @@ describe('tier labeler entry point', () => {
     if (!gate) expect(summary).toContain(`lists ${count} files, and GitHub cuts that list at 300.`)
   })
 
-  it.each([[{}], [{ files: 'none' }], [null]])('fails, labels nothing and hands over nothing when the comparison is %j', (body) => {
+  // The label is the labelling job's own work and does not wait on the gate's reads. A failed
+  // gate read still fails the job, with no output, so the gate job is skipped.
+  it.each([[{}], [{ files: 'none' }], [null]])('labels, hands over nothing and fails when the comparison is %j', (body) => {
     const compared = body && 'files' in body ? body.files : undefined
-    const { outputs, writes, summary } = run({ files: [change('docs/guide.md')], head: classified, output: true, compared })
+    const { outputs, writes, summary } = run({ files: [change('docs/guide.md')], head: classified, output: true, compared, updated: ['tier-1'] })
     expect(outputs).toBe('')
-    expect(writes).toEqual([])
-    expect(summary).toContain('Labeler error: ` GitHub returned no file list for the comparison with main `')
+    expect(writes).toEqual([['--method', 'POST', `${issue}/labels`, '-f', 'labels[]=tier-1']])
+    expect(summary).toContain('PR label: `tier-1`.')
+    expect(summary).toContain('Gate error: ` GitHub returned no file list for the comparison with main `')
+    expect(summary).not.toContain('Labeler error')
   })
 
   it.each([{ nextHead: 'd'.repeat(40) }, { changedFiles: 2 }, { nextBaseRef: 'side' }])('hands over nothing when the PR read is inconsistent (%j)', (scenario) => {
@@ -617,10 +622,17 @@ describe('tier labeler entry point', () => {
     expect(writes).toEqual([])
   })
 
-  it('hands over nothing and labels nothing when the head is not a full SHA', () => {
+  it('labels, hands over nothing and fails when the head is not a full SHA', () => {
     const { outputs, writes, summary } = run({ head: 'c0ffee', output: true })
     expect(outputs).toBe('')
-    expect(writes).toEqual([])
-    expect(summary).toContain('Labeler error: ` The pull request head is not a 40-character SHA `')
+    expect(writes).toEqual([add])
+    expect(summary).toContain('PR label: `tier-3`.')
+    expect(summary).toContain('Gate error: ` The pull request head is not a 40-character SHA `')
+  })
+
+  it('reads for the gate only after the label is written', () => {
+    const { calls } = run({ files: [change('docs/guide.md')], head: classified, output: true, updated: ['tier-1'] })
+    expect(calls.map((args) => args.at(-1) === 'labels[]=tier-1' ? 'label' : args[0] === comparison ? 'comparison' : '').filter(Boolean))
+      .toEqual(['label', 'comparison'])
   })
 })
