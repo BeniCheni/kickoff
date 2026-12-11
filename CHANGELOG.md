@@ -18,8 +18,9 @@ releases.
   posts its own, after `scripts/gate-post.ts` has read the commit back and found only the four
   generated files the workflow stages; any other path posts nothing and fails the run as
   MERGE UNCONFIRMED. The `tier` workflow posts it for a same-repo Tier 1 or Tier 2 pull
-  request into `main`, on the head it classified. The App's key for the two workflows is in
-  the `kickoff-360` environment, which only runs on `main` can read
+  request into `main`, on the head it classified, and posts nothing once `main` has moved
+  past the Tier 3 list it read by any path but the sync's own. The App's key for the two
+  workflows is in the `kickoff-360` environment, which only runs on `main` can read
   ([SECURITY.md](SECURITY.md)).
 
 ### Changed
@@ -30,7 +31,7 @@ releases.
   the block `elenchus handoff` prints.
 - **`sync.yml` is three jobs:** `sync`, then `gate_status` and `land` for a run that publishes.
   A dry run and a quiet check end after the first. `scripts/classify-sync-failure.sh` names a
-  red run's half for all three.
+  red run's half for all three, and a job whose checkout failed says NOT CLASSIFIED.
 - **The Tier 3 list gains the review gate:** `.elenchus.json`, `tools/elenchus/**`,
   `scripts/gate-post.ts` and its test.
 - **`SECURITY.md` names the two secrets GitHub Actions holds** and the three workflows that

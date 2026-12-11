@@ -342,9 +342,10 @@ parentheses. Rows are renumbered, so cite the file with the row. See §9 for pro
    `vercel-smoke` is absent, check the Vercel result and the Ignored Build Step
    ([`web/README.md`](../../../web/README.md), [`web/vercel.json`](../../../web/vercel.json))
    before calling it a gap (#370, #382). `kickoff/360` is the other check `main` requires
-   (§10, "The gate on `main`"). On a Tier 1 or Tier 2 PR into `main` the `tier` workflow's
-   `gate` job posts it on the head it classified, and its summary says what it did. On Tier 3
-   it is absent until Beni authorizes, and its absence before then is not a finding.
+   while the gate's ruleset is active (§10, "The gate on `main`"). On a Tier 1 or Tier 2 PR
+   into `main` the `tier` workflow's `gate` job posts it on the head it classified, and its
+   summary says what it did. On Tier 3 it is absent until Beni authorizes, and its absence
+   before then is not a finding.
 2. **Post one PR comment per pass**, using [pr-comment.md](pr-comment.md). Give the verdict,
    the findings in their two groups (against the spec, then against the standards) with
    smallest changes, unreproducible leads, the checks and matrix as run, precedence and
