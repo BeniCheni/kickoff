@@ -302,7 +302,8 @@ export function main(api: typeof gh = gh, env: NodeJS.ProcessEnv = process.env):
       if (!/^[a-f0-9]{40}$/.test(latest.head.sha)) throw new Error('The pull request head is not a 40-character SHA')
       const gate = gateTier(api, repo, agents, latest, files, facts)
       gateNote = gate.note
-      appendFileSync(env.GITHUB_OUTPUT, `gate_tier=${gate.tier ?? ''}\nhead_sha=${latest.head.sha}\n`)
+      // GITHUB_SHA is the checkout: the commit whose Tier 3 list and scripts made this decision.
+      appendFileSync(env.GITHUB_OUTPUT, `gate_tier=${gate.tier ?? ''}\nhead_sha=${latest.head.sha}\npolicy_sha=${GITHUB_SHA}\n`)
     }
     summary.push(`Computed **Tier ${tier}**.`, '')
     for (const { file, rule } of reasons) summary.push(`- ${inlineCode(file)} — ${inlineCode(rule)}`)

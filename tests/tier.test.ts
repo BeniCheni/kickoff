@@ -258,7 +258,8 @@ describe('tier workflow trust boundary', () => {
         '    runs-on: ubuntu-latest\n' +
         '    outputs:\n' +
         '      gate_tier: ${{ steps.tier.outputs.gate_tier }}\n' +
-        '      head_sha: ${{ steps.tier.outputs.head_sha }}\n',
+        '      head_sha: ${{ steps.tier.outputs.head_sha }}\n' +
+        '      policy_sha: ${{ steps.tier.outputs.policy_sha }}\n',
       steps: checkout +
         '      - name: Compute and label the review tier\n' +
         '        id: tier\n' +
@@ -304,6 +305,7 @@ describe('tier workflow trust boundary', () => {
         '          GATE_TOKEN: ${{ steps.app.outputs.token }}\n' +
         '          GATE_TIER: ${{ needs.tier.outputs.gate_tier }}\n' +
         '          GATE_HEAD_SHA: ${{ needs.tier.outputs.head_sha }}\n' +
+        '          GATE_POLICY_SHA: ${{ needs.tier.outputs.policy_sha }}\n' +
         '        run: node scripts/gate-post.ts tier\n',
     })
   })
@@ -311,10 +313,11 @@ describe('tier workflow trust boundary', () => {
   it('names every expression the workflow evaluates, and no job but the two', () => {
     expect(workflow.match(/\$\{\{[^}]+\}\}/g)).toEqual([
       '${{ github.event.pull_request.number }}',
-      '${{ steps.tier.outputs.gate_tier }}', '${{ steps.tier.outputs.head_sha }}', '${{ github.token }}',
+      '${{ steps.tier.outputs.gate_tier }}', '${{ steps.tier.outputs.head_sha }}', '${{ steps.tier.outputs.policy_sha }}',
+      '${{ github.token }}',
       '${{ vars.ELENCHUS_APP_ID }}', '${{ secrets.ELENCHUS_APP_PRIVATE_KEY }}',
       '${{ github.token }}', '${{ steps.app.outputs.token }}',
-      '${{ needs.tier.outputs.gate_tier }}', '${{ needs.tier.outputs.head_sha }}',
+      '${{ needs.tier.outputs.gate_tier }}', '${{ needs.tier.outputs.head_sha }}', '${{ needs.tier.outputs.policy_sha }}',
     ])
     expect([...workflow.split('\njobs:\n')[1]!.matchAll(/^  ([a-z_]+):$/gm)].map((match) => match[1])).toEqual(['tier', 'gate'])
   })
@@ -515,7 +518,7 @@ describe('tier labeler entry point', () => {
   it.each<[string, number]>([['docs/guide.md', 1], ['src/app.ts', 2], ['scripts/tier.ts', 3]])(
     'hands the gate job the computed tier and the classified head (%s is Tier %i)', (filename, tier) => {
       const { outputs, calls, summary } = run({ files: [change(filename)], head: classified, output: true, updated: [`tier-${tier}`] })
-      expect(outputs).toBe(`gate_tier=${tier}\nhead_sha=${classified}\n`)
+      expect(outputs).toBe(`gate_tier=${tier}\nhead_sha=${classified}\npolicy_sha=default-branch-sha\n`)
       expect(calls.slice(0, 4)).toEqual([[pull], page(`${pull}/files`), [pull], [comparison]])
       expect(summary).toContain(`Gate: Tier ${tier} for the comparison of \` main \` with \` ${classified} \`.`)
     },
@@ -524,7 +527,7 @@ describe('tier labeler entry point', () => {
   it('hands over the computed tier, not a higher label a reviewer set', () => {
     const { outputs, summary } = run({ files: [change('docs/guide.md')], labels: ['tier-3'], head: classified, output: true })
     expect(summary).toContain('Kept higher label `tier-3` (computed `tier-1`).')
-    expect(outputs).toBe(`gate_tier=1\nhead_sha=${classified}\n`)
+    expect(outputs).toBe(`gate_tier=1\nhead_sha=${classified}\npolicy_sha=default-branch-sha\n`)
   })
 
   // The gate's tier is the comparison's, read against main and the head SHA. Here both lists
@@ -537,7 +540,7 @@ describe('tier labeler entry point', () => {
     })
     expect(summary).toContain('Computed **Tier 1**.')
     expect(summary).toContain('Gate: Tier 3 for the comparison')
-    expect(outputs).toBe(`gate_tier=3\nhead_sha=${classified}\n`)
+    expect(outputs).toBe(`gate_tier=3\nhead_sha=${classified}\npolicy_sha=default-branch-sha\n`)
   })
 
   // Docs with a standalone Unreleased edit are Tier 1; the same paths without the blob read
@@ -550,7 +553,7 @@ describe('tier labeler entry point', () => {
       head: classified, output: true, changelogBlob: after, updated: ['tier-1'],
     })
     expect(summary).toContain('Computed **Tier 1**.')
-    expect(outputs).toBe(`gate_tier=1\nhead_sha=${classified}\n`)
+    expect(outputs).toBe(`gate_tier=1\nhead_sha=${classified}\npolicy_sha=default-branch-sha\n`)
     expect(calls.filter(([arg]) => arg === '-H')).toHaveLength(2)
   })
 
@@ -564,7 +567,7 @@ describe('tier labeler entry point', () => {
       { compared: [{ ...change('docs/guide.md'), status: 'renamed', previous_filename: 'scripts/tier.ts' }] }, 'name different paths.'],
   ])('labels but hands the gate no tier for %s', (_, scenario, note) => {
     const { outputs, summary, writes } = run({ files: [change('docs/guide.md')], head: classified, output: true, updated: ['tier-1'], ...scenario })
-    expect(outputs).toBe(`gate_tier=\nhead_sha=${classified}\n`)
+    expect(outputs).toBe(`gate_tier=\nhead_sha=${classified}\npolicy_sha=default-branch-sha\n`)
     expect(summary).toContain('Computed **Tier 1**.')
     expect(summary).toContain(note)
     expect(writes).toHaveLength(scenario?.fork ? 0 : 1)
@@ -581,7 +584,7 @@ describe('tier labeler entry point', () => {
   it.each([[299, '1'], [300, ''], [301, '']])('hands the gate a tier for %i files only below GitHub\'s cut', (count, gate) => {
     const files = Array.from({ length: count }, (_, index) => change(`docs/page-${index}.md`))
     const { outputs, summary } = run({ files, head: classified, output: true, updated: ['tier-1'] })
-    expect(outputs).toBe(`gate_tier=${gate}\nhead_sha=${classified}\n`)
+    expect(outputs).toBe(`gate_tier=${gate}\nhead_sha=${classified}\npolicy_sha=default-branch-sha\n`)
     if (!gate) expect(summary).toContain(`lists ${count} files, and GitHub cuts that list at 300.`)
   })
 

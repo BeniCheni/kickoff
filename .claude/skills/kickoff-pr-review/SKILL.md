@@ -690,13 +690,18 @@ count. No seat posts it, on any tier.
   and a PR into any other branch get no status. Neither does a PR retargeted to `main` until
   its next push, nor a PR that changes 300 files or more, where GitHub cuts the comparison.
   A re-run of the workflow posts nothing either, because GitHub re-runs it with the Tier 3
-  list of its first attempt; a push, or closing and reopening the PR, starts a fresh run.
+  list of its first attempt. Nor does a first attempt that waited while `main` moved past the
+  commit whose list it read, unless all `main` took is the sync's four generated files: the
+  `gate` job reads `main` again just before it posts. Either ends red with the reason; a
+  push, or closing and reopening the PR, starts a fresh run.
 - **Tier 0: the sync posts it** on its own commit, after its data-only path check
   ([`.claude/rules/sync.md`](../../rules/sync.md)).
 
 Nothing withdraws a status. A head that carries a Tier 1 or Tier 2 status keeps it when the
 Tier 3 list grows to cover what it changes, so before merging a change to that list Beni
-checks every open PR that touches the new paths.
+checks every open PR that touches the new paths. He reads them again once the merge is in:
+a `tier` run in flight can post under the old list in the moment between its last read of
+`main` and its write.
 
 **Tier 1 and Tier 2 reads post no record.** `.elenchus.json` describes the six passes of the
 360, so `check` would fail a lone cold-read record for the passes it skipped. The `tier`

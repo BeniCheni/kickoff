@@ -13,6 +13,8 @@ const OTHER = 'c'.repeat(40)
 const commitEndpoint = `repos/${repo}/commits/${HEAD}`
 const compareEndpoint = `repos/${repo}/compare/main...${HEAD}`
 const pull = `repos/${repo}/pulls/382`
+// What main has taken since the commit whose Tier 3 list the tier job read.
+const sinceEndpoint = `repos/${repo}/compare/${MAIN}...main`
 const file = (filename: string, previous_filename?: string) => ({ filename, status: 'modified', previous_filename })
 const data = SYNC_PATHS.map((path) => file(path))
 
@@ -28,9 +30,11 @@ type Compare = {
   base_commit: { sha: string }; merge_base_commit: { sha: string } | null; files: unknown
 }
 type Pull = { base: { ref: string; repo: { id: number } | null }; head: { sha: string; repo: { id: number } | null } }
+type Since = { status?: string; ahead_by?: unknown; behind_by?: unknown; files?: unknown }
+const unmoved: Since = { status: 'identical', ahead_by: 0, behind_by: 0, files: [] }
 
 function rig(over: {
-  commit?: Partial<Commit>; compare?: Partial<Compare>; pr?: Pull
+  commit?: Partial<Commit>; compare?: Partial<Compare>; pr?: Pull; since?: Since
   env?: Record<string, string | undefined>; fail?: string; posted?: object
 } = {}) {
   const dir = mkdtempSync(`${tmpdir()}/kickoff-gate-post-`); dirs.push(dir)
@@ -40,7 +44,8 @@ function rig(over: {
   const env: Record<string, string | undefined> = {
     GITHUB_REPOSITORY: repo, GITHUB_REF: 'refs/heads/main', GITHUB_EVENT_PATH: `${dir}/event.json`,
     GITHUB_STEP_SUMMARY: `${dir}/summary.md`, GITHUB_OUTPUT: `${dir}/outputs`,
-    GITHUB_SERVER_URL: 'https://github.com', GITHUB_RUN_ID: '77', GITHUB_RUN_ATTEMPT: '1', GATE_HEAD_SHA: HEAD, ...over.env,
+    GITHUB_SERVER_URL: 'https://github.com', GITHUB_RUN_ID: '77', GITHUB_RUN_ATTEMPT: '1', GATE_HEAD_SHA: HEAD,
+    GITHUB_SHA: MAIN, GATE_POLICY_SHA: MAIN, ...over.env,
   }
   const commit: Commit = { sha: HEAD, parents: [{ sha: MAIN }], files: data, ...over.commit }
   const compare: Compare = {
@@ -53,6 +58,7 @@ function rig(over: {
     if (args[0] === commitEndpoint) return JSON.stringify(commit)
     if (args[0] === compareEndpoint) return JSON.stringify(compare)
     if (args[0] === pull) return JSON.stringify(pr)
+    if (args[0] === sinceEndpoint) return JSON.stringify(over.since ?? unmoved)
     throw new Error(`Unexpected read: ${JSON.stringify(args)}`)
   })
   const post = vi.fn<Api>(() => JSON.stringify(over.posted ?? { state: 'success', context: 'kickoff/360' }))
@@ -184,7 +190,7 @@ describe('the tier post (Tiers 1 and 2)', () => {
   it.each(['1', '2'])('posts Tier %s on the classified head of a same-repo pull request into main', (tier) => {
     const r = rig({ env: { GATE_TIER: tier, GITHUB_REF: 'refs/heads/main' } })
     expect(r.run('tier')).toBe(0)
-    expect(r.api.mock.calls).toEqual([[pull]])
+    expect(r.api.mock.calls).toEqual([[pull], [sinceEndpoint]])
     expect(r.post.mock.calls).toEqual([status(`Tier ${tier}: computed by the tier workflow from main's list`)])
     expect(r.summary()).toContain(`on \` ${HEAD} \`. Tier ${tier}, pull request #382.`)
   })
@@ -251,7 +257,69 @@ describe('the tier post (Tiers 1 and 2)', () => {
     expect(r.summary()).toContain(`The head moved from \` ${HEAD} \` to \` ${OTHER} \` after it was classified.`)
   })
 
+  // A run can wait in a queue while main moves on. The sync's four files decide nothing here,
+  // so main may have taken those, or commits that cancel out, and the tier still stands.
+  it.each<[string, Since]>([
+    ['a sync snapshot', { status: 'ahead', ahead_by: 1, behind_by: 0, files: data }],
+    ['two commits that cancel out', { status: 'ahead', ahead_by: 2, behind_by: 0, files: [] }],
+  ])('posts when main has since taken %s', (_, since) => {
+    const r = rig({ env: { GATE_TIER: '1' }, since })
+    expect(r.run('tier')).toBe(0)
+    expect(r.api.mock.calls).toEqual([[pull], [sinceEndpoint]])
+    expect(r.post.mock.calls).toEqual([status("Tier 1: computed by the tier workflow from main's list")])
+  })
+
+  // The first attempt of a queued run, after main took a change to the Tier 3 list: the tier
+  // in hand came from the old list, so nothing is posted and the job ends red with the way out.
+  it.each<[string, Since, string]>([
+    ['a change to the Tier 3 list', { status: 'ahead', ahead_by: 1, behind_by: 0, files: [file('AGENTS.md')] },
+      'by 1 path(s) the sync does not stage: ` AGENTS.md `'],
+    ['a change to the classifier beside a snapshot', { status: 'ahead', ahead_by: 2, behind_by: 0, files: [...data, file('scripts/tier.ts')] },
+      'by 1 path(s) the sync does not stage: ` scripts/tier.ts `'],
+    ['a rename out of the Tier 3 list', { status: 'ahead', ahead_by: 1, behind_by: 0, files: [file('src/data/meta.json', 'AGENTS.md')] },
+      'by 1 path(s) the sync does not stage: ` AGENTS.md `'],
+    ['a history that no longer holds the commit', { status: 'diverged', ahead_by: 1, behind_by: 1, files: data },
+      'no longer holds that commit (ahead 1, behind 1)'],
+    ['a move the comparison does not count', { status: 'ahead', behind_by: 0, files: data }, 'no longer holds that commit (ahead undefined, behind 0)'],
+    ['a move of 300 files', { status: 'ahead', ahead_by: 1, behind_by: 0, files: Array.from({ length: 300 }, () => file('src/data/meta.json')) },
+      'by 300 files or more, and GitHub cuts that list at 300'],
+    ['a move with no file list', { status: 'ahead', ahead_by: 1, behind_by: 0 }, `the comparison of ${MAIN.slice(0, 7)} with main has no file list`],
+    ['a move with a nameless file', { status: 'ahead', ahead_by: 1, behind_by: 0, files: [{ status: 'modified' }] }, 'has a file entry with no name'],
+  ])('posts nothing and fails on a first attempt when main has since taken %s', (_, since, reason) => {
+    const r = rig({ env: { GATE_TIER: '1' }, since })
+    expect(r.run('tier')).toBe(1)
+    expect(r.api.mock.calls).toEqual([[pull], [sinceEndpoint]])
+    expect(r.post).not.toHaveBeenCalled()
+    expect(r.summary()).toContain('Posted nothing. Refused: ')
+    expect(r.summary()).toContain(reason)
+  })
+
+  it('names the commit of the stale list and the way to a fresh run', () => {
+    const r = rig({ env: { GATE_TIER: '2' }, since: { status: 'ahead', ahead_by: 1, behind_by: 0, files: [file('AGENTS.md')] } })
+    expect(r.run('tier')).toBe(1)
+    expect(r.summary()).toContain(`\` main \` has moved since this run read its Tier 3 list at \` ${MAIN} \``)
+    expect(r.summary()).toContain('Push to the branch, or close and reopen the pull request, for a fresh run')
+  })
+
+  it('allows 299 files of the sync\'s own paths, one below GitHub\'s cut', () => {
+    const files = Array.from({ length: 299 }, () => file('docs/sync-digest.md'))
+    const r = rig({ env: { GATE_TIER: '1' }, since: { status: 'ahead', ahead_by: 9, behind_by: 0, files } })
+    expect(r.run('tier')).toBe(0)
+    expect(r.post).toHaveBeenCalledTimes(1)
+  })
+
+  it('posts nothing when this job runs another commit than the one whose list was read', () => {
+    const r = rig({ env: { GATE_TIER: '1', GITHUB_SHA: OTHER } })
+    expect(r.run('tier')).toBe(1)
+    expect(r.api.mock.calls).toEqual([[pull]])
+    expect(r.post).not.toHaveBeenCalled()
+    expect(r.summary()).toContain(`Refused: this job runs \` ${OTHER} \`, not \` ${MAIN} \`, the commit whose Tier 3 list the tier job read`)
+  })
+
   it.each<[string, Parameters<typeof rig>[0], string]>([
+    ['a failed read of what main has taken', { env: { GATE_TIER: '1' }, fail: sinceEndpoint }, 'Failed: read failed'],
+    ['a list commit that is not a SHA', { env: { GATE_TIER: '1', GATE_POLICY_SHA: 'main' } }, 'the commit of the Tier 3 list is not 40 hex characters'],
+    ['no list commit', { env: { GATE_TIER: '1', GATE_POLICY_SHA: undefined } }, 'the commit of the Tier 3 list is not 40 hex characters'],
     ['a failed pull request read', { env: { GATE_TIER: '1' }, fail: pull }, 'Failed: read failed'],
     ['a head that is not a SHA', { env: { GATE_TIER: '1', GATE_HEAD_SHA: 'head' } }, 'the classified head SHA is not 40 hex characters'],
     ['no repository', { env: { GATE_TIER: '1', GITHUB_REPOSITORY: undefined } }, 'Run the gate post in a GitHub workflow'],
@@ -273,7 +341,7 @@ describe('a pull request retargeted between the two jobs', () => {
   const workflow = { filename: '.github/workflows/x.yml', status: 'added', patch: '@@ -0,0 +1 @@\n+on: push' }
   const againstMain = [workflow, doc]
 
-  function twoJobs(over: { bases: [string, string, string]; listed: object[]; compared?: object[] }) {
+  function twoJobs(over: { bases: [string, string, string]; listed: object[]; compared?: object[]; since?: Since }) {
     const dir = mkdtempSync(`${tmpdir()}/kickoff-gate-retarget-`); dirs.push(dir)
     writeFileSync(`${dir}/event.json`, '{"number":382}')
     for (const name of ['summary.md', 'outputs']) writeFileSync(`${dir}/${name}`, '')
@@ -288,6 +356,7 @@ describe('a pull request retargeted between the two jobs', () => {
       })
       if (args.at(-1) === `${pull}/files?per_page=100`) return JSON.stringify([over.listed])
       if (args[0] === compareEndpoint) return JSON.stringify({ files: over.compared ?? againstMain })
+      if (args[0] === sinceEndpoint) return JSON.stringify(over.since ?? unmoved)
       if (args.at(-1) === `repos/${repo}/issues/382/events?per_page=100`) return JSON.stringify([[]])
       if (args.at(-1) === `repos/${repo}/labels?per_page=100`) return JSON.stringify([[{ name: 'tier-1' }, { name: 'tier-3' }]])
       if (args[1] === 'POST' && args[2] === `repos/${repo}/issues/382/labels`) return JSON.stringify([{ name: 'tier-3' }])
@@ -298,7 +367,8 @@ describe('a pull request retargeted between the two jobs', () => {
     const outputs = Object.fromEntries(readFileSync(`${dir}/outputs`, 'utf8').trimEnd().split('\n').map((line) => line.split('=')))
     const post = vi.fn<Api>(() => JSON.stringify({ state: 'success', context: 'kickoff/360' }))
     const exit = main('tier', {
-      ...shared, GITHUB_REF: 'refs/heads/main', GITHUB_RUN_ATTEMPT: '1', GATE_TIER: outputs.gate_tier, GATE_HEAD_SHA: outputs.head_sha,
+      ...shared, GITHUB_REF: 'refs/heads/main', GITHUB_RUN_ATTEMPT: '1', GITHUB_SHA: MAIN,
+      GATE_TIER: outputs.gate_tier, GATE_HEAD_SHA: outputs.head_sha, GATE_POLICY_SHA: outputs.policy_sha,
     }, api, post)
     return { outputs, exit, post, reads, summary: readFileSync(`${dir}/summary.md`, 'utf8') }
   }
@@ -306,7 +376,7 @@ describe('a pull request retargeted between the two jobs', () => {
   it('posts nothing when the files were read under another base and the post is decided under main', () => {
     const r = twoJobs({ bases: ['side', 'side', 'main'], listed: [doc] })
     expect(r.summary).toContain('Computed **Tier 1**.')
-    expect(r.outputs).toEqual({ gate_tier: '', head_sha: HEAD })
+    expect(r.outputs).toEqual({ gate_tier: '', head_sha: HEAD, policy_sha: MAIN })
     expect(r.exit).toBe(0)
     expect(r.post).not.toHaveBeenCalled()
   })
@@ -315,7 +385,7 @@ describe('a pull request retargeted between the two jobs', () => {
     const r = twoJobs({ bases: ['main', 'main', 'main'], listed: [doc] })
     expect(r.summary).toContain('Computed **Tier 1**.')
     expect(r.reads).toContain(compareEndpoint)
-    expect(r.outputs).toEqual({ gate_tier: '', head_sha: HEAD })
+    expect(r.outputs).toEqual({ gate_tier: '', head_sha: HEAD, policy_sha: MAIN })
     expect(r.exit).toBe(0)
     expect(r.post).not.toHaveBeenCalled()
   })
@@ -323,16 +393,30 @@ describe('a pull request retargeted between the two jobs', () => {
   it('posts nothing for the same head once its file list is read under main', () => {
     const r = twoJobs({ bases: ['main', 'main', 'main'], listed: againstMain })
     expect(r.summary).toContain('Computed **Tier 3**.')
-    expect(r.outputs).toEqual({ gate_tier: '3', head_sha: HEAD })
+    expect(r.outputs).toEqual({ gate_tier: '3', head_sha: HEAD, policy_sha: MAIN })
     expect(r.post).not.toHaveBeenCalled()
   })
 
   it('posts Tier 1 when the head changes only the doc against main too', () => {
     const r = twoJobs({ bases: ['main', 'main', 'main'], listed: [doc], compared: [doc] })
-    expect(r.outputs).toEqual({ gate_tier: '1', head_sha: HEAD })
+    expect(r.outputs).toEqual({ gate_tier: '1', head_sha: HEAD, policy_sha: MAIN })
     expect(r.exit).toBe(0)
+    expect(r.reads.at(-1)).toBe(sinceEndpoint)
     expect(r.post.mock.calls).toEqual([['--method', 'POST', `repos/${repo}/statuses/${HEAD}`,
       '-f', 'state=success', '-f', 'context=kickoff/360', '-f', "description=Tier 1: computed by the tier workflow from main's list"]])
+  })
+
+  // The same doc-only head, Tier 1 by the list the tier job read at MAIN. Before the gate job
+  // posts, main takes a change to AGENTS.md, where the Tier 3 list lives.
+  it('posts nothing when main takes a change to the Tier 3 list between the two jobs', () => {
+    const r = twoJobs({
+      bases: ['main', 'main', 'main'], listed: [doc], compared: [doc],
+      since: { status: 'ahead', ahead_by: 1, behind_by: 0, files: [{ filename: 'AGENTS.md', status: 'modified' }] },
+    })
+    expect(r.outputs).toEqual({ gate_tier: '1', head_sha: HEAD, policy_sha: MAIN })
+    expect(r.exit).toBe(1)
+    expect(r.post).not.toHaveBeenCalled()
+    expect(r.summary).toContain('by 1 path(s) the sync does not stage: ` AGENTS.md `')
   })
 })
 

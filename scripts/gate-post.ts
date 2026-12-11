@@ -51,13 +51,19 @@ export function readGateContext(config: string): string {
   return context
 }
 
-// Every path a file entry names, both sides of a rename included.
-function pathsOf(files: unknown, source: string): string[] {
-  if (!Array.isArray(files) || files.length === 0) throw new Refusal(`${source} lists no changed file`)
+// Every path a file list names, both sides of a rename included. The list may be empty.
+function namedPaths(files: unknown, source: string): string[] {
+  if (!Array.isArray(files)) throw new Refusal(`${source} has no file list`)
   return (files as Changed[]).flatMap(({ filename, previous_filename }) => {
     if (typeof filename !== 'string') throw new Refusal(`${source} has a file entry with no name`)
     return typeof previous_filename === 'string' ? [filename, previous_filename] : [filename]
   })
+}
+
+// The same, for a change that must name at least one file.
+function pathsOf(files: unknown, source: string): string[] {
+  if (!Array.isArray(files) || files.length === 0) throw new Refusal(`${source} lists no changed file`)
+  return namedPaths(files, source)
 }
 
 function requireDataOnly(paths: string[], source: string): void {
@@ -118,6 +124,39 @@ function postSync(api: Api, post: Api, env: Env, repo: string, context: string):
   return { posted: true, sha, note: `Tier 0. The commit changes only ${paths.map(code).join(', ')}.` }
 }
 
+// GitHub lists at most this many files for a comparison, so a list this long may be cut.
+const COMPARE_FILE_LIMIT = 300
+const FRESH_RUN = 'Push to the branch, or close and reopen the pull request, for a fresh run'
+
+// The tier job classified with one commit of main: its Tier 3 list, and the scripts and the
+// gate's name this job runs too. A run can wait in a queue while main moves on, and a list
+// that has since grown would not have given this tier. So main is read once more before the
+// post. It may have moved by the sync's generated files, which decide nothing here. By any
+// other path the decision is stale, and only a run for a fresh event can make it again.
+function requireCurrentList(api: Api, repo: string, env: Env): void {
+  const policy = env.GATE_POLICY_SHA ?? ''
+  if (!SHA.test(policy)) throw new Error('the commit of the Tier 3 list is not 40 hex characters')
+  if (env.GITHUB_SHA !== policy) {
+    throw new Refusal(`this job runs ${code(String(env.GITHUB_SHA))}, not ${code(policy)}, the commit whose Tier 3 list the tier job read`)
+  }
+  const since = JSON.parse(api(`repos/${repo}/compare/${policy}...${BASE}`)) as {
+    ahead_by?: unknown; behind_by?: unknown; files?: unknown
+  }
+  if (since.ahead_by === 0 && since.behind_by === 0) return
+  const moved = `${code(BASE)} has moved since this run read its Tier 3 list at ${code(policy)}`
+  if (since.behind_by !== 0 || !Number.isSafeInteger(since.ahead_by)) {
+    throw new Refusal(`${moved}, and no longer holds that commit (ahead ${since.ahead_by}, behind ${since.behind_by}). ${FRESH_RUN}`)
+  }
+  const paths = namedPaths(since.files, `the comparison of ${policy.slice(0, 7)} with ${BASE}`)
+  if ((since.files as unknown[]).length >= COMPARE_FILE_LIMIT) {
+    throw new Refusal(`${moved} by ${(since.files as unknown[]).length} files or more, and GitHub cuts that list at ${COMPARE_FILE_LIMIT}. ${FRESH_RUN}`)
+  }
+  const other = [...new Set(paths.filter((path) => !SYNC_PATHS.includes(path)))]
+  if (other.length > 0) {
+    throw new Refusal(`${moved}, by ${other.length} path(s) the sync does not stage: ${other.slice(0, 5).map(code).join(', ')}. ${FRESH_RUN}`)
+  }
+}
+
 function postTier(api: Api, post: Api, env: Env, repo: string, context: string): Outcome {
   const { number } = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH ?? '', 'utf8')) as { number: number }
   if (!Number.isSafeInteger(number) || number < 1) throw new Error('Invalid pull request number')
@@ -133,8 +172,7 @@ function postTier(api: Api, post: Api, env: Env, repo: string, context: string):
   // posts; a push, or closing and reopening the pull request, starts a fresh run.
   const attempt = env.GITHUB_RUN_ATTEMPT
   if (attempt !== '1') {
-    throw new Refusal(`this is attempt ${code(String(attempt))} of the run, and a re-run reads the Tier 3 list of the run's first day. ` +
-      'Push to the branch, or close and reopen the pull request, for a fresh run')
+    throw new Refusal(`this is attempt ${code(String(attempt))} of the run, and a re-run reads the Tier 3 list of the run's first day. ${FRESH_RUN}`)
   }
   const pr = JSON.parse(api(`repos/${repo}/pulls/${number}`)) as {
     base?: { ref?: string; repo?: { id?: number } | null }; head?: { sha?: string; repo?: { id?: number } | null }
@@ -147,6 +185,9 @@ function postTier(api: Api, post: Api, env: Env, repo: string, context: string):
   if (pr.head?.sha !== sha) {
     return { posted: false, note: `The head moved from ${code(sha)} to ${code(String(pr.head?.sha))} after it was classified. The run for the new head decides.` }
   }
+  // The last read before the write. A head or a list that moves after its read is not seen:
+  // the status then rests on the commit that was classified, under the list that was read.
+  requireCurrentList(api, repo, env)
   postStatus(post, repo, sha, context, `Tier ${tier}: computed by the tier workflow from main's list`, env)
   return { posted: true, sha, note: `Tier ${tier}, pull request #${number}.` }
 }

@@ -82,8 +82,11 @@ depends on the tier:
   reads no label, so raising a label does not withhold the status: a reviewer who raises a PR
   to Tier 3 tells Beni. A fork PR, and a PR into any other branch, gets none. Neither does a
   re-run: GitHub re-runs a workflow at the commit of its first attempt, with that commit's
-  Tier 3 list, so only a first attempt posts. A push, or closing and reopening the PR, starts
-  a fresh run.
+  Tier 3 list, so only a first attempt posts. A first attempt can be stale too, since a run
+  may wait in a queue while `main` moves on. So the workflow reads `main` again just before
+  it posts, and posts nothing once `main` has moved past the commit whose list it read by
+  anything but the sync's four generated files. A push, or closing and reopening the PR,
+  starts a fresh run.
 - **Tier 3.** Beni posts it with `elenchus authorize` after Pass 3's record
   ([`/kickoff-pr-review`](.claude/skills/kickoff-pr-review/SKILL.md#10-seat-records--tier-3-only)).
   No workflow posts it for a Tier 3 PR.
@@ -91,7 +94,9 @@ depends on the tier:
 A status rests on a commit. A head that moves needs its own. Nothing withdraws one: a head
 that carries a Tier 1 or Tier 2 status keeps it when the Tier 3 list grows to cover what it
 changes. Before merging a change to that list, Beni checks every open PR that touches the
-new paths.
+new paths. A `tier` run in flight at that merge can still post under the old list, in the
+moment between its last read of `main` and its write, so he reads those PRs again once the
+merge is in.
 
 ### Tier 3 paths
 

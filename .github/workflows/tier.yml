@@ -18,6 +18,7 @@ jobs:
     outputs:
       gate_tier: ${{ steps.tier.outputs.gate_tier }}
       head_sha: ${{ steps.tier.outputs.head_sha }}
+      policy_sha: ${{ steps.tier.outputs.policy_sha }}
     steps:
       # This job has a write token. Keep the default checkout and treat PR content as data only.
       - uses: actions/checkout@v7
@@ -39,8 +40,10 @@ jobs:
   # comparison of main with the head SHA, so the base a pull request names at any moment
   # cannot choose it. The job runs for no other base and for no fork, and
   # scripts/gate-post.ts reads the pull request again and posts only on the head the `tier`
-  # job classified. Like `tier`, it checks out the default branch and treats PR content as
-  # data only. Tier 0 is posted by sync.yml; Tier 3 is never posted from a workflow.
+  # job classified. It also reads main again and posts nothing when main has moved, by more
+  # than the sync's generated files, past the commit whose Tier 3 list the `tier` job read.
+  # Like `tier`, it checks out the default branch and treats PR content as data only. Tier 0
+  # is posted by sync.yml; Tier 3 is never posted from a workflow.
   # `deployment: false` takes the environment's variable and secret without recording a
   # deployment. Only the token step reads the App's id and key, and its token can write
   # commit statuses on this repository and nothing else.
@@ -83,4 +86,5 @@ jobs:
           GATE_TOKEN: ${{ steps.app.outputs.token }}
           GATE_TIER: ${{ needs.tier.outputs.gate_tier }}
           GATE_HEAD_SHA: ${{ needs.tier.outputs.head_sha }}
+          GATE_POLICY_SHA: ${{ needs.tier.outputs.policy_sha }}
         run: node scripts/gate-post.ts tier
