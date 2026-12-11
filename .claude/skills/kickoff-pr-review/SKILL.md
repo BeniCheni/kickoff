@@ -394,14 +394,21 @@ parentheses. Rows are renumbered, so cite the file with the row. See §9 for pro
    commit, push the tag, pull `main`; typecheck, test and build must be green there. The block
    `elenchus handoff` prints (step 8) does each of those, and makes the same annotated tag
    through `gh api`.
-6. If `sync.yml` changed, the builder and Beni watch the first scheduled run after landing and
+6. If `sync.yml` changed, the builder and Beni watch the scheduled runs after landing and
    report what the merge box does.
-   Since v0.4.0 every successful run opens a snapshot PR — `npm run sync <stamp>` when the
-   report changed (with a `docs/sync-digest.md` entry), `sync: verified unchanged — <stamp>`
-   when it did not — which merges once `verify` is green, after which the run requests a
-   Pages deploy. Observe one of each, and keep "merged", "deployment requested" and "deployed"
-   apart. Count runs with `gh run list --workflow=sync.yml` when you write this up, never carry
-   a number from a document. Test the merge box itself; the first theory shipped was wrong.
+   Not every green run publishes: a quiet check inside 20 hours fetches, opens no PR and ends
+   after the `sync` job ([`.claude/rules/sync.md`](../../rules/sync.md)), so it shows nothing
+   about the merge. A run that publishes opens or updates the snapshot PR — `npm run sync
+   <stamp>` when the report changed (with a `docs/sync-digest.md` entry), `sync: verified
+   unchanged — <stamp>` when it did not — and posts `kickoff/360` on its commit. The PR merges
+   once `verify` is green, after which the run requests a Pages deploy. Observe two publishing
+   runs, one of each title where the schedule gives both. For each, record on the head that
+   merged both results `main` requires and who gave them: the `verify` check run and its App
+   (`gh api repos/BeniCheni/kickoff/commits/<head>/check-runs`), and the `kickoff/360` status
+   and its creator (`gh api repos/BeniCheni/kickoff/commits/<head>/statuses`). Keep "merged",
+   "deployment requested" and "deployed" apart. Count runs with
+   `gh run list --workflow=sync.yml` when you write this up, never carry a number from a
+   document. Test the merge box itself; the first theory shipped was wrong.
 7. **Record the landing.** The person who merges reports the squash SHA, tree check and any
    release tag. A Tier 2 reviewer can add the receipt to the existing PR comment.
 8. **The handoff block.** End every Tier 3 Pass 2.5 brief with one fenced, paste-ready block.
@@ -419,12 +426,18 @@ parentheses. Rows are renumbered, so cite the file with the row. See §9 for pro
    ```
 
    `handoff` needs a valid record for every pass, a clean `check`, the head at the last
-   recorded `output_sha`, a version that moved and a changelog section for it, so it cannot
-   run before Pass 3. Its block merges with the head pinned, creates the annotated tag
-   `vX.Y.Z` with the message `vX.Y.Z — <subject>` on the merge commit, pulls `main` and runs
-   every command of `ci.yml`'s `verify` job. Give `--subject`: without it the subject is the
-   changelog section's first sentence, and the tags `v0.6.0`, `v0.6.1` and `v0.6.2` each carry
-   a shorter subject that Beni wrote.
+   recorded `output_sha` and a version that moved, so it cannot run before Pass 3. Its block
+   merges with the head pinned, creates the annotated tag `vX.Y.Z` with the message
+   `vX.Y.Z — <subject>` on the merge commit, pulls `main` and runs every command of `ci.yml`'s
+   `verify` job. Give `--subject`: without it the subject is the changelog section's first
+   sentence, and the tags `v0.6.0`, `v0.6.1` and `v0.6.2` each carry a shorter subject that
+   Beni wrote. Given a subject, `handoff` never opens `CHANGELOG.md`, so it does not check
+   that the release has a section there. That check is Pass 2.5's, with the other version
+   places, and its brief shows the one line this prints at the reviewed head:
+
+   ```bash
+   git show <head>:CHANGELOG.md | grep -n '^## \[X\.Y\.Z\] — '
+   ```
    The squash body it writes is one line per pass, with the seat's runtime, model and effort,
    and both trailers. It makes no tree check and knows nothing of the `/` menu. So for a
    release the Pass 2.5 brief still ends with one block, which holds the `handoff` command
@@ -642,10 +655,13 @@ stop and ask Beni. Never edit a posted comment. `check` counts from the comments
 rejected as invalid, and a pass with three of them and no valid record goes to Beni. Name any
 `UNVERIFIED` line in the chat report.
 
-**The gate on `main`.** `main` requires two checks on a PR's head: `verify`, and the status
+**The gate on `main`.** `main` holds a PR's head to two checks: `verify`, and the status
 `kickoff/360` from the GitHub App whose id is `gate.app_id` in `.elenchus.json`. A ruleset
 holds the status to that App, so a status of the same name from any other token does not
-count. No seat posts it, on any tier.
+count. No seat posts it, on any tier. The second check holds only while that ruleset is
+active: Beni applies it and can disable it, and while it is off `main` requires `verify`
+alone. A seat that reports what `main` requires reads it
+(`gh api repos/BeniCheni/kickoff/rules/branches/main`) and does not assume it.
 
 - **Tier 3: Beni runs `authorize`, never a seat.** Pass 3 ends with it. Once the PM seat has
   posted Beni's record and `status` and `check` are clean, Beni runs the dry run, reads its

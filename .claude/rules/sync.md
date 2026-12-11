@@ -63,8 +63,9 @@ stays green; it opens no PR. The workflow never pushes straight to `main`.
 **The workflow is three jobs, and it posts its own gate.** `sync` fetches, verifies, pushes
 `sync/scheduled` and opens or updates the PR. For a run that publishes, `gate_status` then
 posts the status `kickoff/360` on the pushed commit, and `land` arms the merge and waits for
-it. `main` requires that status from the gate's GitHub App as well as `verify`
-([AGENTS.md](../../AGENTS.md#the-gate-on-main)); a sync PR is Tier 0, so no seat reads it and
+it. While the gate's ruleset is active, `main` requires that status from the gate's GitHub
+App as well as `verify` ([AGENTS.md](../../AGENTS.md#the-gate-on-main)), and the workflow
+posts it whether the ruleset is active or not; a sync PR is Tier 0, so no seat reads it and
 the workflow vouches for its own commit. Before it posts, `scripts/gate-post.ts` reads the
 commit back from GitHub and checks it twice, against its parent and in the comparison with
 `main`'s tip: the commit must be the one commit its branch is ahead of `main`, on a parent
@@ -77,9 +78,10 @@ applies either way (Beni, 10 Dec 2026). Any other path, a commit of any other sh
 failed read posts nothing: `gate_status` fails, `land` is skipped, the PR stays open without
 the status, and the run ends red as MERGE UNCONFIRMED with the reason.
 
-`gate_status` is the only job that names the `kickoff-360` environment, which holds the
-App's id as a variable and its private key as a secret, and whose branch policy admits
-`main` only. One step reads both and mints a token that can write commit statuses on this
+`gate_status` is the only job of this workflow that names the `kickoff-360` environment.
+The environment holds the App's id as a variable and its private key as a secret, and its
+branch policy admits `main` only; `tier.yml`'s `gate` job is the one other job that names
+it. One step reads both and mints a token that can write commit statuses on this
 repository and nothing else; the job's own `GITHUB_TOKEN` is read-only, and the job records
 no deployment. A dry run, a dispatch from a feature branch and a quiet check inside 20 hours
 end after `sync`, so they read neither the environment nor its key.

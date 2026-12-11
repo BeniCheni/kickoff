@@ -65,10 +65,14 @@ can lower it.
 
 ### The gate on `main`
 
-`main` requires two checks on a PR's head: `verify`, and the status `kickoff/360` from the
-GitHub App that [`.elenchus.json`](.elenchus.json) names. Any write token can post a status
-of that name, and none but the App's counts, so no seat can post one that counts. Who does
-depends on the tier:
+`main` holds a PR's head to two checks, each through its own ruleset: `verify`, and the
+status `kickoff/360` from the GitHub App that [`.elenchus.json`](.elenchus.json) names. The
+second holds only while its ruleset is active. Beni applies that ruleset and can disable it,
+which is the rollback, and while it is off `main` requires `verify` alone and nothing in
+this section stops a merge. `gh api repos/BeniCheni/kickoff/rules/branches/main` lists what
+`main` requires now. Any token that may write commit statuses can post a status of that
+name, and none but the App's counts, so no seat can post one that counts. Who does depends
+on the tier:
 
 - **Tier 0.** `sync.yml` posts it on the commit it pushed, after `scripts/gate-post.ts` has
   read that commit back and found it the one commit its branch is ahead of `main`, changing

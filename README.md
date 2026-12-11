@@ -319,7 +319,7 @@ whistle it prints where the clip went, so a fallback can't pass for the real thi
 | `packages/` | `@kickoff/catalog` (the public row contract) and `@kickoff/demo` (the sample layer) |
 | Supabase · R2 | Postgres with pgvector for the catalog and its CLIP vectors · Cloudflare R2 for video and thumbnails |
 
-The delivery pipeline is boring on purpose: `verify` is the one required check, and every
+The delivery pipeline is boring on purpose: `verify` is the one CI check `main` requires, and every
 Vercel deployment is smoke-tested against its own commit and snapshot. The step-by-step setup is
 in [`web/README.md`](web/README.md) and [`studio/README.md`](studio/README.md).
 
@@ -358,9 +358,11 @@ merges only on “Mergeable now” with `verify` green at the tip.
 
 [AGENTS.md](AGENTS.md#review-tiers) lists the Tier 3 paths. Beni merges and tags every release.
 
-**The gate on `main`.** Nothing merges into `main` on `verify` alone. A ruleset also requires
-the status `kickoff/360` on the PR's head, and counts it only from one GitHub App, so no
-agent's token can post one that counts. For a Tier 3 PR, Beni posts it with
+**The gate on `main`.** While the gate's ruleset is active, nothing merges into `main` on
+`verify` alone. That ruleset requires the status `kickoff/360` on the PR's head, and counts
+it only from one GitHub App, so no agent's token can post one that counts. Beni applies the
+ruleset and can disable it; `gh api repos/BeniCheni/kickoff/rules/branches/main` lists what
+`main` requires now. For a Tier 3 PR, Beni posts the status with
 [elenchus](tools/elenchus/README.md)'s `authorize`, which first checks that every pass of the
 360 left a valid record, that `verify` is green and that the head has not moved past what the
 review read. The scheduled sync posts its own, after reading its commit back and finding

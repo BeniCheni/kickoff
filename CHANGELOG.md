@@ -12,7 +12,8 @@ releases.
 
 - **A second required check on `main`: `kickoff/360`.** `.elenchus.json` names the gate: the
   status's context, the GitHub App that must post it, `verify` as the check it waits for, and
-  the changes a reviewed head may take without a re-read. For a Tier 3 pull request Beni posts
+  the changes a reviewed head may take without a re-read. GitHub enforces it through a
+  ruleset that Beni applies and can disable. For a Tier 3 pull request Beni posts
   it with `elenchus authorize`, which reads the six passes' records first. The scheduled sync
   posts its own, after `scripts/gate-post.ts` has read the commit back and found only the four
   generated files the workflow stages; any other path posts nothing and fails the run as
@@ -32,7 +33,8 @@ releases.
   red run's half for all three.
 - **The Tier 3 list gains the review gate:** `.elenchus.json`, `tools/elenchus/**`,
   `scripts/gate-post.ts` and its test.
-- **`SECURITY.md` names the two secrets GitHub Actions holds.** It said there were none; the
+- **`SECURITY.md` names the two secrets GitHub Actions holds** and the three workflows that
+  read them, and the two credentials Beni's Keychain holds. It said there were none; the
   Vercel preview smoke's bypass secret predates this entry.
 
 ## [0.6.2] — 2026-12-09
