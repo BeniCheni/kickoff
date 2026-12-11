@@ -52,8 +52,10 @@ export function FixtureRow({ fixture, lens = 'ledger', hot, stale, next, nowUtcI
       </div>
       <div className="fixture-meta" data-voice="muted">
         {poster && <span className="fixture-outcome">{result}{pill}</span>}
-        <span className="fixture-competition"><i aria-hidden="true" style={{ backgroundColor: comp.color }} />{comp.name}{(fixture.venue || timed) && ' · '}</span>
-        {fixture.venue && <span>{fixture.venue}{timed && ' · '}</span>}
+        {/* Each separator stays with the unit before it, in its own span, so the one-line row
+            at 1280 px can drop the one before the stadium clock, which sits in its own column. */}
+        <span className="fixture-competition"><i aria-hidden="true" style={{ backgroundColor: comp.color }} />{comp.name}{(fixture.venue || timed) && <span className="meta-sep"> · </span>}</span>
+        {fixture.venue && <span>{fixture.venue}{timed && <span className="meta-sep"> · </span>}</span>}
         {timed && <span><span className="stadium-clock" data-voice={times.local ? 'muted' : 'amber'}>
           {times.local ? `${times.local.clock24} local` : 'local time not known'}
         </span></span>}

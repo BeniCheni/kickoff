@@ -79,3 +79,15 @@ it.each(['poster', 'ledger'] as const)('%s keeps each metadata separator with it
   view.rerender(<FixtureRow lens={lens} fixture={{ ...fixture, venue: undefined, timeConfidence: 'tbd' }} />)
   expect(units()).toEqual(['La Liga'])
 })
+
+it.each(['poster', 'ledger'] as const)('%s sets each separator in its own element inside its unit, for the one-line row', lens => {
+  // From 1280 px a Poster row drops the separator before the stadium clock, which sits in its
+  // own column there (G6-2); its text stays with its unit everywhere.
+  const fixture = edgeFixture()
+  const view = render(<FixtureRow lens={lens} fixture={fixture} />)
+  const seps = () => [...view.container.querySelectorAll('.fixture-meta > span > .meta-sep')]
+  expect(seps().map(sep => [sep.parentElement!.textContent, sep.textContent])).toEqual([['La Liga · ', ' · '], ['Ramón Sánchez-Pizjuán · ', ' · ']])
+  expect(seps()[1]!.parentElement!.nextElementSibling!.querySelector('.stadium-clock')).not.toBeNull()
+  view.rerender(<FixtureRow lens={lens} fixture={{ ...fixture, venue: undefined }} />)
+  expect(seps().map(sep => sep.parentElement!.className)).toEqual(['fixture-competition'])
+})

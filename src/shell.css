@@ -2275,6 +2275,71 @@ html { --safe-top: env(safe-area-inset-top, 0px); }
     background: linear-gradient(var(--fb-cover-black), rgb(10 10 12 / 0)); }
 }
 
+/*
+ * Below the wall at desktop (G6a, rulings G6-1 and G6-2): from 1280 px the Poster's contents
+ * are one column of 960, in every week, whether the wall or the Rack hangs above them. A Part
+ * has a 200 px plate with a 56 px day word, and 48 px stand between Parts. Each of its rows is
+ * one line, 48 px tall with its rule: the names and their leader in 340, the result, the
+ * competition and the venue in 348, the Brooklyn clock and the stadium clock in 240, 16
+ * between. Only a long venue gives way, to an ellipsis; the names and the clocks never do, and
+ * their column grows instead. A row whose kickoff the league has not set keeps its line under
+ * it, across the row. The opened book, the Ledger, the Table and Moments are untouched.
+ *
+ * The clocks' column is measured in the stadium clock's own face: the row is set in it, so
+ * 11ch is "18:30 local" and 20ch "local time not known", whatever mono face has loaded.
+ */
+@media (min-width: 1280px) {
+  .page-measure[data-measure='poster'][data-ground='pulp'] { --fb-measure: 960px; }
+  /* The stale-data banner sits over the wall or the Rack, not in the column: it keeps 640. */
+  .page-measure[data-measure='poster'][data-ground='pulp'] [data-moments-background='route'] > .staleness { max-width: 640px; margin-inline: auto; }
+  .poster-week .poster-part:not(:first-child) { margin-top: 48px; }
+  .poster-week .part-plate { height: 200px; padding: 0 24px 22px; }
+  .poster-week .part-plate h2 { margin-top: 2px; font-size: 56px; }
+  .poster-week .fixture-poster {
+    display: grid; align-items: center; column-gap: 0;
+    grid-template-columns: auto 16px auto auto minmax(0, 1fr) 16px minmax(max-content, calc(230px - 11ch)) 10px 11ch;
+    grid-template-rows: 47px;
+    padding: 0;
+    font: 400 15px/1.4 var(--fb-mono);
+  }
+  .poster-week .fixture-poster:has(.stadium-clock[data-voice='amber']) {
+    grid-template-columns: auto 16px auto auto minmax(0, 1fr) 16px minmax(max-content, calc(230px - 20ch)) 10px 20ch;
+  }
+  .poster-week .fixture-poster :is(.fixture-first, .fixture-meta) { display: contents; }
+  .poster-week .fixture-poster .fixture-names {
+    grid-area: 1 / 1; display: flex; align-items: baseline; min-width: 340px;
+    white-space: nowrap; overflow-wrap: normal;
+  }
+  /* The leader, drawn after the names so the two share the names' column. */
+  .poster-week .fixture-poster .fixture-leader { display: none; }
+  .poster-week .fixture-poster .fixture-names:has(+ .fixture-leader)::after {
+    content: ''; flex: 1 0 16px; align-self: flex-end; margin: 0 0 5px 8px;
+    border-bottom: 1px dotted var(--fb-pulp-muted);
+  }
+  .poster-week .fixture-poster .fixture-outcome { grid-area: 1 / 3; margin-right: 6px; }
+  .poster-week .fixture-poster .fixture-competition {
+    grid-area: 1 / 4; display: flex; align-items: center; gap: 6px;
+    font: 600 12px/1 var(--fb-label); letter-spacing: .1em; text-transform: uppercase; color: var(--fb-pulp-ink);
+  }
+  .poster-week .fixture-poster .fixture-competition i { margin: 0; }
+  .poster-week .fixture-poster .meta-sep { font: 400 15px/1 var(--fb-book); letter-spacing: 0; color: var(--fb-pulp-muted); }
+  .poster-week .fixture-poster .fixture-competition + span:not(:has(.stadium-clock)) {
+    grid-area: 1 / 5; min-width: 0; margin-left: 4px; overflow: hidden; text-overflow: ellipsis;
+    font: 400 15px/1.5 var(--fb-book);
+  }
+  /* The stadium clock has its own column, so the separator before it goes. */
+  .poster-week .fixture-poster .fixture-meta > span:has(+ span > .stadium-clock) .meta-sep { display: none; }
+  .poster-week .fixture-poster .fixture-clock { grid-area: 1 / 7; justify-self: end; margin: 0; }
+  .poster-week .fixture-poster:not(:has(.stadium-clock)) .fixture-clock { grid-column: 7 / -1; }
+  .poster-week .fixture-poster .fixture-meta > span:has(> .stadium-clock) { grid-area: 1 / 9; justify-self: end; }
+  .poster-week .fixture-poster :is(.fixture-unset, .fixture-note) { grid-column: 1 / -1; margin: -8px 0 0; padding-bottom: 9px; }
+  /* The shelf: one row of eight spines across the column, 48 px under the last Part. */
+  .page-measure[data-measure='poster'][data-ground='pulp'] .book-shelf { margin-block: 48px 28px; padding: 12px 18px 18px; }
+  .page-measure[data-measure='poster'][data-ground='pulp'] .book-shelf h2 { padding: 0 0 12px; }
+  .page-measure[data-measure='poster'][data-ground='pulp'] .shelf-spines { gap: 10px; }
+  .page-measure[data-measure='poster'][data-ground='pulp'] .shelf-note { padding-inline: 0; }
+}
+
 /* Online Poster decoration begins. */
 .poster-ornament { position: absolute; inset: 0 0 auto; width: 100%; pointer-events: none; }
 .book-shelf:has(> .poster-ornament) { position: relative; }
