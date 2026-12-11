@@ -4,10 +4,25 @@ Short, because there is little to secure — and that is by design.
 
 ## What this repo holds
 
-- **No secrets.** The data source is ESPN's public scoreboard and standings API: no key, no
-  account, no token. The GitHub workflows run on the default `GITHUB_TOKEN` with the
-  permissions each one declares at the top of its file; there are no repository secrets and
-  no personal access tokens. If you ever find one, that is a bug — report it.
+- **Two secrets, both in GitHub Actions, and no personal access token.** The data source is
+  ESPN's public scoreboard and standings API: no key, no account, no token. The GitHub
+  workflows run on the default `GITHUB_TOKEN` with the permissions each one declares, and two
+  of them also read one secret each. If you ever find a third, that is a bug — report it.
+  - `preview-smoke.yml` reads the repository secret `VERCEL_AUTOMATION_BYPASS_SECRET` to reach
+    a protected Vercel preview ([`web/README.md`](web/README.md)).
+  - The `kickoff-360` environment holds the private key of the GitHub App that posts the
+    `kickoff/360` status `main` requires, with the App's id beside it as a variable. Its
+    branch policy admits `main` only, so a run whose ref is any other branch reads neither.
+    Two jobs name the environment: `gate_status` in `sync.yml`, for the scheduled sync's own
+    commit, and `gate` in `tier.yml`, for a same-repo pull request the workflow computes as
+    Tier 1 or Tier 2. `tier.yml` runs on `pull_request_target`, so its ref is `main` and it
+    runs `main`'s code, never the pull request's; a fork's pull request gets no status. In
+    each job one step reads the key and mints a token that can write commit statuses on this
+    repository and nothing else, and neither job records a deployment.
+  - A Tier 3 pull request gets that status from Beni, not from a workflow: `elenchus
+    authorize` signs with the App's key from the macOS Keychain of the person who runs it.
+    The token the review seats work on is kept the same way, and it cannot write a commit
+    status. Neither is in this repo or in Actions.
 - **No auth, no users, no PII.** The app is a static bundle. It stores two theme preferences
   in `localStorage` and nothing else; nothing is sent anywhere.
 - **No payment, no PCI scope.** The betting that started this project happens elsewhere, on

@@ -348,15 +348,27 @@ in the PR body. Any reviewer can raise the tier. Only Beni can lower it.
 
 | Tier | Changes | Review and merge |
 |---|---|---|
-| 0 · Generated | Scheduled sync PRs as described above | The workflow merges after `verify` passes. |
-| 1 · Docs | Prose in `docs/` or this README, outside Tier 3 | One cold read by the other vendor, then Beni merges. A planned automated read will run only on branches in this repo. |
-| 2 · Code | App or tooling code, and anything no other tier covers | One report-only cold read by the other vendor. The builder fixes findings. |
-| 3 · Sensitive | Data honesty, sync, workflows, schema, clocks, standing agent instructions, releases and numbering | The six-pass 360, with the merge on Beni's word. |
+| 0 · Generated | Scheduled sync PRs as described above | The workflow posts the gate on its own commit and merges after `verify` passes. |
+| 1 · Docs | Prose in `docs/` or this README, outside Tier 3 | One cold read by the other vendor, then Beni merges. The `tier` workflow posts the gate. A planned automated read will run only on branches in this repo. |
+| 2 · Code | App or tooling code, and anything no other tier covers | One report-only cold read by the other vendor. The builder fixes findings. The `tier` workflow posts the gate. |
+| 3 · Sensitive | Data honesty, sync, workflows, schema, clocks, the review gate, standing agent instructions, releases and numbering | The six-pass 360, with the merge on Beni's word. Beni posts the gate. |
 
 The Tier 2 reviewer runs `/kickoff-pr-review`, re-reads each round (at most two, as below), and
 merges only on “Mergeable now” with `verify` green at the tip.
 
 [AGENTS.md](AGENTS.md#review-tiers) lists the Tier 3 paths. Beni merges and tags every release.
+
+**The gate on `main`.** Nothing merges into `main` on `verify` alone. A ruleset also requires
+the status `kickoff/360` on the PR's head, and counts it only from one GitHub App, so no
+agent's token can post it. For a Tier 3 PR, Beni posts it with
+[elenchus](tools/elenchus/README.md)'s `authorize`, which first checks that every pass of the
+360 left a valid record, that `verify` is green and that the head has not moved past what the
+review read. The scheduled sync posts its own, after reading its commit back and finding
+nothing in it but the four generated files it stages. For Tiers 1 and 2 the `tier` workflow
+posts it from the computed tier, on the head it classified, for PRs from branches in this
+repo; a fork's PR gets none. The App's key lives in two places: Beni's Keychain, and a GitHub
+Actions environment, `kickoff-360`, that only runs on `main` can read
+([SECURITY.md](SECURITY.md)).
 
 **Tier 3 gets the six-pass 360.**
 

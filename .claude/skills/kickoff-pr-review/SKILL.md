@@ -341,7 +341,10 @@ parentheses. Rows are renumbered, so cite the file with the row. See §9 for pro
    If the summary is unavailable, record that and classify the diff against `AGENTS.md`. If
    `vercel-smoke` is absent, check the Vercel result and the Ignored Build Step
    ([`web/README.md`](../../../web/README.md), [`web/vercel.json`](../../../web/vercel.json))
-   before calling it a gap (#370, #382).
+   before calling it a gap (#370, #382). `kickoff/360` is the other check `main` requires
+   (§10, "The gate on `main`"). On a Tier 1 or Tier 2 PR into `main` the `tier` workflow's
+   `gate` job posts it on the head it classified, and its summary says what it did. On Tier 3
+   it is absent until Beni authorizes, and its absence before then is not a finding.
 2. **Post one PR comment per pass**, using [pr-comment.md](pr-comment.md). Give the verdict,
    the findings in their two groups (against the spec, then against the standards) with
    smallest changes, unreproducible leads, the checks and matrix as run, precedence and
@@ -359,13 +362,16 @@ parentheses. Rows are renumbered, so cite the file with the row. See §9 for pro
    fresh session in a worktree of `main` after the merge. Type the command and confirm it
    appears in the `/` menu.
 4. **Apply the tier's merge authority.**
-   - **Tier 0:** Leave the merge to the sync workflow.
+   - **Tier 0:** Leave the merge to the sync workflow. It posts `kickoff/360` on its own commit
+     before it arms the merge.
    - **Tier 1:** The cold reviewer stops at the report. Beni merges.
    - **Tier 2:** The reviewer re-reads each builder fix round, at most two ("Choose the tier").
      Merge only on **Mergeable now**, every gate clause met, `verify` green at the reviewed tip,
      and no `--no-merge` flag. Re-read if the tip moved. Every release goes to Tier 3.
    - **Tier 3:** Pass 2.5 always hands off the scored gate and block in step 8. Beni adjudicates
-     and gives the word to merge. Beni merges and tags releases.
+     and gives the word to merge. After Pass 3's record he posts `kickoff/360` with
+     `elenchus authorize` (§10, "The gate on `main`"); no seat runs it. Beni merges and tags
+     releases.
 
    For every squash, record the base SHA, compute the expected tree with
    `git merge-tree --write-tree <base> <head>`, and pin the reviewed full head SHA with
@@ -385,7 +391,9 @@ parentheses. Rows are renumbered, so cite the file with the row. See §9 for pro
    **Beni merges and tags every release.** The tag record says so — `v0.2.2` and `v0.2.3` are
    his; `v0.2.0` and `v0.2.1`, before this skill existed, were Claude's — and this line makes it
    the rule rather than a habit: `git tag -a vX.Y.Z -m "vX.Y.Z — <subject>"` on the squash
-   commit, push the tag, pull `main`; typecheck, test and build must be green there.
+   commit, push the tag, pull `main`; typecheck, test and build must be green there. The block
+   `elenchus handoff` prints (step 8) does each of those, and makes the same annotated tag
+   through `gh api`.
 6. If `sync.yml` changed, the builder and Beni watch the first scheduled run after landing and
    report what the merge box does.
    Since v0.4.0 every successful run opens a snapshot PR — `npm run sync <stamp>` when the
@@ -402,6 +410,28 @@ parentheses. Rows are renumbered, so cite the file with the row. See §9 for pro
    (`npm run typecheck`, `npm test`, `npm run build`). For a release, include
    `git tag -a vX.Y.Z -m "vX.Y.Z — <subject>"` with the subject filled in and
    `git push origin vX.Y.Z`. Include the human `/` menu checks from step 3 when they apply.
+
+   **A release takes its merge and tag from `elenchus handoff`.** After Pass 3's record and his
+   `authorize`, Beni prints the block and runs it in his checkout of `main`:
+
+   ```bash
+   tools/elenchus/node_modules/.bin/elenchus handoff 'BeniCheni/kickoff#<N>' --subject '<subject>'
+   ```
+
+   `handoff` needs a valid record for every pass, a clean `check`, the head at the last
+   recorded `output_sha`, a version that moved and a changelog section for it, so it cannot
+   run before Pass 3. Its block merges with the head pinned, creates the annotated tag
+   `vX.Y.Z` with the message `vX.Y.Z — <subject>` on the merge commit, pulls `main` and runs
+   every command of `ci.yml`'s `verify` job. Give `--subject`: without it the subject is the
+   changelog section's first sentence, and the tags `v0.6.0`, `v0.6.1` and `v0.6.2` each carry
+   a shorter subject that Beni wrote.
+   The squash body it writes is one line per pass, with the seat's runtime, model and effort,
+   and both trailers. It makes no tree check and knows nothing of the `/` menu. So for a
+   release the Pass 2.5 brief still ends with one block, which holds the `handoff` command
+   with the subject filled in, the tree check from step 4 and any `/` menu checks, and leaves
+   the merge, the tag and the green commands to the block `handoff` prints. A Tier 3 PR that
+   is not a release keeps the whole block by hand: `handoff` refuses a PR whose version did
+   not change.
 
 ## 8. Sealed appendix
 
@@ -612,6 +642,54 @@ stop and ask Beni. Never edit a posted comment. `check` counts from the comments
 rejected as invalid, and a pass with three of them and no valid record goes to Beni. Name any
 `UNVERIFIED` line in the chat report.
 
+**The gate on `main`.** `main` requires two checks on a PR's head: `verify`, and the status
+`kickoff/360` from the GitHub App whose id is `gate.app_id` in `.elenchus.json`. A ruleset
+holds the status to that App, so a status of the same name from any other token does not
+count. No seat posts it, on any tier.
+
+- **Tier 3: Beni runs `authorize`, never a seat.** Pass 3 ends with it. Once the PM seat has
+  posted Beni's record and `status` and `check` are clean, Beni runs the dry run, reads its
+  `record:` lines, one for each standing record with the login that posted it, and then runs
+  it for real:
+
+  ```bash
+  tools/elenchus/node_modules/.bin/elenchus authorize 'BeniCheni/kickoff#<N>' --dry-run
+  tools/elenchus/node_modules/.bin/elenchus authorize 'BeniCheni/kickoff#<N>' --app-keychain-service <the App key's Keychain item>
+  ```
+
+  The dry run prints the decision and reads no key. The real run reads the App's key from
+  Beni's Keychain, which asks him each time, and posts on the head it evaluated.
+  `authorize` reads `.elenchus.json` from `main`'s tip, never from the PR. It refuses while
+  any pass lacks a valid record or `check` fails, while a record leaves its model unreported
+  (`gate.blocking_unverified`), while `verify` is not green from GitHub Actions' own App at
+  that head, and when the head moved after the last record in a way `gate.allowed_changes`
+  does not admit. That list admits, without a re-read: a commit that changes only
+  `CHANGELOG.md`, a `README.md`, the root `CLAUDE.md` or files under `docs/`; a commit that
+  changes only the version in `package.json` and `package-lock.json` and the same version
+  string in test files; and a merge of `main` in which no path changed on both sides in
+  different ways. Any other commit needs Pass 2.5's re-read at the new head, and Beni
+  authorizes again: a status rests on one commit, so a head that moves carries none.
+- **Seats: Beni starts each one with `prep`.** For a Tier 3 pass he runs
+
+  ```bash
+  tools/elenchus/node_modules/.bin/elenchus prep 'BeniCheni/kickoff#<N>' <pass> --seat-keychain-service kickoff-seat-token --runtime <vendor> --model <id> --effort <word> --confirmed-by Beni
+  ```
+
+  with the route the README's seats table gives for that pass, and starts the seat with the
+  line it prints. `prep` refuses when an earlier pass has no record, when the head is not the
+  one the pass should read, and for a fork. It prepares the seat's clone at that commit with
+  the four installs `.elenchus.json` lists, a stamp of the route and a coverage manifest.
+  The seat's `gh` and `git` run on the token in the Keychain item `kickoff-seat-token`: it
+  can read and write contents and pull requests in this repository and cannot write a commit
+  status, so a seat can post its record and cannot post the gate. A seat never runs `prep`,
+  `authorize` or `handoff`, and never reads the Keychain.
+- **Tier 1 and Tier 2: the `tier` workflow posts it.** For a same-repo PR into `main` that it
+  computes as Tier 1 or Tier 2, the workflow's `gate` job posts `kickoff/360` on the head
+  whose file list it classified. It reads no label. A fork PR and a PR into any other branch
+  get no status, and neither does a PR retargeted to `main` until its next push.
+- **Tier 0: the sync posts it** on its own commit, after its data-only path check
+  ([`.claude/rules/sync.md`](../../rules/sync.md)).
+
 **Tier 1 and Tier 2 reads post no record.** `.elenchus.json` describes the six passes of the
-360, so `check` would fail a lone cold-read record for the passes it skipped, and what those
-tiers record waits for the design of elenchus's gate on `main` (Beni, 5 Dec 2026).
+360, so `check` would fail a lone cold-read record for the passes it skipped. The `tier`
+workflow posts their gate from the computed tier alone, and they still post no record.

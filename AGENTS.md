@@ -43,8 +43,8 @@ Since 29 Nov 2026, Claude builds by default. Beni can route a build to Codex. Se
 and the limit of two fix rounds.
 
 - **Tier 0 · Generated.** A PR the scheduled sync workflow opens from `sync/scheduled`,
-  containing only `src/data/**` and `docs/sync-digest.md`, takes Tier 0. The workflow merges
-  after `verify` passes.
+  containing only `src/data/**` and `docs/sync-digest.md`, takes Tier 0. The workflow posts
+  `kickoff/360` on its own commit and merges after `verify` passes.
 - **Tier 1 · Docs.** Prose in `docs/` or `README.md` outside Tier 3. The other vendor reads it
   cold, then Beni merges. A planned automated read will run only on same-repo branches.
 - **Tier 2 · Code.** App or tooling code outside Tier 3. The other vendor runs one report-only
@@ -63,6 +63,26 @@ PRs, never lowers the tier, and preserves manual tier-label changes. The builder
 the tier and the file that sets it in the PR body. Any reviewer can raise the tier. Only Beni
 can lower it.
 
+### The gate on `main`
+
+`main` requires two checks on a PR's head: `verify`, and the status `kickoff/360` from the
+GitHub App that [`.elenchus.json`](.elenchus.json) names. No seat can post that status. Who
+does depends on the tier:
+
+- **Tier 0.** `sync.yml` posts it on the commit it pushed, after `scripts/gate-post.ts` has
+  read that commit back and found it one commit on top of `main`'s tip that changes only the
+  four files the workflow stages. Any other path, or a failed read, posts nothing and fails
+  the run.
+- **Tiers 1 and 2.** The `tier` workflow posts it for a same-repo PR into `main`, on the head
+  whose file list it classified. It goes by the computed tier and reads no label, so raising a
+  label does not withhold the status: a reviewer who raises a PR to Tier 3 tells Beni. A fork
+  PR, and a PR into any other branch, gets none.
+- **Tier 3.** Beni posts it with `elenchus authorize` after Pass 3's record
+  ([`/kickoff-pr-review`](.claude/skills/kickoff-pr-review/SKILL.md#10-seat-records--tier-3-only)).
+  No workflow posts it for a Tier 3 PR.
+
+A status rests on a commit. A head that moves needs its own.
+
 ### Tier 3 paths
 
 Each entry is anchored at the repository root, so a bare name names only the root file.
@@ -74,6 +94,8 @@ Each entry is anchored at the repository root, so a bare name names only the roo
 - **Verification gates:** `vite.config.ts`, `web/vitest.config.ts`, `web/src-allowlist.mjs`,
   `scripts/scan-offline-bundle.ts`, `scripts/vercel-smoke.mjs`, `web/scripts/check-client.mjs`,
   `web/scripts/check-css.mjs`, `scripts/tier.ts`, `tests/tier.test.ts`, `tests/fixtures/tier/**`.
+- **Review gate:** `.elenchus.json`, `tools/elenchus/**`, `scripts/gate-post.ts`,
+  `tests/gatePost.test.ts`.
 - **Fixture schema, clocks and data rules:** `docs/HONESTY.md`, `src/lib/schema.ts`,
   `src/lib/time.ts`, `src/lib/clock.ts`, `src/lib/useNow.ts`, `src/lib/RequestClock.tsx`,
   `src/lib/competitions.ts`, `src/lib/matchdays.ts`, `src/lib/fixtures.ts`,

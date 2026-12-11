@@ -8,6 +8,33 @@ releases.
 
 ## [Unreleased]
 
+### Added
+
+- **A second required check on `main`: `kickoff/360`.** `.elenchus.json` names the gate: the
+  status's context, the GitHub App that must post it, `verify` as the check it waits for, and
+  the changes a reviewed head may take without a re-read. For a Tier 3 pull request Beni posts
+  it with `elenchus authorize`, which reads the six passes' records first. The scheduled sync
+  posts its own, after `scripts/gate-post.ts` has read the commit back and found only the four
+  generated files the workflow stages; any other path posts nothing and fails the run as
+  MERGE UNCONFIRMED. The `tier` workflow posts it for a same-repo Tier 1 or Tier 2 pull
+  request into `main`, on the head it classified. The App's key for the two workflows is in
+  the `kickoff-360` environment, which only runs on `main` can read
+  ([SECURITY.md](SECURITY.md)).
+
+### Changed
+
+- **The elenchus pin moves to `7291b4d`,** the commit that carries the gate.
+  `.elenchus.json` requires coverage on Passes 1 and 2.5 and every finding id in every
+  later record, and gains what `prep` and `handoff` read. A release's merge and tag come from
+  the block `elenchus handoff` prints.
+- **`sync.yml` is three jobs:** `sync`, then `gate_status` and `land` for a run that publishes.
+  A dry run and a quiet check end after the first. `scripts/classify-sync-failure.sh` names a
+  red run's half for all three.
+- **The Tier 3 list gains the review gate:** `.elenchus.json`, `tools/elenchus/**`,
+  `scripts/gate-post.ts` and its test.
+- **`SECURITY.md` names the two secrets GitHub Actions holds.** It said there were none; the
+  Vercel preview smoke's bypass secret predates this entry.
+
 ## [0.6.2] — 2026-12-09
 
 The second edition's fix pack: the Rack loops, turns sooner, has its own Pause and answers a mouse and a keyboard, and no text on Fixtures or the Table is set under 12 px.

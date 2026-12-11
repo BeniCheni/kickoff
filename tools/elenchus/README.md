@@ -76,7 +76,9 @@ commit.
   packages elenchus runs on are in this folder's lockfile with their integrity values; the ones
   npm installs to build it are not.
 - **No CI job installs this folder.** No workflow runs elenchus, and `verify` does not need
-  it.
+  it. The two workflows that post `kickoff/360` run
+  [`scripts/gate-post.ts`](../../scripts/gate-post.ts), which reads `gate.context` from
+  `.elenchus.json` and uses nothing in this folder.
 - **Seats run only `status` and `check`.** `.elenchus.json` also carries what `prep`,
   `authorize` and `handoff` read: `gate`, `forbidden`, `installs` and `handoff`. Those three
   are Beni's to run. `prep` and `authorize` each read a Keychain item that asks him on every
