@@ -685,7 +685,8 @@ alone. A seat that reports what `main` requires reads it
   string in test files; and a merge of `main` in which no path changed on both sides in
   different ways. Any other commit needs Pass 2.5's re-read at the new head, and Beni
   authorizes again: a status rests on one commit, so a head that moves carries none.
-- **Seats: Beni starts each one with `prep`.** For a Tier 3 pass he runs
+- **Seats: Beni starts each one with `prep`.** For each of Passes 0, 1, 1.5, 2 and 2.5 on a
+  Tier 3 PR he runs
 
   ```bash
   tools/elenchus/node_modules/.bin/elenchus prep 'BeniCheni/kickoff#<N>' <pass> --seat-keychain-service kickoff-seat-token --runtime <vendor> --model <id> --effort <word> --confirmed-by Beni
@@ -693,12 +694,19 @@ alone. A seat that reports what `main` requires reads it
 
   with the route the README's seats table gives for that pass, and starts the seat with the
   line it prints. `prep` refuses when an earlier pass has no record, when the head is not the
-  one the pass should read, and for a fork. It prepares the seat's clone at that commit with
-  the four installs `.elenchus.json` lists, a stamp of the route and a coverage manifest.
+  one the pass should read, for a fork, and for Pass 3. It prepares the seat's clone at that
+  commit with the four installs `.elenchus.json` lists, a stamp of the route and a coverage
+  manifest.
   The seat's `gh` and `git` run on the token in the Keychain item `kickoff-seat-token`: it
   can read and write contents and pull requests in this repository and cannot write a commit
   status, so a seat can post its record and cannot post the gate. A seat never runs `prep`,
   `authorize` or `handoff`, and never reads the Keychain.
+- **Pass 3 has no prepared seat.** `.elenchus.json` gives it `seat_kind: none`: the ruling is
+  Beni's and no seat reads code for it, so `prep` has nothing to prepare and says
+  `pass 3 has no seat`. The PM seat posts Beni's record ("Who posts which", above) from the
+  session it already runs in, through Beni's own `gh` login and not the seat token. That
+  login may write a commit status, and the ruleset counts none but the App's, so the record
+  is all the PM seat can post there that counts.
 - **Tier 1 and Tier 2: the `tier` workflow posts it.** For a same-repo PR into `main` that it
   computes as Tier 1 or Tier 2, the workflow's `gate` job posts `kickoff/360` on the head it
   classified. The tier comes from the comparison of `main` with that head commit, not from
