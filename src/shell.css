@@ -2199,9 +2199,10 @@ html[data-book-open][data-band='wall'] .imprint-band::after { content: none; }
  * and the lens switch, 12 px in and 8 px under the safe area. There is no next-kickoff line,
  * and the provenance line moves under the markers. Once the wall has gone under it the band
  * settles to cover black, 104 px under the safe area (G5d). `--safe-top` is the device's top
- * inset: 0 wherever the browser keeps the page below its own status bar.
+ * inset and `--safe-bottom` its bottom one (a home indicator): each 0 wherever the browser keeps
+ * the page clear of its own bars. The bottom one is the controls' foot, and nothing else's.
  */
-html { --safe-top: env(safe-area-inset-top, 0px); }
+html { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); }
 .gallery-wall[data-size='phone'] { height: clamp(486px, 75svh, 498px); }
 @media (max-width: 374.98px) { .gallery-wall[data-size='phone'] { height: 486px; } }
 .poster-rack[data-wall='phone'] { padding-top: var(--safe-top); background: var(--fb-cover-black); }
@@ -2223,8 +2224,10 @@ html { --safe-top: env(safe-area-inset-top, 0px); }
 .gallery-wall[data-size='phone'] .wall-book .book-imprint { margin: 0 -16px; padding: 6px 16px; }
 /* The controls under the wall: Pause and the hint, the eight markers in one row of 44 px
    targets, and the provenance line (G5a). Under 375 px the markers reach 4 px from each
-   edge and the row tightens, so the provenance line clears a phone's navigation strip. */
-.poster-rack[data-wall='phone'] .rack-controls[data-markers] { height: auto; justify-content: flex-start; align-items: center; column-gap: 10px; padding: 10px 12px 0; }
+   edge and the row tightens, so the provenance line clears a phone's navigation strip. The
+   controls' own foot is the bottom safe area, once: scrolled to their end, the provenance line
+   stands clear of a home indicator. */
+.poster-rack[data-wall='phone'] .rack-controls[data-markers] { height: auto; justify-content: flex-start; align-items: center; column-gap: 10px; padding: 10px 12px var(--safe-bottom); }
 .poster-rack[data-wall='phone'] .rack-controls[data-markers]::before { content: none; }
 .poster-rack[data-wall='phone'] .rack-controls[data-markers] .rack-step { display: none; }
 /* Pause is its drawn label, as the calibration draws it, so the row with The Drift fits 360. */

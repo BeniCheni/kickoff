@@ -140,3 +140,20 @@ it('shows The Second Night and The Night Between in their own plates on every su
     cleanup()
   }
 })
+
+it('stands the controls\' foot on the bottom safe area, once', () => {
+  shellCss()
+  const { view } = phone(390)
+  // The device's bottom inset, beside its top one: 0 wherever the browser keeps clear of its bars.
+  expect(getComputedStyle(document.documentElement).getPropertyValue('--safe-bottom').replace(/\s/g, '')).toBe('env(safe-area-inset-bottom,0px)')
+  // The controls' own foot carries it, under the provenance line. jsdom cannot expand a
+  // shorthand that holds var(), so the rule is read; the browser's figures are in the receipts.
+  expect(view.container.querySelector(".poster-rack[data-wall='phone'] .rack-controls[data-markers] .provenance")).not.toBeNull()
+  const css = readFileSync('src/shell.css', 'utf8')
+  expect(css).toContain(".poster-rack[data-wall='phone'] .rack-controls[data-markers] { height: auto; justify-content: flex-start; align-items: center; column-gap: 10px; padding: 10px 12px var(--safe-bottom); }")
+  // Once: no other box adds the inset, so nothing is padded twice (the provenance keeps its own
+  // 10 px and 4 px, and the page sets no scroll padding at the bottom).
+  expect(css.match(/safe-area-inset-bottom/g)).toHaveLength(1)
+  expect(css.match(/var\(--safe-bottom\)/g)).toHaveLength(1)
+  expect(css).not.toMatch(/scroll-padding-bottom|scroll-padding-block/)
+})
