@@ -21,7 +21,7 @@ const URL = '/?date=' + SPECIMEN_MONDAY
 let undo: (() => void)[] = []
 afterEach(() => { cleanup(); for (const step of undo.reverse()) step(); undo = [] })
 
-function phone(width: number, url = URL, lens: 'poster' | 'ledger' = 'poster') {
+function phone(width: number, url = URL, lens: 'poster' | 'ledger' = 'poster', motion: 'on' | 'off' = 'off') {
   undo.push(wideWindow(width, 844))
   window.history.replaceState(null, '', url)
   // The shell's band: the page prints parts into it over the wall.
@@ -30,7 +30,8 @@ function phone(width: number, url = URL, lens: 'poster' | 'ledger' = 'poster') {
   band.innerHTML = '<div class="imprint-tools"><button type="button">Stop motion</button></div>'
   document.body.prepend(band)
   undo.push(() => band.remove())
-  const view = render(<FixturesPage today={SPECIMEN_MONDAY} lens={lens} motion="off" version="9.9.9" />)
+  // With motion on the band's toggle is there, as the app always passes it, so Pause is live.
+  const view = render(<FixturesPage today={SPECIMEN_MONDAY} lens={lens} motion={motion} toggleMotion={motion === 'on' ? () => {} : undefined} version="9.9.9" />)
   const hung = (position: string) => view.container.querySelector<HTMLElement>(`.wall-book[data-position="${position}"]`)
   return { view, band, hung }
 }
@@ -156,4 +157,69 @@ it('stands the controls\' foot on the bottom safe area, once', () => {
   expect(css.match(/safe-area-inset-bottom/g)).toHaveLength(1)
   expect(css.match(/var\(--safe-bottom\)/g)).toHaveLength(1)
   expect(css).not.toMatch(/scroll-padding-bottom|scroll-padding-block/)
+})
+
+/** The window crossing a width, as a reader's resize does: the media queries and the event. */
+function resizeTo(width: number) {
+  undo.push(wideWindow(width, 844))
+  act(() => { window.dispatchEvent(new Event('resize')) })
+}
+
+it('hands focus on a Drift setting to Pause when the window widens to 600 px, and keeps it there back at 599', () => {
+  const { view } = phone(599, URL, 'poster', 'on')
+  const setting = view.container.querySelector<HTMLButtonElement>('.rack-controls .the-drift .drift-settings button[tabindex="0"]')!
+  act(() => setting.focus())
+  expect(document.activeElement).toBe(setting)
+  resizeTo(600)
+  // The Rack, with no Drift: the setting went with it, and focus did not fall to the page.
+  expect(view.container.querySelector('.gallery-wall')).toBeNull()
+  expect(view.container.querySelector('.the-drift')).toBeNull()
+  const pause = view.container.querySelector<HTMLButtonElement>('.rack-controls .rack-stop')!
+  expect(document.activeElement).toBe(pause)
+  resizeTo(599)
+  expect(document.activeElement).toBe(pause)
+  // The Drift is back beside Pause with its one Tab stop.
+  expect(view.container.querySelectorAll('.rack-controls .the-drift [tabindex="0"]')).toHaveLength(1)
+  expect(view.container.querySelectorAll('.rack-controls .the-drift button:not([tabindex="-1"])')).toHaveLength(1)
+})
+
+it('hands it to the resting marker where Pause cannot be pressed, and leaves a reader who pressed elsewhere', () => {
+  const { view } = phone(599)
+  expect(view.container.querySelector<HTMLButtonElement>('.rack-controls .rack-stop')!.disabled).toBe(true)
+  act(() => view.container.querySelector<HTMLButtonElement>('.rack-controls .the-drift button[tabindex="0"]')!.focus())
+  resizeTo(600)
+  const resting = view.container.querySelector('.rack-controls .rack-marker[aria-current]')
+  expect(resting).not.toBeNull()
+  expect(document.activeElement).toBe(resting)
+  cleanup()
+  // A press outside The Drift forgets it: focus stays where the reader left it.
+  const again = phone(599, URL, 'poster', 'on')
+  act(() => again.view.container.querySelector<HTMLButtonElement>('.rack-controls .the-drift button[tabindex="0"]')!.focus())
+  fireEvent.pointerDown(document.body)
+  act(() => (document.activeElement as HTMLElement).blur())
+  resizeTo(600)
+  expect(document.activeElement).toBe(document.body)
+})
+
+it('keeps focus on the cover and on a marker, and an open book open, across 600 px', () => {
+  const cases = [
+    ['cover', '.wall-book[data-position="center"] .rack-face-hit', ':is(.rack-slide)[data-position="center"] .rack-face-hit'],
+    ['marker', '.rack-marker[aria-current]', '.rack-marker[aria-current]'],
+  ] as const
+  for (const [name, at599, at600] of cases) {
+    const { view } = phone(599, URL, 'poster', 'on')
+    const start = view.container.querySelector<HTMLElement>(at599)!
+    const label = start.getAttribute('aria-label')
+    act(() => start.focus())
+    resizeTo(600)
+    const now = document.activeElement as HTMLElement
+    expect(now.matches(at600), name).toBe(true)
+    expect(now.getAttribute('aria-label'), name).toBe(label)
+    cleanup()
+  }
+  const { view, hung } = phone(599, URL, 'poster', 'on')
+  fireEvent.click(hung('center')!.querySelector('.rack-face-hit')!)
+  expect(view.container.querySelector('.opened-book')).not.toBeNull()
+  resizeTo(600)
+  expect(view.container.querySelector('.opened-book')).not.toBeNull()
 })
