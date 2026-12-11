@@ -4,6 +4,8 @@
 
 One paragraph: what moved, and why.
 
+Linear (optional): `Part of KIK-__` or `Fixes KIK-__`, per [docs/linear.md](../docs/linear.md).
+
 ## How it was proved
 
 - [ ] `npm run typecheck` and `npm test` green at every commit (real counts: __ files / __ tests)
