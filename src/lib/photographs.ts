@@ -51,6 +51,44 @@ export function getPhotograph(slot: Slot) {
   return slots[slot]
 }
 
+type Book = keyof typeof COVER_LIBRARY
+// One landscape for each book, 48:25, cut for walls from 1280 to 2560 px wide at 1× and
+// 2×. The wall covers its window less the controls row, never shorter than the 780 floor,
+// so a tall window asks for the width its height needs.
+const wallNames: Record<Book, string> = {
+  fri: 'fri', sat: 'sat', sun: 'sun', mon: 'mon', midweek: 'midweek', firstNight: 'first-night',
+  secondNight: 'second-night', europa: 'europa', closed: 'closed', register: 'register', quiet: 'quiet',
+}
+const wallSizes = 'max(100vw, calc((max(100vh, 780px) - 108px) * 1.92))'
+
+export function getWallPhotograph(slot: Book): PhotographFiles | undefined {
+  if (!directory) return undefined
+  return { name: 'wall-' + wallNames[slot], width: 3840, height: 2000, sources: [{ widths: [1440, 1920, 2880, 3840], sizes: wallSizes }] }
+}
+
+/** The same landscape behind an open book: it fills the window from 840 px, and under that
+ *  it is a strip 128 px tall at the head of the sheet. */
+export function getOpenedPhotograph(slot: Book): PhotographFiles | undefined {
+  const wall = getWallPhotograph(slot)
+  return wall && { ...wall, sources: [{ widths: [1440, 1920, 2880, 3840], sizes: '(min-width: 840px) max(100vw, calc(100vh * 1.92)), 100vw' }] }
+}
+
+// Monday hangs the boards' frame of its photograph on the wall, 77% across where the shipped
+// cover is cut at 51% (G1, G2a, G2b and G2c; cold-read finding 1's check).
+const wallBookNames: Partial<Record<Book, string>> = { mon: 'wall-book-mon' }
+
+/** A book's 4:5 photograph hung on the wall at `width` CSS px. Monday, The Second Night and
+ * The Night Between hang their own photographs here; under 1280 px they keep the plates the
+ * shipped Rack gives them. */
+export function getWallBook(slot: Exclude<Book, 'quiet'>, width: number): PhotographFiles | undefined {
+  if (!directory) return undefined
+  const name = wallBookNames[slot] ?? wallNames[slot]
+  const shipped = slots[slot]
+  const max = shipped?.name === name ? shipped.width : 1170
+  const widths = max === 1170 ? [360, 390, 720, 780, 1080, 1170] : [360, 390, 720, 780, max]
+  return { name, width: max, height: Math.round(max * 1.25), sources: [{ widths, sizes: width + 'px' }] }
+}
+
 export function photographUrl(photo: PhotographFiles, width: number, format: Format): string {
   return directory + photo.name + '-' + width + '.' + format
 }

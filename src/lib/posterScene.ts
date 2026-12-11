@@ -2,25 +2,27 @@ import { safeArtHeight, safeFraction } from './photographicMotion'
 import { crossingArt } from './crossingArt'
 import { firstSecond, type StrongEffect } from './decorativeTime'
 import { benchCandidates, frames, inBench, strong } from './decorationFrames'
-import { createPipeline } from './decorativeCanvas'
+import { createPipeline, createWallPipeline } from './decorativeCanvas'
+import { DRIFT_SPEED, markSmokeLive, markSmokeOff, parseDrift } from './drift'
 import { HOLD } from './rackRotation'
 
-const regionSelector = '.rack-faces, .part-plate, .quiet-art, .book-shelf'
+const regionSelector = '.rack-faces, .gallery-wall, .part-plate, .quiet-art, .book-shelf'
 const sweptCovers = new WeakSet<HTMLElement>()
 const visitStills = new Set<string>()
 type Ticket = ReturnType<typeof strong.request>
 type Hold = { picture?: HTMLElement; elapsed: number }
-type Kind = 'rack' | 'part' | 'quiet' | 'shelf'
+type Kind = 'rack' | 'wall' | 'part' | 'quiet' | 'shelf'
 
 function kindOf(el: Element): Kind {
   if (el.matches('.rack-faces')) return 'rack'
+  if (el.matches('.gallery-wall')) return 'wall'
   if (el.matches('.part-plate')) return 'part'
   if (el.matches('.quiet-art')) return 'quiet'
   return 'shelf'
 }
 
 /** Own the overlay only. Removing it restores the original DOM and CSS cascade. */
-function paintRegion(region: HTMLElement, kind: Kind, canvas: HTMLCanvasElement, pipeline: NonNullable<ReturnType<typeof createPipeline>>, candidates: boolean, hold: Hold) {
+function paintRegion(region: HTMLElement, kind: Exclude<Kind, 'wall'>, canvas: HTMLCanvasElement, pipeline: NonNullable<ReturnType<typeof createPipeline>>, candidates: boolean, hold: Hold) {
   let previous: number | undefined
   let sky = 0, nextGlitch = 0, spine = 0
   let picture: HTMLElement | null = null
@@ -146,9 +148,60 @@ function paintRegion(region: HTMLElement, kind: Kind, canvas: HTMLCanvasElement,
   }
 }
 
+const px = (value: string) => Number.parseFloat(value) || 0
+
+/**
+ * The gallery wall's layer and the two properties the stylesheet reads from it: the
+ * photograph's push-in and the title's throb. They share this playhead, so the governor that
+ * stills the canvas stills them too, and a wall whose WebGL is refused is the photograph and
+ * the scrim. The canvas sits under the books: fire and smoke are never over type.
+ */
+function paintWall(region: HTMLElement, canvas: HTMLCanvasElement, pipeline: NonNullable<ReturnType<typeof createWallPipeline>>) {
+  let previous: number | undefined
+  let drift = 0
+  // 1 on every wall but Friday's. Its photograph holds lightning, and nothing moves over it
+  // or with it, on the wall as on the Rack (ruling 2 of 10 Dec).
+  let calm = 1
+  function clear() {
+    region.style.removeProperty('--wall-push')
+    region.style.removeProperty('--wall-throb')
+  }
+  return {
+    end: clear,
+    pause() { previous = undefined },
+    draw(ms: number) {
+      const delta = ms - (previous ?? ms)
+      previous = ms
+      // The Drift's choice, read each frame: a change of pace never jumps the smoke.
+      drift += delta/1000 * DRIFT_SPEED[parseDrift(document.documentElement.dataset.drift) ?? 'roll']
+      const book = region.querySelector<HTMLElement>('.wall-book[data-position="center"]')
+      if (!book) { canvas.remove(); clear(); return }
+      if (canvas.parentElement !== region) {
+        canvas.className = 'wall-layer'
+        region.insertBefore(canvas,region.querySelector('.wall-book'))
+      }
+      const friday = !!region.querySelector('.wall-photograph[data-showing] picture[data-photograph="wall-fri"]')
+      const crossing = region.hasAttribute('data-crossing') ? Number(region.style.getPropertyValue('--cross-progress')) : -1
+      // A wall at rest on Friday is still from its first frame, however it got there. Only a
+      // dissolve into Friday fades the layer out, over 600 ms; leaving it fades the layer in.
+      calm = friday && crossing < 0 ? 0 : Math.min(1,Math.max(0,calm + (friday ? -1 : 1)*delta/600))
+      const t = ms/1000
+      // wall-run.glsl's push: out and back over 48 s, from the rest frame.
+      region.style.setProperty('--wall-push',(1 + .05*.5*(1-Math.cos(2*Math.PI*t/48))).toFixed(5))
+      // rift.glsl's pulse, which the title's glow keeps time with.
+      region.style.setProperty('--wall-throb',(calm*(.35+.65*(.5+.5*Math.sin(t*.9))**3)).toFixed(3))
+      // The hang is the geometry's own inline box, so no layout is read in a frame.
+      pipeline.draw(px(region.style.width) || region.clientWidth,px(region.style.height),{
+        time: t, drift, lit: calm*Math.min(1,Math.max(0,(ms-220)/900)), flare: crossing < 0 ? 0 : Math.sin(Math.PI*crossing),
+        centre: { left: px(book.style.left), top: px(book.style.top), width: px(book.style.width), height: px(book.style.height) },
+      })
+    },
+  }
+}
+
 // Lifetimes follow DOM regions, including a newly opened book or a changed week.
 // The scheduler drops queued work when its owner leaves the viewport.
-export function startPoster(root: HTMLElement, makePipeline = createPipeline, stills = visitStills, candidates = benchCandidates) {
+export function startPoster(root: HTMLElement, makePipeline = createPipeline, stills = visitStills, candidates = benchCandidates, makeWall = createWallPipeline) {
   if (!window.IntersectionObserver) return () => {}
   const media = window.matchMedia('(prefers-reduced-motion: reduce)')
   const regions = new Map<HTMLElement,{ visible: boolean; kind: Kind; stop?: () => void; redraw?: () => void; elapsed: number; hold: Hold }>()
@@ -187,6 +240,9 @@ export function startPoster(root: HTMLElement, makePipeline = createPipeline, st
   }
   function reconcile() {
     if (disposed) return
+    // Every still is added just before a reconcile. A refused or lost WebGL, or the wall's
+    // own governor, keeps the smoke off for the visit, and The Drift says so.
+    if (stills.has('all') || stills.has('wall')) markSmokeOff(document.documentElement)
     const enabled = !document.hidden && !media.matches && document.documentElement.dataset.motion === 'on'
     for (const [node,state] of regions) {
       if (state.kind === 'rack') node.toggleAttribute('data-art-capable',
@@ -198,23 +254,28 @@ export function startPoster(root: HTMLElement, makePipeline = createPipeline, st
     if (!enabled) { clearTorch(); return }
     let live = [...regions.values()].filter(state => state.stop).length
     for (const [region,state] of regions) {
-      if (staticCrossing(region)) continue
+      if (state.kind !== 'wall' && staticCrossing(region)) continue
       if (!candidates && (state.kind === 'part' || state.kind === 'shelf')) continue
       if (!state.visible || state.stop || live >= 4 || stills.has('all') || stills.has(state.kind)) continue
       // No layout box or eligible photograph, no context. Friday includes its midweek reuse.
       if (state.kind === 'rack' && !region.querySelector('.rack-slide[data-position="center"] picture:not([data-photograph="fri"])')) continue
+      if (state.kind === 'wall' && !region.querySelector('.wall-photograph picture')) continue
       if ((state.kind === 'part' || state.kind === 'quiet') && !region.querySelector('picture')) continue
       if (state.kind === 'shelf' && !region.querySelector('.spine-title')) continue
       const canvas = document.createElement('canvas')
       canvas.setAttribute('aria-hidden','true')
-      const pipeline = makePipeline(canvas)
+      const wall = state.kind === 'wall' ? makeWall(canvas) : null
+      const pipeline = state.kind === 'wall' ? wall : makePipeline(canvas)
       if (!pipeline) { stills.add('all'); reconcile(); return }
+      // The wall's layer exists: the smoke can move, and The Drift may be used.
+      if (state.kind === 'wall') markSmokeLive(document.documentElement)
       live++
       const measure = firstSecond()
       // Bench build only: one name per governor, so the bench can say what lifted a still.
       const governor = inBench ? state.kind + '-' + performance.now() : ''
       let decided = false
-      const painter = paintRegion(region,state.kind,canvas,pipeline,candidates,state.hold)
+      const painter = state.kind === 'wall' ? paintWall(region,canvas,wall!)
+        : paintRegion(region,state.kind,canvas,pipeline as NonNullable<ReturnType<typeof createPipeline>>,candidates,state.hold)
       const offset = state.elapsed
       const failed = () => {
         stills.add('all')
@@ -281,7 +342,7 @@ export function startPoster(root: HTMLElement, makePipeline = createPipeline, st
     // React swaps the marker and live title together. Move the photographic
     // plates in the same paint, even when the shared frame sampled first.
     for (const record of records) if (record.type === 'attributes') {
-      const rack = (record.target as HTMLElement).closest<HTMLElement>('.rack-faces')
+      const rack = (record.target as HTMLElement).closest<HTMLElement>('.rack-faces, .gallery-wall')
       if (rack) regions.get(rack)?.redraw?.()
     }
     if (records.some(record => record.type === 'attributes' || [...record.addedNodes,...record.removedNodes]

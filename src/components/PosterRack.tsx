@@ -13,6 +13,11 @@ import { markerLabel } from '../lib/rackMarkers'
 import { holdRack, releaseRack, useRackHeld } from '../lib/rackPause'
 import { BookCover } from './BookCover'
 import { Glyph } from './glyphs'
+import { Photograph } from './Photograph'
+import { WallPlacard } from './WallPlacard'
+import { getWallBook, getWallPhotograph, type PhotographFiles } from '../lib/photographs'
+import { useWallWindow } from '../lib/useWallWindow'
+import { WALL_SLIDES } from '../lib/wallGeometry'
 
 function lane(slide: number, center: number, count: number) {
   const offset = (slide - center + count) % count
@@ -20,6 +25,15 @@ function lane(slide: number, center: number, count: number) {
   return offset === count - 1 ? -1 : 2
 }
 const positions = ['left', 'center', 'right', 'outside'] as const
+/** The gallery wall hangs five: the centre and two neighbours on each side, in the Rack's
+ * order and wrapping round the week. It hangs only a week of WALL_SLIDES or more, so every
+ * hook has its own book. */
+type Lane = 'far-left' | 'left' | 'center' | 'right' | 'far-right' | 'outside'
+const WALL_LANES: Record<number, Lane> = { [-2]: 'far-left', [-1]: 'left', 0: 'center', 1: 'right', 2: 'far-right' }
+function wallLane(slide: number, center: number, count: number): Lane {
+  const offset = (slide - center + count) % count
+  return WALL_LANES[offset > count / 2 ? offset - count : offset] ?? 'outside'
+}
 /** Trackpad travel, in CSS pixels, that steps one book, and the quiet that ends a gesture. */
 const WHEEL_THRESHOLD = 40
 const WHEEL_SETTLE = 180
@@ -36,6 +50,118 @@ type RackProps = {
   onRegister?: () => void
 }
 
+type Files = PhotographFiles | undefined
+/** What a reader sees of the page: the window below the foot of the pinned band. */
+function field() {
+  const top = Math.max(0, document.querySelector('.imprint-band')?.getBoundingClientRect().bottom ?? 0)
+  return { top, foot: window.innerHeight }
+}
+/** Where a focused face stood in the window, and whether any of it showed below the band. */
+type Seen = { top: number; shown: boolean }
+function seen(face: Element): Seen | null {
+  const box = face.getBoundingClientRect()
+  if (!box.height) return null
+  const { top, foot } = field()
+  return { top: box.top, shown: box.bottom > top && box.top < foot }
+}
+/**
+ * How much of a hidden face comes into view when it has no place to go back to: a strip along
+ * its nearest edge. The focus ring is drawn 4 to 6 px inside the face, so 32 px shows the ring's
+ * edge and both its sides, and the whole of the cover's imprint at its foot, "FERGIE TIME BOOKS"
+ * and the book's number (26 px tall on the Rack, 30 on the wall).
+ */
+const FOCUS_STRIP = 32
+/**
+ * Brings back a focused face the swap left wholly hidden, and leaves a face that shows at all
+ * where it is. What a reader sees starts at the foot of the pinned band, not at the top of the
+ * window: a face under the settled band is as hidden as one above the window.
+ *
+ * A face the reader could see before the swap goes back to where it stood in the window. What
+ * hid it is the browser's scroll anchoring, which holds the page under the Rack in place as the
+ * taller wall replaces it (342 px further down at 1440 x 900). A face that was already out of
+ * view, or that the wall's taller band would still cover where it stood, comes in by the least
+ * scroll that shows `FOCUS_STRIP` of it: its nearest edge that far below the band's foot, or that
+ * far above the window's foot. Either way the page never brings the face in whole: that is a
+ * scroll of 500 to 850 px, and in the light theme it brings most of the dark wall into the window
+ * in one frame, over the flash cap (#20, #24). The page never scrolls sideways.
+ */
+function reveal(face: HTMLElement, before: Seen | null) {
+  const box = face.getBoundingClientRect()
+  if (!box.height) return
+  const { top, foot } = field()
+  if (box.bottom > top && box.top < foot) return
+  if (before?.shown) {
+    const by = box.top - before.top
+    if (box.bottom - by > top && box.top - by < foot) return window.scrollBy(0, by)
+  }
+  const strip = Math.min(FOCUS_STRIP, box.height)
+  window.scrollBy(0, box.bottom <= top ? box.bottom - (top + strip) : box.top - (foot - strip))
+}
+
+/** Two elements: `base` is the one shown, the other is under it or over it. `ready` names the
+ *  photograph each element has decoded. */
+type WallLayers = { base: 0 | 1; files: [Files, Files]; ready: [string?, string?] }
+
+function hang(kept: WallLayers, base: 0 | 1, first: Files, second: Files): WallLayers {
+  const files: [Files, Files] = base === 0 ? [first, second] : [second, first]
+  const ready = files.map((file, i) => file && kept.files[i]?.name === file.name ? kept.ready[i] : undefined) as WallLayers['ready']
+  const same = base === kept.base && files.every((file, i) => file?.name === kept.files[i]?.name)
+    && ready.every((name, i) => name === kept.ready[i])
+  return same ? kept : { base, files, ready }
+}
+
+/** Where the two landscapes stand for the book at rest (`first`) and the next (`second`). */
+function layers(kept: WallLayers, first: Files, second: Files): WallLayers {
+  const other = (1 - kept.base) as 0 | 1
+  // The book at rest is the one shown: the other element takes the next book, unseen.
+  if (kept.files[kept.base]?.name === first?.name) return hang(kept, kept.base, first, second)
+  if (kept.files[other]?.name === first?.name) {
+    // The book at rest is already in the other element, brought up by a crossing or a step.
+    // It is the one shown once it has decoded, and not before: until then the landscape that
+    // has decoded stays, through the end of a crossing as through a step.
+    return kept.ready[other] === first?.name ? hang(kept, other, first, second) : kept
+  }
+  // A step to any other book: its photograph loads in the other element, unseen, and the one
+  // shown stays until it has decoded. If it never does, the last landscape stays.
+  const files = [...kept.files] as WallLayers['files']
+  const ready = [...kept.ready] as WallLayers['ready']
+  files[other] = first
+  ready[other] = undefined
+  return { base: kept.base, files, ready }
+}
+
+/**
+ * The wall's two landscapes (G7-2). `first` is the book at rest; `second` is the next book's,
+ * already decoded and unseen. Across the 1.8 s of a crossing the page mixes them as
+ * wall-run.glsl does, `mix(photoA, photoB, smoothstep(cross))`, by the upper one's opacity
+ * alone, so the dissolve needs no WebGL. The two elements never swap places or remount: when
+ * the crossing ends, the photograph that came up is the one at rest, and the other element
+ * takes the book after it. A step to any other book loads its photograph in the element that
+ * is not shown, and the wall changes only once it has decoded, so the wall never blinks: not
+ * on a slow load, not on a failed one, and not when the reader steps again before it arrives.
+ * A crossing mixes only a photograph that has decoded: if the next book's has not, the wall
+ * holds the one it shows through the crossing and after it, and takes the next once it can.
+ */
+export function WallPhotographs({ first, second, mix }: { first?: PhotographFiles; second?: PhotographFiles; mix?: number }) {
+  const [kept, setKept] = useState<WallLayers>(() => hang({ base: 0, files: [undefined, undefined], ready: [] }, 0, first, second))
+  const now = layers(kept, first, second)
+  if (now !== kept) setKept(now)
+  // The element that is not shown mixes in only when it holds the next book, decoded.
+  const under = (1 - now.base) as 0 | 1
+  const mixing = mix !== undefined && !!second && now.files[under]?.name === second.name && now.ready[under] === second.name
+  const share = mixing ? mix : 0
+  const decoded = (i: 0 | 1, name: string) => () => setKept(at => at.files[i]?.name !== name || at.ready[i] === name ? at
+    : { ...at, ready: (i === 0 ? [name, at.ready[1]] : [at.ready[0], name]) as WallLayers['ready'] })
+  return <div className="wall-photographs" style={mix === undefined ? undefined : { '--wall-mix': share } as CSSProperties}>
+    {now.files.map((files, i) => files && <div key={i} className="wall-photograph"
+      data-showing={i === now.base || (mixing && i === under) ? '' : undefined}
+      style={i === 0 ? undefined : { opacity: now.base === 1 ? 1 - share : share }}>
+      <Photograph files={files} className="wall-picture" priority={i === now.base || files.name === first?.name}
+        onReady={decoded(i as 0 | 1, files.name)} />
+    </div>)}
+  </div>
+}
+
 export function PosterRack({
   books, resting, now, motion = 'off', toggleMotion, locked = false, opening = false, onOpen, onRegister,
 }: RackProps) {
@@ -43,6 +169,11 @@ export function PosterRack({
   const slides = [...books, null]
   const rest = slides.findIndex(book => (book?.date ?? 'register') === resting)
   const root = useRef<HTMLDivElement>(null)
+  // From 1280 px a week of five slides or more hangs as the gallery wall; a shorter week, any
+  // window under 1280 px and a server render keep the Rack as shipped.
+  const geometry = useWallWindow()
+  const wall = slides.length >= WALL_SLIDES ? geometry : null
+  const hung = wall !== null
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const [touchHeld, setTouchHeld] = useState(false)
@@ -147,7 +278,7 @@ export function PosterRack({
   const wheelStep = useRef(step)
   useLayoutEffect(() => { wheelStep.current = step })
   useEffect(() => {
-    const faces = root.current?.querySelector<HTMLElement>('.rack-faces')
+    const faces = root.current?.querySelector<HTMLElement>('.rack-faces, .gallery-wall')
     if (!faces) return
     let travel = 0, stepped = false, settle = 0, live = false
     function quiet() {
@@ -172,7 +303,56 @@ export function PosterRack({
     }
     faces.addEventListener('wheel', wheel, { passive: false })
     return () => { faces.removeEventListener('wheel', wheel); window.clearTimeout(settle) }
-  }, [])
+  }, [hung])
+  // The Rack's faces and the wall's books are two trees, so crossing 1280 px, or hydration
+  // hanging the wall over the server's Rack, takes a focused face away with its tree. The
+  // reader keeps focus on the same book. Anyone who has moved on is left where they are: focus
+  // anywhere else, or a press outside a face, forgets the face.
+  const faceHeld = useRef<string | null>(null)
+  // Where the held face stood in the window when the reader last focused it or scrolled, in
+  // the tree that was showing then.
+  const faceSeen = useRef<Seen | null>(null)
+  useLayoutEffect(() => {
+    const region = root.current
+    if (!region) return
+    const focused = () => document.activeElement
+    if (faceHeld.current && (!focused() || focused() === document.body)) {
+      const face = region.querySelector<HTMLElement>(`:is(.rack-slide, .wall-book)[data-date="${faceHeld.current}"] .rack-face-hit`)
+      const before = faceSeen.current
+      // The swap moves focus, not the page: the browser's own scroll on focus pushed a face
+      // that was partly in the window up by 70 px under the stale-data notice. The page moves
+      // only when the face would be wholly hidden (`reveal`). That is measured a frame on,
+      // before it paints: the page's own effects run after this one, and the band takes its
+      // wall form there, which moves the page up under it by 146 px; the browser's anchoring
+      // lands then too. The swap runs before the browser reports any scroll of its own, so
+      // `before` is still where the face stood in the tree it left.
+      if (face) {
+        face.focus({ preventScroll: true })
+        requestAnimationFrame(() => { if (face.isConnected && document.activeElement === face) reveal(face, before) })
+      }
+    }
+    const look = () => {
+      const face = focused()?.closest('.rack-face-hit')
+      faceSeen.current = faceHeld.current && face && region.contains(face) ? seen(face) : null
+    }
+    const note = () => {
+      const face = focused()?.closest('.rack-face-hit')
+      faceHeld.current = face && region.contains(face) ? face.closest('[data-date]')?.getAttribute('data-date') ?? null : null
+      look()
+    }
+    const press = (event: globalThis.PointerEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest('.rack-face-hit')) faceHeld.current = null
+    }
+    note()
+    document.addEventListener('focusin', note)
+    document.addEventListener('pointerdown', press, true)
+    window.addEventListener('scroll', look, { passive: true })
+    return () => {
+      document.removeEventListener('focusin', note)
+      document.removeEventListener('pointerdown', press, true)
+      window.removeEventListener('scroll', look)
+    }
+  }, [hung])
   const names = slides.map((book, i) => book
     ? `${COVER_LIBRARY[book.closed ? 'closed' : book.slot][0]}, ${bookCalendar(book.date).longDate}, ${i + 1} of ${slides.length}`
     : `The Register, ${COMPETITIONS[league].name} table`)
@@ -189,11 +369,11 @@ export function PosterRack({
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
       event.preventDefault()
       focusCentre.current = !locked && count > 1 &&
-        (event.target as Element).matches('.rack-slide[data-position="center"] .rack-face-hit')
+        (event.target as Element).matches('[data-position="center"] > .rack-face-hit')
       step(event.key === 'ArrowLeft' ? -1 : 1)
     }}
     onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}
-    className="poster-rack" role="region" aria-roledescription="carousel" aria-label="The Rack">
+    className="poster-rack" data-wall={hung || undefined} role="region" aria-roledescription="carousel" aria-label="The Rack">
     <div className="rack-controls" data-many={slides.length > 4 || undefined} data-markers={slides.length}>
       {/* With motion on, Pause and Play stop and restart this Rack. With motion off, the
           button is the band's own Start motion, so a reader at the Rack can start it. The
@@ -234,7 +414,58 @@ export function PosterRack({
         <span className="rack-hint-fine">Click to open · drag or ← →</span>
       </em>}
     </div>
-    <div className="rack-faces" onPointerDown={down} onPointerMove={move} onPointerUp={release} onPointerCancel={release}
+    {wall ? <section className="gallery-wall" aria-label="The gallery wall"
+      onPointerDown={down} onPointerMove={move} onPointerUp={release} onPointerCancel={release}
+      onClickCapture={event => { if (suppressTap.current && event.detail) { event.stopPropagation(); suppressTap.current = false } }}
+      style={{ width: wall.width, height: wall.wall, '--wall-title': wall.title + 'px',
+        ...(crossing && { '--cross-progress': crossing.progress }) } as CSSProperties}
+      data-reader={rotation.reader || undefined} data-dragging={travel !== 0 || undefined}
+      aria-live={rotation.reader ? 'polite' : 'off'} data-crossing={crossing ? 'auto' : undefined}>
+      {/* The resting book's landscape, full-bleed, fading into the void at its edges. */}
+      {(() => {
+        const at = crossing ? crossing.from : index
+        const next = crossing ? crossing.to : (index + 1) % slides.length
+        const landscape = (i: number) => { const book = slides[i]; return getWallPhotograph(book ? book.closed ? 'closed' : book.slot : 'register') }
+        return <WallPhotographs first={landscape(at)} second={landscape(next)}
+          mix={crossing ? crossing.progress * crossing.progress * (3 - 2 * crossing.progress) : undefined} />
+      })()}
+      <div className="wall-void" aria-hidden="true" />
+      <span className="sr-only">{rotation.reader ? names[index] : ''}</span>
+      {slides.map((book, i) => {
+        const position = wallLane(i, crossing?.text ?? index, slides.length)
+        const slot = book ? book.closed ? 'closed' : book.slot : 'register'
+        const hang = position === 'outside' ? undefined : wall.hangs[position]
+        const far = position === 'far-left' || position === 'far-right'
+        return <div className="wall-book" role="group" aria-roledescription="slide" aria-label={names[i]}
+          data-position={position} data-date={book?.date ?? 'register'} key={book?.date ?? 'register'}
+          style={hang && { left: hang.left, top: hang.top, width: hang.width, height: hang.height }}>
+          <button type="button" className="rack-face-hit" tabIndex={position === 'center' ? 0 : -1}
+            aria-label={(position === 'center' ? 'Open ' : 'Show ') + names[i]}
+            disabled={locked && position !== 'center'}
+            onClick={event => {
+              rotation.select(i)
+              if (position !== 'center') return
+              if (book) onOpen?.(book, event.currentTarget)
+              else if (onRegister) {
+                const tabs = document.querySelectorAll<HTMLButtonElement>('.imprint-tabs button')
+                Array.from(tabs).find(tab => tab.textContent === 'Table')?.focus()
+                onRegister()
+              }
+            }} />
+          {hang && (position === 'center'
+            ? <BookCover book={book} now={now} league={COMPETITIONS[league].name} priority hung={getWallBook(slot, hang.width)} />
+            : <>
+              <div className="book-frame" data-slot={slot}>
+                {(() => {
+                  const files = getWallBook(slot, hang.width)
+                  return files && <Photograph files={files} caption="ART · ILLUSTRATIVE" priority />
+                })()}
+              </div>
+              <WallPlacard book={book} league={COMPETITIONS[league].name} far={far} taglines={wall.taglines} />
+            </>)}
+        </div>
+      })}
+    </section> : <div className="rack-faces" onPointerDown={down} onPointerMove={move} onPointerUp={release} onPointerCancel={release}
       onClickCapture={event => { if (suppressTap.current && event.detail) { event.stopPropagation(); suppressTap.current = false } }}
       style={{ '--drag': travel + 'px', ...(posterDecoration && crossing && { '--cross-progress': crossing.progress, '--cross-from': crossing.from, '--cross-to': crossing.to, '--ink-alpha': crossing.opacity, '--stock-cut': Number(crossing.text === crossing.to) }) } as CSSProperties} data-reader={rotation.reader || undefined} data-dragging={travel !== 0 || undefined}
       aria-live={rotation.reader ? 'polite' : 'off'} data-crossing={crossing ? 'auto' : undefined}>
@@ -268,6 +499,6 @@ export function PosterRack({
           <BookCover book={book} now={now} league={COMPETITIONS[league].name} priority={i === rest} />
         </div>
       })}
-    </div>
+    </div>}
   </div>
 }
