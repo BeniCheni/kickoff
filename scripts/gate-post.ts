@@ -19,7 +19,7 @@ export const SYNC_PATHS: readonly string[] = [
 
 export type Api = (...args: string[]) => string
 type Env = Record<string, string | undefined>
-type Changed = { filename?: unknown; previous_filename?: unknown }
+type Changed = { filename?: unknown; previous_filename?: unknown; status?: unknown }
 type Outcome = { posted: true; sha: string; note: string } | { posted: false; note: string }
 
 // A refusal is a checked "no": nothing is posted and the message says why.
@@ -54,9 +54,12 @@ export function readGateContext(config: string): string {
 // Every path a file list names, both sides of a rename included. The list may be empty.
 function namedPaths(files: unknown, source: string): string[] {
   if (!Array.isArray(files)) throw new Refusal(`${source} has no file list`)
-  return (files as Changed[]).flatMap(({ filename, previous_filename }) => {
+  return (files as Changed[]).flatMap(({ filename, previous_filename, status }) => {
     if (typeof filename !== 'string') throw new Refusal(`${source} has a file entry with no name`)
-    return typeof previous_filename === 'string' ? [filename, previous_filename] : [filename]
+    if (typeof previous_filename === 'string' && previous_filename !== '') return [filename, previous_filename]
+    // A rename changes two paths, and an entry that names only the new one hides the other.
+    if (status === 'renamed') throw new Refusal(`${source} names the renamed file ${code(filename)} without its old name`)
+    return [filename]
   })
 }
 

@@ -131,6 +131,10 @@ describe('the sync post (Tier 0)', () => {
     ['a commit with no file list', { commit: { files: undefined } }, 'the commit lists no changed file'],
     ['a comparison with no file list', { compare: { files: undefined } }, 'the comparison with main lists no changed file'],
     ['a file entry with no name', { commit: { files: [{ status: 'modified' }] } }, 'a file entry with no name'],
+    ['a rename in the commit that names no old path', { commit: { files: [{ filename: 'src/data/meta.json', status: 'renamed' }] } },
+      'the commit names the renamed file ` src/data/meta.json ` without its old name'],
+    ['a rename in the comparison that names no old path', { compare: { files: [{ filename: 'docs/sync-digest.md', status: 'renamed', previous_filename: '' }] } },
+      'the comparison with main names the renamed file ` docs/sync-digest.md ` without its old name'],
     ['a merge commit', { commit: { parents: [{ sha: MAIN }, { sha: OTHER }] } }, '2 parents, not one'],
     ['a root commit', { commit: { parents: [] } }, '0 parents, not one'],
     ['a different commit in the answer', { commit: { sha: OTHER } }, 'a different commit'],
@@ -285,6 +289,8 @@ describe('the tier post (Tiers 1 and 2)', () => {
       'by 300 files or more, and GitHub cuts that list at 300'],
     ['a move with no file list', { status: 'ahead', ahead_by: 1, behind_by: 0 }, `the comparison of ${MAIN.slice(0, 7)} with main has no file list`],
     ['a move with a nameless file', { status: 'ahead', ahead_by: 1, behind_by: 0, files: [{ status: 'modified' }] }, 'has a file entry with no name'],
+    ['a rename that names no old path', { status: 'ahead', ahead_by: 1, behind_by: 0, files: [{ filename: 'src/data/meta.json', status: 'renamed' }] },
+      'names the renamed file ` src/data/meta.json ` without its old name'],
   ])('posts nothing and fails on a first attempt when main has since taken %s', (_, since, reason) => {
     const r = rig({ env: { GATE_TIER: '1' }, since })
     expect(r.run('tier')).toBe(1)

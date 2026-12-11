@@ -366,6 +366,7 @@ describe('tier labeler entry point', () => {
     nextBaseRef?: string
     compared?: unknown
     event?: object
+    gateError?: string
   } = {}) {
     const {
       files = [change('scripts/tier.ts')], labels = [], inventory = ['tier-1', 'tier-2', 'tier-3'],
@@ -400,10 +401,10 @@ describe('tier labeler entry point', () => {
       throw new Error(`Unexpected gh arguments: ${JSON.stringify(args)}`)
     })
     try {
-      const error = failure ? `${failure} failed` : nextHead !== head || nextBaseRef !== baseRef || changedFiles !== files.length
+      const error = overrides.gateError ?? (failure ? `${failure} failed` : nextHead !== head || nextBaseRef !== baseRef || changedFiles !== files.length
         ? 'The pull request base, head, or file list changed or is incomplete'
         : output && !/^[a-f0-9]{40}$/.test(head) ? 'The pull request head is not a 40-character SHA'
-          : output && !fork && baseRef === 'main' && !Array.isArray(compared) ? 'GitHub returned no file list for the comparison with main' : undefined
+          : output && !fork && baseRef === 'main' && !Array.isArray(compared) ? 'GitHub returned no file list for the comparison with main' : undefined)
       if (error) expect(() => main(api, env)).toThrow(error)
       else main(api, env)
       const calls = api.mock.calls
@@ -628,6 +629,32 @@ describe('tier labeler entry point', () => {
     expect(writes).toEqual([add])
     expect(summary).toContain('PR label: `tier-3`.')
     expect(summary).toContain('Gate error: ` The pull request head is not a 40-character SHA `')
+  })
+
+  // An incomplete answer: GitHub marks the entry renamed and leaves out where it came from.
+  // Named alone, the new path is a Tier 1 doc, and the pull request's own list agrees.
+  it.each([undefined, ''])('labels, hands over nothing and fails when the comparison names a rename without its old path (%j)', (previous_filename) => {
+    const renamed = [{ ...change('docs/guide.md'), status: 'renamed', previous_filename }]
+    const { outputs, writes, summary } = run({
+      files: renamed, compared: renamed, head: classified, output: true, updated: ['tier-1'],
+      gateError: 'GitHub named the renamed file ` docs/guide.md ` without its old name',
+    })
+    expect(outputs).toBe('')
+    expect(writes).toEqual([['--method', 'POST', `${issue}/labels`, '-f', 'labels[]=tier-1']])
+    expect(summary).toContain('Gate error: `` GitHub named the renamed file ` docs/guide.md ` without its old name ``')
+  })
+
+  // One name that holds a newline, against two names: joined by a newline the two lists read
+  // the same, and the comparison's two docs would hand the gate Tier 1. The one name is no
+  // doc path, so the label is Tier 2.
+  it('tells one path that holds a newline from two paths', () => {
+    const { outputs, summary } = run({
+      files: [change('docs/a.md\ndocs/b.md')], compared: [change('docs/a.md'), change('docs/b.md')],
+      head: classified, output: true, updated: ['tier-2'],
+    })
+    expect(summary).toContain('Computed **Tier 2**.')
+    expect(outputs).toBe(`gate_tier=\nhead_sha=${classified}\npolicy_sha=default-branch-sha\n`)
+    expect(summary).toContain('name different paths.')
   })
 
   it('reads for the gate only after the label is written', () => {

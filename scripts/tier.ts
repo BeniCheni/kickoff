@@ -234,7 +234,9 @@ function readChangelogAfter(api: typeof gh, repo: string, files: ChangedFile[]):
   }
 }
 
-const pathList = (files: readonly ChangedFile[]) => files.flatMap(pathsOf).sort().join('\n')
+// Compared name by name: a path may hold any character, so no joined string keeps two lists apart.
+const pathList = (files: readonly ChangedFile[]) => files.flatMap(pathsOf).sort()
+const samePaths = (one: string[], other: string[]) => one.length === other.length && one.every((path, index) => path === other[index])
 
 // The tier the gate job may post, or none. The pull request's file list is not enough for
 // that: GitHub computes it against whichever base the pull request names at the moment of
@@ -257,7 +259,11 @@ function gateTier(api: typeof gh, repo: string, agents: string, pr: GitHubPr, fi
   if (compared.length >= compareFileLimit) {
     return { note: `No gate post: the comparison with ${inlineCode(gateBase)} lists ${compared.length} files, and GitHub cuts that list at ${compareFileLimit}.` }
   }
-  if (pathList(compared) !== pathList(files)) {
+  // A rename changes two paths. An entry that names only the new one would be classified,
+  // and compared with the pull request's list, as if the old path had not changed.
+  const halfNamed = compared.find((file) => file.status === 'renamed' && !file.previous_filename)
+  if (halfNamed) throw new Error(`GitHub named the renamed file ${inlineCode(String(halfNamed.filename))} without its old name`)
+  if (!samePaths(pathList(compared), pathList(files))) {
     return { note: `No gate post: the pull request's file list and the comparison of ${inlineCode(gateBase)} with ${inlineCode(pr.head.sha)} name different paths.` }
   }
   readChangelogAfter(api, repo, compared)
