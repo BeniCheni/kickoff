@@ -51,20 +51,43 @@ type RackProps = {
 }
 
 type Files = PhotographFiles | undefined
+/** What a reader sees of the page: the window below the foot of the pinned band. */
+function field() {
+  const top = Math.max(0, document.querySelector('.imprint-band')?.getBoundingClientRect().bottom ?? 0)
+  return { top, foot: window.innerHeight }
+}
+/** Where a focused face stood in the window, and whether any of it showed below the band. */
+type Seen = { top: number; shown: boolean }
+function seen(face: Element): Seen | null {
+  const box = face.getBoundingClientRect()
+  if (!box.height) return null
+  const { top, foot } = field()
+  return { top: box.top, shown: box.bottom > top && box.top < foot }
+}
 /**
- * Scrolls the page by the least amount that shows a focused face the swap left wholly hidden,
- * and leaves a face that shows at all where it is. What a reader sees starts at the foot of
- * the pinned band, not at the top of the window: a face under the settled band is as hidden
- * as one above the window. The nearest edge comes to the band's foot or to the window's foot,
- * and a face taller than the field shows its top. The page never scrolls sideways.
+ * Brings back a focused face the swap left wholly hidden, and leaves a face that shows at all
+ * where it is. What a reader sees starts at the foot of the pinned band, not at the top of the
+ * window: a face under the settled band is as hidden as one above the window.
+ *
+ * A face the reader could see before the swap goes back to where it stood in the window. What
+ * hid it is the browser's scroll anchoring, which holds the page under the Rack in place as the
+ * taller wall replaces it (342 px further down at 1440 x 900). Showing the face whole instead
+ * would bring the dark wall into most of the window in the frame that hangs it: over the flash
+ * cap in the light theme (#20). A face that was already out of view, or that the wall's taller
+ * band would still cover where it stood, comes in by the least scroll that shows it: its nearest
+ * edge to the band's foot or to the window's foot, and the top of a face taller than the field.
+ * The page never scrolls sideways.
  */
-function reveal(face: HTMLElement) {
+function reveal(face: HTMLElement, before: Seen | null) {
   const box = face.getBoundingClientRect()
   if (!box.height) return
-  const top = Math.max(0, document.querySelector('.imprint-band')?.getBoundingClientRect().bottom ?? 0)
-  const foot = window.innerHeight
-  if (box.bottom <= top) window.scrollBy(0, box.top - top)
-  else if (box.top >= foot) window.scrollBy(0, Math.min(box.bottom - foot, box.top - top))
+  const { top, foot } = field()
+  if (box.bottom > top && box.top < foot) return
+  if (before?.shown) {
+    const by = box.top - before.top
+    if (box.bottom - by > top && box.top - by < foot) return window.scrollBy(0, by)
+  }
+  window.scrollBy(0, box.bottom <= top ? box.top - top : Math.min(box.bottom - foot, box.top - top))
 }
 
 /** Two elements: `base` is the one shown, the other is under it or over it. `ready` names the
@@ -278,25 +301,36 @@ export function PosterRack({
   // reader keeps focus on the same book. Anyone who has moved on is left where they are: focus
   // anywhere else, or a press outside a face, forgets the face.
   const faceHeld = useRef<string | null>(null)
+  // Where the held face stood in the window when the reader last focused it or scrolled, in
+  // the tree that was showing then.
+  const faceSeen = useRef<Seen | null>(null)
   useLayoutEffect(() => {
     const region = root.current
     if (!region) return
     const focused = () => document.activeElement
     if (faceHeld.current && (!focused() || focused() === document.body)) {
       const face = region.querySelector<HTMLElement>(`:is(.rack-slide, .wall-book)[data-date="${faceHeld.current}"] .rack-face-hit`)
+      const before = faceSeen.current
       // The swap moves focus, not the page: the browser's own scroll on focus pushed a face
       // that was partly in the window up by 70 px under the stale-data notice. The page moves
       // only when the face would be wholly hidden (`reveal`). That is measured a frame on,
       // before it paints: the page's own effects run after this one, and the band takes its
-      // wall form there, which moves the page up under it by 146 px.
+      // wall form there, which moves the page up under it by 146 px; the browser's anchoring
+      // lands then too. The swap runs before the browser reports any scroll of its own, so
+      // `before` is still where the face stood in the tree it left.
       if (face) {
         face.focus({ preventScroll: true })
-        requestAnimationFrame(() => { if (face.isConnected && document.activeElement === face) reveal(face) })
+        requestAnimationFrame(() => { if (face.isConnected && document.activeElement === face) reveal(face, before) })
       }
+    }
+    const look = () => {
+      const face = focused()?.closest('.rack-face-hit')
+      faceSeen.current = faceHeld.current && face && region.contains(face) ? seen(face) : null
     }
     const note = () => {
       const face = focused()?.closest('.rack-face-hit')
       faceHeld.current = face && region.contains(face) ? face.closest('[data-date]')?.getAttribute('data-date') ?? null : null
+      look()
     }
     const press = (event: globalThis.PointerEvent) => {
       if (!(event.target instanceof Element) || !event.target.closest('.rack-face-hit')) faceHeld.current = null
@@ -304,7 +338,12 @@ export function PosterRack({
     note()
     document.addEventListener('focusin', note)
     document.addEventListener('pointerdown', press, true)
-    return () => { document.removeEventListener('focusin', note); document.removeEventListener('pointerdown', press, true) }
+    window.addEventListener('scroll', look, { passive: true })
+    return () => {
+      document.removeEventListener('focusin', note)
+      document.removeEventListener('pointerdown', press, true)
+      window.removeEventListener('scroll', look)
+    }
   }, [hung])
   const names = slides.map((book, i) => book
     ? `${COVER_LIBRARY[book.closed ? 'closed' : book.slot][0]}, ${bookCalendar(book.date).longDate}, ${i + 1} of ${slides.length}`

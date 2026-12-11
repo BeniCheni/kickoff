@@ -110,9 +110,12 @@ it('moves focus across the swap without scrolling, and brings in only a face who
   expect(focusing.mock.contexts.at(-1)).toBe(hung)
   expect(focusing.mock.calls.at(-1)).toEqual([{ preventScroll: true }])
   expect(reveal).not.toHaveBeenCalled()
-  // Back under 1280 px with the Rack's face wholly below the window: it is brought into view,
-  // by the least scroll that shows it, its foot to the window's foot.
+  // The reader scrolls the face wholly below the window, then narrows it under 1280 px: a face
+  // that was out of view before the swap is brought into view by the least scroll that shows
+  // it, its foot to the window's foot. (A face that showed before the swap goes back to where
+  // it stood instead: the next test.)
   Object.assign(box, { top: 1200, bottom: 1500 })
+  fireEvent.scroll(window)
   resize(1279)
   paint()
   expect(document.activeElement).toBe(face(view.container, 'rack-slide', date))
@@ -124,12 +127,22 @@ it('moves focus across the swap without scrolling, and brings in only a face who
  * Finding 19 of the final re-read: the window's top is not what a reader sees. A Rack scrolled
  * at 1279 px and widened to 1440 left the wall's face wholly under the settled band (its foot
  * at 86 px, the band's at 154), and the reveal, reading the window's edges, let it be. jsdom
- * has no layout, so the page is modelled from the build at 1440 x 900: a face's box is its
- * place on the page less the scroll, and the band is pinned over the top. The page's wall form
- * (html[data-band="wall"], set in the page's own effect, after the Rack's) moves the centre
- * face from 294 px down the page to 148, and the band's foot from 118 px to 154.
+ * has no layout, so the page is modelled from the build: a face's box is its place on the page
+ * less the scroll, and the band is pinned over the top. The Rack's centre face is 450 px tall,
+ * 146 px down the page at 1279 x 900. The wall's is 600 px tall; the page's wall form
+ * (html[data-band="wall"], set in the page's own effect, after the Rack's) moves it from 294 px
+ * down the page to 148, and the band's foot from 118 px to 154. The browser's scroll anchoring
+ * moves the page 342 px further down as the wall replaces the Rack, with no scroll reported
+ * before the swap; the test sets that by hand.
+ *
+ * Finding 20 of the next re-read: bringing that face in whole, its top to the band's foot,
+ * scrolled about 650 px in the frame that hung the wall, and in the light theme the frame pair
+ * changed 59.62% and 62.00% of the window, over the 50% cap. By the PM's ruling of 10 Dec 2026
+ * a face the reader could see before the swap goes back to where it stood in the window
+ * (-340 px here, where the whole face took -668), and only a face that was out of view, or
+ * that the wall's taller band would still cover there, comes in by the nearest edge.
  */
-it('brings a face the swap leaves wholly under the band out from under it, and leaves one partly below it', () => {
+it('puts a face the swap hides back where it stood, brings in one the band would still cover, and leaves one partly below it', () => {
   undo.push(wideWindow(1279, 900))
   window.history.replaceState(null, '', '/?date=' + SPECIMEN_MONDAY)
   const band = document.createElement('header')
@@ -142,9 +155,12 @@ it('brings a face the swap leaves wholly under the band out from under it, and l
   const focusing = vi.spyOn(HTMLElement.prototype, 'focus')
   const paint = holdFrames()
   const walled = () => document.documentElement.dataset.band === 'wall'
+  const rack = { top: 146, height: 450 }
   const boxes = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     if (this === band) return new DOMRect(0, 0, 1440, walled() ? 154 : 118)
-    return this.matches('.rack-face-hit') ? new DOMRect(480, (walled() ? 148 : 294) - window.scrollY, 480, 600) : new DOMRect()
+    if (!this.matches('.rack-face-hit')) return new DOMRect()
+    return this.closest('.rack-slide') ? new DOMRect(460, rack.top - window.scrollY, 360, rack.height)
+      : new DOMRect(480, (walled() ? 148 : 294) - window.scrollY, 480, 600)
   })
   undo.push(() => {
     boxes.mockRestore(); focusing.mockRestore(); scrolled.mockRestore(); band.remove()
@@ -154,10 +170,13 @@ it('brings a face the swap leaves wholly under the band out from under it, and l
   const centre = () => view.container.querySelector<HTMLButtonElement>('[data-position="center"] .rack-face-hit')!
   const date = centre().closest<HTMLElement>('[data-date]')!.dataset.date!
   const shown = () => { const box = face(view.container, 'wall-book', date)!.getBoundingClientRect(); return [box.top, box.bottom] }
-  // Scrolled far enough that the widened page puts the face at -514 to 86, under the band:
-  // focus is on the same book, and the page comes up by the least scroll that shows it, its
-  // top to the band's foot. Here that is the top of the page.
+  // The reader focuses the face and scrolls to 320: it stands at -174 to 276, its last 158 px
+  // below the band. Widened, the anchored page puts the wall's face at -514 to 86, under the
+  // band: focus is on the same book, and the page comes back up by 340 px, the face's top to
+  // -174 where it stood. 272 px of it shows below the band.
   centre().focus()
+  y = 320
+  fireEvent.scroll(window)
   y = 662
   focusing.mockClear()
   resize(1440)
@@ -165,9 +184,9 @@ it('brings a face the swap leaves wholly under the band out from under it, and l
   paint()
   expect(document.activeElement).toBe(face(view.container, 'wall-book', date))
   expect(focusing.mock.calls).toEqual([[{ preventScroll: true }]])
-  expect(scrolled.mock.calls).toEqual([[0, -668]])
-  expect(y).toBe(0)
-  expect(shown()[1]).toBeGreaterThan(154)
+  expect(scrolled.mock.calls).toEqual([[0, -340]])
+  expect(y).toBe(322)
+  expect(shown()).toEqual([-174, 426])
   // A shallower scroll leaves the face partly below the band, 92 px of it: focus moves to it
   // and the page stays where it is.
   resize(1279)
@@ -181,4 +200,21 @@ it('brings a face the swap leaves wholly under the band out from under it, and l
   expect(scrolled).not.toHaveBeenCalled()
   expect(y).toBe(502)
   expect(shown()).toEqual([-354, 246])
+  // A Rack face taller than the build's, 590 px, showing only its last 12 px below the Rack's
+  // band at 606: where it stood, -460 to 140, the wall's taller band would still cover it, so
+  // it comes in by the nearest edge, its top to the band's foot. Here that is the top of the page.
+  resize(1279)
+  paint()
+  face(view.container, 'rack-slide', date)!.focus()
+  Object.assign(rack, { height: 590 })
+  y = 606
+  fireEvent.scroll(window)
+  y = 948
+  scrolled.mockClear()
+  resize(1440)
+  paint()
+  expect(document.activeElement).toBe(face(view.container, 'wall-book', date))
+  expect(scrolled.mock.calls).toEqual([[0, -954]])
+  expect(y).toBe(0)
+  expect(shown()).toEqual([148, 748])
 })
