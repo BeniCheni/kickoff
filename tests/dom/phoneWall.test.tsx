@@ -100,7 +100,11 @@ it('keeps the Rack from 600 px, in a week shorter than five slides, and on the L
   expect(short.view.container.querySelector('.gallery-wall')).toBeNull()
   expect(short.view.container.querySelector('.rack-faces')).not.toBeNull()
   expect(short.view.container.querySelector('.rack-controls .provenance')).toBeNull()
-  expect(getComputedStyle(short.view.container.querySelector('.rack-controls')!).getPropertyValue('--fb-amber').trim()).not.toBe('#F7C948')
+  // The Rack's controls stand on cover black too, so they take the black stock's tokens at
+  // every width, as the walls' do (Beni's Yes of 12 Dec 2026; this said `not` until then).
+  const rack = getComputedStyle(short.view.container.querySelector('.rack-controls')!)
+  expect(rack.getPropertyValue('--fb-amber').trim()).toBe('#F7C948')
+  expect(rack.getPropertyValue('--fb-pitch').trim()).toBe('#56C083')
   cleanup()
   const ledger = phone(390, URL, 'ledger')
   expect(ledger.view.container.querySelector('.gallery-wall')).toBeNull()
