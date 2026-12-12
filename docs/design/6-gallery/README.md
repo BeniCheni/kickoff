@@ -111,6 +111,16 @@ what each port changed.
   <img src="25-g7d-motion-off-390.webp" width="90" alt="G7d: the 390 px phone with motion off">
 </p>
 
+**The flash rule.** Motion that runs by itself, a crossing included, keeps the project's cap:
+no two frames under a third of a second apart may differ over more than half of a face
+(`web/scripts/wall-flash.mjs`). One step that a reader causes is held to a different test, by
+Beni's ruling of Sat 12 Dec 2026 ("Exempt"): a resize across 1280 px, opening or closing a
+book, an arrow key's step with motion off. WCAG 2.3.1 defines a flash as a pair of opposing
+changes, and one step is one change with no change back, so such a step is held to WCAG
+2.3.1's area test, which still applies, and not to the 50% cap.
+`web/scripts/wall-swap-flash.mjs` checks the resize and `web/scripts/book-open-flash.mjs` the
+book, and both print each case's worst pair.
+
 ## G8 · The Drift
 
 One new control: how fast the smoke moves. Creep, Roll and Rush are 4, 7 and 12 on the

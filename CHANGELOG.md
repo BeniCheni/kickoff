@@ -79,11 +79,17 @@ releases.
   first included, and puts each frame through the WCAG 2.3.1 gate in
   `web/scripts/flash-gate.mjs`. It sets the page's clock to an hour after the snapshot's
   sync, so no staleness notice pushes the wall down, and it fails unless every frame it
-  checks is the whole wall. `web/scripts/wall-swap-flash.mjs` puts the swap across 1280 px
-  through the same gate: a keyboard reader on the centre face widens or narrows the window,
-  at the top, from a face partly in view and from one already hidden, in the light and the
-  dark theme, with a fresh and a stale clock. It fails on any captured pair over the cap as
-  well as on the gate's replay, and checks where the page ends up.
+  checks is the whole wall.
+- **A flash check for a reader's one step.** `web/scripts/wall-swap-flash.mjs` checks the
+  swap across 1280 px: a keyboard reader on the centre face widens or narrows the window, at
+  the top, from a face partly in view and from one already hidden, in the light and the dark
+  theme, with a fresh and a stale clock, and the check also says where the page must end up.
+  `web/scripts/book-open-flash.mjs` checks a book opening and closing, with motion off and
+  on, on a phone, the Rack and the wall. Each is one step that a reader causes. WCAG 2.3.1
+  defines a flash as a pair of opposing changes, and one step is one change with no change
+  back, so by Beni's ruling of 12 December 2026 such a step is held to WCAG 2.3.1's area
+  test and not to the 50% cap, which motion that runs by itself keeps. Both checks print
+  each case's worst pair.
 - **A second required check on `main`: `kickoff/360`.** `.elenchus.json` names the gate: the
   status's context, the GitHub App that must post it, `verify` as the check it waits for, and
   the changes a reviewed head may take without a re-read. GitHub enforces it through a

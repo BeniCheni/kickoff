@@ -13,17 +13,28 @@
 // staleness notice), or stale, 48 hours after it (the notice above the Rack). The cases start
 // at the top of the page, from a face partly in view, and from a face already wholly hidden.
 //
+// The rule (Beni's ruling "Exempt", Sat 12 Dec 2026). The project caps any pair of frames under
+// a third of a second apart at half a face, and automatic motion keeps that cap: wall-flash.mjs
+// and flash-gate.mjs hold every crossing to it. A resize across 1280 px is one step that a
+// reader causes. WCAG 2.3.1 defines a flash as a pair of opposing changes, and one step is one
+// change with no change back, so it is not a flash however much of the window it repaints. A
+// one-step reader action is therefore held to WCAG 2.3.1's area test, which still applies: no
+// more than three flashes, general or red, in any second over a quarter of a 341 x 256 px
+// rectangle (`areaPass` in flash-gate.mjs). The worst pair is still measured and printed for
+// every case, marked where it is over the cap, so the number stays in view.
+//
 // The captures run back to back across the resize, 4 before it and 16 after, and are compared
 // on the 1279 x 900 field the two windows share, at the same screen coordinates. A case fails
-//   · if any two captures that may have been under a third of a second apart differ on more
-//     than half the field: the gate's cap, measured on the captures themselves;
+//   · if the captures, replayed at 60 frames a second, each held until the next was taken, fail
+//     flash-gate.mjs's area test with that field as the one face;
 //   · if no two captures either side of the width change were taken within a third of a
 //     second, so the swap's own pair went unseen;
-//   · if the captures, replayed at 60 frames a second, each held until the next was taken, fail
-//     flash-gate.mjs with that field as the one face;
 //   · if the page did not end where the swap's rule puts it (`expectedScroll`);
 //   · or if focus is not on the same book with its ring drawn, or the page scrolls sideways.
-// `judge` and `expectedScroll` are exported, so their verdicts can be checked without a browser.
+// A pair over the cap does not fail a case, and neither does the gate's combined `pass`, which
+// includes that cap. `judge` and `expectedScroll` are exported, so their verdicts can be checked
+// without a browser, and book-open-flash.mjs judges a book's opening and closing by the same
+// rule.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
@@ -32,17 +43,19 @@ import { decodePng } from '../../scripts/decode-png.mjs'
 import { flashGate } from './flash-gate.mjs'
 
 const NARROW = 1279, WIDE = 1440, HEIGHT = 900
-/** The gate's cap on one pair, and its window: flash-gate.mjs fails a pair over half the field. */
+/** The cap automatic motion keeps on one pair, and its window. A reader's one step is measured
+ *  against it and not failed by it. */
 export const CAP = .5, WINDOW = 1000 / 3
 /** How much of an already hidden face the page brings in (PosterRack's FOCUS_STRIP). */
 export const STRIP = 32
 
 const lin = Float64Array.from({ length: 256 }, (_, v) => v <= 10.31475 ? v / 3294.6 : ((v / 255 + .055) / 1.055) ** 2.4)
 /**
- * The verdict on one run's captures. Each frame is `{ start, end, width, rgb }`: when the
- * capture began and ended (ms), the window's width, and the RGB of the shared field.
+ * The verdict on the captures of one step a reader caused. Each frame is `{ start, end, side,
+ * rgb }`: when the capture began and ended (ms), which side of the step it was taken on (the
+ * window's width, for a resize), and the RGB of the field. `step` names the step in a reason.
  */
-export function judge(frames, width, height) {
+export function judge(frames, width, height, step = 'the width change') {
   const at = frame => (frame.start + frame.end) / 2
   const light = frames.map(({ rgb }) => {
     const out = new Float32Array(width * height)
@@ -59,20 +72,23 @@ export function judge(frames, width, height) {
     for (let k = 0; k < light[i].length; k++) if (Math.abs(light[i][k] - light[j][k]) >= .1) n++
     const pair = { i, j, gap: Number((at(frames[j]) - at(frames[i])).toFixed(1)), share: Number((n / light[i].length).toFixed(6)) }
     if (pair.share > worst.share) worst = pair
-    // The swap's own pair: either side of the width change, certainly inside the window.
-    if (frames[i].width !== frames[j].width && frames[j].end - frames[i].start < WINDOW && (!cross || pair.share > cross.share)) cross = pair
+    // The step's own pair: either side of it, certainly inside the window.
+    if (frames[i].side !== frames[j].side && frames[j].end - frames[i].start < WINDOW && (!cross || pair.share > cross.share)) cross = pair
   }
-  if (worst.share > CAP) reasons.push(`a captured pair changes ${(100 * worst.share).toFixed(2)}% of the field, over the ${100 * CAP}% cap`)
-  if (!cross) reasons.push('no pair across the width change was captured within a third of a second')
+  if (!cross) reasons.push(`no pair across ${step} was captured within a third of a second`)
   const gate = flashGate(width, height, [{ position: 'shared field', x: 0, y: 0, width, height }])
   for (let t = at(frames[0]) - 100, k = 0; t <= at(frames.at(-1)) + 340; t += 1000 / 60) {
     while (k + 1 < frames.length && at(frames[k + 1]) <= t) k++
     gate.push(frames[k].rgb)
   }
-  const { pass, areaPass, maxPairs, maxFaceShare } = gate.result()
-  if (!pass) reasons.push('the 60 Hz replay fails the gate')
-  return { pass: !reasons.length, reasons, worstPair: worst, crossPair: cross, gate: { pass, areaPass, maxFaceShare: Number(maxFaceShare.toFixed(6)), maxPairs } }
+  // The area test alone: the gate's combined `pass` also holds every pair to the cap.
+  const { areaPass, maxPairs, maxFaceShare } = gate.result()
+  if (!areaPass) reasons.push('the 60 Hz replay fails the area test')
+  return { pass: !reasons.length, reasons, worstPair: worst, overCap: worst.share > CAP, crossPair: cross, gate: { areaPass, maxFaceShare: Number(maxFaceShare.toFixed(6)), maxPairs } }
 }
+/** A worst pair as a case's line prints it. */
+export const pairText = ({ worstPair, overCap }) =>
+  `worst pair ${(100 * worstPair.share).toFixed(2)}%${overCap ? ` (over ${100 * CAP}%, one step)` : ''}`
 
 const shows = (face, band, height) => face.bottom > band && face.top < height
 const near = (a, b) => Math.abs(a - b) <= 1
@@ -211,7 +227,7 @@ async function main() {
         const take = async width => {
           const start = performance.now()
           const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false, optimizeForSpeed: true })
-          shots.push({ start, end: performance.now(), png: Buffer.from(data, 'base64'), width })
+          shots.push({ start, end: performance.now(), png: Buffer.from(data, 'base64'), width, side: width })
         }
         for (let i = 0; i < 4; i++) await take(from)
         await page.setViewport({ width: to, height: HEIGHT, deviceScaleFactor: 1 })
@@ -229,13 +245,13 @@ async function main() {
         if (!after.fits) reasons.push('the page scrolls sideways')
         const row = {
           theme, way, clock, y, pass: !reasons.length, reasons, rule: scroll.rule, want: scroll.want,
-          worstPair: verdict.worstPair, crossPair: verdict.crossPair, gate: verdict.gate,
+          worstPair: verdict.worstPair, overCap: verdict.overCap, crossPair: verdict.crossPair, gate: verdict.gate,
           scroll: [before.scrollY, after.scrollY], calls: after.calls.map(call => call.by),
           face: [[before.face.top, before.face.bottom], [after.face.top, after.face.bottom]], band: [before.band, after.band],
           book: after.book, focusVisible: after.focusVisible, ring: rings, fits: after.fits,
         }
         results.push(row)
-        console.error(`${theme} ${way} ${clock} ${y}: ${row.pass ? 'pass' : 'FAIL'} · ${row.rule} · worst pair ${(100 * row.worstPair.share).toFixed(2)}% · scroll ${row.scroll.join(' to ')} · ring ${rings}${reasons.length ? ' · ' + reasons.join('; ') : ''}`)
+        console.error(`${theme} ${way} ${clock} ${y}: ${row.pass ? 'pass' : 'FAIL'} · ${row.rule} · ${pairText(row)} · scroll ${row.scroll.join(' to ')} · ring ${rings}${reasons.length ? ' · ' + reasons.join('; ') : ''}`)
       } finally {
         await context.close()
       }
