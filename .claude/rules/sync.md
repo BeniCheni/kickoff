@@ -95,8 +95,8 @@ correction at any horizon, a change from one final status to another included), 
 reader-facing signal in the PR report, not a release gate. The legacy `standings=failed`
 report remains visible for compatibility, although current standings failures exit 2 before
 any report or PR update. The workflow uses `gh pr merge --squash --auto`, gated by the
-checks `main`'s rulesets require, `verify` and `kickoff/360`; it needs the repo's "Allow
-auto-merge" setting on, else
+checks `main`'s rulesets require: `verify`, and `kickoff/360` as well while the gate's
+ruleset is active. It needs the repo's "Allow auto-merge" setting on, else
 the PR is left open with a warning and the run ends red when `scripts/finish-sync.sh`'s
 ten-minute wait for the merge expires. **This is not a pausable path.** `hold: human` is a dead
 label the workflow no longer writes or reads — PR #27 merged carrying it — so re-adding it to
