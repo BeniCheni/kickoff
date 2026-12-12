@@ -201,8 +201,8 @@ it('says the smoke is off when no scene can run: no IntersectionObserver on this
   } finally { view.unmount(); band.remove(); restore(); if (saved) window.IntersectionObserver = saved }
 })
 
-it('sits in the band where the wall shows, after the band\'s own tools, and nowhere under 1280 px', () => {
-  for (const [width, shown] of [[1440, true], [1280, true], [1279, false], [390, false]] as const) {
+it('sits in the band where the wall shows, after the band\'s own tools, beside Pause on a phone, and nowhere between', () => {
+  for (const [width, shown] of [[1440, true], [1280, true], [1279, false], [600, false], [390, false]] as const) {
     const restore = wideWindow(width, 900)
     window.history.replaceState(null, '', '?date=' + SPECIMEN_MONDAY)
     const band = document.createElement('header')
@@ -218,7 +218,40 @@ it('sits in the band where the wall shows, after the band\'s own tools, and nowh
         const order = [...document.querySelectorAll('.imprint-tools button, .the-drift [role="radio"][tabindex="0"], .rack-stop')].map(el => el.className || el.getAttribute('aria-label') || el.textContent)
         expect(order).toEqual(['Stop motion', 'Roll: normal', 'rack-stop'])
       }
-      expect(view.container.querySelector('.the-drift')).toBeNull()
+      // On a phone wall it is the compact form, in the controls after Pause (G8 at 390).
+      const compact = view.container.querySelector('.rack-controls > .the-drift')
+      expect(!!compact).toBe(width < 600)
+      if (compact) {
+        expect(compact.getAttribute('data-size')).toBe('compact')
+        expect(compact.previousElementSibling!.className).toBe('rack-stop')
+        // The title is in the row, or, while the smoke is still, leads the reason line.
+        expect((compact.querySelector('.drift-label') ?? compact.querySelector('.drift-reason-title'))!.textContent).toBe('The Drift')
+      }
+      expect(view.container.querySelectorAll('.the-drift')).toHaveLength(compact ? 1 : 0)
     } finally { view.unmount(); band.remove(); restore() }
   }
+})
+
+it('in its phone form, moves the title into the reason line when still, and keeps it while the smoke can move', async () => {
+  installMatchMedia()
+  const off = render(<TheDrift motion="off" compact />)
+  try {
+    const drift = off.container.querySelector('.the-drift')!
+    expect(drift.getAttribute('data-size')).toBe('compact')
+    // Still: no title in the row; it leads the reason line instead (G-Drift-States).
+    expect(drift.querySelector('.drift-label')).toBeNull()
+    const reason = drift.querySelector('.drift-reason')!
+    expect(reason.textContent).toBe('The Drift · still: motion is stopped')
+    for (const radio of settings(off)) expect(radio.getAttribute('aria-describedby')).toBe(reason.id)
+  } finally { off.unmount() }
+  installMatchMedia({ reducedMotion: true })
+  const reduced = render(<TheDrift motion="on" compact />)
+  try {
+    expect(reduced.container.querySelector('.drift-reason')!.textContent).toBe('The Drift · still: reduced motion is on')
+  } finally { reduced.unmount() }
+  installMatchMedia()
+  const live = render(<TheDrift motion="on" compact />)
+  await smoke('live')
+  expect(live.container.querySelector('.drift-label')!.textContent).toBe('The Drift')
+  expect(live.container.querySelector('.drift-reason')).toBeNull()
 })

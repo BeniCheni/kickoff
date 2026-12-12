@@ -29,8 +29,12 @@ function watchSmoke(notify: () => void) {
  * unfilled and aria-disabled, and the reason is beside them. Until the scene has said whether
  * the smoke can move, they show the saved pace and take no choice, so nothing is saved for
  * smoke that may never run. The saved pace is kept and shown again when the smoke moves.
+ *
+ * `compact` is its phone form, beside Pause under the phone wall (G8 at 390 and 360): each
+ * setting a 44 px target. When it is still there, the title moves into the reason line under
+ * the row, "The Drift · still: …", so the row fits 360 px beside Start motion.
  */
-export function TheDrift({ motion }: { motion: Motion }) {
+export function TheDrift({ motion, compact = false }: { motion: Motion; compact?: boolean }) {
   const [drift, setDrift] = useState<Drift>(() => parseDrift(document.documentElement.dataset.drift) ?? readBootDrift())
   // The root attribute is the one the layer reads. Keep it, whoever set it first.
   useEffect(() => { document.documentElement.dataset.drift = drift }, [drift])
@@ -59,8 +63,8 @@ export function TheDrift({ motion }: { motion: Motion }) {
     choose(next)
   }
 
-  return <div className="the-drift" data-still={still ? '' : undefined} data-waiting={waiting ? '' : undefined}>
-    <span className="drift-label">The Drift</span>
+  return <div className="the-drift" data-size={compact ? 'compact' : undefined} data-still={still ? '' : undefined} data-waiting={waiting ? '' : undefined}>
+    {!(compact && still) && <span className="drift-label">The Drift</span>}
     <span className="drift-settings" role="radiogroup" aria-label="The Drift: how fast the smoke moves" onKeyDown={onKeyDown}
       aria-busy={waiting ? true : undefined}>
       {DRIFTS.map((name, i) => {
@@ -78,6 +82,7 @@ export function TheDrift({ motion }: { motion: Motion }) {
         </button>
       })}
     </span>
-    {still && <span className="drift-reason" id={reason}>{still}</span>}
+    {still && <span className="drift-reason" id={reason}>{compact
+      ? <><span className="drift-reason-title">The Drift</span> · {still.replace(/^Still/, 'still')}</> : still}</span>}
   </div>
 }

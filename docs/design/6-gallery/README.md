@@ -65,9 +65,10 @@ browser's Back closes the book.
 
 ## G5 and G6 · The phone, and below the wall
 
-These are drawn and ruled, and they are the next pull request's, not this one's: the phone's
-wall and band (G5), and the one-column layout under the wall at desktop widths (G6a; G6-1 and
-G6-2 set the two-column sketch aside).
+Gallery pull request 3 built both: the phone's wall and band (G5) under 600 px, in a week of
+four books or more, and the one-column layout under the wall at desktop widths (G6a; G6-1 and
+G6-2 set the two-column sketch aside) from 1280 px in every week. From 600 to 1279 px the Rack
+stays; there is no tablet layout.
 
 <p>
   <img src="07-g5a-phone-390-on-load.webp" width="110" alt="G5a: the wall on a 390 px phone on load">
@@ -87,7 +88,8 @@ slow push-in and a throb in the title. Three rulings shape a crossing:
 
 - **G7-1.** No shake and no hit-stop.
 - **G7-2.** Across the whole 1.8 seconds the wall's photograph dissolves to the next book's.
-- **G7-3.** What a phone leaves out. It belongs to the next pull request.
+- **G7-3.** What a phone leaves out: the rim fire, the push-in and the title's throb. The
+  smoke, the rift and the crossing stay.
 
 G7b is the first crossing in seven stills, at 0, 1, 2, 4, 4.7, 5.45 and 5.8 seconds. A crossing
 is a shader and cannot be drawn as a template, so these stills are the record. G7c and G7d are
@@ -117,7 +119,7 @@ about 39 px a second on the 1440 wall, 48 at 1920 and 66 at 2560. The chosen set
 and carries a tick, so it is marked by shape as well as colour. Stop motion and reduced motion
 always win: the settings go dashed and unfilled and say why. The pace is saved under its own
 key, and a saved pace never restarts stilled smoke. The tablet screens of G8 were sketches and
-are not here (G8-5). The phone placements below are the next pull request's.
+are not here (G8-5). Gallery pull request 3 built the phone placements below.
 
 <p>
   <img src="26-g8-the-drift-1440.webp" width="380" alt="G8 at 1440: The Drift on its own plate under the band's tools, Roll chosen with a tick">

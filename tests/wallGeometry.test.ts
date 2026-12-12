@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { wallGeometry, WALL_POSITIONS } from '../src/lib/wallGeometry'
+import { phoneWallGeometry, wallGeometry, WALL_POSITIONS } from '../src/lib/wallGeometry'
 
 // Board G2b's growth table, retyped from section 15.3 of the handoff, and the positions
 // the G-Wall templates draw. [left, top, width, height] for each hang.
@@ -73,4 +73,27 @@ it('keeps every cover 4:5, inside the wall and clear of its neighbours at every 
 
 it('holds the wall at the 780 floor in a shorter window', () => {
   expect(wallGeometry(1440, 600)).toEqual({ ...wallGeometry(1440, 780), taglines: false })
+})
+
+// The phone templates (G-Phone-390, G-Phone-360, G-Phone-402): the cover 304 x 380, 106 px down,
+// and a 274 x 342 sliver each side, 10 px off it and 20 px lower. The far hangs are never shown.
+const phones = {
+  390: { wall: 498, hangs: [[43, 106, 304, 380], [-241, 126, 274, 342], [357, 126, 274, 342]] },
+  360: { wall: 486, hangs: [[28, 106, 304, 380], [-256, 126, 274, 342], [342, 126, 274, 342]] },
+  402: { wall: 498, hangs: [[49, 106, 304, 380], [-235, 126, 274, 342], [363, 126, 274, 342]] },
+} as const
+
+it.each(Object.entries(phones))('hangs the phone wall as the template draws it at %s px', (width, expected) => {
+  const g = phoneWallGeometry(Number(width))
+  expect({ size: g.size, width: g.width, wall: g.wall, title: g.title, taglines: g.taglines }).toEqual({
+    size: 'phone', width: Number(width), wall: expected.wall, title: 36, taglines: false,
+  })
+  expect((['center', 'left', 'right'] as const).map(p => [g.hangs[p].left, g.hangs[p].top, g.hangs[p].width, g.hangs[p].height])).toEqual(expected.hangs)
+  // The far hangs stand off the window, so nothing of them could show.
+  expect(g.hangs['far-left'].left + g.hangs['far-left'].width).toBeLessThan(0)
+  expect(g.hangs['far-right'].left).toBeGreaterThan(Number(width))
+})
+
+it('names the desktop wall as the desk size', () => {
+  expect(wallGeometry(1440, 900).size).toBe('desk')
 })

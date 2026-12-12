@@ -15,18 +15,18 @@ WebP options: `{"quality":79,"effort":6,"preset":"photo","smartSubsample":true}`
 
 | File | Slots | Dimensions | Bytes | SHA-256 | Source |
 | --- | --- | --- | ---: | --- | --- |
-| `fri-360.avif` | fri, midweek | 360 × 450 | 8133 | `65050bdead1d55421ce2aa1d19662759ae7d4cab0da9944ba47528c5569f7b10` | `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png` |
-| `fri-360.webp` | fri, midweek | 360 × 450 | 13580 | `d0df585f731d4bababcd8845bd02ad71b165bb3e4754573ea73da5331a819f32` | `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png` |
-| `fri-390.avif` | fri, midweek | 390 × 488 | 9260 | `a2ee6a9f4099a1b9d809f9005b9ffd6ffd4edebdff265e8599eb445d523b3f64` | `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png` |
-| `fri-390.webp` | fri, midweek | 390 × 488 | 15250 | `3ef4ec4d6bc1f0fa6b7cdfb433b98c11fa3bb3dce11ab119d8f7145b9db95872` | `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png` |
-| `fri-720.avif` | fri, midweek | 720 × 900 | 27422 | `c15bea80254e6762c7ac5693e91e2c24decddfc8e5711edf5ec7aebb4201b6d1` | `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png` |
-| `fri-720.webp` | fri, midweek | 720 × 900 | 46162 | `afcc51d654bf59382e6313c484ede624b81d27db385ade0fe97629b0bd1f802b` | `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png` |
-| `fri-780.avif` | fri, midweek | 780 × 975 | 31446 | `325ee8e2d4752ee7355174a5a73e7a5a00f06ebe8f4845c2f3ff616fc6deb8a8` | `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png` |
-| `fri-780.webp` | fri, midweek | 780 × 975 | 53764 | `b5f2c5bbeb78bca8c3341a58fc75e9fbbb876ef354130ae3daf03a2358d45107` | `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png` |
-| `fri-1080.avif` | fri, midweek | 1080 × 1350 | 56270 | `1ce654855d0e9266f73ca51e5801b11c4b291013c378769b4b0c7d20207dc593` | `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png` |
-| `fri-1080.webp` | fri, midweek | 1080 × 1350 | 93726 | `ff6653fbf3bc317fee4d52880e6bb1781c16cf94208eaa19df98896866f58c83` | `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png` |
-| `fri-1170.avif` | fri, midweek | 1170 × 1463 | 65224 | `c8790bfb8f03b7423f36516d0747d8fe0b73e0e646c546c4a7f6500f8e553e45` | `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png` |
-| `fri-1170.webp` | fri, midweek | 1170 × 1463 | 106464 | `50c7b9c6f77d14148b7d92b25b0e58820990c8097a50db1e020b871ced7a9833` | `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png` |
+| `fri-360.avif` | fri | 360 × 450 | 8133 | `65050bdead1d55421ce2aa1d19662759ae7d4cab0da9944ba47528c5569f7b10` | `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png` |
+| `fri-360.webp` | fri | 360 × 450 | 13580 | `d0df585f731d4bababcd8845bd02ad71b165bb3e4754573ea73da5331a819f32` | `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png` |
+| `fri-390.avif` | fri | 390 × 488 | 9260 | `a2ee6a9f4099a1b9d809f9005b9ffd6ffd4edebdff265e8599eb445d523b3f64` | `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png` |
+| `fri-390.webp` | fri | 390 × 488 | 15250 | `3ef4ec4d6bc1f0fa6b7cdfb433b98c11fa3bb3dce11ab119d8f7145b9db95872` | `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png` |
+| `fri-720.avif` | fri | 720 × 900 | 27422 | `c15bea80254e6762c7ac5693e91e2c24decddfc8e5711edf5ec7aebb4201b6d1` | `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png` |
+| `fri-720.webp` | fri | 720 × 900 | 46162 | `afcc51d654bf59382e6313c484ede624b81d27db385ade0fe97629b0bd1f802b` | `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png` |
+| `fri-780.avif` | fri | 780 × 975 | 31446 | `325ee8e2d4752ee7355174a5a73e7a5a00f06ebe8f4845c2f3ff616fc6deb8a8` | `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png` |
+| `fri-780.webp` | fri | 780 × 975 | 53764 | `b5f2c5bbeb78bca8c3341a58fc75e9fbbb876ef354130ae3daf03a2358d45107` | `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png` |
+| `fri-1080.avif` | fri | 1080 × 1350 | 56270 | `1ce654855d0e9266f73ca51e5801b11c4b291013c378769b4b0c7d20207dc593` | `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png` |
+| `fri-1080.webp` | fri | 1080 × 1350 | 93726 | `ff6653fbf3bc317fee4d52880e6bb1781c16cf94208eaa19df98896866f58c83` | `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png` |
+| `fri-1170.avif` | fri | 1170 × 1463 | 65224 | `c8790bfb8f03b7423f36516d0747d8fe0b73e0e646c546c4a7f6500f8e553e45` | `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png` |
+| `fri-1170.webp` | fri | 1170 × 1463 | 106464 | `50c7b9c6f77d14148b7d92b25b0e58820990c8097a50db1e020b871ced7a9833` | `images/fal/round-2/R3/r3-g9-run2-topaz-hfv2-2x.png` |
 | `sat-360.avif` | sat | 360 × 450 | 8900 | `406190ab4e1881316425aa779a626f2063a0846a0b3aa472fb0ea501b4bf8619` | `images/fal/round-2/R2/r2-run1-topaz-hfv2-2x.png` |
 | `sat-360.webp` | sat | 360 × 450 | 13180 | `2f63f9108880020106a0613fa2d9fe1056f2f71dcc501cb6db9c85972a07d1cf` | `images/fal/round-2/R2/r2-run1-topaz-hfv2-2x.png` |
 | `sat-390.avif` | sat | 390 × 488 | 9978 | `bbc201c7c772db1764d7d202b9cb18ec2f217265258d4dfb04dffbe2f2dbf48f` | `images/fal/round-2/R2/r2-run1-topaz-hfv2-2x.png` |
@@ -61,18 +61,18 @@ WebP options: `{"quality":79,"effort":6,"preset":"photo","smartSubsample":true}`
 | `mon-780.webp` | mon | 780 × 975 | 59838 | `7b37c339d061ed4fa375913c9349683a5ca2ba12d6c49537980dc6e46557afcb` | `images/fal/round-2/R4/r4-j2-g11-run1-topaz-hfv2-2x.png` |
 | `mon-1075.avif` | mon | 1075 × 1344 | 62085 | `2f10530f927a87fc8a08976d31dcba7611c3809836fdc8793aab0cef3dcecc64` | `images/fal/round-2/R4/r4-j2-g11-run1-topaz-hfv2-2x.png` |
 | `mon-1075.webp` | mon | 1075 × 1344 | 116948 | `6ceeddfe4c40fdf86ea7d53777e981a6c98a39ce92ec7c27056514b0c67650c5` | `images/fal/round-2/R4/r4-j2-g11-run1-topaz-hfv2-2x.png` |
-| `first-night-360.avif` | firstNight, secondNight | 360 × 450 | 11288 | `6d5c15e10e4c9a200f94eef4b49c1a3256fb9a13b9cdcf93a67f473d3728f102` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
-| `first-night-360.webp` | firstNight, secondNight | 360 × 450 | 21466 | `71be36ec92b4b857f1f31d08260e48f220a7fef0c8d5ea0239a132f5e88e8f03` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
-| `first-night-390.avif` | firstNight, secondNight | 390 × 488 | 12887 | `7f4687bda6c0cab95ad8d5488b75cea3fb1b038a67c8c3ee6052da328d7e0851` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
-| `first-night-390.webp` | firstNight, secondNight | 390 × 488 | 24814 | `ea93d2f8a3e39e274cc95580b68acaf54d07f119128de577ae7542f1cea377b9` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
-| `first-night-720.avif` | firstNight, secondNight | 720 × 900 | 38915 | `4d6cc6e081466eea2369902e4071f7116e67dfef45263f065ddbb33a634cdb70` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
-| `first-night-720.webp` | firstNight, secondNight | 720 × 900 | 74628 | `55033be4ea7783147f5df0fe1e0f0d1d5172439a08aeb4396c76bd4c446822ab` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
-| `first-night-780.avif` | firstNight, secondNight | 780 × 975 | 44588 | `e0d24dc4297e1e01e3b870f39ff74dd302674de057d6f56087e3ba4ac83ba3a4` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
-| `first-night-780.webp` | firstNight, secondNight | 780 × 975 | 86960 | `4d662af11407b1a16f44bc75d140494c6f615e278b42d4b6770360e8b1bf3a7c` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
-| `first-night-1080.avif` | firstNight, secondNight | 1080 × 1350 | 79612 | `6559451c19c05a1dd89ea371bdb084f09323279277e822f4512e45a49441873a` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
-| `first-night-1080.webp` | firstNight, secondNight | 1080 × 1350 | 159052 | `a797244d5c252d38cdff6da824a73bdfb69f6a63f4aa80143ed1242692c39722` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
-| `first-night-1170.avif` | firstNight, secondNight | 1170 × 1463 | 92446 | `d9225be01ddf2180558d5c056317b1102a5b1d3ae830e810b25235ebd3f19d52` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
-| `first-night-1170.webp` | firstNight, secondNight | 1170 × 1463 | 177612 | `924fd7a12e74276cc70c17cc560b675b0d17daa90a2df41888ea24683f6136f5` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
+| `first-night-360.avif` | firstNight | 360 × 450 | 11288 | `6d5c15e10e4c9a200f94eef4b49c1a3256fb9a13b9cdcf93a67f473d3728f102` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
+| `first-night-360.webp` | firstNight | 360 × 450 | 21466 | `71be36ec92b4b857f1f31d08260e48f220a7fef0c8d5ea0239a132f5e88e8f03` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
+| `first-night-390.avif` | firstNight | 390 × 488 | 12887 | `7f4687bda6c0cab95ad8d5488b75cea3fb1b038a67c8c3ee6052da328d7e0851` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
+| `first-night-390.webp` | firstNight | 390 × 488 | 24814 | `ea93d2f8a3e39e274cc95580b68acaf54d07f119128de577ae7542f1cea377b9` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
+| `first-night-720.avif` | firstNight | 720 × 900 | 38915 | `4d6cc6e081466eea2369902e4071f7116e67dfef45263f065ddbb33a634cdb70` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
+| `first-night-720.webp` | firstNight | 720 × 900 | 74628 | `55033be4ea7783147f5df0fe1e0f0d1d5172439a08aeb4396c76bd4c446822ab` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
+| `first-night-780.avif` | firstNight | 780 × 975 | 44588 | `e0d24dc4297e1e01e3b870f39ff74dd302674de057d6f56087e3ba4ac83ba3a4` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
+| `first-night-780.webp` | firstNight | 780 × 975 | 86960 | `4d662af11407b1a16f44bc75d140494c6f615e278b42d4b6770360e8b1bf3a7c` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
+| `first-night-1080.avif` | firstNight | 1080 × 1350 | 79612 | `6559451c19c05a1dd89ea371bdb084f09323279277e822f4512e45a49441873a` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
+| `first-night-1080.webp` | firstNight | 1080 × 1350 | 159052 | `a797244d5c252d38cdff6da824a73bdfb69f6a63f4aa80143ed1242692c39722` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
+| `first-night-1170.avif` | firstNight | 1170 × 1463 | 92446 | `d9225be01ddf2180558d5c056317b1102a5b1d3ae830e810b25235ebd3f19d52` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
+| `first-night-1170.webp` | firstNight | 1170 × 1463 | 177612 | `924fd7a12e74276cc70c17cc560b675b0d17daa90a2df41888ea24683f6136f5` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
 | `part-390.avif` | part | 390 × 156 | 4215 | `1c01121debc14e4bd8c0e4feddbc3f24a5607d990b87be0c64c0f679ee7293db` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
 | `part-390.webp` | part | 390 × 156 | 6958 | `6394c7871ef3162cbdd7e6e701ed80343c64fd42b2fa615c4b83a94ee2ca0283` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
 | `part-780.avif` | part | 780 × 312 | 12304 | `77ea8df23d5ccfa0de5e0c0a1ed83c993b919b57e9aaa766597f57b9881df26e` | `images/fal/round-2/R4/r4-j2-g8-run1-topaz-hfv2-2x.png` |
@@ -163,18 +163,18 @@ WebP options: `{"quality":79,"effort":6,"preset":"photo","smartSubsample":true}`
 | `wall-second-night-2880.webp` | wall secondNight | 2880 × 1500 | 39992 | `e2c8d8add13bdc1637b889d0760fc9432d71148974f619fac8bec88185ed9fd8` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
 | `wall-second-night-3840.avif` | wall secondNight | 3840 × 2000 | 33427 | `439f30b18177fe47308af1d095436525acb6675f1dea82a01f9840b85cab2714` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
 | `wall-second-night-3840.webp` | wall secondNight | 3840 × 2000 | 61302 | `2ecfbbfb94f68b3f9f20386107157bd414679fc4e37de20d870df7c7fcf1730d` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
-| `second-night-360.avif` | wall book secondNight | 360 × 450 | 3202 | `e8a128b32fb8ecc32f9168f405372620687fc2f76e1dff02f17f463706ac3e25` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
-| `second-night-360.webp` | wall book secondNight | 360 × 450 | 4286 | `277d25c8f3e9fa60058c10fa68d2e7d776566867111bf34338d796f71e3b230e` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
-| `second-night-390.avif` | wall book secondNight | 390 × 488 | 3347 | `4d9a77be0959c6ed9b35b0928022ecac3d05c4ff0e28f999f90575cf9c203fff` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
-| `second-night-390.webp` | wall book secondNight | 390 × 488 | 4824 | `14bd2c7b7ab42fd44eb5ddccddd1fb67b7b7c58b0fe54da7792ae62a7e6a0c23` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
-| `second-night-720.avif` | wall book secondNight | 720 × 900 | 6567 | `ac59546195d304f5f69f7b7cbc36c3a3ed44e0019ac8b405d43774f59659ff0b` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
-| `second-night-720.webp` | wall book secondNight | 720 × 900 | 10138 | `a16fdb8d7b26fea27cd96bdaf6d0b67e3fe81b82c303eba45c44c915b2a48458` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
-| `second-night-780.avif` | wall book secondNight | 780 × 975 | 7176 | `e5de7906aa80bc3cf2c328fda58a2e379d2c255c68a05199740779297ebbd345` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
-| `second-night-780.webp` | wall book secondNight | 780 × 975 | 11362 | `9bc9945e3361975bcb8f90a4a5e45beae3944b43f6b09e5a5f7871ab5c4be187` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
-| `second-night-1080.avif` | wall book secondNight | 1080 × 1350 | 10288 | `1618ae6c23c4bc16cded965cbb9a2a9e0f8be5df88153fe09780edef46a4bca4` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
-| `second-night-1080.webp` | wall book secondNight | 1080 × 1350 | 17482 | `48025e94bb2bbe1f001850b120ac1b81259fab81a127cab031ba2141ec5e2b14` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
-| `second-night-1170.avif` | wall book secondNight | 1170 × 1463 | 11115 | `3358012bc365bff9547925f459a6b8f8d1ac21e909e1c58149b10f4a48a27aeb` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
-| `second-night-1170.webp` | wall book secondNight | 1170 × 1463 | 19522 | `fd5abeafb329240e2b2b3d486414ed19122341e8aed40389f78f9795bb0efffb` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `second-night-360.avif` | secondNight | 360 × 450 | 3202 | `e8a128b32fb8ecc32f9168f405372620687fc2f76e1dff02f17f463706ac3e25` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `second-night-360.webp` | secondNight | 360 × 450 | 4286 | `277d25c8f3e9fa60058c10fa68d2e7d776566867111bf34338d796f71e3b230e` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `second-night-390.avif` | secondNight | 390 × 488 | 3347 | `4d9a77be0959c6ed9b35b0928022ecac3d05c4ff0e28f999f90575cf9c203fff` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `second-night-390.webp` | secondNight | 390 × 488 | 4824 | `14bd2c7b7ab42fd44eb5ddccddd1fb67b7b7c58b0fe54da7792ae62a7e6a0c23` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `second-night-720.avif` | secondNight | 720 × 900 | 6567 | `ac59546195d304f5f69f7b7cbc36c3a3ed44e0019ac8b405d43774f59659ff0b` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `second-night-720.webp` | secondNight | 720 × 900 | 10138 | `a16fdb8d7b26fea27cd96bdaf6d0b67e3fe81b82c303eba45c44c915b2a48458` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `second-night-780.avif` | secondNight | 780 × 975 | 7176 | `e5de7906aa80bc3cf2c328fda58a2e379d2c255c68a05199740779297ebbd345` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `second-night-780.webp` | secondNight | 780 × 975 | 11362 | `9bc9945e3361975bcb8f90a4a5e45beae3944b43f6b09e5a5f7871ab5c4be187` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `second-night-1080.avif` | secondNight | 1080 × 1350 | 10288 | `1618ae6c23c4bc16cded965cbb9a2a9e0f8be5df88153fe09780edef46a4bca4` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `second-night-1080.webp` | secondNight | 1080 × 1350 | 17482 | `48025e94bb2bbe1f001850b120ac1b81259fab81a127cab031ba2141ec5e2b14` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `second-night-1170.avif` | secondNight | 1170 × 1463 | 11115 | `3358012bc365bff9547925f459a6b8f8d1ac21e909e1c58149b10f4a48a27aeb` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
+| `second-night-1170.webp` | secondNight | 1170 × 1463 | 19522 | `fd5abeafb329240e2b2b3d486414ed19122341e8aed40389f78f9795bb0efffb` | `images/fal/round-4/SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png` |
 | `wall-europa-1440.avif` | wall europa | 1440 × 750 | 40061 | `b8bfcd468f3a0f6c5700ce9052b69e942162454debb7fd6586e6fb644de8d449` | `images/fal/round-4/EUROPA/europa-topaz-hfv2-1.22x.png` |
 | `wall-europa-1440.webp` | wall europa | 1440 × 750 | 60846 | `541b0ac78e7470ac85288af9cba88c921015af6f0e5914355d899c0a70f05c48` | `images/fal/round-4/EUROPA/europa-topaz-hfv2-1.22x.png` |
 | `wall-europa-1920.avif` | wall europa | 1920 × 1000 | 63855 | `2b21fe17a5f23223431af5cf3f88e4621a0bc9a72ac4fa31e7439f0856ef4872` | `images/fal/round-4/EUROPA/europa-topaz-hfv2-1.22x.png` |
@@ -215,18 +215,18 @@ WebP options: `{"quality":79,"effort":6,"preset":"photo","smartSubsample":true}`
 | `wall-midweek-2880.webp` | wall midweek | 2880 × 1500 | 148306 | `5dc7b90a6a4a1b2971ea02a1fdd9f6c1fd0d8a9fb4b8c5058141ebd79c6fbb5a` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
 | `wall-midweek-3840.avif` | wall midweek | 3840 × 2000 | 165313 | `5979ed51b7265e88c5d3d7a26331c063f69e136c699ff1a0a7cd1a4a1d13c357` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
 | `wall-midweek-3840.webp` | wall midweek | 3840 × 2000 | 231608 | `2584c6cba685dd6d3ddb6da7d81d84701de43a7c4c83abc37c59709a41dd273f` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
-| `midweek-360.avif` | wall book midweek | 360 × 450 | 9285 | `0d68e0961e1f145fc951d112e8c413226b46c3fe23b415f453d305ef5d0b2903` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
-| `midweek-360.webp` | wall book midweek | 360 × 450 | 13536 | `4486568c40a1ffc0945c2741a9eed7884afce5c47e5b646370a2a0ee328ce271` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
-| `midweek-390.avif` | wall book midweek | 390 × 488 | 10725 | `f1a573627f9f05a724edc5a9920ede60a73b2befbb9972f74bd434f3e4e45e41` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
-| `midweek-390.webp` | wall book midweek | 390 × 488 | 15570 | `aeb75411874b3610376072a408a886bdd9089c4755431995290fb8a6f3dd7a13` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
-| `midweek-720.avif` | wall book midweek | 720 × 900 | 28000 | `c4e6ffda2ce088e7a50bc19389c2fc057706860759e421e1a810cf1aea284637` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
-| `midweek-720.webp` | wall book midweek | 720 × 900 | 39884 | `5d24dd559864987251343e058cb04cd0435e8d6f2da70693ed1343f8a9b8f3fa` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
-| `midweek-780.avif` | wall book midweek | 780 × 975 | 31845 | `3d34e0755d67136f13e37ee33f7e4343bfe4b51515eca40204d82e841c245fd0` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
-| `midweek-780.webp` | wall book midweek | 780 × 975 | 45116 | `c37f3affcee60997b8d0f4b47e2a8a86d83ba1709557f1f668b46f47d192ccf5` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
-| `midweek-1080.avif` | wall book midweek | 1080 × 1350 | 54416 | `dd700ef4796ffd539abcdb02a42383ec2cc4cd9e05bcd765c5bdb10d583a20c4` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
-| `midweek-1080.webp` | wall book midweek | 1080 × 1350 | 72938 | `778f5b9ee6eefdb61d52d399c8e681d737ca5b22674331a4c4348b926779d00c` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
-| `midweek-1170.avif` | wall book midweek | 1170 × 1463 | 62273 | `9dc57b407365c76ec4950ca9c088ac0f7d8d4d1534c922c44c73d5f0da60d98b` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
-| `midweek-1170.webp` | wall book midweek | 1170 × 1463 | 82390 | `eea734fbaa0122ed31525396c46cf3d292af394935cc1dcaacfddff54ca6f6ca` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `midweek-360.avif` | midweek | 360 × 450 | 9285 | `0d68e0961e1f145fc951d112e8c413226b46c3fe23b415f453d305ef5d0b2903` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `midweek-360.webp` | midweek | 360 × 450 | 13536 | `4486568c40a1ffc0945c2741a9eed7884afce5c47e5b646370a2a0ee328ce271` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `midweek-390.avif` | midweek | 390 × 488 | 10725 | `f1a573627f9f05a724edc5a9920ede60a73b2befbb9972f74bd434f3e4e45e41` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `midweek-390.webp` | midweek | 390 × 488 | 15570 | `aeb75411874b3610376072a408a886bdd9089c4755431995290fb8a6f3dd7a13` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `midweek-720.avif` | midweek | 720 × 900 | 28000 | `c4e6ffda2ce088e7a50bc19389c2fc057706860759e421e1a810cf1aea284637` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `midweek-720.webp` | midweek | 720 × 900 | 39884 | `5d24dd559864987251343e058cb04cd0435e8d6f2da70693ed1343f8a9b8f3fa` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `midweek-780.avif` | midweek | 780 × 975 | 31845 | `3d34e0755d67136f13e37ee33f7e4343bfe4b51515eca40204d82e841c245fd0` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `midweek-780.webp` | midweek | 780 × 975 | 45116 | `c37f3affcee60997b8d0f4b47e2a8a86d83ba1709557f1f668b46f47d192ccf5` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `midweek-1080.avif` | midweek | 1080 × 1350 | 54416 | `dd700ef4796ffd539abcdb02a42383ec2cc4cd9e05bcd765c5bdb10d583a20c4` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `midweek-1080.webp` | midweek | 1080 × 1350 | 72938 | `778f5b9ee6eefdb61d52d399c8e681d737ca5b22674331a4c4348b926779d00c` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `midweek-1170.avif` | midweek | 1170 × 1463 | 62273 | `9dc57b407365c76ec4950ca9c088ac0f7d8d4d1534c922c44c73d5f0da60d98b` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
+| `midweek-1170.webp` | midweek | 1170 × 1463 | 82390 | `eea734fbaa0122ed31525396c46cf3d292af394935cc1dcaacfddff54ca6f6ca` | `images/fal/round-4/MIDWEEK/midweek-topaz-hfv2-2.09x.png` |
 | `wall-closed-1440.avif` | wall closed | 1440 × 750 | 7823 | `503081c4b3f19c11684ee21396de5e6f8d5622be30fd99589aff04c130e4da55` | `images/fal/round-4/CLOSED/closed-topaz-hfv2-2.09x.png` |
 | `wall-closed-1440.webp` | wall closed | 1440 × 750 | 13338 | `91cebbea385201ce3a5abcd57e80aa4c1e7918639424d2e2fdbbce72a4795ef4` | `images/fal/round-4/CLOSED/closed-topaz-hfv2-2.09x.png` |
 | `wall-closed-1920.avif` | wall closed | 1920 × 1000 | 11274 | `884aaa78d0321244be08cf382023fa8ad54868ef88ea8b82c7a1b2ef7e845bb2` | `images/fal/round-4/CLOSED/closed-topaz-hfv2-2.09x.png` |

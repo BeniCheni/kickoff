@@ -17,13 +17,14 @@ releases.
   table (`src/lib/wallGeometry.ts`): the centre book is the wall less 192 px tall and never
   over 720 × 900, the near books are 52% of it and the far ones 39%, and a window 780 px tall
   is the floor. Beni's 1280 rule caps the centre book so five books and six 12 px gaps always
-  fit. Under 1280 px the Rack is the one v0.6.2 ships. The wall hangs five, so a week with
-  fewer than four books, filtered or not, also keeps that Rack and its band at every width
-  until a short wall is designed in a later pull request. Eleven landscape photographs were made
+  fit. From 600 to 1279 px the Rack is the one v0.6.2 ships, and a phone under 600 px has a
+  wall of its own (below). The wall hangs five, so a week with fewer than four books, filtered
+  or not, also keeps that Rack and its band at every width until a short wall is designed in a
+  later pull request. Eleven landscape photographs were made
   for the wall, all ILLUSTRATIVE; their fal requests are the round-4 rows of
   `docs/design/5-handoff/fal-provenance.jsonl`. Monday's book on the wall hangs the boards'
-  own frame of its landscape, the street of houses right of centre; under 1280 px the Rack
-  keeps the cover it shipped with.
+  own frame of its landscape, the street of houses right of centre, and so does the phone's
+  wall; the Rack keeps the cover it shipped with.
 - **The next kickoff, in the band.** Over the wall the band prints the first coming match,
   and only when the league has set its kickoff exactly: the two names, the Brooklyn clock
   with "ET" and, where there is room, the stadium's own clock marked "local" and the
@@ -48,8 +49,27 @@ releases.
   "Still: motion is stopped" or "Still: reduced motion is on", and a saved pace never
   restarts stilled smoke. Where the smoke cannot move on this screen (WebGL refused or lost,
   or the layer stilled because frames run slow), they say "Still: the smoke is off on this
-  screen". Until the page knows which, they show the saved pace and take no choice. Its
-  place on a phone comes with the next pull request.
+  screen". Until the page knows which, they show the saved pace and take no choice. On a
+  phone it sits beside Pause (below).
+- **The wall on a phone (G5).** Under 600 px a week with four books or more hangs as a wall
+  too: the resting book 304 × 380 in the centre and its neighbours as slivers at the window's
+  edges, on a wall 498 px tall (486 under 375 px, or on a screen too short for it). The band's
+  plates lie over the sky in two 44 px rows under the device's safe area: the wordmark and the
+  tools, then the tabs and the lens switch. Under 360 px the tools and the lens switch trade
+  rows, so no two plates meet, and eight markers hang in two rows of four. The next kickoff
+  line is not shown on a phone, and the line naming the version and the sync moves under the
+  markers, clear of the device's bottom safe area. Once the wall has gone under the band, the
+  band settles to cover black. Where a cover's title, tagline and kickoffs would crowd each
+  other, the tagline gives way; a pair of names too long for the cover keeps its one line and
+  ends in an ellipsis, and the clocks stay whole. The wall keeps the smoke, the rift and the
+  crossing's dissolve, and leaves out the rim fire, the push-in and the title's throb (G7-3).
+  From 600 to 1279 px, a phone turned sideways included, the Rack stays; there is no tablet
+  layout.
+- **The Drift on a phone (G8).** Beside Pause under the phone's wall, compact: its title and
+  Creep, Roll and Rush, each a 44 × 44 target. When the smoke is still, the title leads the
+  reason line under the row instead: "The Drift · still: motion is stopped". Widening the
+  window to 600 px with focus on one of its settings hands focus to Pause, or to the resting
+  marker when Pause cannot be pressed.
 - **The gallery's design record.** `docs/design/6-gallery/` holds the 29 boards as WebP
   previews with the rulings they were drawn under, and `docs/design/shaders/gallery/` holds
   the five pen.dev shaders the wall's motion was ported from, unchanged, each with its file
@@ -67,6 +87,19 @@ releases.
 
 ### Changed
 
+- **Below the wall at desktop, one column (G6a).** From 1280 px the Poster's contents are one
+  column of 960 px, under the wall and under a short week's Rack alike. A Part's plate is
+  200 px tall with a 56 px day word, and 48 px stand between Parts. Each match is one line,
+  48 px tall: the names, with the NEXT pill beside them on the next match, and their leader,
+  then the result, the competition and the venue, then the Brooklyn clock and the stadium's
+  own, right-aligned. Only a long venue is cut short, with an ellipsis; names and clocks never
+  are. A match whose kickoff the league has not set keeps its line under it. The shelf is one
+  row of eight spines across the column. Under 1280 px, and on the Ledger, the Table and
+  Moments, nothing changes.
+- **The Second Night and The Night Between have their own covers under 1280 px.** On the Rack
+  they borrowed The First Night's and Friday's, which the same week shows beside them. They
+  now use the photographs they already hung on the wall, at every width. Neither is certified
+  for the Rack's moving smoke yet, so their covers on the Rack are still.
 - **An open book is a lightbox, and Back closes it.** Opening a book used to replace the
   page's contents in place. From 840 px it now opens as a plaque, 560 px wide, over the
   book's own landscape; under 840 px it is a sheet that rises from the foot of the window.

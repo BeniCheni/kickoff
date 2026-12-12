@@ -30,15 +30,17 @@ function wide(name: string, ratio: number, widths: number[], maximumBox: number)
   }
 }
 
-// The two 1344 px-tall sources end at 1075 px once cropped to a portrait.
+// The two 1344 px-tall sources end at 1075 px once cropped to a portrait. The Second Night and
+// The Night Between take their own plates on every surface: under 1280 px they had borrowed
+// Tuesday's and Friday's, which the same week shows beside them (gallery PR 3).
 const slots: Partial<Record<Slot, PhotographFiles>> = directory ? {
   fri: portrait('fri'),
   sat: portrait('sat'),
   sun: portrait('sun'),
   mon: portrait('mon', 1075),
-  midweek: portrait('fri'),
+  midweek: portrait('midweek'),
   firstNight: portrait('first-night'),
-  secondNight: portrait('first-night'),
+  secondNight: portrait('second-night'),
   europa: portrait('europa'),
   closed: portrait('closed', 1075),
   register: portrait('register'),
@@ -60,10 +62,17 @@ const wallNames: Record<Book, string> = {
   secondNight: 'second-night', europa: 'europa', closed: 'closed', register: 'register', quiet: 'quiet',
 }
 const wallSizes = 'max(100vw, calc((max(100vh, 780px) - 108px) * 1.92))'
+/** On a phone (G5) the landscape shows only as the sky above the cover and the 10 px gaps
+ *  beside it, darkened by the void: the 1440 cut serves every density there, and the open
+ *  book's strip under 840 px asks for the same file. */
+const PHONE_WALL_MEDIA = '(max-width: 599.98px)'
 
 export function getWallPhotograph(slot: Book): PhotographFiles | undefined {
   if (!directory) return undefined
-  return { name: 'wall-' + wallNames[slot], width: 3840, height: 2000, sources: [{ widths: [1440, 1920, 2880, 3840], sizes: wallSizes }] }
+  return { name: 'wall-' + wallNames[slot], width: 3840, height: 2000, sources: [
+    { widths: [1440], media: PHONE_WALL_MEDIA, sizes: '100vw' },
+    { widths: [1440, 1920, 2880, 3840], sizes: wallSizes },
+  ] }
 }
 
 /** The same landscape behind an open book: it fills the window from 840 px, and under that
@@ -74,12 +83,12 @@ export function getOpenedPhotograph(slot: Book): PhotographFiles | undefined {
 }
 
 // Monday hangs the boards' frame of its photograph on the wall, 77% across where the shipped
-// cover is cut at 51% (G1, G2a, G2b and G2c; cold-read finding 1's check).
+// cover is cut at 51% (G1, G2a, G2b and G2c; cold-read finding 1's check). The phone wall
+// hangs the same frame (G5); the Rack keeps the shipped cover.
 const wallBookNames: Partial<Record<Book, string>> = { mon: 'wall-book-mon' }
 
-/** A book's 4:5 photograph hung on the wall at `width` CSS px. Monday, The Second Night and
- * The Night Between hang their own photographs here; under 1280 px they keep the plates the
- * shipped Rack gives them. */
+/** A book's 4:5 photograph hung on the wall at `width` CSS px, the phone's wall too. Monday
+ * hangs its own frame here, and the Rack keeps its shipped cover. */
 export function getWallBook(slot: Exclude<Book, 'quiet'>, width: number): PhotographFiles | undefined {
   if (!directory) return undefined
   const name = wallBookNames[slot] ?? wallNames[slot]

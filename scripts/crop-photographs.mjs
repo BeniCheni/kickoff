@@ -56,7 +56,7 @@ const sources = [
     sha256: '3de2e7841c68229931030c481b457f924b1e91e54dbba6db684cec953ba2d320',
     looked: passed,
     notes: 'Contains lightning. Keep this photograph still in PR 8.',
-    crops: [portrait('fri', ['fri', 'midweek'])],
+    crops: [portrait('fri', ['fri'])],
   },
   {
     file: 'round-2/R2/r2-run1-topaz-hfv2-2x.png',
@@ -85,7 +85,7 @@ const sources = [
     sha256: '903559d5a1a888f246d8e3fc491d6d5b07d0b8e2492c7611c822814297bf17be',
     looked: passed,
     crops: [
-      portrait('first-night', ['firstNight', 'secondNight'], 0.51),
+      portrait('first-night', ['firstNight'], 0.51),
       windowCrop('part', ['part'], 5 / 2, plateWidths, 0.37),
     ],
   },
@@ -123,7 +123,8 @@ const sources = [
   },
   // Monday's book on the wall is the boards' own frame of this photograph: G1, G2a, G2b and G2c
   // all hang it centred 77.15% across the master (matched against each board, 10 Dec 2026).
-  // Under 1280 px the Rack keeps the shipped cover, cut from the same picture at 0.51.
+  // The phone wall hangs this frame too; the Rack keeps the shipped cover, cut from the same
+  // picture at 0.51.
   master('MON/mon-topaz-hfv2-2.09x.png', [6554, 2808],
     '6a3d6caf568b3f7273e364e18fd76b1efd917c7ac274fa6a94603783e4b6f998',
     [wall('mon', 'mon'), portrait('wall-book-mon', ['wall book mon'], 0.7715)]),
@@ -132,7 +133,7 @@ const sources = [
   // Take 2, which Beni chose. Board G1 hangs its frame 13% right of the photograph's centre.
   master('SECONDNIGHT/secondnight-take2-topaz-hfv2-2.09x.png', [6554, 2808],
     '8bc4ca65247feb0057ce02e2ae3c8f9270283764a1ca743f725a5b1cfcd2e8d5',
-    [wall('second-night', 'secondNight'), portrait('second-night', ['wall book secondNight'], 0.63)]),
+    [wall('second-night', 'secondNight'), portrait('second-night', ['secondNight'], 0.63)]),
   master('EUROPA/europa-topaz-hfv2-1.22x.png', [5397, 2810],
     'a4c844aa2e532ecd3e0962150852ff1a1703c281339c8b11533de9cf2261a6f0', [wall('europa', 'europa')],
     'Expanded from a Nano Banana 2 output. Google documents SynthID watermarking on that model.'),
@@ -145,7 +146,7 @@ const sources = [
     '7c11f5a7d9a66441c3d8018c79b64347eb261de73b206b75fc5786f42dac8430', [wall('sun', 'sun')]),
   master('MIDWEEK/midweek-topaz-hfv2-2.09x.png', [6554, 2808],
     '2d718eb75efc262cfa74b85318b1fd563691b6bea1e967ee5b34c21771943334',
-    [wall('midweek', 'midweek'), portrait('midweek', ['wall book midweek'])]),
+    [wall('midweek', 'midweek'), portrait('midweek', ['midweek'])]),
   master('CLOSED/closed-topaz-hfv2-2.09x.png', [6554, 2808],
     '00cc3635855ee46598bccc65066aef7275bc4d23c904937d4f4cfaa8002b34b1', [wall('closed', 'closed')]),
   master('REGISTER/register-topaz-hfv2-1.27x.png', [5384, 2804],

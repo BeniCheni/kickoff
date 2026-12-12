@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { HOLD, stockLane } from '../lib/rackRotation'
 import { prepareCrossing, stillCrossing } from '../lib/stillCrossing'
 import { benchSpan, inBench, posterDecoration } from '../lib/decorationFrames'
@@ -30,9 +30,11 @@ const positions = ['left', 'center', 'right', 'outside'] as const
  * hook has its own book. */
 type Lane = 'far-left' | 'left' | 'center' | 'right' | 'far-right' | 'outside'
 const WALL_LANES: Record<number, Lane> = { [-2]: 'far-left', [-1]: 'left', 0: 'center', 1: 'right', 2: 'far-right' }
-function wallLane(slide: number, center: number, count: number): Lane {
+function wallLane(slide: number, center: number, count: number, phone: boolean): Lane {
   const offset = (slide - center + count) % count
-  return WALL_LANES[offset > count / 2 ? offset - count : offset] ?? 'outside'
+  const lane = WALL_LANES[offset > count / 2 ? offset - count : offset] ?? 'outside'
+  // A phone hangs three: the cover and a sliver of each neighbour (G5a).
+  return phone && (lane === 'far-left' || lane === 'far-right') ? 'outside' : lane
 }
 /** Trackpad travel, in CSS pixels, that steps one book, and the quiet that ends a gesture. */
 const WHEEL_THRESHOLD = 40
@@ -48,6 +50,46 @@ type RackProps = {
   opening?: boolean
   onOpen?: (book: MatchdayBook, source: HTMLButtonElement) => void
   onRegister?: () => void
+  /** The phone wall's own parts of the controls: The Drift beside Pause (G8 at 390 and 360)
+   *  and the ProvenanceLine under the markers (G5-3). The desktop wall keeps both in the band. */
+  drift?: ReactNode
+  provenance?: ReactNode
+}
+
+/**
+ * The phone cover keeps its first fixtures at 13 px, two lines a row, and the tagline gives
+ * way first (G5-1): where the title block would rise over the photograph's caption, the
+ * tagline is left out. The title's box is watched, so a face that loads late measures again.
+ */
+function useTaglineGivesWay(root: RefObject<HTMLDivElement | null>, centre: string | undefined) {
+  useLayoutEffect(() => {
+    const cover = root.current?.querySelector<HTMLElement>('.gallery-wall[data-size="phone"] .wall-book[data-position="center"] .book-cover')
+    const block = cover?.querySelector<HTMLElement>('.book-scrim')
+    if (!cover || !block) return
+    const fit = () => {
+      cover.removeAttribute('data-tagline')
+      const caption = cover.querySelector<HTMLElement>('.photograph-caption')
+      const room = cover.clientHeight - (caption ? caption.offsetTop + caption.offsetHeight + 8 : 0)
+      if (block.offsetHeight > room) cover.setAttribute('data-tagline', 'gives-way')
+    }
+    fit()
+    const title = cover.querySelector('.book-title')
+    const watch = typeof ResizeObserver === 'undefined' || !title ? null : new ResizeObserver(fit)
+    if (title) watch?.observe(title)
+    return () => watch?.disconnect()
+  }, [root, centre])
+}
+
+/**
+ * The Drift's place in the phone's controls. As it leaves, it notes in `tookFocus` whether
+ * the reader's focus was on one of its settings at that moment. React runs this cleanup before it
+ * takes the settings out of the page, so the focused element is still the reader's own. Nothing
+ * later can tell: focus is on the page by then, and Chrome reports a focused control's removal
+ * with the same `focusout` as an explicit `blur()`, while another browser may report nothing.
+ */
+function DriftSeat({ tookFocus, children }: { tookFocus: RefObject<boolean>; children: ReactNode }) {
+  useLayoutEffect(() => () => { tookFocus.current = !!document.activeElement?.closest('.rack-controls .the-drift') }, [tookFocus])
+  return children
 }
 
 type Files = PhotographFiles | undefined
@@ -163,7 +205,7 @@ export function WallPhotographs({ first, second, mix }: { first?: PhotographFile
 }
 
 export function PosterRack({
-  books, resting, now, motion = 'off', toggleMotion, locked = false, opening = false, onOpen, onRegister,
+  books, resting, now, motion = 'off', toggleMotion, locked = false, opening = false, onOpen, onRegister, drift, provenance,
 }: RackProps) {
   const [league] = useUrlState<CompetitionKey>('league', 'laliga', encodeLeague, parseLeague)
   const slides = [...books, null]
@@ -174,6 +216,7 @@ export function PosterRack({
   const geometry = useWallWindow()
   const wall = slides.length >= WALL_SLIDES ? geometry : null
   const hung = wall !== null
+  const phone = wall?.size === 'phone'
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const [touchHeld, setTouchHeld] = useState(false)
@@ -203,6 +246,7 @@ export function PosterRack({
   const rotation = useRackRotation(root, slides.length, rest, motion, paused || locked || opening)
   const index = locked ? rest : rotation.index
   const crossing = rotation.crossing
+  useTaglineGivesWay(root, phone ? (slides[crossing?.text ?? index]?.date ?? 'register') : undefined)
   const from = crossing?.from, to = crossing?.to
   useLayoutEffect(() => {
     if (!posterDecoration || from === undefined || to === undefined) return
@@ -353,6 +397,25 @@ export function PosterRack({
       window.removeEventListener('scroll', look)
     }
   }, [hung])
+  // On a phone The Drift sits in the controls beside Pause (G8); from 600 px it is the band's or
+  // nowhere, so a window widening past 599 px takes it away, and focus on one of its settings
+  // would fall to the page. It goes to Pause instead, or, where Pause cannot be pressed, to the
+  // resting marker: the nearest live control, in the controls the reader was in. The page moves
+  // only if that control would be wholly hidden. `DriftSeat` says whether focus was in The Drift
+  // as it left; a reader who had left it by then, by a press, a Tab or a blur, is not moved.
+  const driftTookFocus = useRef(false)
+  useLayoutEffect(() => {
+    const took = driftTookFocus.current
+    driftTookFocus.current = false
+    const lost = !document.activeElement || document.activeElement === document.body
+    if (!took || !lost) return
+    const control = ['.rack-stop', '.rack-marker[aria-current]', '.rack-marker']
+      .map(selector => root.current?.querySelector<HTMLButtonElement>(`.rack-controls ${selector}:not(:disabled)`)).find(Boolean)
+    if (!control) return
+    control.focus({ preventScroll: true })
+    const box = control.getBoundingClientRect()
+    if (box.height && (box.bottom <= 0 || box.top >= window.innerHeight)) control.scrollIntoView({ block: 'nearest' })
+  }, [phone])
   const names = slides.map((book, i) => book
     ? `${COVER_LIBRARY[book.closed ? 'closed' : book.slot][0]}, ${bookCalendar(book.date).longDate}, ${i + 1} of ${slides.length}`
     : `The Register, ${COMPETITIONS[league].name} table`)
@@ -373,7 +436,7 @@ export function PosterRack({
       step(event.key === 'ArrowLeft' ? -1 : 1)
     }}
     onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}
-    className="poster-rack" data-wall={hung || undefined} role="region" aria-roledescription="carousel" aria-label="The Rack">
+    className="poster-rack" data-wall={wall?.size} role="region" aria-roledescription="carousel" aria-label="The Rack">
     <div className="rack-controls" data-many={slides.length > 4 || undefined} data-markers={slides.length}>
       {/* With motion on, Pause and Play stop and restart this Rack. With motion off, the
           button is the band's own Start motion, so a reader at the Rack can start it. The
@@ -390,6 +453,7 @@ export function PosterRack({
           <span className="motion-when-off"><Glyph name="play" />Start motion</span>
         </span>
       </button>
+      {phone && <DriftSeat tookFocus={driftTookFocus}>{drift}</DriftSeat>}
       {/* Previous and next, for a mouse: shown where a fine pointer can hover. */}
       {count > 1 && <button type="button" className="rack-step" data-step="previous" disabled={locked}
         aria-label={'Previous book, ' + names[(index - 1 + count) % count]} onClick={() => step(-1)}>
@@ -413,13 +477,14 @@ export function PosterRack({
         <span className="rack-hint-touch">Tap to open · swipe</span>
         <span className="rack-hint-fine">Click to open · drag or ← →</span>
       </em>}
+      {phone && provenance}
     </div>
     {wall ? <section className="gallery-wall" aria-label="The gallery wall"
       onPointerDown={down} onPointerMove={move} onPointerUp={release} onPointerCancel={release}
       onClickCapture={event => { if (suppressTap.current && event.detail) { event.stopPropagation(); suppressTap.current = false } }}
-      style={{ width: wall.width, height: wall.wall, '--wall-title': wall.title + 'px',
+      style={{ width: wall.width, height: phone ? undefined : wall.wall, '--wall-title': wall.title + 'px',
         ...(crossing && { '--cross-progress': crossing.progress }) } as CSSProperties}
-      data-reader={rotation.reader || undefined} data-dragging={travel !== 0 || undefined}
+      data-reader={rotation.reader || undefined} data-dragging={travel !== 0 || undefined} data-size={phone ? 'phone' : undefined}
       aria-live={rotation.reader ? 'polite' : 'off'} data-crossing={crossing ? 'auto' : undefined}>
       {/* The resting book's landscape, full-bleed, fading into the void at its edges. */}
       {(() => {
@@ -432,7 +497,7 @@ export function PosterRack({
       <div className="wall-void" aria-hidden="true" />
       <span className="sr-only">{rotation.reader ? names[index] : ''}</span>
       {slides.map((book, i) => {
-        const position = wallLane(i, crossing?.text ?? index, slides.length)
+        const position = wallLane(i, crossing?.text ?? index, slides.length, phone)
         const slot = book ? book.closed ? 'closed' : book.slot : 'register'
         const hang = position === 'outside' ? undefined : wall.hangs[position]
         const far = position === 'far-left' || position === 'far-right'
@@ -455,13 +520,15 @@ export function PosterRack({
           {hang && (position === 'center'
             ? <BookCover book={book} now={now} league={COMPETITIONS[league].name} priority hung={getWallBook(slot, hang.width)} />
             : <>
+              {/* On a phone a neighbour is a sliver at the window's edge: its frame, with no
+                  caption or placard, as G5a draws it. */}
               <div className="book-frame" data-slot={slot}>
                 {(() => {
                   const files = getWallBook(slot, hang.width)
-                  return files && <Photograph files={files} caption="ART · ILLUSTRATIVE" priority />
+                  return files && <Photograph files={files} caption={phone ? undefined : 'ART · ILLUSTRATIVE'} priority />
                 })()}
               </div>
-              <WallPlacard book={book} league={COMPETITIONS[league].name} far={far} taglines={wall.taglines} />
+              {!phone && <WallPlacard book={book} league={COMPETITIONS[league].name} far={far} taglines={wall.taglines} />}
             </>)}
         </div>
       })}

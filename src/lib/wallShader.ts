@@ -7,7 +7,8 @@
 //   rim-fire.glsl   the bed along the wall's foot and the tongues beside the centre book
 // Pen feeds rim-fire a distance field and a photograph of flames. The page has neither, so
 // the fire here is the same layout drawn from noise. No photograph, type or fixture value is
-// uploaded, and there is no per-frame grain.
+// uploaded, and there is no per-frame grain. A phone wall has no rim fire (G7-3): `fire` is 0
+// there, and the fire is not drawn at all.
 export const wallFragment = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
@@ -16,7 +17,7 @@ precision mediump float;
 #endif
 uniform vec2 size;
 uniform vec4 centre;
-uniform float time, drift, lit, flare, scale;
+uniform float time, drift, lit, flare, scale, fire;
 const vec3 GLOW = vec3(.616, 1., .784);
 const vec3 FIRE = vec3(.43, .92, .63);
 const float BED_Y = 6.;
@@ -133,7 +134,7 @@ vec4 rimFire(vec2 px) {
 }
 void main() {
   vec2 px = gl_FragCoord.xy*scale;
-  vec4 s = smoke(px), r = rift(px), f = rimFire(px);
+  vec4 s = smoke(px), r = rift(px), f = fire > .5 ? rimFire(px) : vec4(0.);
   // Premultiplied "over": the fire in front of the rift, the rift in front of the smoke.
   vec4 c = s;
   c = r+c*(1.-r.a);

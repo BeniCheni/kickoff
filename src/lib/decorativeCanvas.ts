@@ -57,7 +57,8 @@ export function createPipeline(canvas: HTMLCanvasElement) {
 }
 
 /** The gallery wall's layer. Where the centre book hangs, in CSS px from the wall's top left. */
-export type WallFrame = { time: number; drift: number; lit: number; flare: number; centre: { left: number; top: number; width: number; height: number } }
+/** `fire` is 1 where the rim fire burns, and 0 on a phone wall, which has none (G7-3). */
+export type WallFrame = { time: number; drift: number; lit: number; flare: number; fire: number; centre: { left: number; top: number; width: number; height: number } }
 
 export function createWallPipeline(canvas: HTMLCanvasElement) {
   // Premultiplied: the three effects are composed in the shader and laid over the wall once.
@@ -92,7 +93,7 @@ export function createWallPipeline(canvas: HTMLCanvasElement) {
   gl.vertexAttribPointer(corner,2,gl.FLOAT,false,0,0)
   const location = (name: string) => gl.getUniformLocation(program,name)
   const size = location('size'), centre = location('centre'), scale = location('scale')
-  const time = location('time'), drift = location('drift'), lit = location('lit'), flare = location('flare')
+  const time = location('time'), drift = location('drift'), lit = location('lit'), flare = location('flare'), fire = location('fire')
   return {
     release,
     draw(width: number, height: number, frame: WallFrame) {
@@ -108,6 +109,7 @@ export function createWallPipeline(canvas: HTMLCanvasElement) {
       gl.uniform1f(drift,frame.drift)
       gl.uniform1f(lit,frame.lit)
       gl.uniform1f(flare,frame.flare)
+      gl.uniform1f(fire,frame.fire)
       gl.drawArrays(gl.TRIANGLES,0,3)
     },
   }

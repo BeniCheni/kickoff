@@ -1,30 +1,36 @@
 import { useMemo, useSyncExternalStore } from 'react'
-import { WALL_MIN_WIDTH, wallGeometry, type WallGeometry } from './wallGeometry'
+import { PHONE_WALL_MAX, phoneWallGeometry, WALL_MIN_WIDTH, wallGeometry, type WallGeometry } from './wallGeometry'
 
-const query = '(min-width: ' + WALL_MIN_WIDTH + 'px)'
+const desk = '(min-width: ' + WALL_MIN_WIDTH + 'px)'
+// 599.98, not 599: a zoomed window can be a fraction of a pixel wide, and 599.5 is a phone.
+const phone = '(max-width: ' + (PHONE_WALL_MAX - .02) + 'px)'
 
 function subscribe(change: () => void) {
   window.addEventListener('resize', change)
   return () => window.removeEventListener('resize', change)
 }
 
-// The media query decides, as CSS does, so the wall's layout rules and its markup switch at
-// the same width. The wall is laid out across the page's own width, which a classic
-// scrollbar makes narrower than the window.
+// The media queries decide, as CSS does, so the wall's layout rules and its markup switch at
+// the same widths. The wall is laid out across the page's own width, which a classic
+// scrollbar makes narrower than the window. A phone wall depends on the width alone.
 function windowKey() {
-  if (typeof window.matchMedia !== 'function' || !window.matchMedia(query).matches) return null
+  if (typeof window.matchMedia !== 'function') return null
+  if (window.matchMedia(phone).matches) return 'phone:' + document.documentElement.clientWidth
+  if (!window.matchMedia(desk).matches) return null
   return document.documentElement.clientWidth + 'x' + window.innerHeight
 }
 
 /**
- * The gallery wall's geometry for this window, or null under 1280 px, where the shipped
- * Rack stays. A server render and the first hydration pass have no window: they render the
- * Rack, and the wall takes its place before the first paint a reader sees move.
+ * The gallery wall's geometry for this window: the desktop wall from 1280 px, the phone wall
+ * under 600 px, or null between them, where the shipped Rack stays. A server render and the
+ * first hydration pass have no window: they render the Rack, and the wall takes its place
+ * before the first paint a reader sees move.
  */
 export function useWallWindow(): WallGeometry | null {
   const key = useSyncExternalStore(subscribe, windowKey, () => null)
   return useMemo(() => {
     if (!key) return null
+    if (key.startsWith('phone:')) return phoneWallGeometry(Number(key.slice(6)))
     const [width, height] = key.split('x').map(Number) as [number, number]
     return wallGeometry(width, height)
   }, [key])

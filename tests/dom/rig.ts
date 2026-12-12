@@ -20,15 +20,17 @@ export function edt(local: string): Date {
  * jsdom has no `matchMedia`. The stub answers the two queries the app asks —
  * `prefers-color-scheme: dark` (theme.ts) and `prefers-reduced-motion: reduce`
  * (the lens cross-fade and the motion control) — and, when a test asks for a wide window,
- * `min-width: 1280px` (the gallery wall). Nothing else matches. The returned controls dispatch changes to the
+ * `min-width: 1280px` (the gallery wall), or for a phone, `max-width: 599.98px` (the phone
+ * wall). Nothing else matches. The returned controls dispatch changes to the
  * same MediaQueryLists the app subscribed to; listenerCount checks cleanup.
  */
-export function installMatchMedia({ dark = false, reducedMotion = false, wide = false } = {}) {
+export function installMatchMedia({ dark = false, reducedMotion = false, wide = false, phone = false } = {}) {
   const queries = new Map<string, MediaQueryList>()
   const listeners = new Map<string, Set<EventListenerOrEventListenerObject>>()
   // `wide` is a window of 1280 px or more, where the Poster hangs the gallery wall.
   const matches = (query: string) => query.includes('prefers-color-scheme: dark')
-    ? dark : query.includes('prefers-reduced-motion') ? reducedMotion : query.includes('min-width: 1280px') ? wide : false
+    ? dark : query.includes('prefers-reduced-motion') ? reducedMotion : query.includes('min-width: 1280px') ? wide
+      : query.includes('max-width: 599.98px') ? phone : false
   const stub = (query: string): MediaQueryList => {
     const existing = queries.get(query)
     if (existing) return existing
@@ -215,7 +217,8 @@ export function referenceStorageRig(initial: string | null = null) {
 
 /**
  * A desktop window for the gallery wall: jsdom lays nothing out, so the page's width and the
- * window's height are set by hand, with the `min-width: 1280px` query answering to match.
+ * window's height are set by hand, with the `min-width: 1280px` query answering to match, and
+ * under 600 px the phone's `max-width: 599.98px`.
  * Returns the restore function; call it in `finally`.
  */
 export function wideWindow(width: number, height: number): () => void {
@@ -223,7 +226,7 @@ export function wideWindow(width: number, height: number): () => void {
   const tall = window.innerHeight
   Object.defineProperty(document.documentElement, 'clientWidth', { value: width, configurable: true })
   Object.defineProperty(window, 'innerHeight', { value: height, configurable: true, writable: true })
-  installMatchMedia({ wide: width >= 1280 })
+  installMatchMedia({ wide: width >= 1280, phone: width < 600 })
   return () => {
     if (page) Object.defineProperty(document.documentElement, 'clientWidth', page)
     else delete (document.documentElement as { clientWidth?: number }).clientWidth
