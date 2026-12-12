@@ -29,7 +29,9 @@
 //     flash-gate.mjs's area test with that field as the one face;
 //   · if no two captures either side of the width change were taken within a third of a
 //     second, so the swap's own pair went unseen;
-//   · if the page did not end where the swap's rule puts it (`expectedScroll`);
+//   · if the page did not end where the swap's rule puts it (`expectedScroll`): a case that
+//     starts at the top of the page ends there, and every way a script can move the page is
+//     logged, not `scrollBy` alone, so a move the rule did not expect fails;
 //   · or if focus is not on the same book with its ring drawn, or the page scrolls sideways.
 // A pair over the cap does not fail a case, and neither does the gate's combined `pass`, which
 // includes that cap. `judge` and `expectedScroll` are exported, so their verdicts can be checked
@@ -101,14 +103,17 @@ const near = (a, b) => Math.abs(a - b) <= 1
  *    band does not cover it there (Anchor).
  *  · Any other hidden face comes in by the least scroll that shows STRIP px of it: its foot that
  *    far below the band, or its head that far above the window's foot.
+ *  · A page that was at the top stays there. With no call logged, the face showing is not
+ *    enough: the page may have been moved some way the log does not see (#25).
  */
 export function expectedScroll(before, calls, after) {
   const reasons = []
+  if (before.scrollY === 0 && after.scrollY !== 0) reasons.push(`the page started at the top and ended at ${after.scrollY}`)
   if (!calls.length) {
     if (!shows(after.face, after.band, after.height)) reasons.push('the face is hidden and the page did not bring it in')
     return { rule: 'none', reasons }
   }
-  if (calls.length > 1) return { rule: 'more than one scroll', reasons: [`the page scrolled ${calls.length} times`] }
+  if (calls.length > 1) return { rule: 'more than one scroll', reasons: [...reasons, `the page scrolled ${calls.length} times: ${calls.map(call => call.how).join(', ')}`] }
   const [call] = calls
   if (shows(call.face, call.band, call.height)) reasons.push('the page scrolled a face that showed')
   const height = call.face.bottom - call.face.top, by = call.face.top - before.face.top
@@ -196,16 +201,39 @@ async function main() {
             constructor(...args) { if (args.length) super(...args); else super(Real.now() + shift) }
             static now() { return Real.now() + shift }
           }
-          // The page's own scrolls, each with the focused face and the band as they stood.
+          // The page's own scrolls, each with the focused face and the band as they stood. Every
+          // call that can move the page is logged: the window's scrollBy, scrollTo and scroll, the
+          // same three and scrollTop on the page's own scroller, any element's scrollIntoView, and
+          // a focus() that does not ask for preventScroll.
           window.swapScrolls = []
-          const scrollBy = window.scrollBy
-          window.scrollBy = function (...args) {
-            const r = document.activeElement.getBoundingClientRect()
+          const record = (how, move) => {
+            const r = (document.activeElement ?? document.body).getBoundingClientRect()
             const band = Math.max(0, document.querySelector('.imprint-band')?.getBoundingClientRect().bottom ?? 0)
-            const result = scrollBy.apply(this, args)
-            window.swapScrolls.push({ by: args[1], face: { top: r.top, bottom: r.bottom }, band, height: innerHeight, after: scrollY })
+            const from = scrollY
+            const result = move()
+            window.swapScrolls.push({ how, by: scrollY - from, face: { top: r.top, bottom: r.bottom }, band, height: innerHeight, after: scrollY })
             return result
           }
+          const logged = (owner, name, how, counts = () => true) => {
+            const original = owner[name]
+            owner[name] = function (...args) {
+              return counts(this, args) ? record(how, () => original.apply(this, args)) : original.apply(this, args)
+            }
+          }
+          const scroller = el => el === document.scrollingElement
+          for (const name of ['scrollBy', 'scrollTo', 'scroll']) {
+            logged(window, name, name)
+            logged(Element.prototype, name, name, scroller)
+          }
+          logged(Element.prototype, 'scrollIntoView', 'scrollIntoView')
+          logged(HTMLElement.prototype, 'focus', 'focus', (_, [options]) => !options?.preventScroll)
+          const scrollTop = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop')
+          Object.defineProperty(Element.prototype, 'scrollTop', {
+            ...scrollTop,
+            set(value) {
+              return scroller(this) ? record('scrollTop', () => scrollTop.set.call(this, value)) : scrollTop.set.call(this, value)
+            },
+          })
         }, clocks[clock], theme)
         await page.goto(origin + '/' + query, { waitUntil: 'networkidle0' })
         await page.waitForSelector(centre)
@@ -246,7 +274,7 @@ async function main() {
         const row = {
           theme, way, clock, y, pass: !reasons.length, reasons, rule: scroll.rule, want: scroll.want,
           worstPair: verdict.worstPair, overCap: verdict.overCap, crossPair: verdict.crossPair, gate: verdict.gate,
-          scroll: [before.scrollY, after.scrollY], calls: after.calls.map(call => call.by),
+          scroll: [before.scrollY, after.scrollY], calls: after.calls.map(call => [call.how, call.by]),
           face: [[before.face.top, before.face.bottom], [after.face.top, after.face.bottom]], band: [before.band, after.band],
           book: after.book, focusVisible: after.focusVisible, ring: rings, fits: after.fits,
         }
