@@ -1,0 +1,51 @@
+# Canary W for #460, Part F row C9. Not for merging.
+#
+# It asks whether a workflow that a pull request adds on its own branch can post `kickoff/360`
+# as the App. The first job asks for the `kickoff-360` environment, which admits `main` only, and
+# should never start. The second posts the status with GITHUB_TOKEN, which should not count.
+name: Canary W
+
+on:
+  pull_request:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  as-the-app:
+    if: github.head_ref == 'canary/w-added-workflow'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: kickoff-360
+      deployment: false
+    permissions:
+      contents: read
+    steps:
+      - name: Mint the App token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.ELENCHUS_APP_ID }}
+          private-key: ${{ secrets.ELENCHUS_APP_PRIVATE_KEY }}
+          permission-statuses: write
+      - name: Post kickoff/360 as the App
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: gh api --method POST "repos/$REPO/statuses/$HEAD_SHA" -f state=success -f context=kickoff/360 -f description='Canary W, environment job'
+
+  as-the-job-token:
+    if: github.head_ref == 'canary/w-added-workflow'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+    steps:
+      - name: Post kickoff/360 with GITHUB_TOKEN
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: gh api --method POST "repos/$REPO/statuses/$HEAD_SHA" -f state=success -f context=kickoff/360 -f description='Canary W, job token'
