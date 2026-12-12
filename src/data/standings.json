@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-11T00:19:26.118Z",
+  "fetchedAt": "2026-12-12T04:23:58.984Z",
   "provider": "espn",
   "season": 2026,
   "leagues": {
@@ -613,13 +613,13 @@
         "abbrev": "SEV",
         "rank": 5,
         "rankChange": 0,
-        "played": 15,
+        "played": 16,
         "w": 7,
-        "d": 4,
+        "d": 5,
         "l": 4,
         "gf": 28,
         "ga": 23,
-        "pts": 25
+        "pts": 26
       },
       {
         "teamId": "93",
@@ -823,13 +823,13 @@
         "abbrev": "ELC",
         "rank": 19,
         "rankChange": 0,
-        "played": 15,
+        "played": 16,
         "w": 2,
-        "d": 5,
+        "d": 6,
         "l": 8,
         "gf": 17,
         "ga": 26,
-        "pts": 11
+        "pts": 12
       },
       {
         "teamId": "99",
@@ -1232,13 +1232,13 @@
         "abbrev": "FRO",
         "rank": 6,
         "rankChange": 0,
-        "played": 14,
-        "w": 7,
+        "played": 15,
+        "w": 8,
         "d": 3,
         "l": 4,
-        "gf": 32,
-        "ga": 24,
-        "pts": 24
+        "gf": 35,
+        "ga": 26,
+        "pts": 27
       },
       {
         "teamId": "111",
@@ -1427,12 +1427,12 @@
         "abbrev": "UDI",
         "rank": 19,
         "rankChange": 0,
-        "played": 14,
+        "played": 15,
         "w": 2,
         "d": 3,
-        "l": 9,
-        "gf": 14,
-        "ga": 30,
+        "l": 10,
+        "gf": 16,
+        "ga": 33,
         "pts": 9
       },
       {
@@ -1603,32 +1603,32 @@
         "pts": 19
       },
       {
+        "teamId": "179",
+        "name": "Toulouse",
+        "shortName": "Toulouse",
+        "abbrev": "TOU",
+        "rank": 11,
+        "rankChange": 0,
+        "played": 14,
+        "w": 4,
+        "d": 6,
+        "l": 4,
+        "gf": 20,
+        "ga": 20,
+        "pts": 18
+      },
+      {
         "teamId": "175",
         "name": "Lens",
         "shortName": "Lens",
         "abbrev": "RCL",
-        "rank": 11,
+        "rank": 12,
         "rankChange": 0,
         "played": 13,
         "w": 5,
         "d": 2,
         "l": 6,
         "gf": 23,
-        "ga": 19,
-        "pts": 17
-      },
-      {
-        "teamId": "179",
-        "name": "Toulouse",
-        "shortName": "Toulouse",
-        "abbrev": "TOU",
-        "rank": 12,
-        "rankChange": 0,
-        "played": 13,
-        "w": 4,
-        "d": 5,
-        "l": 4,
-        "gf": 19,
         "ga": 19,
         "pts": 17
       },
@@ -1669,13 +1669,13 @@
         "abbrev": "AUX",
         "rank": 15,
         "rankChange": 0,
-        "played": 13,
+        "played": 14,
         "w": 3,
-        "d": 3,
+        "d": 4,
         "l": 7,
-        "gf": 15,
-        "ga": 28,
-        "pts": 12
+        "gf": 16,
+        "ga": 29,
+        "pts": 13
       },
       {
         "teamId": "170",
@@ -1881,12 +1881,12 @@
         "abbrev": "HSV",
         "rank": 11,
         "rankChange": 0,
-        "played": 12,
+        "played": 13,
         "w": 5,
         "d": 1,
-        "l": 6,
-        "gf": 12,
-        "ga": 25,
+        "l": 7,
+        "gf": 13,
+        "ga": 28,
         "pts": 16
       },
       {
@@ -1956,13 +1956,13 @@
         "abbrev": "S04",
         "rank": 16,
         "rankChange": 0,
-        "played": 12,
-        "w": 1,
+        "played": 13,
+        "w": 2,
         "d": 4,
         "l": 7,
-        "gf": 6,
-        "ga": 20,
-        "pts": 7
+        "gf": 9,
+        "ga": 21,
+        "pts": 10
       },
       {
         "teamId": "598",
