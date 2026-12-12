@@ -111,7 +111,8 @@ the rulings, is in
 
 The second edition is built before the Next.js cutover, as ten pull requests: one on `main` that
 pins the honesty rules and changes nothing a reader sees, eight reviewed into an integration
-branch, and one release, **v0.6.0**, so the public site changes once. The plan, its scoring and
+branch, and one release, **v0.6.0**, so the public site changes once. That branch took seventeen
+in the end, three of them refreshes from `main`. The plan, its scoring and
 Beni's nineteen answers are [`../design-overhaul-plan.md`](../design-overhaul-plan.md) and
 [`../design-overhaul-plan-review.md`](../design-overhaul-plan-review.md).
 
