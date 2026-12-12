@@ -151,6 +151,12 @@ it('sets the leader in the names\' own size and leading, and makes it one of the
   const leader = /\.poster-week \.fixture-poster \.fixture-leader \{([^}]*)\}/.exec(css)![1]!
   expect(leader).toContain('height: 1lh;')
   expect(leader).not.toMatch(/\d+px|1\.25|font|line-height/)
+  // An engine without the lh unit drops that declaration and takes the one before it: the
+  // names' leading in ems of the leader's own size, declared beside that leading and equal to it.
+  expect(leader).toContain('height: var(--names-line); height: 1lh;')
+  const shared = /\.fixture-poster :is\(\.fixture-names, \.fixture-leader\) \{([^}]*)\}/.exec(css)![1]!
+  const leading = /line-height: ([\d.]+);/.exec(shared)![1]!
+  expect(shared).toContain(`--names-line: ${leading}em;`)
   // Nor does that row give the names a size or a leading of their own.
   expect(/\.poster-week \.fixture-poster \.fixture-names \{([^}]*)\}/.exec(css)![1]).not.toMatch(/font|line-height/)
 })
