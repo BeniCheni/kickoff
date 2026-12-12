@@ -403,7 +403,7 @@ no pre-read.
 | Build, Pass 2 and fix rounds | Claude Code: Sonnet 5.5 `high` on Tier 1, Opus 5.5 `xhigh` on Tier 2, Fable 5.2 `high` on Tier 3 | Codex (GPT-6.2 Sol, `high`) |
 | Pre-read, Fable-built Tier 3 only, not a pass | Fresh Claude Code session (Opus 5.5, `xhigh`) | None |
 | Passes 0 and 1.5 | Codex (GPT-6.2 Sol, `high`) | The PM seat |
-| Pass 1 · Cold review | Fresh Codex session, report-only: GPT-6.2 Astra `xhigh` on Tier 3, GPT-6.2 Sol `high` on Tiers 1 and 2 | Fresh Claude Code session, report-only: Fable 5.2 `xhigh` on Tier 3, Opus 5.5 `high` on Tiers 1 and 2 |
+| Pass 1 · Cold review | Fresh Codex session, report-only: GPT-6.3 Astra `xhigh` on Tier 3, GPT-6.2 Sol `high` on Tiers 1 and 2 | Fresh Claude Code session, report-only: Fable 5.2 `xhigh` on Tier 3, Opus 5.5 `high` on Tiers 1 and 2 |
 | Pass 2.5 · Synthesis | Fresh Codex session (GPT-6.2 Sol, `high`), read-only | Fresh Claude Code session (Opus 5.5, `xhigh`), writes nothing |
 | Designer | Claude Design against *Fergie Time*, using pen.dev | Claude Design against *Fergie Time*, using pen.dev |
 | CEO / Pass 3 | Beni adjudicates and gives the word to merge | Beni adjudicates and gives the word to merge |
@@ -415,8 +415,9 @@ first prompt. The PM changes model only on Beni's word at one of those triggers,
 mid-pass. A switch Beni gives at a trigger is the one change the PM may make within a pass.
 
 `xhigh` is the cap: no seat runs deeper. Codex's quota is the scarcer, so Codex spends it on the
-cold reads and briefs that independence needs, and GPT-6.2 Astra only on a Tier 3 cold review.
-The overhaul's plan, above, is the exception: Astra built PR 8 and writes PR 9's briefs.
+cold reads and briefs that independence needs, and GPT-6.3 Astra only on a Tier 3 cold review,
+the pin Beni set by his ruling of 11 December 2026. The overhaul's plan, above, is the
+exception: Astra built PR 8 and writes PR 9's briefs.
 
 **The pre-read.** On a Fable-built Tier 3 PR only, a fresh Claude Code session on Opus 5.5 reads
 the build before Pass 0 is written, and the builder fixes what it accepts. It is part of the
