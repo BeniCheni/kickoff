@@ -80,6 +80,18 @@ function useTaglineGivesWay(root: RefObject<HTMLDivElement | null>, centre: stri
   }, [root, centre])
 }
 
+/**
+ * The Drift's place in the phone's controls. As it leaves, it notes in `tookFocus` whether
+ * the reader's focus was on one of its settings at that moment. React runs this cleanup before it
+ * takes the settings out of the page, so the focused element is still the reader's own. Nothing
+ * later can tell: focus is on the page by then, and Chrome reports a focused control's removal
+ * with the same `focusout` as an explicit `blur()`, while another browser may report nothing.
+ */
+function DriftSeat({ tookFocus, children }: { tookFocus: RefObject<boolean>; children: ReactNode }) {
+  useLayoutEffect(() => () => { tookFocus.current = !!document.activeElement?.closest('.rack-controls .the-drift') }, [tookFocus])
+  return children
+}
+
 type Files = PhotographFiles | undefined
 /** What a reader sees of the page: the window below the foot of the pinned band. */
 function field() {
@@ -389,38 +401,20 @@ export function PosterRack({
   // nowhere, so a window widening past 599 px takes it away, and focus on one of its settings
   // would fall to the page. It goes to Pause instead, or, where Pause cannot be pressed, to the
   // resting marker: the nearest live control, in the controls the reader was in. The page moves
-  // only if that control would be wholly hidden. As with a face, focus anywhere else, or a press
-  // outside The Drift, forgets it.
-  const driftHeld = useRef(false)
+  // only if that control would be wholly hidden. `DriftSeat` says whether focus was in The Drift
+  // as it left; a reader who had left it by then, by a press, a Tab or a blur, is not moved.
+  const driftTookFocus = useRef(false)
   useLayoutEffect(() => {
-    const region = root.current
-    if (!region) return
+    const took = driftTookFocus.current
+    driftTookFocus.current = false
     const lost = !document.activeElement || document.activeElement === document.body
-    if (driftHeld.current && !phone && lost) {
-      const control = ['.rack-stop', '.rack-marker[aria-current]', '.rack-marker']
-        .map(selector => region.querySelector<HTMLButtonElement>(`.rack-controls ${selector}:not(:disabled)`)).find(Boolean)
-      if (control) {
-        control.focus({ preventScroll: true })
-        const box = control.getBoundingClientRect()
-        if (box.height && (box.bottom <= 0 || box.top >= window.innerHeight)) control.scrollIntoView({ block: 'nearest' })
-      }
-    }
-    driftHeld.current = false
-    if (!phone) return
-    const note = () => {
-      const at = document.activeElement
-      driftHeld.current = !!at && region.contains(at) && at.closest('.the-drift') !== null
-    }
-    const press = (event: globalThis.PointerEvent) => {
-      if (!(event.target instanceof Element) || !event.target.closest('.the-drift')) driftHeld.current = false
-    }
-    note()
-    document.addEventListener('focusin', note)
-    document.addEventListener('pointerdown', press, true)
-    return () => {
-      document.removeEventListener('focusin', note)
-      document.removeEventListener('pointerdown', press, true)
-    }
+    if (!took || !lost) return
+    const control = ['.rack-stop', '.rack-marker[aria-current]', '.rack-marker']
+      .map(selector => root.current?.querySelector<HTMLButtonElement>(`.rack-controls ${selector}:not(:disabled)`)).find(Boolean)
+    if (!control) return
+    control.focus({ preventScroll: true })
+    const box = control.getBoundingClientRect()
+    if (box.height && (box.bottom <= 0 || box.top >= window.innerHeight)) control.scrollIntoView({ block: 'nearest' })
   }, [phone])
   const names = slides.map((book, i) => book
     ? `${COVER_LIBRARY[book.closed ? 'closed' : book.slot][0]}, ${bookCalendar(book.date).longDate}, ${i + 1} of ${slides.length}`
@@ -459,7 +453,7 @@ export function PosterRack({
           <span className="motion-when-off"><Glyph name="play" />Start motion</span>
         </span>
       </button>
-      {phone && drift}
+      {phone && <DriftSeat tookFocus={driftTookFocus}>{drift}</DriftSeat>}
       {/* Previous and next, for a mouse: shown where a fine pointer can hover. */}
       {count > 1 && <button type="button" className="rack-step" data-step="previous" disabled={locked}
         aria-label={'Previous book, ' + names[(index - 1 + count) % count]} onClick={() => step(-1)}>

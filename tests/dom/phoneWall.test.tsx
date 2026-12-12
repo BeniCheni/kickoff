@@ -201,6 +201,55 @@ it('hands it to the resting marker where Pause cannot be pressed, and leaves a r
   expect(document.activeElement).toBe(document.body)
 })
 
+/**
+ * What the page hears as a focused element is taken out of it. jsdom says nothing. Chrome 158
+ * dispatches blur and focusout first, with the element still connected and no related target,
+ * exactly as an explicit blur() does (measured; the receipt is in the PR).
+ */
+function reportRemovedFocus() {
+  const remove = Node.prototype.removeChild
+  Node.prototype.removeChild = function <T extends Node>(child: T): T {
+    const at = document.activeElement
+    if (at instanceof HTMLElement && at !== document.body && child.contains(at)) at.blur()
+    return remove.call(this, child) as T
+  }
+  undo.push(() => { Node.prototype.removeChild = remove })
+}
+
+it.each(['says nothing', 'reports focusout'] as const)('moves only a focus that was in The Drift as the window widened, where the browser %s of its removal', browser => {
+  const setting = (view: ReturnType<typeof phone>['view']) => view.container.querySelector<HTMLButtonElement>('.rack-controls .the-drift button[tabindex="0"]')!
+  const heard: EventTarget[] = []
+  const hear = (event: FocusEvent) => { heard.push(event.target!) }
+  document.addEventListener('focusout', hear)
+  undo.push(() => document.removeEventListener('focusout', hear))
+  if (browser === 'reports focusout') reportRemovedFocus()
+
+  // Focus on the setting as it leaves: Pause takes it, whatever the browser says of the removal.
+  const held = phone(599, URL, 'poster', 'on')
+  const roll = setting(held.view)
+  act(() => roll.focus())
+  resizeTo(600)
+  expect(heard).toEqual(browser === 'reports focusout' ? [roll] : [])
+  expect(document.activeElement).toBe(held.view.container.querySelector('.rack-controls .rack-stop'))
+  cleanup()
+
+  // Focus the reader took off it first, with no press and no other control: the page keeps it,
+  // at 600 and back at 599.
+  const left = phone(599, URL, 'poster', 'on')
+  act(() => setting(left.view).focus())
+  act(() => setting(left.view).blur())
+  expect(document.activeElement).toBe(document.body)
+  resizeTo(600)
+  expect(document.activeElement).toBe(document.body)
+  resizeTo(599)
+  expect(document.activeElement).toBe(document.body)
+
+  // Back on the setting, it is in The Drift again, and goes on to Pause.
+  act(() => setting(left.view).focus())
+  resizeTo(600)
+  expect(document.activeElement).toBe(left.view.container.querySelector('.rack-controls .rack-stop'))
+})
+
 it('keeps focus on the cover and on a marker, and an open book open, across 600 px', () => {
   const cases = [
     ['cover', '.wall-book[data-position="center"] .rack-face-hit', ':is(.rack-slide)[data-position="center"] .rack-face-hit'],
