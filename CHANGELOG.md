@@ -38,9 +38,10 @@ releases.
   read them, and the two credentials Beni's Keychain holds. It said there were none; the
   Vercel preview smoke's bypass secret predates this entry.
 - **Pass 1 on a Tier 3 PR that Claude builds moves from GPT-6.2 Astra to GPT-6.3 Astra,** by
-  Beni's ruling of 11 December 2026; the effort stays `xhigh`. The README's seats table and
-  `.elenchus.json` carry the pin, and the review skill's example record names it.
-  `.elenchus.json` keeps the 6.2 model line, so a record made on 6.2 still passes the gate.
+  Beni's ruling of 11 December 2026; the effort stays `xhigh`. The README's seats table sets
+  the pin, and the review skill's example record names it. `.elenchus.json` adds the 6.3 model
+  ID and keeps the 6.2 line, so elenchus still recognises a matching 6.2 ID; a model line
+  meets none of the gate's other requirements.
 
 ## [0.6.2] — 2026-12-09
 
