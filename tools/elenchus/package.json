@@ -6,6 +6,6 @@
     "node": ">=24"
   },
   "dependencies": {
-    "elenchus": "github:BeniCheni/elenchus#9daa76e8742c0daccce878e5438fd0abb031186c"
+    "elenchus": "github:BeniCheni/elenchus#7291b4d9ea4a8cedebd26704b9658e5b335a7ba6"
   }
 }

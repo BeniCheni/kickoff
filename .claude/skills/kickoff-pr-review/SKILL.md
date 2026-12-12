@@ -341,7 +341,11 @@ parentheses. Rows are renumbered, so cite the file with the row. See §9 for pro
    If the summary is unavailable, record that and classify the diff against `AGENTS.md`. If
    `vercel-smoke` is absent, check the Vercel result and the Ignored Build Step
    ([`web/README.md`](../../../web/README.md), [`web/vercel.json`](../../../web/vercel.json))
-   before calling it a gap (#370, #382).
+   before calling it a gap (#370, #382). `kickoff/360` is the other check `main` requires
+   while the gate's ruleset is active (§10, "The gate on `main`"). On a Tier 1 or Tier 2 PR
+   into `main` the `tier` workflow's `gate` job posts it on the head it classified, and its
+   summary says what it did. On Tier 3 it is absent until Beni authorizes, and its absence
+   before then is not a finding.
 2. **Post one PR comment per pass**, using [pr-comment.md](pr-comment.md). Give the verdict,
    the findings in their two groups (against the spec, then against the standards) with
    smallest changes, unreproducible leads, the checks and matrix as run, precedence and
@@ -359,13 +363,16 @@ parentheses. Rows are renumbered, so cite the file with the row. See §9 for pro
    fresh session in a worktree of `main` after the merge. Type the command and confirm it
    appears in the `/` menu.
 4. **Apply the tier's merge authority.**
-   - **Tier 0:** Leave the merge to the sync workflow.
+   - **Tier 0:** Leave the merge to the sync workflow. It posts `kickoff/360` on its own commit
+     before it arms the merge.
    - **Tier 1:** The cold reviewer stops at the report. Beni merges.
    - **Tier 2:** The reviewer re-reads each builder fix round, at most two ("Choose the tier").
      Merge only on **Mergeable now**, every gate clause met, `verify` green at the reviewed tip,
      and no `--no-merge` flag. Re-read if the tip moved. Every release goes to Tier 3.
    - **Tier 3:** Pass 2.5 always hands off the scored gate and block in step 8. Beni adjudicates
-     and gives the word to merge. Beni merges and tags releases.
+     and gives the word to merge. After Pass 3's record he posts `kickoff/360` with
+     `elenchus authorize` (§10, "The gate on `main`"); no seat runs it. Beni merges and tags
+     releases.
 
    For every squash, record the base SHA, compute the expected tree with
    `git merge-tree --write-tree <base> <head>`, and pin the reviewed full head SHA with
@@ -385,15 +392,24 @@ parentheses. Rows are renumbered, so cite the file with the row. See §9 for pro
    **Beni merges and tags every release.** The tag record says so — `v0.2.2` and `v0.2.3` are
    his; `v0.2.0` and `v0.2.1`, before this skill existed, were Claude's — and this line makes it
    the rule rather than a habit: `git tag -a vX.Y.Z -m "vX.Y.Z — <subject>"` on the squash
-   commit, push the tag, pull `main`; typecheck, test and build must be green there.
-6. If `sync.yml` changed, the builder and Beni watch the first scheduled run after landing and
+   commit, push the tag, pull `main`; typecheck, test and build must be green there. The block
+   `elenchus handoff` prints (step 8) does each of those, and makes the same annotated tag
+   through `gh api`.
+6. If `sync.yml` changed, the builder and Beni watch the scheduled runs after landing and
    report what the merge box does.
-   Since v0.4.0 every successful run opens a snapshot PR — `npm run sync <stamp>` when the
-   report changed (with a `docs/sync-digest.md` entry), `sync: verified unchanged — <stamp>`
-   when it did not — which merges once `verify` is green, after which the run requests a
-   Pages deploy. Observe one of each, and keep "merged", "deployment requested" and "deployed"
-   apart. Count runs with `gh run list --workflow=sync.yml` when you write this up, never carry
-   a number from a document. Test the merge box itself; the first theory shipped was wrong.
+   Not every green run publishes: a quiet check inside 20 hours fetches, opens no PR and ends
+   after the `sync` job ([`.claude/rules/sync.md`](../../rules/sync.md)), so it shows nothing
+   about the merge. A run that publishes opens or updates the snapshot PR — `npm run sync
+   <stamp>` when the report changed (with a `docs/sync-digest.md` entry), `sync: verified
+   unchanged — <stamp>` when it did not — and posts `kickoff/360` on its commit. The PR merges
+   once `verify` is green, after which the run requests a Pages deploy. Observe two publishing
+   runs, one of each title where the schedule gives both. For each, record on the head that
+   merged both results `main` requires and who gave them: the `verify` check run and its App
+   (`gh api repos/BeniCheni/kickoff/commits/<head>/check-runs`), and the `kickoff/360` status
+   and its creator (`gh api repos/BeniCheni/kickoff/commits/<head>/statuses`). Keep "merged",
+   "deployment requested" and "deployed" apart. Count runs with
+   `gh run list --workflow=sync.yml` when you write this up, never carry a number from a
+   document. Test the merge box itself; the first theory shipped was wrong.
 7. **Record the landing.** The person who merges reports the squash SHA, tree check and any
    release tag. A Tier 2 reviewer can add the receipt to the existing PR comment.
 8. **The handoff block.** End every Tier 3 Pass 2.5 brief with one fenced, paste-ready block.
@@ -402,6 +418,34 @@ parentheses. Rows are renumbered, so cite the file with the row. See §9 for pro
    (`npm run typecheck`, `npm test`, `npm run build`). For a release, include
    `git tag -a vX.Y.Z -m "vX.Y.Z — <subject>"` with the subject filled in and
    `git push origin vX.Y.Z`. Include the human `/` menu checks from step 3 when they apply.
+
+   **A release takes its merge and tag from `elenchus handoff`.** After Pass 3's record and his
+   `authorize`, Beni prints the block and runs it in his checkout of `main`:
+
+   ```bash
+   tools/elenchus/node_modules/.bin/elenchus handoff 'BeniCheni/kickoff#<N>' --subject '<subject>'
+   ```
+
+   `handoff` needs a valid record for every pass, a clean `check`, the head at the last
+   recorded `output_sha` and a version that moved, so it cannot run before Pass 3. Its block
+   merges with the head pinned, creates the annotated tag `vX.Y.Z` with the message
+   `vX.Y.Z — <subject>` on the merge commit, pulls `main` and runs every command of `ci.yml`'s
+   `verify` job. Give `--subject`: without it the subject is the changelog section's first
+   sentence, and the tags `v0.6.0`, `v0.6.1` and `v0.6.2` each carry a shorter subject that
+   Beni wrote. Given a subject, `handoff` never opens `CHANGELOG.md`, so it does not check
+   that the release has a section there. That check is Pass 2.5's, with the other version
+   places, and its brief shows the one line this prints at the reviewed head:
+
+   ```bash
+   git show <head>:CHANGELOG.md | grep -n '^## \[X\.Y\.Z\] — '
+   ```
+   The squash body it writes is one line per pass, with the seat's runtime, model and effort,
+   and both trailers. It makes no tree check and knows nothing of the `/` menu. So for a
+   release the Pass 2.5 brief still ends with one block, which holds the `handoff` command
+   with the subject filled in, the tree check from step 4 and any `/` menu checks, and leaves
+   the merge, the tag and the green commands to the block `handoff` prints. A Tier 3 PR that
+   is not a release keeps the whole block by hand: `handoff` refuses a PR whose version did
+   not change.
 
 ## 8. Sealed appendix
 
@@ -435,7 +479,7 @@ The PM seat carries changes to the cycle into the owning instructions.
 
 On a Tier 3 PR every pass ends the one PR comment it posts with one **seat record**: the
 comment's last fenced `json` block, with nothing after it and no other `json` fence in the
-comment. [elenchus](https://github.com/BeniCheni/elenchus/blob/9daa76e8742c0daccce878e5438fd0abb031186c/README.md)
+comment. [elenchus](https://github.com/BeniCheni/elenchus/blob/7291b4d9ea4a8cedebd26704b9658e5b335a7ba6/README.md)
 reads the records back from the PR. Its README says what each field means and what each rule of
 `check` holds a record to; this section says only what Kickoff's seats do.
 [`tools/elenchus/`](../../../tools/elenchus/README.md) pins the tool,
@@ -488,9 +532,10 @@ efforts it accepts, and [`pr-comment.md`](pr-comment.md) shows a record.
   used, so one number never names two findings. Every Pass 2, Pass 2.5 and Pass 3 record
   repeats every id in every record posted before it, the records of earlier rounds included:
   Pass 1's ids, and each id a Pass 2 or a Pass 2.5 has added since. Only a record that a
-  correction replaced is left out. `check` holds a record to part of that and not the rest
-  (below). So before it posts, the seat reads the earlier records in the PR's comments, lists
-  their ids and compares the list with its own record.
+  correction replaced is left out. `check` holds each of those records to that (below), but
+  it reads a record only after it is posted, and not every `FAIL` can be corrected. So before
+  it posts, the seat reads the earlier records in the PR's comments, lists their ids and
+  compares the list with its own record.
   `severity` is `blocking` for high, `should-fix` for medium and `note` for low, as the
   [glossary](../../../docs/GLOSSARY.md) maps them. Pass 2's `disposition` is `accept`,
   `contest`, or `accept-observation-contest-severity` for "accept but contest the
@@ -500,35 +545,37 @@ efforts it accepts, and [`pr-comment.md`](pr-comment.md) shows a record.
   Pass 3 it is the ruling in one line.
 - Passes 1 and 2.5 give `coverage`. It accounts for every path in
   `git diff --name-status --no-renames origin/<base>...<input_sha>`: each is counted in
-  `reviewed` or listed in `skipped` with a reason.
+  `reviewed` or listed in `skipped` with a reason. `.elenchus.json` marks both passes
+  `"required"`, so `check` fails a Pass 1 or Pass 2.5 record that gives none.
 - A re-read is a later record of the same pass with `"reread": true` and a later `output_sha`.
   Pass 2.5's re-read of a fix round is one, and so is the builder's record of a second round.
-  `status` does not hold the cycle to Pass 2.5's re-read: once a second round's Pass 2 record
-  stands it names Pass 3, though the standing Pass 2.5 covers the earlier head. So after every
-  fix round the builder compares its `output_sha` with the latest Pass 2.5's, and where they
-  differ Pass 2.5 re-reads before anything goes to Beni.
+  A standing Pass 2.5 record is stale once an earlier pass posts a record after it: `status`
+  then names Pass 2.5, not Pass 3. So after every fix round Pass 2.5 re-reads before anything
+  goes to Beni, and the builder confirms it by comparing its `output_sha` with the latest
+  Pass 2.5's.
 
 **What `check` does not hold a record to.** `check` compares what a record observed with what
 it requested and with `.elenchus.json`, which accepts either vendor and any listed model and
-effort for every pass. It does not compare a record with the README's seats table, and it does
-not hold a read-only pass to no commits. Pass 2.5 does both for the records posted when it
-runs, its own included: it compares each record's runtime, model, effort and commits with the
-README's column for the build, and says what it found in its comment.
+effort for every pass. It holds the record of a pass that does not write to no commits: every
+pass but Pass 2, by the seat kinds `.elenchus.json` gives. It does not compare a record with
+the README's seats table. Pass 2.5 does that for the records posted when it runs, its own
+included: it compares each record's runtime, model and effort with the README's column for
+the build, and says what it found in its comment.
 
-`check` follows finding ids only part of the way. The standing Pass 2 and Pass 2.5 records must
-repeat Pass 1's ids, and a Pass 2.5 re-read must repeat the ids of the Pass 2.5 records before
-it. `check` holds an id that a Pass 2 added to nothing: every later record can drop it. It does
-not require a later Pass 2 to repeat an id that a Pass 2.5 added. And it cannot tell two
-findings under one number apart. Each of those prints `ok`. So the comparison above is each
-seat's own, and Pass 2.5 makes it for the latest Pass 2 record as well as for its own: its
-comment names any id an earlier record gave that either one lacks.
+`check` follows every finding id. `.elenchus.json` sets `finding_flow.carry_every_id`, so every
+Pass 2, Pass 2.5 and Pass 3 record, the records of earlier rounds included, must repeat every
+id in every record posted before it, whichever pass first gave it. A record that a correction
+replaced is left out. What `check` cannot do is tell two findings under one number apart: that
+prints `ok`. So Pass 2.5 reads the earlier records' findings beside their ids, and its comment
+names any number that two findings share.
 
-Pass 3's record comes after that, and no pass follows it. `check` holds it to neither Beni's
-ruling on the PM seat, nor no commits, nor the finding ids: Pass 3 is the ruling pass, and
-`check` requires only Passes 2 and 2.5 to repeat Pass 1's ids. So the PM seat checks its own
-record before posting it: Claude Code on Opus 5.5, `"commits": []`, and every id in every
-earlier record, each round's Pass 2 and Pass 2.5 records included, each with the status Beni
-ruled. It gives Beni that comparison with the readback.
+Pass 3's record comes after that, and no pass follows it. `check` holds it to no commits and
+to every id in the records before it. It holds it to neither Beni's ruling on the PM seat nor
+the status he ruled for each id: `.elenchus.json` gives no pass a route or a poster of its
+own. So the PM seat checks its own record before posting it: Claude Code on Opus 5.5,
+`"commits": []`, and every id in every earlier record, each round's Pass 2 and Pass 2.5
+records included, each with the status Beni ruled. It gives Beni that comparison with the
+readback.
 
 **Validate, post, read back.** Run these from the repository root, with Node 24 or later.
 Install the pin. Immediately before posting, fetch the PR's head
@@ -571,7 +618,7 @@ for (const name of ["model", "effort"]) {
   if (observed === null && source !== "not reported") throw new Error(name + ": a null observed value needs the source \"not reported\"");
   if (observed !== null && (typeof source !== "string" || source.trim() === "" || source === "not reported")) throw new Error(name + ": an observed value needs the source the seat read it from");
 }
-if (configured.coverage === true && record.coverage === undefined) throw new Error("pass " + record.pass + " needs coverage");
+if (configured.coverage && record.coverage === undefined) throw new Error("pass " + record.pass + " needs coverage");
 console.log("valid v1.2 seat record: pr " + record.pr + ", pass " + record.pass + ", output_sha " + record.output_sha);
 ' <comment file> <N> <pass> <head>
 ```
@@ -609,6 +656,78 @@ stop and ask Beni. Never edit a posted comment. `check` counts from the comments
 rejected as invalid, and a pass with three of them and no valid record goes to Beni. Name any
 `UNVERIFIED` line in the chat report.
 
+**The gate on `main`.** `main` holds a PR's head to two checks: `verify`, and the status
+`kickoff/360` from the GitHub App whose id is `gate.app_id` in `.elenchus.json`. A ruleset
+holds the status to that App, so a status of the same name from any other token does not
+count. No seat posts it, on any tier. The second check holds only while that ruleset is
+active: Beni applies it and can disable it, and while it is off `main` requires `verify`
+alone. A seat that reports what `main` requires reads it
+(`gh api repos/BeniCheni/kickoff/rules/branches/main`) and does not assume it.
+
+- **Tier 3: Beni runs `authorize`, never a seat.** Pass 3 ends with it. Once the PM seat has
+  posted Beni's record and `status` and `check` are clean, Beni runs the dry run, reads its
+  `record:` lines, one for each standing record with the login that posted it, and then runs
+  it for real:
+
+  ```bash
+  tools/elenchus/node_modules/.bin/elenchus authorize 'BeniCheni/kickoff#<N>' --dry-run
+  tools/elenchus/node_modules/.bin/elenchus authorize 'BeniCheni/kickoff#<N>' --app-keychain-service <the App key's Keychain item>
+  ```
+
+  The dry run prints the decision and reads no key. The real run reads the App's key from
+  Beni's Keychain, which asks him each time, and posts on the head it evaluated.
+  `authorize` reads `.elenchus.json` from `main`'s tip, never from the PR. It refuses while
+  any pass lacks a valid record or `check` fails, while a record leaves its model unreported
+  (`gate.blocking_unverified`), while `verify` is not green from GitHub Actions' own App at
+  that head, and when the head moved after the last record in a way `gate.allowed_changes`
+  does not admit. That list admits, without a re-read: a commit that changes only
+  `CHANGELOG.md`, a `README.md`, the root `CLAUDE.md` or files under `docs/`; a commit that
+  changes only the version in `package.json` and `package-lock.json` and the same version
+  string in test files; and a merge of `main` in which no path changed on both sides in
+  different ways. Any other commit needs Pass 2.5's re-read at the new head, and Beni
+  authorizes again: a status rests on one commit, so a head that moves carries none.
+- **Seats: Beni starts each one with `prep`.** For each of Passes 0, 1, 1.5, 2 and 2.5 on a
+  Tier 3 PR he runs
+
+  ```bash
+  tools/elenchus/node_modules/.bin/elenchus prep 'BeniCheni/kickoff#<N>' <pass> --seat-keychain-service kickoff-seat-token --runtime <vendor> --model <id> --effort <word> --confirmed-by Beni
+  ```
+
+  with the route the README's seats table gives for that pass, and starts the seat with the
+  line it prints. `prep` refuses when an earlier pass has no record, when the head is not the
+  one the pass should read, for a fork, and for Pass 3. It prepares the seat's clone at that
+  commit with the four installs `.elenchus.json` lists, a stamp of the route and a coverage
+  manifest.
+  The seat's `gh` and `git` run on the token in the Keychain item `kickoff-seat-token`: it
+  can read and write contents and pull requests in this repository and cannot write a commit
+  status, so a seat can post its record and cannot post the gate. A seat never runs `prep`,
+  `authorize` or `handoff`, and never reads the Keychain.
+- **Pass 3 has no prepared seat.** `.elenchus.json` gives it `seat_kind: none`: the ruling is
+  Beni's and no seat reads code for it, so `prep` has nothing to prepare and says
+  `pass 3 has no seat`. The PM seat posts Beni's record ("Who posts which", above) from the
+  session it already runs in, through Beni's own `gh` login and not the seat token. That
+  login may write a commit status, and the ruleset counts none but the App's, so the record
+  is all the PM seat can post there that counts.
+- **Tier 1 and Tier 2: the `tier` workflow posts it.** For a same-repo PR into `main` that it
+  computes as Tier 1 or Tier 2, the workflow's `gate` job posts `kickoff/360` on the head it
+  classified. The tier comes from the comparison of `main` with that head commit, not from
+  the PR's own file list, and the two must name the same paths. It reads no label. A fork PR
+  and a PR into any other branch get no status. Neither does a PR retargeted to `main` until
+  its next push, nor a PR that changes 300 files or more, where GitHub cuts the comparison.
+  A re-run of the workflow posts nothing either, because GitHub re-runs it with the Tier 3
+  list of its first attempt. Nor does a first attempt that waited while `main` moved past the
+  commit whose list it read, unless all `main` took is the sync's four generated files: the
+  `gate` job reads `main` again just before it posts. Either ends red with the reason; a
+  push, or closing and reopening the PR, starts a fresh run.
+- **Tier 0: the sync posts it** on its own commit, after its data-only path check
+  ([`.claude/rules/sync.md`](../../rules/sync.md)).
+
+Nothing withdraws a status. A head that carries a Tier 1 or Tier 2 status keeps it when the
+Tier 3 list grows to cover what it changes, so before merging a change to that list Beni
+checks every open PR that touches the new paths. He reads them again once the merge is in:
+a `tier` run in flight can post under the old list in the moment between its last read of
+`main` and its write.
+
 **Tier 1 and Tier 2 reads post no record.** `.elenchus.json` describes the six passes of the
-360, so `check` would fail a lone cold-read record for the passes it skipped, and what those
-tiers record waits for the design of elenchus's gate on `main` (Beni, 5 Dec 2026).
+360, so `check` would fail a lone cold-read record for the passes it skipped. The `tier`
+workflow posts their gate from the computed tier alone, and they still post no record.

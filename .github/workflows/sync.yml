@@ -32,6 +32,14 @@ name: Scheduled sync
 # publishes when the diff reports a change, or when the snapshot committed on main — not
 # the file this run has just written — is 20 hours old or older. A quiet check inside that
 # window stops before verify, commit and Pages, and the run stays green.
+#
+# Three jobs. `sync` fetches, verifies, pushes the rolling branch and opens the PR. A run
+# that publishes then goes on to `gate_status`, which posts the required `kickoff/360`
+# status on the pushed commit as the gate's GitHub App, and to `land`, which arms the merge
+# and waits for it. A dry run, a run off main and a quiet check inside 20 hours end after
+# `sync`: the two later jobs are skipped, so such a run reads neither the `kickoff-360`
+# environment nor its key. Only `gate_status` names that environment, and only its token
+# step reads the App's id and key from it.
 
 on:
   schedule:
@@ -60,6 +68,12 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    outputs:
+      dry_run: ${{ steps.mode.outputs.dry_run }}
+      publish: ${{ steps.gate.outputs.publish }}
+      head_sha: ${{ steps.commit.outputs.head_sha }}
+      pr_number: ${{ steps.pr.outputs.number }}
+      report_line: ${{ steps.report.outputs.line }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -335,18 +349,89 @@ jobs:
             echo "::warning::could not approve run $RUN — the merge box will wait for a human to approve it on the PR page."
           fi
 
+      # A failure in this job is DATA FAILED, or MERGE UNCONFIRMED once the PR exists. The
+      # classifier is a file in the checkout, so in each job a failed checkout leaves nothing
+      # to run: the `||` then says so, where the step would otherwise end with bash's own
+      # "No such file".
+      - name: Classify a red run
+        if: failure() && github.event.inputs.dry_run != 'true'
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        run: bash scripts/classify-sync-failure.sh || echo "::error title=NOT CLASSIFIED::scripts/classify-sync-failure.sh did not run to its end, most likely because the checkout failed. Read the failed step above, since nothing here says which half failed."
+
+  # The required `kickoff/360` status for the snapshot commit (Tier 0). It runs after the
+  # rolling branch is pushed and before `land` arms the merge. scripts/gate-post.ts reads the
+  # pushed commit back from GitHub and posts only when that commit is the one commit its
+  # branch is ahead of main and changes nothing but the paths the commit step stages; any
+  # other path, or a failed read, posts nothing and fails this job, and `land` is then skipped.
+  # `deployment: false` takes the environment's variable and secret without recording a
+  # deployment. The job's own token is read-only; the App token can write commit statuses on
+  # this repository and nothing else.
+  gate_status:
+    needs: sync
+    if: github.ref == 'refs/heads/main' && needs.sync.outputs.dry_run == 'false' && needs.sync.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: kickoff-360
+      deployment: false
+    permissions:
+      contents: read
+    steps:
+      # Every action in this job is pinned by commit: each runs before the key is read, and
+      # setup-node supplies the `node` that holds the App token. To check a pin:
+      # gh api repos/actions/<name>/git/ref/tags/<tag> --jq .object.sha
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      # v3.4.0 is commit f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc:
+      # gh api repos/actions/create-github-app-token/git/ref/tags/v3.4.0 --jq .object.sha
+      - name: Mint the kickoff/360 App token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.ELENCHUS_APP_ID }}
+          private-key: ${{ secrets.ELENCHUS_APP_PRIVATE_KEY }}
+          permission-statuses: write
+      - name: Post kickoff/360 on the snapshot commit
+        id: post
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GATE_TOKEN: ${{ steps.app.outputs.token }}
+          GATE_HEAD_SHA: ${{ needs.sync.outputs.head_sha }}
+        run: node scripts/gate-post.ts sync
+      - name: Classify a red gate
+        if: failure()
+        env:
+          DELIVERY: merge_unconfirmed
+          DETAIL: ${{ steps.post.outputs.delivery_detail || 'The kickoff/360 status was not posted, so the snapshot cannot merge. The App token could not be minted, or the post never ran.' }}
+          PR_NUMBER: ${{ needs.sync.outputs.pr_number }}
+        run: bash scripts/classify-sync-failure.sh || echo "::error title=NOT CLASSIFIED::scripts/classify-sync-failure.sh did not run to its end, most likely because the checkout failed. Read the failed step above, since nothing here says which half failed."
+
+  # Arms the merge and waits for it. It runs only after `gate_status` succeeded, so the
+  # commit carries `kickoff/360` before scripts/finish-sync.sh starts its ten-minute wait.
+  land:
+    needs: [sync, gate_status]
+    if: needs.sync.outputs.dry_run == 'false' && needs.sync.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
       # Merge every successful generated snapshot. `merge=hold` remains in the report for
-      # visibility, while GitHub's required `verify` check remains the release gate. Labels gate
+      # visibility, while the checks main requires remain the release gate: `verify`, and
+      # `kickoff/360`, which `gate_status` posted before this job started. Labels gate
       # nothing and this step no longer touches them: PR #27 merged carrying `hold: human`, so
       # reading or clearing it bought nothing and cost a token scope plus two failure paths.
       - name: Merge the snapshot once verify is green
-        if: steps.mode.outputs.dry_run == 'false' && steps.gate.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          REPORT_LINE: ${{ steps.report.outputs.line }}
-          SYNC_HEAD_SHA: ${{ steps.commit.outputs.head_sha }}
+          REPORT_LINE: ${{ needs.sync.outputs.report_line }}
+          SYNC_HEAD_SHA: ${{ needs.sync.outputs.head_sha }}
         run: |
-          N="${{ steps.pr.outputs.number }}"
+          N="${{ needs.sync.outputs.pr_number }}"
           if [ -z "$N" ]; then
             echo "::error::no PR number captured — cannot merge; the PR (if any) is left as it is."
             exit 1
@@ -380,43 +465,16 @@ jobs:
 
       - name: Confirm merge and request Pages delivery
         id: deliver
-        if: steps.mode.outputs.dry_run == 'false' && steps.gate.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          SYNC_PR_NUMBER: ${{ steps.pr.outputs.number }}
-          SYNC_HEAD_SHA: ${{ steps.commit.outputs.head_sha }}
+          SYNC_PR_NUMBER: ${{ needs.sync.outputs.pr_number }}
+          SYNC_HEAD_SHA: ${{ needs.sync.outputs.head_sha }}
         run: bash scripts/finish-sync.sh
 
-      - name: Classify a red run
-        if: failure() && github.event.inputs.dry_run != 'true'
+      - name: Classify a red landing
+        if: failure()
         env:
           DELIVERY: ${{ steps.deliver.outputs.delivery }}
           DETAIL: ${{ steps.deliver.outputs.delivery_detail }}
-          PR_NUMBER: ${{ steps.pr.outputs.number }}
-        run: |
-          if [ -z "$GITHUB_STEP_SUMMARY" ]; then
-            echo "GITHUB_STEP_SUMMARY is not available; cannot record classification details."
-            exit 0
-          fi
-          case "$DELIVERY" in
-            delivery_failed)
-              OUTCOME='DELIVERY FAILED'
-              DETAIL_TEXT="${DETAIL:-The snapshot is on main, but the Pages request failed; the live site may lag behind main.}"
-              ;;
-            *)
-              if [ "$DELIVERY" = 'merge_unconfirmed' ] || [ -n "$PR_NUMBER" ]; then
-                OUTCOME='MERGE UNCONFIRMED'
-                DETAIL_TEXT="${DETAIL:-Snapshot PR #${PR_NUMBER} exists but was not seen merged (closed, head moved, or still open after ten minutes); auto-merge may be off.}"
-              else
-                OUTCOME='DATA FAILED'
-                DETAIL_TEXT='Nothing was published: fetch, validation, verify, digest, commit or PR creation failed.'
-              fi
-              ;;
-          esac
-          MESSAGE="${OUTCOME} — ${DETAIL_TEXT}"
-          {
-            echo "## ${OUTCOME}"
-            echo
-            echo "$MESSAGE"
-          } >> "$GITHUB_STEP_SUMMARY"
-          echo "::error title=${OUTCOME}::${MESSAGE}"
+          PR_NUMBER: ${{ needs.sync.outputs.pr_number }}
+        run: bash scripts/classify-sync-failure.sh || echo "::error title=NOT CLASSIFIED::scripts/classify-sync-failure.sh did not run to its end, most likely because the checkout failed. Read the failed step above, since nothing here says which half failed."

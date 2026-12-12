@@ -221,6 +221,56 @@ function applyTierLabel(api: typeof gh, repo: string, number: number, tier: Tier
     : `PR label: \`${computed}\`.`
 }
 
+// kickoff/360 is required on this branch, so the gate's tier is computed against it.
+const gateBase = 'main'
+// GitHub lists at most this many files for a comparison, so a list this long may be cut.
+const compareFileLimit = 300
+
+function readChangelogAfter(api: typeof gh, repo: string, files: ChangedFile[]): void {
+  const changelogFile = files.find((file) => file.filename === changelog && file.status === 'modified')
+  if (changelogFile?.patch && /^[a-f0-9]{40}$/.test(changelogFile.sha ?? '')) {
+    changelogFile.changelogAfter = api('-H', 'Accept: application/vnd.github.raw+json',
+      `repos/${repo}/git/blobs/${changelogFile.sha}`)
+  }
+}
+
+// Compared name by name: a path may hold any character, so no joined string keeps two lists apart.
+const pathList = (files: readonly ChangedFile[]) => files.flatMap(pathsOf).sort()
+const samePaths = (one: string[], other: string[]) => one.length === other.length && one.every((path, index) => path === other[index])
+
+// The tier the gate job may post, or none. The pull request's file list is not enough for
+// that: GitHub computes it against whichever base the pull request names at the moment of
+// each read, so a retarget or a force-push between reads can put one change's files under
+// another's head. The comparison of main with the head SHA names both ends itself. A commit
+// cannot change and main only moves forward, so its file list is what a merge of this head
+// into main applies. The gate's tier is that list's tier, and only when the pull request's
+// own list names the same paths.
+function gateTier(api: typeof gh, repo: string, agents: string, pr: GitHubPr, files: readonly ChangedFile[],
+  facts: PullRequestFacts, eventHead: unknown): { tier?: Tier; note: string } {
+  if (pr.base.ref !== gateBase) return { note: `No gate post: the base is ${inlineCode(String(pr.base.ref))}, not ${inlineCode(gateBase)}.` }
+  if (!facts.sameRepo) return { note: 'No gate post: fork pull request.' }
+  // This run serves the head its event names. A head pushed before the first read here has
+  // an event and a run of its own, and that run decides for it.
+  if (eventHead !== pr.head.sha) {
+    return { note: `No gate post: this run's event names the head ${inlineCode(String(eventHead))}, and the head is now ${inlineCode(pr.head.sha)}. The run for that head decides.` }
+  }
+  const compared = (JSON.parse(api(`repos/${repo}/compare/${gateBase}...${pr.head.sha}`)) as { files?: ChangedFile[] }).files
+  if (!Array.isArray(compared)) throw new Error(`GitHub returned no file list for the comparison with ${gateBase}`)
+  if (compared.length >= compareFileLimit) {
+    return { note: `No gate post: the comparison with ${inlineCode(gateBase)} lists ${compared.length} files, and GitHub cuts that list at ${compareFileLimit}.` }
+  }
+  // A rename changes two paths. An entry that names only the new one would be classified,
+  // and compared with the pull request's list, as if the old path had not changed.
+  const halfNamed = compared.find((file) => file.status === 'renamed' && !file.previous_filename)
+  if (halfNamed) throw new Error(`GitHub named the renamed file ${inlineCode(String(halfNamed.filename))} without its old name`)
+  if (!samePaths(pathList(compared), pathList(files))) {
+    return { note: `No gate post: the pull request's file list and the comparison of ${inlineCode(gateBase)} with ${inlineCode(pr.head.sha)} name different paths.` }
+  }
+  readChangelogAfter(api, repo, compared)
+  const { tier } = classifyTier(agents, compared, facts)
+  return { tier, note: `Gate: Tier ${tier} for the comparison of ${inlineCode(gateBase)} with ${inlineCode(pr.head.sha)}.` }
+}
+
 function inlineCode(value: string): string {
   const literal = value.replaceAll('\r', '\\r').replaceAll('\n', '\\n')
   const longest = [...literal.matchAll(/`+/g)].reduce((max, [run]) => Math.max(max, run.length), 0)
@@ -234,8 +284,11 @@ export function main(api: typeof gh = gh, env: NodeJS.ProcessEnv = process.env):
     throw new Error('Run the tier labeler in a GitHub pull_request_target workflow')
   }
   const summary = ['## Review tier', '']
+  let stage = 'Labeler'
   try {
-    const { number } = JSON.parse(readFileSync(GITHUB_EVENT_PATH, 'utf8')) as { number: number }
+    const { number, pull_request: eventPr } = JSON.parse(readFileSync(GITHUB_EVENT_PATH, 'utf8')) as {
+      number: number; pull_request?: { head?: { sha?: unknown } }
+    }
     if (!Number.isSafeInteger(number) || number < 1) throw new Error('Invalid pull request number')
     const repo = GITHUB_REPOSITORY
     const endpoint = `repos/${repo}/pulls/${number}`
@@ -245,13 +298,10 @@ export function main(api: typeof gh = gh, env: NodeJS.ProcessEnv = process.env):
     summary.push(`Tier 3 list from commit ${inlineCode(GITHUB_SHA)}.`, '')
     const pr: GitHubPr = JSON.parse(api(endpoint))
     const files = readPages<ChangedFile>(api, `${endpoint}/files`)
-    const changelogFile = files.find((file) => file.filename === changelog && file.status === 'modified')
-    if (changelogFile?.patch && /^[a-f0-9]{40}$/.test(changelogFile.sha ?? '')) {
-      changelogFile.changelogAfter = api('-H', 'Accept: application/vnd.github.raw+json',
-        `repos/${repo}/git/blobs/${changelogFile.sha}`)
-    }
+    readChangelogAfter(api, repo, files)
     const latest: GitHubPr = JSON.parse(api(endpoint))
-    if (pr.head.sha !== latest.head.sha || pr.base.sha !== latest.base.sha || files.length !== latest.changed_files) {
+    if (pr.head.sha !== latest.head.sha || pr.base.sha !== latest.base.sha || pr.base.ref !== latest.base.ref ||
+        files.length !== latest.changed_files) {
       throw new Error('The pull request base, head, or file list changed or is incomplete')
     }
     const facts = {
@@ -267,8 +317,19 @@ export function main(api: typeof gh = gh, env: NodeJS.ProcessEnv = process.env):
     if (declared !== undefined) summary.push('', `PR body names **Tier ${declared}**.`)
     const label = facts.sameRepo ? applyTierLabel(api, repo, number, tier, latest.labels) : 'Fork PR. Summary only.'
     summary.push('', label)
+    // The gate job posts kickoff/360 on this head and no other, and only for Tier 1 or 2.
+    // Its reads come after the label, so a failure in them cannot cost the pull request its
+    // label. Such a failure writes no output and fails the job, which skips the gate job.
+    if (env.GITHUB_OUTPUT) {
+      stage = 'Gate'
+      if (!/^[a-f0-9]{40}$/.test(latest.head.sha)) throw new Error('The pull request head is not a 40-character SHA')
+      const gate = gateTier(api, repo, agents, latest, files, facts, eventPr?.head?.sha)
+      summary.push('', gate.note)
+      // GITHUB_SHA is the checkout: the commit whose Tier 3 list and scripts made this decision.
+      appendFileSync(env.GITHUB_OUTPUT, `gate_tier=${gate.tier ?? ''}\nhead_sha=${latest.head.sha}\npolicy_sha=${GITHUB_SHA}\n`)
+    }
   } catch (error) {
-    summary.push('', `Labeler error: ${inlineCode(error instanceof Error ? error.message : String(error))}`)
+    summary.push('', `${stage} error: ${inlineCode(error instanceof Error ? error.message : String(error))}`)
     throw error
   } finally {
     appendFileSync(GITHUB_STEP_SUMMARY, `${summary.join('\n')}\n`)
