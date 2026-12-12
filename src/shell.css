@@ -2336,7 +2336,13 @@ html { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-i
   .poster-week .fixture-poster::before { content: ''; grid-area: 1 / 1 / 2 / 4; width: 340px; }
   .poster-week .fixture-poster :is(.fixture-first, .fixture-meta) { display: contents; }
   /* The names are never cut: their track starts at their own width, before the leader's
-     takes the rest of 340 (the shipped rule's min-width 0 would hand the leader all of it). */
+     takes the rest of 340 (the shipped rule's min-width 0 would hand the leader all of it).
+     A long pair, 8 px and the NEXT pill can need more than 340. For such a row Beni ruled
+     Borrow (Fri 11 Dec 2026, question 4 of #464), which resolves handoff 15.3's 340 / 348 /
+     240: the 348 group's cell keeps its right edge, at 704, and its content starts after the
+     pill, by the pill's overrun. On Kairat Almaty v Universitatea Craiova that is 36.81 px,
+     at 392.81 rather than 356. The competition follows the pill whole, and the venue gives up
+     the width, ending in an ellipsis where it must. The clocks and the 960 column stay put. */
   .poster-week .fixture-poster .fixture-names { grid-area: 1 / 1; min-width: max-content; white-space: nowrap; overflow-wrap: normal; }
   /* The NEXT pill (the one pill in pitch, as the torch below finds it) stands with the names,
      8 px after them; a result or a status word stays at the head of the metadata. */

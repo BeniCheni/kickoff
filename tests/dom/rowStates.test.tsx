@@ -154,3 +154,24 @@ it('sets the leader in the names\' own size and leading, and makes it one of the
   // Nor does that row give the names a size or a leading of their own.
   expect(/\.poster-week \.fixture-poster \.fixture-names \{([^}]*)\}/.exec(css)![1]).not.toMatch(/font|line-height/)
 })
+
+it('lets a pair too long to share 340 px with its NEXT pill borrow from the venue, and from nothing else', () => {
+  // Beni's Borrow (11 Dec 2026, question 4 of #464). The pair that asked: 335.19 px of names,
+  // 8 and a 33.63 px pill. The row keeps every word, and the pill follows the names.
+  const fixture = edgeFixture({ home: { name: 'Kairat Almaty' }, away: { name: 'Universitatea Craiova' }, venue: 'Almaty Ortalyk Stadium' })
+  const { container } = render(<FixtureRow lens="poster" fixture={fixture} next />)
+  expect(container.querySelector('.fixture-names')!.textContent).toBe('Kairat Almaty v Universitatea Craiova')
+  expect(container.querySelector('.fixture-status-poster[data-voice="pitch"]')!.textContent).toBe('NEXT')
+  expect(container.querySelector('.fixture-competition + span:not(:has(.stadium-clock))')!.textContent).toBe('Almaty Ortalyk Stadium · ')
+  // jsdom has no grid, so the rules are read; the browser's widths are in the PR. One track of
+  // the row gives way, the venue's, and one cell of it is ever cut, the venue.
+  const css = readFileSync('src/shell.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector!.trim(), body: body!.trim() }))
+    .filter(({ selector }) => selector.startsWith('.poster-week .fixture-poster'))
+  const tracks = rules.flatMap(({ body }) => /grid-template-columns: ([^;]+);/.exec(body)?.[1] ?? [])
+  expect(tracks).toHaveLength(2)
+  for (const row of tracks) expect(row.match(/minmax\(0, \dfr\)|\dfr/g)).toEqual(['0fr', 'minmax(0, 1fr)'])
+  const cut = rules.filter(({ body }) => /text-overflow|overflow: hidden/.test(body))
+  expect(cut.map(({ selector }) => selector)).toEqual(['.poster-week .fixture-poster .fixture-competition + span:not(:has(.stadium-clock))'])
+  expect(cut[0]!.body).toContain('grid-area: 1 / 7; min-width: 0; margin-left: 4px; overflow: hidden; text-overflow: ellipsis;')
+})
