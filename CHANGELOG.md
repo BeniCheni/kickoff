@@ -8,6 +8,10 @@ releases.
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-12
+
+The gallery wall: on a desktop and on a phone the Poster's week now hangs as books on a wall under the resting book's photograph, a book opens as a lightbox that Back closes, and a new control, The Drift, sets how fast the smoke moves.
+
 ### Added
 
 - **The gallery wall.** In a window 1280 px wide or wider, the Poster's week is hung on a
@@ -17,11 +21,10 @@ releases.
   table (`src/lib/wallGeometry.ts`): the centre book is the wall less 192 px tall and never
   over 720 × 900, the near books are 52% of it and the far ones 39%, and a window 780 px tall
   is the floor. Beni's 1280 rule caps the centre book so five books and six 12 px gaps always
-  fit. From 600 to 1279 px the Rack is the one v0.6.2 ships, and a phone under 600 px has a
-  wall of its own (below). The wall hangs five, so a week with fewer than four books, filtered
-  or not, also keeps that Rack and its band at every width until a short wall is designed in a
-  later pull request. Eleven landscape photographs were made
-  for the wall, all ILLUSTRATIVE; their fal requests are the round-4 rows of
+  fit. From 600 to 1279 px the Rack stays, and a phone under 600 px has a wall of its own
+  (below). The wall hangs five, so a week with fewer than four books, filtered or not, also
+  keeps that Rack and its band at every width until a short wall is designed. Eleven
+  landscape photographs were made for the wall, all ILLUSTRATIVE; their fal requests are the round-4 rows of
   `docs/design/5-handoff/fal-provenance.jsonl`. Monday's book on the wall hangs the boards'
   own frame of its landscape, the street of houses right of centre, and so does the phone's
   wall; the Rack keeps the cover it shipped with.
@@ -37,8 +40,10 @@ releases.
   title's glow throbs. The title itself is set under the foil, still, in every state of
   motion. Across each 1.8-second crossing the wall's photograph dissolves to the next book's
   (ruling G7-2). The layer is drawn under the books, so nothing moves over a title, a date
-  or a kickoff time. Motion off, reduced motion, a browser that refuses WebGL and a slow
-  first second each leave the photograph and its scrim, as they do on the Rack. Friday's
+  or a kickoff time. Motion off and reduced motion each leave the photograph and its scrim,
+  as they do on the Rack, and the wall does not turn by itself. A browser that refuses WebGL
+  and a slow first second leave out the smoke, the rift, the fire, the push-in and the
+  throb; with motion on, the books still cross and the photograph still dissolves. Friday's
   photograph holds lightning, so nothing moves over it.
 - **The Drift (G8).** A new control in the band over the wall sets how fast the smoke moves:
   Creep, Roll or Rush. Roll crosses one smoke-layer height in 10.5 seconds at every width,
@@ -116,8 +121,8 @@ releases.
   Moments, nothing changes.
 - **The Second Night and The Night Between have their own covers under 1280 px.** On the Rack
   they borrowed The First Night's and Friday's, which the same week shows beside them. They
-  now use the photographs they already hung on the wall, at every width. Neither is certified
-  for the Rack's moving smoke yet, so their covers on the Rack are still.
+  now use their own photographs, the ones they hang on the wall, at every width. Neither is
+  certified for the Rack's moving smoke yet, so their covers on the Rack are still.
 - **An open book is a lightbox, and Back closes it.** Opening a book used to replace the
   page's contents in place. From 840 px it now opens as a plaque, 560 px wide, over the
   book's own landscape; under 840 px it is a sheet that rises from the foot of the window.
@@ -160,6 +165,39 @@ releases.
   page to another book on the Rack. It now names the book in the centre of the Rack, or of
   the wall, when the book was opened, and says only "Back to the week" when that cannot be
   known: with the Register in the centre, or on a page loaded on the open book.
+- **The line under the resting book's marker shows in the light theme.** The Rack's
+  controls sit on cover black in both themes, and in the light theme that 2 px line took the
+  light page's green, 2.30 to 1 against the black. The controls under the Rack and under the
+  wall now take the black stock's colours at every width (Beni's ruling of 12 December
+  2026), and the line is 8.73 to 1.
+
+### Deliberately not done
+
+- **A short wall.** The wall hangs five, and no board has been drawn for a wall of fewer, so
+  a week with fewer than four books keeps the Rack at every width (Beni's ruling of 10
+  December 2026; row 164 of [`docs/v0.2.6-ideas.md`](docs/v0.2.6-ideas.md)).
+- **A tablet layout.** From 600 to 1279 px, a phone turned sideways included, the Rack
+  stays. The boards draw a wall for a desktop and for a phone and none between (row 165).
+- **A photograph for each Part's plate.** Below the wall every Part's plate still carries
+  the one shared photograph. Beni ruled Yes to a plate for each day on 12 December 2026;
+  they come in a later photograph pass (row 166).
+- **The wall before the page hydrates, on the Next.js reader.** The Next.js reader, which
+  is not the public site yet, paints the Rack first and hangs the wall once the page
+  hydrates. Beni accepted that on 10 December 2026 until the cutover.
+- **Smoke on two of the Rack's covers.** The Second Night's and The Night Between's
+  photographs have no certified safe fraction for moving smoke, so on the Rack those two
+  covers are still.
+- **Four small findings from the gallery's reviews, filed and not fixed** (Beni's ruling of
+  12 December 2026, "File"; rows 160 to 163):
+  - When a book's landscape fails to load, the wall keeps the photograph it shows, and the
+    crossing after that one changes photographs without a dissolve.
+  - With keyboard focus on the wall's centre book, widening the window across 1280 px can
+    scroll the page to bring that book out from under the band when it already showed
+    between the band's plates.
+  - A scroll by wheel made in the instant after such a resize can be undone when the page
+    then moves to show the focused book.
+  - On a phone, after a scroll by touch that began outside The Drift while one of its
+    settings held focus, widening the window to 600 px moves focus to Pause.
 
 ## [0.6.2] — 2026-12-09
 
