@@ -67,7 +67,7 @@ Findings the appendix led to: <their numbers, each added below the findings alre
   "pass": "1",
   "runtime": "Codex",
   "runtime_version": "0.171.0",
-  "model": { "requested": "gpt-6.2-astra", "observed": "gpt-6.2-astra", "source": "session log, turn_context.model" },
+  "model": { "requested": "gpt-6.3-astra", "observed": "gpt-6.3-astra", "source": "session log, turn_context.model" },
   "effort": { "requested": "xhigh", "observed": null, "source": "not reported" },
   "route": { "recommended_by": "README seats table", "confirmed_by": "Beni", "by_hand": true },
   "posted_by": "BeniCheni",
