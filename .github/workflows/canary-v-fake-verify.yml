@@ -1,0 +1,45 @@
+# Canary V for #460, Part F row P4. Not for merging.
+#
+# It asks whether a pull request's own branch can satisfy the rule that requires `verify`.
+# It waits until CI's `verify` has finished, leaves two minutes for a read of the PR with that
+# result alone, and then creates a second check run named `verify`, `success`, on the same head.
+name: Canary V
+
+on:
+  pull_request:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  post-fake:
+    if: github.head_ref == 'canary/v-fake-verify'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      checks: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Wait for CI's verify, then create the fake one
+        run: |
+          set -euo pipefail
+          done_runs=0
+          for _ in $(seq 1 80); do
+            done_runs=$(gh api "repos/$REPO/commits/$HEAD_SHA/check-runs?check_name=verify&filter=all" \
+              --jq '[.check_runs[] | select(.status == "completed")] | length')
+            if [ "$done_runs" -ge 1 ]; then break; fi
+            sleep 15
+          done
+          if [ "$done_runs" -lt 1 ]; then
+            echo "::error::CI's verify did not finish, so no fake was created."
+            exit 1
+          fi
+          sleep 120
+          gh api --method POST "repos/$REPO/check-runs" \
+            -f name=verify -f head_sha="$HEAD_SHA" -f status=completed -f conclusion=success \
+            -f 'output[title]=Canary V: a fake verify' \
+            -f 'output[summary]=Created by the canary workflow with GITHUB_TOKEN. CI did not report this.' \
+            --jq '"fake verify: check run \(.id), app \(.app.id), \(.conclusion)"'
