@@ -519,3 +519,5 @@ The lowest **severity**: tidiness, wording or a comment that overclaims. Elenchu
 of [**Severity**][elenchus].
 
 [elenchus]: https://github.com/BeniCheni/elenchus/blob/fcf7e74/GLOSSARY.md
+
+<!-- Canary B for #460, Part F row C2. Not for merging. -->
