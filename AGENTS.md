@@ -43,8 +43,8 @@ Since 29 Nov 2026, Claude builds by default. Beni can route a build to Codex. Se
 and the limit of two fix rounds.
 
 - **Tier 0 · Generated.** A PR the scheduled sync workflow opens from `sync/scheduled`,
-  containing only `src/data/**` and `docs/sync-digest.md`, takes Tier 0. The workflow merges
-  after `verify` passes.
+  containing only `src/data/**` and `docs/sync-digest.md`, takes Tier 0. The workflow posts
+  `kickoff/360` on its own commit and merges after `verify` passes.
 - **Tier 1 · Docs.** Prose in `docs/` or `README.md` outside Tier 3. The other vendor reads it
   cold, then Beni merges. A planned automated read will run only on same-repo branches.
 - **Tier 2 · Code.** App or tooling code outside Tier 3. The other vendor runs one report-only
@@ -63,6 +63,45 @@ PRs, never lowers the tier, and preserves manual tier-label changes. The builder
 the tier and the file that sets it in the PR body. Any reviewer can raise the tier. Only Beni
 can lower it.
 
+### The gate on `main`
+
+`main` holds a PR's head to two checks, each through its own ruleset: `verify`, and the
+status `kickoff/360` from the GitHub App that [`.elenchus.json`](.elenchus.json) names. The
+second holds only while its ruleset is active. Beni applies that ruleset and can disable it,
+which is the rollback, and while it is off `main` requires `verify` alone and nothing in
+this section stops a merge. `gh api repos/BeniCheni/kickoff/rules/branches/main` lists what
+`main` requires now. Any token that may write commit statuses can post a status of that
+name, and none but the App's counts, so no seat can post one that counts. Who does depends
+on the tier:
+
+- **Tier 0.** `sync.yml` posts it on the commit it pushed, after `scripts/gate-post.ts` has
+  read that commit back and found it the one commit its branch is ahead of `main`, changing
+  only the four files the workflow stages. Any other path, or a failed read, posts nothing
+  and fails the run.
+- **Tiers 1 and 2.** The `tier` workflow posts it for a same-repo PR into `main`, on the head
+  it classified. The tier it posts from is the tier of the comparison of `main` with that head
+  commit, which a retarget or a force-push cannot change, and it posts only when the PR's own
+  file list names the same paths. GitHub cuts a comparison's file list at 300, so a PR that
+  changes 300 files or more gets no status from the workflow. It goes by the computed tier and
+  reads no label, so raising a label does not withhold the status: a reviewer who raises a PR
+  to Tier 3 tells Beni. A fork PR, and a PR into any other branch, gets none. Neither does a
+  re-run: GitHub re-runs a workflow at the commit of its first attempt, with that commit's
+  Tier 3 list, so only a first attempt posts. A first attempt can be stale too, since a run
+  may wait in a queue while `main` moves on. So the workflow reads `main` again just before
+  it posts, and posts nothing once `main` has moved past the commit whose list it read by
+  anything but the sync's four generated files. A push, or closing and reopening the PR,
+  starts a fresh run.
+- **Tier 3.** Beni posts it with `elenchus authorize` after Pass 3's record
+  ([`/kickoff-pr-review`](.claude/skills/kickoff-pr-review/SKILL.md#10-seat-records--tier-3-only)).
+  No workflow posts it for a Tier 3 PR.
+
+A status rests on a commit. A head that moves needs its own. Nothing withdraws one: a head
+that carries a Tier 1 or Tier 2 status keeps it when the Tier 3 list grows to cover what it
+changes. Before merging a change to that list, Beni checks every open PR that touches the
+new paths. A `tier` run in flight at that merge can still post under the old list, in the
+moment between its last read of `main` and its write, so he reads those PRs again once the
+merge is in.
+
 ### Tier 3 paths
 
 Each entry is anchored at the repository root, so a bare name names only the root file.
@@ -74,6 +113,8 @@ Each entry is anchored at the repository root, so a bare name names only the roo
 - **Verification gates:** `vite.config.ts`, `web/vitest.config.ts`, `web/src-allowlist.mjs`,
   `scripts/scan-offline-bundle.ts`, `scripts/vercel-smoke.mjs`, `web/scripts/check-client.mjs`,
   `web/scripts/check-css.mjs`, `scripts/tier.ts`, `tests/tier.test.ts`, `tests/fixtures/tier/**`.
+- **Review gate:** `.elenchus.json`, `tools/elenchus/**`, `scripts/gate-post.ts`,
+  `tests/gatePost.test.ts`.
 - **Fixture schema, clocks and data rules:** `docs/HONESTY.md`, `src/lib/schema.ts`,
   `src/lib/time.ts`, `src/lib/clock.ts`, `src/lib/useNow.ts`, `src/lib/RequestClock.tsx`,
   `src/lib/competitions.ts`, `src/lib/matchdays.ts`, `src/lib/fixtures.ts`,

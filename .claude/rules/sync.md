@@ -35,8 +35,12 @@ resolutions.
 
 Since v0.4.1, a red run says which half failed: **DATA FAILED** means nothing was published
 (fetch, validation, verify, digest, commit or PR creation failed); **MERGE UNCONFIRMED** means
-a snapshot PR exists but was not seen merged; **DELIVERY FAILED** means the snapshot is on main
-but its Pages request failed, so the live site may lag.
+a snapshot PR exists but was not seen merged, which includes a run whose `kickoff/360` status
+was not posted, or was sent and not confirmed (below); **DELIVERY FAILED** means the snapshot is on main but its Pages
+request failed, so the live site may lag. `scripts/classify-sync-failure.sh` writes all three,
+for whichever of the workflow's jobs failed. The script is a file in the checkout, so a job
+whose checkout failed has nothing to run and its error line reads **NOT CLASSIFIED**: read
+the failed step itself.
 
 **Adjudicated 5 Sep 2026 (Beni).** The boundary ships as built with the Step 0 procedure
 referenced in `CLAUDE.md`. The basis for deferring the built reader: 30 sync runs since 1 Sep 2026, zero
@@ -56,6 +60,32 @@ or when the snapshot committed on `main` is 20 hours old or older — measured o
 never on the file the run has just written. A quiet check inside that window fetches and
 stays green; it opens no PR. The workflow never pushes straight to `main`.
 
+**The workflow is three jobs, and it posts its own gate.** `sync` fetches, verifies, pushes
+`sync/scheduled` and opens or updates the PR. For a run that publishes, `gate_status` then
+posts the status `kickoff/360` on the pushed commit, and `land` arms the merge and waits for
+it. While the gate's ruleset is active, `main` requires that status from the gate's GitHub
+App as well as `verify` ([AGENTS.md](../../AGENTS.md#the-gate-on-main)), and the workflow
+posts it whether the ruleset is active or not; a sync PR is Tier 0, so no seat reads it and
+the workflow vouches for its own commit. Before it posts, `scripts/gate-post.ts` reads the
+commit back from GitHub and checks it twice, against its parent and in the comparison with
+`main`'s tip: the commit must be the one commit its branch is ahead of `main`, on a parent
+`main` holds, and every path it changes must be one of the four files the commit step stages
+(`src/data/fixtures.json`, `src/data/meta.json`, `src/data/standings.json`,
+`docs/sync-digest.md`). The list is those four names, not `src/data/**`, and a test holds it
+equal to the workflow's `git add` line. `main` may move while the run works: the check does
+not ask that the commit sit on `main`'s tip, since those four files are all the squash
+applies either way (Beni, 10 Dec 2026). Any other path, a commit of any other shape, or a
+failed read posts nothing: `gate_status` fails, `land` is skipped, the PR stays open without
+the status, and the run ends red as MERGE UNCONFIRMED with the reason.
+
+`gate_status` is the only job of this workflow that names the `kickoff-360` environment.
+The environment holds the App's id as a variable and its private key as a secret, and its
+branch policy admits `main` only; `tier.yml`'s `gate` job is the one other job that names
+it. One step reads both and mints a token that can write commit statuses on this
+repository and nothing else; the job's own `GITHUB_TOKEN` is read-only, and the job records
+no deployment. A dry run, a dispatch from a feature branch and a quiet check inside 20 hours
+end after `sync`, so they read neither the environment nor its key.
+
 **Every sync PR this workflow opens, including a quiet refresh of a snapshot 20 hours old
 or older, merges after `verify` is green.** The
 `mergeVerdict` in `scripts/diff.ts` still reports `hold` when anything is urgent (inside
@@ -65,7 +95,8 @@ correction at any horizon, a change from one final status to another included), 
 reader-facing signal in the PR report, not a release gate. The legacy `standings=failed`
 report remains visible for compatibility, although current standings failures exit 2 before
 any report or PR update. The workflow uses `gh pr merge --squash --auto`, gated by the
-rulesets' required `verify` check; it needs the repo's "Allow auto-merge" setting on, else
+checks `main`'s rulesets require: `verify`, and `kickoff/360` as well while the gate's
+ruleset is active. It needs the repo's "Allow auto-merge" setting on, else
 the PR is left open with a warning and the run ends red when `scripts/finish-sync.sh`'s
 ten-minute wait for the merge expires. **This is not a pausable path.** `hold: human` is a dead
 label the workflow no longer writes or reads — PR #27 merged carrying it — so re-adding it to
@@ -88,8 +119,9 @@ snapshots merge without a manual release action.
 Mechanics that have not changed: `workflow_dispatch` (with a `dry_run` input mapped to
 `npm run sync -- --check`) tests the workflow without waiting for the schedule, and its
 summary now states the verdict the run would have obeyed. Needs the repo's "Allow GitHub
-Actions to create and approve pull requests" setting on (enabled 2026-09-01) — no secret, no
-PAT. A real run publishes the generated fixture, meta and standings snapshot through
+Actions to create and approve pull requests" setting on (enabled 2026-09-01). The `sync` and
+`land` jobs read no secret and no PAT; the one secret the workflow reads is the App key in
+`gate_status`, above. A real run publishes the generated fixture, meta and standings snapshot through
 `sync/scheduled` when the diff reports a change, or when the snapshot committed on `main` is
 20 hours old or older (including `changed=false` with `standings=unchanged` on that refresh).
 A quiet check inside 20 hours fetches, reports, and stops; the run is green and the header

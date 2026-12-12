@@ -319,7 +319,7 @@ whistle it prints where the clip went, so a fallback can't pass for the real thi
 | `packages/` | `@kickoff/catalog` (the public row contract) and `@kickoff/demo` (the sample layer) |
 | Supabase · R2 | Postgres with pgvector for the catalog and its CLIP vectors · Cloudflare R2 for video and thumbnails |
 
-The delivery pipeline is boring on purpose: `verify` is the one required check, and every
+The delivery pipeline is boring on purpose: `verify` is the one CI check `main` requires, and every
 Vercel deployment is smoke-tested against its own commit and snapshot. The step-by-step setup is
 in [`web/README.md`](web/README.md) and [`studio/README.md`](studio/README.md).
 
@@ -348,15 +348,29 @@ in the PR body. Any reviewer can raise the tier. Only Beni can lower it.
 
 | Tier | Changes | Review and merge |
 |---|---|---|
-| 0 · Generated | Scheduled sync PRs as described above | The workflow merges after `verify` passes. |
-| 1 · Docs | Prose in `docs/` or this README, outside Tier 3 | One cold read by the other vendor, then Beni merges. A planned automated read will run only on branches in this repo. |
-| 2 · Code | App or tooling code, and anything no other tier covers | One report-only cold read by the other vendor. The builder fixes findings. |
-| 3 · Sensitive | Data honesty, sync, workflows, schema, clocks, standing agent instructions, releases and numbering | The six-pass 360, with the merge on Beni's word. |
+| 0 · Generated | Scheduled sync PRs as described above | The workflow posts the gate on its own commit and merges after `verify` passes. |
+| 1 · Docs | Prose in `docs/` or this README, outside Tier 3 | One cold read by the other vendor, then Beni merges. The `tier` workflow posts the gate. A planned automated read will run only on branches in this repo. |
+| 2 · Code | App or tooling code, and anything no other tier covers | One report-only cold read by the other vendor. The builder fixes findings. The `tier` workflow posts the gate. |
+| 3 · Sensitive | Data honesty, sync, workflows, schema, clocks, the review gate, standing agent instructions, releases and numbering | The six-pass 360, with the merge on Beni's word. Beni posts the gate. |
 
 The Tier 2 reviewer runs `/kickoff-pr-review`, re-reads each round (at most two, as below), and
 merges only on “Mergeable now” with `verify` green at the tip.
 
 [AGENTS.md](AGENTS.md#review-tiers) lists the Tier 3 paths. Beni merges and tags every release.
+
+**The gate on `main`.** While the gate's ruleset is active, nothing merges into `main` on
+`verify` alone. That ruleset requires the status `kickoff/360` on the PR's head, and counts
+it only from one GitHub App, so no agent's token can post one that counts. Beni applies the
+ruleset and can disable it; `gh api repos/BeniCheni/kickoff/rules/branches/main` lists what
+`main` requires now. For a Tier 3 PR, Beni posts the status with
+[elenchus](tools/elenchus/README.md)'s `authorize`, which first checks that every pass of the
+360 left a valid record, that `verify` is green and that the head has not moved past what the
+review read. The scheduled sync posts its own, after reading its commit back and finding
+nothing in it but the four generated files it stages. For Tiers 1 and 2 the `tier` workflow
+posts it from the computed tier, on the head it classified, for PRs from branches in this
+repo; a fork's PR gets none. The App's key lives in two places: Beni's Keychain, and a GitHub
+Actions environment, `kickoff-360`, that only runs on `main` can read
+([SECURITY.md](SECURITY.md)).
 
 **Tier 3 gets the six-pass 360.**
 
@@ -385,18 +399,25 @@ no pre-read.
 
 | Seat | When Claude builds (default) | When Codex builds |
 |---|---|---|
-| Product manager / scoping / build brief | Claude (Cowork, then Claude Code) | Claude (Cowork, then Claude Code) |
+| Product manager / scoping / build brief | Claude (Cowork, then Claude Code): Sonnet 5.5 `high` for docs, records and logistics (pure logistics may run on Sonnet 5.5 `medium`), Opus 5.5 `high` on Tier 2 code, and on Tier 3 and hard design, as Beni rules each time, either Opus 5.5 `xhigh` or Fable 5.2 at the effort Beni rules each time | Claude (Cowork, then Claude Code): Sonnet 5.5 `high` for docs, records and logistics (pure logistics may run on Sonnet 5.5 `medium`), Opus 5.5 `high` on Tier 2 code, and on Tier 3 and hard design, as Beni rules each time, either Opus 5.5 `xhigh` or Fable 5.2 at the effort Beni rules each time |
 | Build, Pass 2 and fix rounds | Claude Code: Sonnet 5.5 `high` on Tier 1, Opus 5.5 `xhigh` on Tier 2, Fable 5.2 `high` on Tier 3 | Codex (GPT-6.2 Sol, `high`) |
 | Pre-read, Fable-built Tier 3 only, not a pass | Fresh Claude Code session (Opus 5.5, `xhigh`) | None |
 | Passes 0 and 1.5 | Codex (GPT-6.2 Sol, `high`) | The PM seat |
-| Pass 1 · Cold review | Fresh Codex session, report-only: GPT-6.2 Astra `xhigh` on Tier 3, GPT-6.2 Sol `high` on Tiers 1 and 2 | Fresh Claude Code session, report-only: Fable 5.2 `xhigh` on Tier 3, Opus 5.5 `high` on Tiers 1 and 2 |
+| Pass 1 · Cold review | Fresh Codex session, report-only: GPT-6.3 Astra `xhigh` on Tier 3, GPT-6.2 Sol `high` on Tiers 1 and 2 | Fresh Claude Code session, report-only: Fable 5.2 `xhigh` on Tier 3, Opus 5.5 `high` on Tiers 1 and 2 |
 | Pass 2.5 · Synthesis | Fresh Codex session (GPT-6.2 Sol, `high`), read-only | Fresh Claude Code session (Opus 5.5, `xhigh`), writes nothing |
 | Designer | Claude Design against *Fergie Time*, using pen.dev | Claude Design against *Fergie Time*, using pen.dev |
 | CEO / Pass 3 | Beni adjudicates and gives the word to merge | Beni adjudicates and gives the word to merge |
 
+By Beni's ruling of 11 December 2026, the PM, who never plans on Haiku, stops at Tier 3 or
+sensitive-path work, a release or version number, or a seat-routing ruling and asks Beni, in one
+word, to switch model. The PM does not judge for itself whether its model is enough, even at the
+first prompt. The PM changes model only on Beni's word at one of those triggers, never silently
+mid-pass. A switch Beni gives at a trigger is the one change the PM may make within a pass.
+
 `xhigh` is the cap: no seat runs deeper. Codex's quota is the scarcer, so Codex spends it on the
-cold reads and briefs that independence needs, and GPT-6.2 Astra only on a Tier 3 cold review.
-The overhaul's plan, above, is the exception: Astra built PR 8 and writes PR 9's briefs.
+cold reads and briefs that independence needs, and GPT-6.3 Astra only on a Tier 3 cold review,
+the pin Beni set by his ruling of 11 December 2026. The overhaul's plan, above, is the
+exception: Astra built PR 8 and writes PR 9's briefs.
 
 **The pre-read.** On a Fable-built Tier 3 PR only, a fresh Claude Code session on Opus 5.5 reads
 the build before Pass 0 is written, and the builder fixes what it accepts. It is part of the
