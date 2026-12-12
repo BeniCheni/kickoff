@@ -520,7 +520,7 @@ efforts it accepts, and [`pr-comment.md`](pr-comment.md) shows a record.
   `output_sha`, do not post: stop and ask Beni, and keep the real SHAs.
 - `runtime` is a name `.elenchus.json` lists for the seat's vendor. `model` and `effort` each
   give `requested`, as the route names it in the CLI's own id (`claude-fable-5-2`,
-  `gpt-6.2-astra`), and `observed`, as the session itself reports it, with `source` saying where
+  `gpt-6.3-astra`), and `observed`, as the session itself reports it, with `source` saying where
   the seat read it: Claude Code's `/status` or its session transcript, for example, or
   `turn_context` in the Codex seat's own session log, found by its thread id. An observed value
   the seat cannot see is `null` with

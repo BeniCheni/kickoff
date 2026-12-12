@@ -25,6 +25,7 @@
       "authors": ["Codex <noreply@openai.com>"],
       "runtimes": ["Codex", "codex exec"],
       "models": {
+        "gpt-6.3-astra": ["gpt-6.3-astra"],
         "gpt-6.2-astra": ["gpt-6.2-astra"],
         "gpt-6.2-sol": ["gpt-6.2-sol"]
       },
