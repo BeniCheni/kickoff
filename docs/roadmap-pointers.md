@@ -36,6 +36,12 @@ shipped.** The Cosmic Horror fix pack (PR #449) shipped as **v0.6.2** (`CHANGELO
 the next minor goes to the Poster art gallery, the Cosmic Horror stage after the fix pack and
 not the Moments gallery, or to the Next.js cutover is Beni's to rule, and he has not ruled yet.
 
+**Amended with the v0.7.0 release (written Sat 12 Dec 2026): the gallery has shipped.** The
+Poster art gallery, the gallery wall, shipped as **v0.7.0** (`CHANGELOG.md` `[0.7.0]`), the
+minor Beni gave it on 12 Dec 2026: asked "Which number does the gallery release take?", he
+answered "v0.7.0". The Next.js cutover is the minor after it, numbered by Beni when it is
+scoped.
+
 Beni ruled on 10 Sep 2026: **sync first as v0.4.0; European week second as v0.5.0**.
 v0.4.1 (rows 43–51) shipped 12 Sep 2026, before v0.5.0 (Beni, 11 Sep 2026).
 PR #39 keeps its readable competition chips; the designer re-mirrors them after release.
