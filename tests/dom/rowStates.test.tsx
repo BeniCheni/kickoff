@@ -128,3 +128,29 @@ it('from 1280 px holds the NEXT pill with the names, before the leader, in the 3
   // The leader is no longer the names' own ::after, which never shrank under 24 px.
   expect(desk).not.toContain('.fixture-names:has(+ .fixture-leader)::after')
 })
+
+it('sets the leader in the names\' own size and leading, and makes it one of their lines tall from 1280 px', () => {
+  const css = readFileSync('src/shell.css', 'utf8')
+  const type = (root: HTMLElement) => ['.fixture-names', '.fixture-leader'].map(selector => {
+    const { fontSize, lineHeight } = getComputedStyle(root.querySelector(selector)!)
+    return [fontSize, lineHeight]
+  })
+  const style = document.createElement('style')
+  document.head.append(style)
+  try {
+    const { container } = render(<FixtureRow lens="poster" fixture={edgeFixture()} />)
+    // As the cascade gives them on a phone, and with the type floor's 1024 px step applied:
+    // jsdom takes no media query, so its block is read and added.
+    style.textContent = css
+    expect(type(container)).toEqual([['17px', '1.25'], ['17px', '1.25']])
+    const at = css.indexOf('@media (min-width: 1024px) {', css.indexOf(' * The type floor (F6'))
+    style.textContent = css + css.slice(css.indexOf('{', at) + 1, css.indexOf('\n}', at))
+    expect(type(container)).toEqual([['19px', '1.25'], ['19px', '1.25']])
+  } finally { style.remove() }
+  // The one-line row's leader is that line's height, and repeats neither figure.
+  const leader = /\.poster-week \.fixture-poster \.fixture-leader \{([^}]*)\}/.exec(css)![1]!
+  expect(leader).toContain('height: 1lh;')
+  expect(leader).not.toMatch(/\d+px|1\.25|font|line-height/)
+  // Nor does that row give the names a size or a leading of their own.
+  expect(/\.poster-week \.fixture-poster \.fixture-names \{([^}]*)\}/.exec(css)![1]).not.toMatch(/font|line-height/)
+})
