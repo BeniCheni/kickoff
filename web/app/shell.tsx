@@ -86,7 +86,7 @@ function ShellInner({ moments, catalogMode }: { moments: MomentsPayload; catalog
       {tab === 'moments' ? <ViewBoundary key={tab}><MomentsRegion moments={moments} catalogMode={catalogMode} search={liveSearch} /></ViewBoundary> : (
         <div data-moments-background="route"><ViewBoundary key={`${tab}:${lens}`}>
           <StalenessBanner />
-          {tab === 'table' ? <TablePage /> : <FixturesPage today={today} lens={lens} motion={motion} toggleMotion={toggleMotion} onRegister={() => onSelect('table')} />}
+          {tab === 'table' ? <TablePage /> : <FixturesPage today={today} lens={lens} motion={motion} toggleMotion={toggleMotion} onRegister={() => onSelect('table')} version={pkg.version} />}
         </ViewBoundary></div>
       )}
       <PrivacyFoot />

@@ -14,7 +14,7 @@ it('a crossing has no shake and no hit-stop (G7-1)', () => {
 it('the wall layer uploads no photograph, type or fixture value', () => {
   expect(wallFragment).not.toMatch(/sampler2D|texture2D/)
   const uniforms = [...wallFragment.matchAll(/uniform \w+ ([^;]+);/g)].flatMap(match => match[1]!.split(',').map(name => name.trim()))
-  expect(uniforms.sort()).toEqual(['centre', 'drift', 'flare', 'lit', 'scale', 'size', 'time'])
+  expect(uniforms.sort()).toEqual(['centre', 'drift', 'fire', 'flare', 'lit', 'scale', 'size', 'time'])
 })
 
 it('keeps fog-drift.glsl\'s pace: 0.03 × speed × layer height ÷ 2.2, with no per-frame grain', () => {
@@ -30,6 +30,8 @@ it('keeps fog-drift.glsl\'s pace: 0.03 × speed × layer height ÷ 2.2, with no 
 it('the fire is drawn round the centre book and never where the book is', () => {
   const fire = wallFragment.slice(wallFragment.indexOf('vec4 rimFire'), wallFragment.indexOf('void main'))
   expect(fire).toContain('if (px.x > left && px.x < right && px.y > centre.y) f = 0.;')
+  // A phone wall draws none of it (G7-3).
+  expect(wallFragment).toContain('f = fire > .5 ? rimFire(px) : vec4(0.);')
 })
 
 it('the design record keeps each ported Pen source', () => {

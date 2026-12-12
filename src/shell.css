@@ -214,11 +214,14 @@
 }
 
 /* The Drift sits on the wall's black plate in both themes, so its tokens, its focus ring's
-   green among them, are the black stock's (finding 9 of the gallery PR 2 cold read). */
+   green among them, are the black stock's (finding 9 of the gallery PR 2 cold read). So are
+   the phone wall's controls: the templates draw them in the black stock, and they carry the
+   provenance line on cover black, where the paper's amber would read at 2.5 to 1 (G5a). */
 [data-stock='black'],
 :root[data-theme='dark'],
 :root[data-theme='dark'] [data-stock='paper'],
 :root[data-theme='dark'] [data-stock='black'],
+.poster-rack[data-wall='phone'] .rack-controls,
 .the-drift {
   --fb-pulp: #0E1420;
   --fb-typescript: #0E1420;
@@ -1555,7 +1558,9 @@ button.register-row {
 /* Reserve the longest word when collecting a flex line. A word wider than a whole
    row can still shrink and wrap on its own line. */
 .fixture-ledger .fixture-names { flex: 1 1 min-content; overflow-wrap: break-word; font-family: var(--fb-mono); font-size: 13px; }
-.fixture-poster .fixture-names { font-size: 17px; line-height: 1.25; }
+/* The leader is set in the names' size and leading, so from 1280 px it can stand as tall as
+   their line (1lh) wherever this rule, or the type floor's step of it, moves them. */
+.fixture-poster :is(.fixture-names, .fixture-leader) { font-size: 17px; line-height: 1.25; }
 .fixture-poster .fixture-clock { margin-left: auto; font-weight: 500; font-size: 16px; line-height: 1.25; }
 .fixture-poster .stadium-clock { font-size: 13px; line-height: 1.4; }
 .fixture-leader {
@@ -2133,13 +2138,15 @@ html[data-book-open][data-band='wall'] .imprint-band::after { content: none; }
  * The Drift (TheDrift, G8): Creep · Roll · Rush on its own plate, the band's second row over
  * the wall, right-aligned under the tools: 266 × 44, 4 px under the tools' plate (G8 at
  * 1440). Each setting is drawn 40 px tall in a 44 px target, the plate's own height. It shows where the wall shows: not on a settled band, and not behind an open book.
- * Its phone placement beside Pause comes with PR 3.
+ * On a phone it sits beside Pause under the wall, in its compact form (below).
  */
 .the-drift { display: none; }
 @media (min-width: 1280px) {
   html[data-band='wall']:not([data-band-settled], [data-book-open]) .the-drift { position: absolute; inset: 68px var(--wall-inset, 24px) auto auto;
     box-sizing: border-box; min-width: 266px; height: 44px; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
     background: var(--fb-scrim); pointer-events: auto; }
+}
+@media (min-width: 1280px), (max-width: 599.98px) {
   .drift-label { font: 600 12px/1 var(--fb-label); letter-spacing: .14em; text-transform: uppercase; color: var(--fb-cover-muted); white-space: nowrap; }
   .drift-settings { display: flex; align-items: center; height: 44px; }
   .drift-settings button { box-sizing: border-box; display: flex; align-items: center; height: 44px; min-width: 44px; margin: 0; padding: 0;
@@ -2182,6 +2189,191 @@ html[data-book-open][data-band='wall'] .imprint-band::after { content: none; }
 }
 @media (min-width: 1512px) {
   html[data-band='wall'] .next-line { max-width: calc(100% - 2 * var(--wall-inset, 24px) - 896px); transform: translateX(-50%); }
+}
+
+/*
+ * The wall on a phone (boards G5a to G5e; handoff 15.3, "The wall on a phone"). Under 600 px,
+ * in a week of five slides, the Poster's first screen is the wall, full-bleed under the top
+ * safe area: 498 px tall at 390 and 402 (75 svh of the 664 px Safari shows at 390 x 844, and
+ * never more), 486 under 375 px. The cover is 304 x 380, 106 px down, and each neighbour a
+ * 274 x 342 sliver at the window's edge, 10 px off it (src/lib/wallGeometry.ts). The band is
+ * four plates in two 44 px rows over the sky (G5-3): the lockup and the tools, then the tabs
+ * and the lens switch, 12 px in and 8 px under the safe area. There is no next-kickoff line,
+ * and the provenance line moves under the markers. Once the wall has gone under it the band
+ * settles to cover black, 104 px under the safe area (G5d). `--safe-top` is the device's top
+ * inset and `--safe-bottom` its bottom one (a home indicator): each 0 wherever the browser keeps
+ * the page clear of its own bars. The bottom one is the controls' foot, and nothing else's.
+ */
+html { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); }
+.gallery-wall[data-size='phone'] { height: clamp(486px, 75svh, 498px); }
+@media (max-width: 374.98px) { .gallery-wall[data-size='phone'] { height: 486px; } }
+.poster-rack[data-wall='phone'] { padding-top: var(--safe-top); background: var(--fb-cover-black); }
+/* A sliver is scenery: 18 to 33 px of it shows, too narrow for a target. Swipe and the
+   markers step the wall; the cover opens its book. */
+.gallery-wall[data-size='phone'] .wall-book:not([data-position='center']) > .rack-face-hit { display: none; }
+/* The cover keeps its first fixtures at 13 px, two lines a row: the names, then both clocks
+   (G5-1). Where the block would rise over the photograph's caption the tagline gives way
+   first (PosterRack). A pair too long for the cover's 272 px keeps its one line and ends in an
+   ellipsis; its text, and so its accessible name, stays whole, and the clocks keep theirs. */
+.gallery-wall[data-size='phone'] .wall-book .book-cover .book-scrim { padding: 10px 16px 0; }
+.gallery-wall[data-size='phone'] .wall-book .book-title { margin-bottom: 7px; }
+.gallery-wall[data-size='phone'] .wall-book .book-cover .book-date { font-size: 13px; }
+.gallery-wall[data-size='phone'] .wall-book .book-cover .book-tagline { font-size: 13.5px; }
+.gallery-wall[data-size='phone'] .book-cover[data-tagline='gives-way'] .book-tagline { display: none; }
+.gallery-wall[data-size='phone'] .wall-book .cover-band { margin-top: 8px; font-size: 13px; }
+.gallery-wall[data-size='phone'] .wall-book .band-entry { display: block; }
+.gallery-wall[data-size='phone'] .wall-book .band-names { display: block; -webkit-line-clamp: none; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
+.gallery-wall[data-size='phone'] .wall-book .band-clocks small { margin-inline-start: 8px; }
+.gallery-wall[data-size='phone'] .wall-book .book-imprint { margin: 0 -16px; padding: 6px 16px; }
+/* The controls under the wall: Pause and the hint, the eight markers in one row of 44 px
+   targets, and the provenance line (G5a). Under 375 px the markers reach 4 px from each
+   edge and the row tightens, so the provenance line clears a phone's navigation strip. The
+   controls' own foot is the bottom safe area, once: scrolled to their end, the provenance line
+   stands clear of a home indicator. */
+.poster-rack[data-wall='phone'] .rack-controls[data-markers] { height: auto; justify-content: flex-start; align-items: center; column-gap: 10px; padding: 10px 12px var(--safe-bottom); }
+.poster-rack[data-wall='phone'] .rack-controls[data-markers]::before { content: none; }
+.poster-rack[data-wall='phone'] .rack-controls[data-markers] .rack-step { display: none; }
+/* Pause is its drawn label, as the calibration draws it, so the row with The Drift fits 360. */
+.poster-rack[data-wall='phone'] .rack-controls[data-markers] .rack-stop { padding-inline: 0; }
+.poster-rack[data-wall='phone'] .rack-controls[data-markers] :is(.rack-stop, .rack-hint) { order: 0; }
+.poster-rack[data-wall='phone'] .rack-controls[data-markers] .rack-hint { flex: 0 1 auto; max-width: none; margin: 0; text-align: left; }
+.poster-rack[data-wall='phone'] .rack-controls[data-markers] .rack-markers { order: 1; flex-basis: 100%; width: auto; justify-content: flex-start; margin: 2px clamp(-8px, calc((100cqw - 376px) / 2), 0px) 0; }
+.poster-rack[data-wall='phone'] .rack-controls[data-markers='8'] .rack-markers { justify-content: space-between; }
+.poster-rack[data-wall='phone'] .rack-controls[data-markers] .rack-marker { flex: 0 0 44px; min-width: 44px; max-width: none; }
+.poster-rack[data-wall='phone'] .rack-controls[data-markers] .provenance { order: 2; flex-basis: 100%; min-height: 0; padding: 4px 0 10px; line-height: 1.35; }
+/* The Drift beside Pause (G8 at 390 and 360): its title and three settings, each a 44 px
+   target with the setting drawn 40 px tall, 8 px after the title. The hint takes its own
+   centred row under them. Still, the title moves into the reason line under the row:
+   "The Drift · still: motion is stopped" (G-Drift-States), so Start motion and the dashed
+   settings fit 360 px. Its parts join the controls' own rows, so the line breaks there. */
+.poster-rack[data-wall='phone'] .rack-controls .the-drift { display: contents; }
+.the-drift[data-size='compact'] .drift-label + .drift-settings { margin-inline-start: -2px; }
+.the-drift[data-size='compact'] .drift-settings button span { min-width: 44px; padding: 0 7px; }
+.the-drift[data-size='compact'] .drift-reason { flex-basis: 100%; margin: 2px 0 0; white-space: normal; }
+.drift-reason-title { font: 600 12px/1 var(--fb-label); font-style: normal; letter-spacing: .14em; text-transform: uppercase; }
+.poster-rack[data-wall='phone'] .rack-controls[data-markers]:has(> .the-drift) .rack-hint { flex-basis: 100%; margin: -2px 0 0; text-align: center; }
+@media (max-width: 374.98px) {
+  html[data-band='wall'] .imprint-band .imprint-tabs button:not(:last-child) { margin-right: 6px; }
+  .poster-rack[data-wall='phone'] .rack-controls[data-markers] { padding-top: 4px; }
+  .poster-rack[data-wall='phone'] .rack-controls[data-markers] .provenance { padding: 2px 0 4px; }
+}
+@media (max-width: 599.98px) {
+  html[data-band='wall'] .imprint-band { box-sizing: border-box; height: calc(var(--safe-top) + 104px); margin-bottom: calc(-1 * (var(--safe-top) + 104px));
+    background: none; pointer-events: none; }
+  html[data-band='wall'] .imprint-band :is(.imprint-controls, .imprint-tools) { display: contents; }
+  html[data-band='wall'] .imprint-band > .provenance { display: none; }
+  html[data-band='wall'] .imprint-band :is(.wordmark, .imprint-tabs, .lens-switch, .motion-control, .theme-toggle) { position: absolute; box-sizing: border-box;
+    height: 44px; background: var(--fb-scrim); pointer-events: auto; }
+  html[data-band='wall'] .imprint-band :is(.wordmark, .imprint-tabs, .lens-switch) { padding: 0 8px; }
+  html[data-band='wall'] .imprint-band .wordmark { inset: calc(var(--safe-top) + 8px) auto auto 12px; }
+  html[data-band='wall'] .imprint-band .motion-control { inset: calc(var(--safe-top) + 8px) 56px auto auto; }
+  html[data-band='wall'] .imprint-band .theme-toggle { inset: calc(var(--safe-top) + 8px) 12px auto auto; }
+  html[data-band='wall'] .imprint-band .imprint-tabs { inset: calc(var(--safe-top) + 52px) auto auto 12px; gap: 0; box-shadow: none; }
+  html[data-band='wall'] .imprint-band .imprint-tabs button { padding: 0 8px 0 0; margin-right: 8px; }
+  /* The plate ends 8 px after its last tab, as it starts. With the shipped tabs' .12em the
+     two lower plates would meet at 360 px, so under 375 px the tabs stand 6 px apart. */
+  html[data-band='wall'] .imprint-band .imprint-tabs button:last-child { margin-right: 0; }
+  html[data-band='wall'] .imprint-band .lens-switch { inset: calc(var(--safe-top) + 52px) 12px auto auto; }
+  html[data-band='wall'] .poster-rack[data-wall='phone'] { margin-block-start: -28px; }
+  /* A staleness banner stands 16 px under the settled band, on the page, and the wall follows. */
+  html[data-band='wall'] .staleness { margin-block: calc(var(--safe-top) + 92px) 44px; }
+  html[data-band='wall'][data-band-settled] .imprint-band,
+  html[data-band='wall'][data-book-open] .imprint-band { background: var(--fb-cover-black); }
+  html[data-band='wall'][data-band-settled] .imprint-band :is(.wordmark, .imprint-tabs, .lens-switch, .motion-control, .theme-toggle) { background: none; }
+  html[data-band='wall'][data-band-settled]:not([data-book-open]) .imprint-band::after { content: ''; position: absolute; inset: 100% 0 auto; height: 26px; pointer-events: none;
+    background: linear-gradient(var(--fb-cover-black), rgb(10 10 12 / 0)); }
+}
+/* Under 360 px, which no template draws: from 360 up nothing here applies. The lower row's two
+   plates, the tabs (201.63 px) and the lens switch (130), would meet at 355.63 px and overlap
+   by 19.63 at 320, and the third row the band has no room for would cover the cover at 106
+   px. So the lens switch and the tools trade rows, the lockup and the lens switch above, the
+   tabs and the tools below, 6.37 px apart at 320. Eight 44 px markers fit one row from 360
+   (4 px each side); under it they take two rows of four across the same width, 4 px from
+   each edge, so the Register's stays whole instead of running out of the window. */
+@media (max-width: 359.98px) {
+  html[data-band='wall'] .imprint-band .lens-switch { inset: calc(var(--safe-top) + 8px) 12px auto auto; }
+  html[data-band='wall'] .imprint-band .motion-control { inset: calc(var(--safe-top) + 52px) 56px auto auto; }
+  html[data-band='wall'] .imprint-band .theme-toggle { inset: calc(var(--safe-top) + 52px) 12px auto auto; }
+  .poster-rack[data-wall='phone'] .rack-controls[data-markers='8'] .rack-markers { flex-basis: calc(100% + 16px); display: grid; grid-template-columns: repeat(4, 44px); justify-content: space-between; }
+}
+
+/*
+ * Below the wall at desktop (G6a, rulings G6-1 and G6-2): from 1280 px the Poster's contents
+ * are one column of 960, in every week, whether the wall or the Rack hangs above them. A Part
+ * has a 200 px plate with a 56 px day word, and 48 px stand between Parts. Each of its rows is
+ * one line, 48 px tall with its rule: the names, the NEXT pill and the dot leader in 340
+ * (handoff 15.3), the result, the competition and the venue in 348, the Brooklyn clock and the
+ * stadium clock in 240, 16 between. The leader gives way first, to nothing; then a long venue,
+ * to an ellipsis. The names, the pill and the clocks never do: a pair too long to share 340
+ * with its pill takes what it needs from the venue. A row whose kickoff the league has not set
+ * keeps its line under it, across the row. The opened book, the Ledger, the Table and Moments
+ * are untouched.
+ *
+ * The tracks: names, NEXT, leader | 16 | result, competition, venue | 16 | Brooklyn clock, 10,
+ * stadium clock. An empty item across the first three holds them at 340 together, and the
+ * leader's track, 0fr, takes only what the names and the pill leave; the venue's 1fr takes the
+ * rest of the row. The clocks' column is measured in the stadium clock's own face: the row is
+ * set in it, so 11ch is "18:30 local" and 20ch "local time not known", whatever mono face has
+ * loaded.
+ */
+@media (min-width: 1280px) {
+  .page-measure[data-measure='poster'][data-ground='pulp'] { --fb-measure: 960px; }
+  /* The stale-data banner sits over the wall or the Rack, not in the column: it keeps 640. */
+  .page-measure[data-measure='poster'][data-ground='pulp'] [data-moments-background='route'] > .staleness { max-width: 640px; margin-inline: auto; }
+  .poster-week .poster-part:not(:first-child) { margin-top: 48px; }
+  .poster-week .part-plate { height: 200px; padding: 0 24px 22px; }
+  .poster-week .part-plate h2 { margin-top: 2px; font-size: 56px; }
+  .poster-week .fixture-poster {
+    display: grid; align-items: center; column-gap: 0;
+    grid-template-columns: auto auto 0fr 16px auto auto minmax(0, 1fr) 16px minmax(max-content, calc(230px - 11ch)) 10px 11ch;
+    grid-template-rows: 47px;
+    padding: 0;
+    font: 400 15px/1.4 var(--fb-mono);
+  }
+  .poster-week .fixture-poster:has(.stadium-clock[data-voice='amber']) {
+    grid-template-columns: auto auto 0fr 16px auto auto minmax(0, 1fr) 16px minmax(max-content, calc(230px - 20ch)) 10px 20ch;
+  }
+  .poster-week .fixture-poster::before { content: ''; grid-area: 1 / 1 / 2 / 4; width: 340px; }
+  .poster-week .fixture-poster :is(.fixture-first, .fixture-meta) { display: contents; }
+  /* The names are never cut: their track starts at their own width, before the leader's
+     takes the rest of 340 (the shipped rule's min-width 0 would hand the leader all of it).
+     A long pair, 8 px and the NEXT pill can need more than 340. For such a row Beni ruled
+     Borrow (Fri 11 Dec 2026, question 4 of #464), which resolves handoff 15.3's 340 / 348 /
+     240: the 348 group's cell keeps its right edge, at 704, and its content starts after the
+     pill, by the pill's overrun. On Kairat Almaty v Universitatea Craiova that is 36.81 px,
+     at 392.81 rather than 356. The competition follows the pill whole, and the venue gives up
+     the width, ending in an ellipsis where it must. The clocks and the 960 column stay put. */
+  .poster-week .fixture-poster .fixture-names { grid-area: 1 / 1; min-width: max-content; white-space: nowrap; overflow-wrap: normal; }
+  /* The NEXT pill (the one pill in pitch, as the torch below finds it) stands with the names,
+     8 px after them; a result or a status word stays at the head of the metadata. */
+  .poster-week .fixture-poster .fixture-outcome:has(> .fixture-status-poster[data-voice='pitch']) { grid-area: 1 / 2; margin: 0 0 0 8px; }
+  /* The leader in its own track, one of the names' lines tall, its dots 8 px in and on the
+     names' foot, 5 px over that line's bottom; under 12 px of track it draws none (the shipped
+     container rule). */
+  .poster-week .fixture-poster .fixture-leader { grid-area: 1 / 3; align-self: center; display: flex; align-items: flex-end; height: 1lh; }
+  .poster-week .fixture-poster .fixture-leader i { flex: 1; margin: 0 0 5px 8px; }
+  .poster-week .fixture-poster .fixture-outcome { grid-area: 1 / 5; margin-right: 6px; }
+  .poster-week .fixture-poster .fixture-competition {
+    grid-area: 1 / 6; display: flex; align-items: center; gap: 6px;
+    font: 600 12px/1 var(--fb-label); letter-spacing: .1em; text-transform: uppercase; color: var(--fb-pulp-ink);
+  }
+  .poster-week .fixture-poster .fixture-competition i { margin: 0; }
+  .poster-week .fixture-poster .meta-sep { font: 400 15px/1 var(--fb-book); letter-spacing: 0; color: var(--fb-pulp-muted); }
+  .poster-week .fixture-poster .fixture-competition + span:not(:has(.stadium-clock)) {
+    grid-area: 1 / 7; min-width: 0; margin-left: 4px; overflow: hidden; text-overflow: ellipsis;
+    font: 400 15px/1.5 var(--fb-book);
+  }
+  /* The stadium clock has its own column, so the separator before it goes. */
+  .poster-week .fixture-poster .fixture-meta > span:has(+ span > .stadium-clock) .meta-sep { display: none; }
+  .poster-week .fixture-poster .fixture-clock { grid-area: 1 / 9; justify-self: end; margin: 0; }
+  .poster-week .fixture-poster:not(:has(.stadium-clock)) .fixture-clock { grid-column: 9 / -1; }
+  .poster-week .fixture-poster .fixture-meta > span:has(> .stadium-clock) { grid-area: 1 / 11; justify-self: end; }
+  .poster-week .fixture-poster :is(.fixture-unset, .fixture-note) { grid-column: 1 / -1; margin: -8px 0 0; padding-bottom: 9px; }
+  /* The shelf: one row of eight spines across the column, 48 px under the last Part. */
+  .page-measure[data-measure='poster'][data-ground='pulp'] .book-shelf { margin-block: 48px 28px; padding: 12px 18px 18px; }
+  .page-measure[data-measure='poster'][data-ground='pulp'] .book-shelf h2 { padding: 0 0 12px; }
+  .page-measure[data-measure='poster'][data-ground='pulp'] .shelf-spines { gap: 10px; }
+  .page-measure[data-measure='poster'][data-ground='pulp'] .shelf-note { padding-inline: 0; }
 }
 
 /* Online Poster decoration begins. */
@@ -2237,7 +2429,7 @@ html[data-book-open][data-band='wall'] .imprint-band::after { content: none; }
  * their size. The Rack's faces stay 360 px wide, so cover type keeps its phone size.
  */
 @media (min-width: 1024px) {
-  .fixture-poster .fixture-names { font-size: 19px; }
+  .fixture-poster :is(.fixture-names, .fixture-leader) { font-size: 19px; }
   .fixture-ledger .fixture-names { font-size: 15px; }
   .fixture-poster .fixture-clock { font-size: 18px; }
   .fixture-ledger .fixture-clock { min-width: 80px; font-size: 15px; }

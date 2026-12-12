@@ -6,8 +6,9 @@ import { TheDrift } from '../../src/components/TheDrift'
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); delete document.documentElement.dataset.drift })
 
 // The wall as PosterRack hangs it: the geometry's inline boxes, two photographs, five books.
-function Wall({ photograph = 'wall-mon' }: { photograph?: string }) {
-  return <section className="gallery-wall" style={{ width: 1440, height: 792 }}>
+function Wall({ photograph = 'wall-mon', phone = false }: { photograph?: string; phone?: boolean }) {
+  // A phone wall's height is the stylesheet's, so it has no inline height (G5).
+  return <section className="gallery-wall" data-size={phone ? 'phone' : undefined} style={phone ? { width: 390 } : { width: 1440, height: 792 }}>
     <div className="wall-photographs">
       <div className="wall-photograph" data-showing=""><picture className="wall-picture" data-photograph={photograph}><img alt="" /></picture></div>
       <div className="wall-photograph" style={{ opacity: 0 }}><picture className="wall-picture" data-photograph="wall-fri"><img alt="" /></picture></div>
@@ -18,7 +19,7 @@ function Wall({ photograph = 'wall-mon' }: { photograph?: string }) {
   </section>
 }
 
-async function wallScene(make: () => { draw: ReturnType<typeof vi.fn>; release: ReturnType<typeof vi.fn> } | null, photograph?: string) {
+async function wallScene(make: () => { draw: ReturnType<typeof vi.fn>; release: ReturnType<typeof vi.fn> } | null, photograph?: string, phone = false) {
   // Each page visit owns a clock with a fresh time origin.
   vi.resetModules()
   const { startPoster } = await import('../../src/lib/posterScene')
@@ -26,7 +27,7 @@ async function wallScene(make: () => { draw: ReturnType<typeof vi.fn>; release: 
   const io = intersectionRig(), tab = hiddenTabRig()
   installMatchMedia()
   document.documentElement.dataset.motion = 'on'
-  const { container } = render(<Wall photograph={photograph} />)
+  const { container } = render(<Wall photograph={photograph} phone={phone} />)
   const wall = container.firstElementChild as HTMLElement
   const rack = vi.fn(() => ({ draw: vi.fn(), release: vi.fn() }))
   const stills = new Set<string>()
@@ -54,6 +55,7 @@ it('draws the wall layer under every book, with the push-in and the throb on the
   expect(frame.centre).toEqual({ left: 480, top: 148, width: 480, height: 600 })
   expect(frame.lit).toBe(1)
   expect(frame.flare).toBe(0)
+  expect(frame.fire).toBe(1)
   expect(Number(scene.wall.style.getPropertyValue('--wall-push'))).toBeGreaterThan(1)
   expect(Number(scene.wall.style.getPropertyValue('--wall-push'))).toBeLessThanOrEqual(1.05)
   expect(Number(scene.wall.style.getPropertyValue('--wall-throb'))).toBeGreaterThan(0)
@@ -294,4 +296,20 @@ it('once the frame governor stills the wall\'s layer mid-visit, The Drift turns 
   expect(container.querySelector('canvas')).toBeNull()
   expectStilled(view, OFF)
   stop(); tab.restore(); io.restore()
+})
+
+it('on a phone keeps the smoke and the rift, with no rim fire, no push-in and no throb (G7-3)', async () => {
+  const draw = vi.fn(), release = vi.fn()
+  const scene = await wallScene(() => ({ draw, release }), 'wall-mon', true)
+  act(() => vi.advanceTimersByTime(1500))
+  expect(scene.wall.querySelector('canvas.wall-layer')).not.toBeNull()
+  expect(document.documentElement.dataset.smoke).toBe('live')
+  const [width, , frame] = draw.mock.lastCall!
+  expect(width).toBe(390)
+  expect(frame.fire).toBe(0)
+  expect(frame.lit).toBe(1)
+  expect(scene.wall.style.getPropertyValue('--wall-push')).toBe('')
+  expect(scene.wall.style.getPropertyValue('--wall-throb')).toBe('')
+  scene.end()
+  expect(release).toHaveBeenCalledOnce()
 })
