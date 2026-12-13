@@ -2015,6 +2015,9 @@ body:has(.poster-rack) { container-type: inline-size; }
 .wall-book .book-cover .book-scrim { position: relative; display: block; height: auto; padding: 14px 20px 0; background: var(--fb-scrim); }
 .wall-book .book-scrim::before { content: ''; position: absolute; inset: auto 0 100%; height: 36px; pointer-events: none;
   background: linear-gradient(rgb(10 10 12 / 0), var(--fb-scrim)); }
+/* The fade is scenery and the caption is text. On the phone the caption ends 10 px above the
+   title block, inside the fade's 36 px, so it is painted over the fade and keeps its own plate. */
+.wall-book .book-cover .photograph-caption { z-index: 1; }
 .wall-book .book-cover .book-title-block::before { content: none; }
 .wall-book .book-title { margin: 0 0 8px; font-size: var(--wall-title, 64px); }
 .wall-book .book-cover .book-date { margin: 0; font-size: 14px; }

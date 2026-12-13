@@ -13,8 +13,9 @@ function rule(scope: string, selector: string): string {
 const wide = css.slice(css.indexOf('@media (min-width: 840px) {\n  .opened-book'))
 const plaque = wide.slice(0, wide.indexOf('\n}\n'))
 
-// jsdom lays nothing out, so this holds the rules the browser check measured (#474 review,
-// finding 11): a window 844 × 390 left the list 0 px tall.
+// jsdom lays nothing out, so these hold the rules the browser check measured (#474 review,
+// findings 11 and 12): a window 844 × 390 left the list 0 px tall, and the fade left the
+// caption at 2.74:1.
 it('a plaque too short for its heading and its list scrolls as a whole, and keeps two rows', () => {
   const box = rule(plaque, '  .book-plaque')
   expect(box).toContain('max-height: calc(100% - var(--band-height) - 30px)')
@@ -40,4 +41,15 @@ it('the sheet under 840 px still scrolls as one column', () => {
   expect(rule(sheet, '.opened-book')).toContain('overflow-y: auto')
   expect(rule(sheet, '.plaque-scroll')).toContain('flex: 1 0 auto')
   expect(rule(sheet, '.plaque-scroll')).not.toContain('overflow')
+})
+
+it('the wall cover paints its caption over the title fade', () => {
+  const fade = rule(css, '.wall-book .book-scrim::before')
+  expect(fade).toContain('height: 36px')
+  expect(fade).not.toContain('z-index')
+  // The scrim block is positioned with no z-index, so a caption at 1 is above its fade.
+  expect(rule(css, '.wall-book .book-cover .book-scrim')).not.toContain('z-index')
+  expect(rule(css, '.wall-book .book-cover .photograph-caption')).toContain('z-index: 1')
+  // It keeps its own plate under the text, which is what the reader's contrast rests on.
+  expect(rule(css, '.photograph-caption')).toContain('background: var(--fb-scrim)')
 })
