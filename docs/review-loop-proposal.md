@@ -1013,6 +1013,32 @@ lines below are kept as planned and marked where they changed.
     offers it, "as a change of its own", if the 404 control is wanted back. Beni accepted the
     tree-list lookup instead ([comment 7592546496](https://github.com/BeniCheni/elenchus/pull/12#issuecomment-7592546496)), and nobody has asked for the 404: [comment 7574072095](https://github.com/BeniCheni/elenchus/pull/12#issuecomment-7574072095)
     (finding 11).
+- *Landed, Kickoff's half (Beni, Fri 11 Dec 2026, 10:53 PM EST):* #460, "Sprint 5: the kickoff/360
+  gate on main", landed as squash `21be24c` (one parent, `627320d`; its tree is the reviewed head
+  `269765a` merged onto that parent). The sensitive tier, all six passes with a seat record on each,
+  and two fix rounds, then one edit to the PR body alone after the second re-read. No version, tag or
+  release. The ruleset "main — kickoff/360" (29346401) was turned on at 11:52 PM EST that night and
+  read active on Sun 13 Dec; it was off for four seconds on Sat 12 Dec, for #466. Of the canary's
+  rows, C1 to C10 pass, C10 with one hand-run sync counted by Beni's ruling, and C11 (T6) is open: it
+  waits for the next Tier 3 PR. The cycle's prompts, rulings and canary record are in
+  [`review-loop-sprint-5-kickoff-build-prompt.md`](review-loop-sprint-5-kickoff-build-prompt.md),
+  [`review-loop-sprint-5-kickoff-review-prompt.md`](review-loop-sprint-5-kickoff-review-prompt.md) and
+  [`review-loop-sprint-5-kickoff-rebuttal-prompt.md`](review-loop-sprint-5-kickoff-rebuttal-prompt.md);
+  the rulings are also under "Rulings received" ("Kickoff's half of Sprint 5"). Pass 3 is
+  [comment 7643624172](https://github.com/BeniCheni/kickoff/pull/460#issuecomment-7643624172).
+- *Follow-ups from #460:* none is filed as an issue, and this records PR files none.
+  - **Finding 23 (Low; open, accepted as a cost; not filed).** Six comments in `sync.yml`,
+    `tier.yml`, `gate-post.ts` and `tier.ts` state the `kickoff/360` requirement without its
+    condition ([comment 7643258559](https://github.com/BeniCheni/kickoff/pull/460#issuecomment-7643258559)).
+  - **Finding 24 (Medium; open in part, accepted as a cost; not filed).** Disabling the ruleset does
+    not restore unattended sync landing. The PR body's Part F says so; the line the finding asks for
+    in `.claude/rules/sync.md` was not added ([comment 7643624172](https://github.com/BeniCheni/kickoff/pull/460#issuecomment-7643624172)).
+  - **C11 (open; not filed).** T6, on the first real Tier 3 PR whose review can carry it.
+  - **The App id bound to the status actor (not filed).** An elenchus follow-up the plan already
+    lists above; Pass 2.5 ranks it first among what it carries forward
+    ([comment 7642203746](https://github.com/BeniCheni/kickoff/pull/460#issuecomment-7642203746)).
+  - **An evidence fixture for the publishing receipt and the merge-state classifier (not filed).**
+    The same comment's second candidate, ideas row 160 in [`v0.2.6-ideas.md`](v0.2.6-ideas.md).
 
 **Sprint 6 onward — headless dispatch, one vendor per sprint.**
 - Claude Code first: it has the best observability (S2), and S1 proves it can start the skill.
@@ -2176,6 +2202,38 @@ for Cursor (S7).
     elenchus App on `BeniCheni/kickoff`; create the Kickoff seat token and its Keychain item; create
     an Actions environment restricted to `main` that holds the App's key (and id); apply the
     `kickoff/360` ruleset, and disable it to roll back.
+- **Kickoff's half of Sprint 5 (Beni, Thu 10 to Sat 12 Dec 2026, on cards and once in chat).** #460's
+  six passes, the ruleset and the canary. Each label is Beni's, word for word, and "(Recommended)"
+  marks the Planner's or the PM seat's recommendation. The record is #460's
+  [Pass 3](https://github.com/BeniCheni/kickoff/pull/460#issuecomment-7643624172).
+  - **Thu 10 Dec, about 3:32 PM EST, card.** On Sprint 3's items 7 and 12: "Later elenchus sprint
+    (Recommended)". On when the setup acts happen: "App, env, token first (Recommended)". On the
+    builder: "Fable, clear (Recommended)". On Kickoff's `blocking_unverified`: "Model only
+    (Recommended)".
+  - **Thu 10 Dec, about 10:12 PM EST, card.** On whether the sync's commit must also sit on `main`'s
+    tip: "Drop it (Recommended)" (#460's body, Resolutions 3). And "Words only (Recommended)".
+  - **Thu 10 Dec, about 11:05 PM EST, card.** On no workflow post at 300 files or more: "Accept the
+    limit (Recommended)". On where T6 runs: "First real Tier 3 PR (Recommended)".
+  - **Fri 11 Dec, about 3:02 PM EST, card.** On the five commit subjects ending "(pre-read N)":
+    "Keep".
+  - **Fri 11 Dec, about 8:58 PM EST, card.** On finding 10: "Login (Recommended)". On finding 17:
+    "Head (Recommended)". On finding 16: "Before (Recommended)".
+  - **Fri 11 Dec, about 9:40 PM EST, card.** On a second fix round: "Fix (Recommended)".
+  - **Fri 11 Dec, about 10:25 PM EST, card.** On what was left after both rounds: "Body only
+    (Recommended)". On the new ruleset's bypass list: "Empty (Recommended)".
+  - **Fri 11 Dec, about 10:36 PM EST, card, Pass 3.** "Rule as proposed (Recommended)": 16 and 21
+    fixed in the PR body's Part F, 23 accepted as a cost, 24 fixed in Part F with its sync-rule half
+    accepted as a cost. The record was posted from `claude-opus-5-5`, because `main`'s
+    `.elenchus.json` lists no Sonnet model.
+  - **Fri 11 Dec, about 11:50 PM EST.** On the ruleset: "Turn it on". Not on #460, so not checked
+    against it.
+  - **Sat 12 Dec, about 10:00 AM EST, chat.** On the canary: "Run canary rows". Not on #460, so not
+    checked against it.
+  - **Sat 12 Dec, 11:55 AM EST, card.** On counting one hand-run sync toward C10: "Yes, count one".
+    Not on #460, so not checked against it.
+  - **Landing.** Beni squash-merged #460 as `21be24c` at 10:53 PM EST on Fri 11 Dec. Its tree is the
+    reviewed head `269765a` merged onto its parent `627320d`, and push CI passed on attempt 1. No
+    version, tag or release came with it.
 
 D4 is withdrawn, and D12 is Pilot (17 Nov).
 
