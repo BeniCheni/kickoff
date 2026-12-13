@@ -10,19 +10,19 @@ releases.
 
 ## [0.7.0] — 2026-12-12
 
-The gallery wall: on a desktop and on a phone the Poster's week now hangs as books on a wall under the resting book's photograph, a book opens as a lightbox that Back closes, and a new control, The Drift, sets how fast the smoke moves.
+The gallery wall: on a desktop and on a phone the Poster's week now hangs as books on a wall over the resting book's photograph, a book opens as a lightbox that Back closes, and a new control, The Drift, sets how fast the smoke moves.
 
 ### Added
 
 - **The gallery wall.** In a window 1280 px wide or wider, the Poster's week is hung on a
   wall. The resting book's photograph fills the window as a landscape and fades into the void
   at its edges, and five books hang on it: the resting book in the centre and two smaller
-  ones on each side, each with a placard under its frame. The sizes follow board G2b's growth
+  ones on each side, each with a placard under its frame. The sizes follow the boards' growth
   table (`src/lib/wallGeometry.ts`): the centre book is the wall less 192 px tall and never
-  over 720 × 900, the near books are 52% of it and the far ones 39%, and a window 780 px tall
-  is the floor. Beni's 1280 rule caps the centre book so five books and six 12 px gaps always
-  fit. From 600 to 1279 px the Rack stays, and a phone under 600 px has a wall of its own
-  (below). The wall hangs five, so a week with fewer than four books, filtered or not, also
+  over 720 × 900, the near books are 52% of it, the far ones are about 39% and never under
+  164 px wide, and a window 780 px tall is the floor. Beni's 1280 rule caps the centre book so
+  five books and six 12 px gaps always fit. From 600 to 1279 px the Rack stays, and a phone
+  under 600 px has a wall of its own (below). The wall hangs five, so a week with fewer than four books, filtered or not, also
   keeps that Rack and its band at every width until a short wall is designed. Eleven
   landscape photographs were made for the wall, all ILLUSTRATIVE; their fal requests are the round-4 rows of
   `docs/design/5-handoff/fal-provenance.jsonl`. Monday's book on the wall hangs the boards'
@@ -34,20 +34,20 @@ The gallery wall: on a desktop and on a phone the Poster's week now hangs as boo
   competition. A kickoff on another Brooklyn day carries its weekday. When the first coming
   match has no exact kickoff, or nothing is coming, the line prints nothing; it never skips
   to a later match.
-- **Motion you notice on the wall (G7).** With motion on, smoke drifts across the wall's
+- **Motion you notice on the wall.** With motion on, smoke drifts across the wall's
   lower half, a rift flickers above the centre book, cold fire runs along the wall's foot
   and up both sides of the centre book, the photograph pushes in slowly and the centre
   title's glow throbs. The title itself is set under the foil, still, in every state of
-  motion. Across each 1.8-second crossing the wall's photograph dissolves to the next book's
-  (ruling G7-2). The layer is drawn under the books, so nothing moves over a title, a date
+  motion. Across each 1.8-second crossing the wall's photograph dissolves to the next book's.
+  The layer is drawn under the books, so nothing moves over a title, a date
   or a kickoff time. Motion off and reduced motion each leave the photograph and its scrim,
   as they do on the Rack, and the wall does not turn by itself. A browser that refuses WebGL
   and a slow first second leave out the smoke, the rift, the fire, the push-in and the
   throb; with motion on, the books still cross and the photograph still dissolves. Friday's
   photograph holds lightning, so nothing moves over it.
-- **The Drift (G8).** A new control in the band over the wall sets how fast the smoke moves:
+- **The Drift.** A new control in the band over the wall sets how fast the smoke moves:
   Creep, Roll or Rush. Roll crosses one smoke-layer height in 10.5 seconds at every width,
-  about 39 px a second on a 1440 px wall, 48 at 1920 and 66 at 2560 (ruling G8-4); Creep and
+  about 39 px a second on a 1440 px wall, 48 at 1920 and 66 at 2560; Creep and
   Rush are 4/7 and 12/7 of that. The chosen setting is filled and carries a tick. The choice
   is saved under its own key and read before the page paints; with nothing saved it is Roll.
   Stop motion and reduced motion always win: the settings turn dashed and unfilled and say
@@ -56,7 +56,7 @@ The gallery wall: on a desktop and on a phone the Poster's week now hangs as boo
   or the layer stilled because frames run slow), they say "Still: the smoke is off on this
   screen". Until the page knows which, they show the saved pace and take no choice. On a
   phone it sits beside Pause (below).
-- **The wall on a phone (G5).** Under 600 px a week with four books or more hangs as a wall
+- **The wall on a phone.** Under 600 px a week with four books or more hangs as a wall
   too: the resting book 304 × 380 in the centre and its neighbours as slivers at the window's
   edges, on a wall 498 px tall (486 under 375 px, or on a screen too short for it). The band's
   plates lie over the sky in two 44 px rows under the device's safe area: the wordmark and the
@@ -67,10 +67,10 @@ The gallery wall: on a desktop and on a phone the Poster's week now hangs as boo
   band settles to cover black. Where a cover's title, tagline and kickoffs would crowd each
   other, the tagline gives way; a pair of names too long for the cover keeps its one line and
   ends in an ellipsis, and the clocks stay whole. The wall keeps the smoke, the rift and the
-  crossing's dissolve, and leaves out the rim fire, the push-in and the title's throb (G7-3).
+  crossing's dissolve, and leaves out the rim fire, the push-in and the title's throb.
   From 600 to 1279 px, a phone turned sideways included, the Rack stays; there is no tablet
   layout.
-- **The Drift on a phone (G8).** Beside Pause under the phone's wall, compact: its title and
+- **The Drift on a phone.** Beside Pause under the phone's wall, compact: its title and
   Creep, Roll and Rush, each a 44 × 44 target. When the smoke is still, the title leads the
   reason line under the row instead: "The Drift · still: motion is stopped". Widening the
   window to 600 px with focus on one of its settings hands focus to Pause, or to the resting
@@ -111,7 +111,7 @@ The gallery wall: on a desktop and on a phone the Poster's week now hangs as boo
 
 ### Changed
 
-- **Below the wall at desktop, one column (G6a).** From 1280 px the Poster's contents are one
+- **Below the wall at desktop, one column.** From 1280 px the Poster's contents are one
   column of 960 px, under the wall and under a short week's Rack alike. A Part's plate is
   200 px tall with a 56 px day word, and 48 px stand between Parts. Each match is one line,
   48 px tall: the names, with the NEXT pill beside them on the next match, and their leader,
@@ -139,7 +139,7 @@ The gallery wall: on a desktop and on a phone the Poster's week now hangs as boo
 - **The band lies over the wall.** From 1280 px, while the wall is on screen, the band is
   a set of plates over the photograph instead of a solid strip. Once the page scrolls past the
   wall it settles onto its own ground.
-- **A crossing no longer shakes (G7-1).** The 70 ms hit-stop and the sideways shake are gone
+- **A crossing no longer shakes.** The 70 ms hit-stop and the sideways shake are gone
   from the Rack's art crossing at every width. The Rack's timing is unchanged: 4 seconds,
   then 5 seconds a book, looping.
 - **The frame bench measures the wall.** In a window 1280 px or wider the bench's frame is

@@ -36,8 +36,9 @@
 //   · if a pair over the cap lies wholly before the width change: nothing the reader did
 //     caused it, so it is motion running by itself, which keeps the cap;
 //   · if the page did not end where the swap's rule puts it (`expectedScroll`): a case that
-//     starts at the top of the page ends there, and every way a script can move the page is
-//     logged, not `scrollBy` alone, so a move the rule did not expect fails;
+//     starts at the top of the page ends there, and every way of moving the page that is listed
+//     below is logged, not `scrollBy` alone, so a move by one of them that the rule did not
+//     expect fails;
 //   · or if focus is not on the same book with its ring drawn, or the page scrolls sideways.
 // The step's own pair over the cap does not fail a case, and neither does the gate's combined
 // `pass`, which includes that cap. `judge` and `expectedScroll` are exported, so their verdicts can be checked
@@ -223,8 +224,8 @@ async function main() {
             constructor(...args) { if (args.length) super(...args); else super(Real.now() + shift) }
             static now() { return Real.now() + shift }
           }
-          // The page's own scrolls, each with the focused face and the band as they stood. Every
-          // call that can move the page is logged: the window's scrollBy, scrollTo and scroll, the
+          // The page's own scrolls, each with the focused face and the band as they stood. These
+          // calls are logged, and no others: the window's scrollBy, scrollTo and scroll, the
           // same three and scrollTop on the page's own scroller, any element's scrollIntoView, and
           // a focus() that does not ask for preventScroll.
           window.swapScrolls = []

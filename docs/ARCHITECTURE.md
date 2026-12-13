@@ -119,8 +119,8 @@ jsdom component-test rig (v0.2.4) now sits beside the node suite and why "extrac
 
 The fixture list is one component tree. A **lens** (`?lens=`) may change four things:
 atmosphere (the lens accent), day-header scale, row density, and the hero at the top of
-Fixtures — Poster's Rack or Ledger's Next-up strip. (A third lens, Broadcast, with
-its own dark-first theme and a ticker, has been retired; `?lens=broadcast` opens Poster.)
+Fixtures — Poster's gallery wall or Rack, or Ledger's Next-up strip. (A third lens, Broadcast,
+with its own dark-first theme and a ticker, has been retired; `?lens=broadcast` opens Poster.)
 Everything else is invariant, and the Table's markup is untouched by lens entirely. The lens
 is applied twice by design: once by a classic inline head script compiled from
 `src/themeBoot.ts` before stylesheets, and once in `App.tsx`'s effect for later switches.
