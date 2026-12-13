@@ -87,7 +87,7 @@ it('the back line and Escape close it as Back does, taking the entry with them',
 })
 
 it('Forward to the book’s entry opens it again, and an entry for a book this week lacks is cleared', () => {
-  const { spine, opened, push } = page()
+  const { view, spine, opened, push } = page()
   fireEvent.click(spine(tuesday))
   act(() => popTo(URL))
   expect(opened()).toBeNull()
@@ -96,8 +96,11 @@ it('Forward to the book’s entry opens it again, and an entry for a book this w
   expect(push).toHaveBeenCalledTimes(1)
   act(() => popTo(URL))
   expect(opened()).toBeNull()
-  // With no opener to return to, focus goes to the book's spine.
-  expect(document.activeElement).toBe(spine(tuesday))
+  // With no opener to return to, focus goes to the book's own cover, which is the Rack's
+  // centre face here, before its spine far down the page (#474 review, finding 13).
+  const cover = view.container.querySelector('.rack-slide[data-position="center"] .rack-face-hit')!
+  expect(cover.closest('[data-date]')!.getAttribute('data-date')).toBe(tuesday)
+  expect(document.activeElement).toBe(cover)
   act(() => { window.history.replaceState({ kickoffBook: '1999-01-01', other: 1 }, '', URL); popKeeping(URL) })
   expect(opened()).toBeNull()
   expect(window.history.state).toEqual({ other: 1 })

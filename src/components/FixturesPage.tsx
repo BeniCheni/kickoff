@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { COMPETITION_KEYS, COMPETITIONS, type CompetitionKey } from '../lib/competitions'
 import { addDays, niceDate, startOfWeek } from '../lib/time'
 import { useUrlState } from '../lib/useUrlState'
+import { returnTargets, settledTarget, type Opener } from '../lib/bookFocus'
 import { encodeDate, encodeOnly, parseDateParam, parseOnlyParam } from '../lib/urlCodecs'
 import type { Motion } from '../lib/motion'
 import type { Lens } from '../lib/lens'
@@ -154,6 +155,8 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister, ve
   // would then have dragged the reader into a week they never asked for.
   const [reading, setReading] = useState<Reading | null>(null)
   const returnFocus = useRef<{ source: HTMLButtonElement | null; date: string } | null>(null)
+  // The target focus went back to when a book closed, until the page's scroll has settled.
+  const landed = useRef<{ opener: Opener; target: HTMLElement } | null>(null)
   const contents = useRef<HTMLDivElement>(null)
   const landing = useRef<HTMLDivElement>(null)
   // True from the back line or Escape until the Back it asked the browser for arrives.
@@ -245,12 +248,28 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister, ve
   // The history entry is the record of an open book: Back to an entry without one closes it,
   // and an entry that names a book of this week (Forward, a reload, a return from the Table)
   // shows it open.
+  // A closed book gives focus back before the browser has put the page's scroll back, which
+  // it does when the Back arrives. So the page looks once more after that: focus goes to the
+  // first of the opener, the book's cover and its spine that shows in the window, and where
+  // none shows the focused one is brought in by the least scroll. A reader who has moved
+  // focus on is left alone (#474 review, finding 13).
+  const settle = useEffectEvent(() => {
+    const was = landed.current
+    landed.current = null
+    if (!was || reading || document.activeElement !== was.target) return
+    const { target, reveal } = settledTarget(was.opener, was.target)
+    if (target !== was.target) target.focus({ preventScroll: true })
+    else if (reveal) target.scrollIntoView?.({ block: 'nearest' })
+  })
   const follow = useEffectEvent(() => {
     const date = entryBook()
     if (leaving.current) {
       leaving.current = false
       // A book opened while that Back was still on its way takes its own entry now.
       if (reading && date === null) window.history.pushState(entryState(reading.date), '', here())
+      // The Back that Escape or the back line asked for has arrived, and the browser puts the
+      // entry's scroll back with it: look again at where focus landed.
+      requestAnimationFrame(settle)
       return
     }
     if (date === null) {
@@ -285,14 +304,18 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister, ve
     if (reading || !opener) return
     // Follow an unpinned rollover before restoring focus: the old shelf will unmount.
     if (prevToday.current !== today && !new URLSearchParams(location.search).has('date')) return
-    const slide = opener.source?.closest('.rack-slide, .wall-book')
-    if (opener.source?.isConnected && (!slide || slide.getAttribute('data-position') === 'center')) opener.source.focus()
-    if (!opener.source || document.activeElement !== opener.source) {
-      const fallback = document.querySelector<HTMLButtonElement>(`.book-spine[data-date="${opener.date}"]`)
-        ?? document.querySelector<HTMLButtonElement>(':is(.rack-slide, .wall-book)[data-position="center"] .rack-face-hit, .week-row button')
-      fallback?.focus()
+    // The control that opened the book takes focus as it always has. Without it (a book
+    // opened from its history entry, or a layout that changed while it was open) the book's
+    // cover or spine takes it, and the page is not moved until its scroll has settled.
+    for (const target of returnTargets(opener)) {
+      target.focus({ preventScroll: target !== opener.source })
+      if (document.activeElement !== target) continue
+      landed.current = { opener, target }
+      break
     }
     returnFocus.current = null
+    // With a Back on its way the look waits for it (`follow`); otherwise it is the next frame.
+    requestAnimationFrame(() => { if (!leaving.current) settle() })
   }, [reading, today, anchor])
   function open(book: { date: string }, source: HTMLButtonElement) {
     const face = source.closest('.rack-slide, .wall-book') ?? contents.current?.parentElement?.querySelector(':is(.rack-slide, .wall-book)[data-position="center"]')
