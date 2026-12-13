@@ -1,10 +1,12 @@
 # 🖼️ The gallery: the week's books, hung on a wall
 
 On Monday 7 and Tuesday 8 December 2026, the second edition's Rack was redrawn for a wide
-window. Under 1280 px the Rack stays the paperback rack that v0.6.0 shipped. From 1280 px the
-week is a gallery wall: the resting book's photograph fills the window as a landscape and fades
-into the void at its edges, five books hang on it, and the page's band lies over it as plates.
-Opening a book no longer leaves the wall. It lifts the book into a lightbox.
+window. As first drawn, under 1280 px the Rack stayed the paperback rack that v0.6.0 shipped;
+the phone's wall under 600 px came later, with G5 below, so the Rack now stays from 600 to
+1279 px. From 1280 px the week is a gallery wall: the resting book's photograph fills the
+window as a landscape and fades into the void at its edges, five books hang on it, and the
+page's band lies over it as plates. Opening a book no longer leaves the wall. It lifts the book
+into a lightbox.
 
 These are the 29 boards as pen.dev drew them, exported as WebP previews. A board wider than
 1600 px is scaled to 1600. They are under the same notice as every image in this record,
@@ -119,8 +121,10 @@ book, an arrow key's step with motion off. WCAG 2.3.1 defines a flash as a pair 
 changes, and one step is one change with no change back, so such a step is held to WCAG
 2.3.1's area test, which still applies, and not to the 50% cap.
 `web/scripts/wall-swap-flash.mjs` checks the resize and `web/scripts/book-open-flash.mjs` the
-book. Both watch a full second after the step, since the area test counts flashes in any one
-second, and both print each case's worst pair.
+book. Both watch a full second on each side of the step, since the area test counts flashes
+in any one second, hold a pair that lies wholly before the step or wholly after it has settled
+to the cap, and print each case's worst pair. The automatic runner judges each crossing with
+the second of frames before it and the second after it.
 
 ## G8 · The Drift
 

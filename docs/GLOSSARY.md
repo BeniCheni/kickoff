@@ -72,7 +72,8 @@ _Avoid_: view, for a lens
 **Poster**:
 The default **lens**, big and loud. Each **matchday** of the week is a **book**. Its Fixtures hero
 is the **gallery wall** in a window 1280 px wide or more, or under 600 px, when the week has four
-books or more, and **The Rack** otherwise.
+books or more, and **The Rack** when the week has one to three books or the window is from 600 to
+1279 px. A week with no matches has no books: it shows A Quiet Week, with neither.
 
 **Ledger**:
 The dense, fast **lens**. Its Fixtures hero is the Next-up strip. Since v0.6.0 it lists every
@@ -218,7 +219,8 @@ The carousel of covers holding the anchored week's **matchday** **books** in dat
 **Gallery wall**:
 The same week hung as framed covers over one photograph, the centre book's, which fills the wall.
 From 1280 px the wall hangs five covers across; under 600 px it shows one cover and a sliver of
-each neighbour. From 600 to 1279 px, and in a week with fewer than four books, **The Rack** stays.
+each neighbour. From 600 to 1279 px, and in a week with one to three books, **The Rack** stays. A
+week with no matches shows A Quiet Week, with neither.
 A book opens from either as a lightbox ([`wallGeometry.ts`](../src/lib/wallGeometry.ts);
 [`useWallWindow.ts`](../src/lib/useWallWindow.ts); [design record](design/6-gallery/README.md);
 [CHANGELOG](../CHANGELOG.md) `[0.7.0]`).
@@ -280,8 +282,10 @@ it, while its own Pause is on and while a book is open
 The move from one cover to the next, on **The Rack** or the **gallery wall**. In the automatic
 pass each crossing takes 1.8 seconds; the pass crosses to each cover in turn, and after the last
 it crosses to the first and keeps going. On the wall the photograph dissolves to the new centre
-book's. A horizontal drag follows the reader's finger. On lift it selects the neighbouring cover
-in that direction if the drag went far or fast enough, or springs back
+book's. On the Rack a horizontal drag follows the reader's finger; on lift it selects the
+neighbouring cover in that direction if the drag went far or fast enough, or springs back. The
+wall does not follow the finger: it stays where it is during the drag and steps to the
+neighbouring cover on lift, by the same test
 ([`rackRotation.ts`](../src/lib/rackRotation.ts);
 [`PosterRack.tsx`](../src/components/PosterRack.tsx)).
 

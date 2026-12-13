@@ -118,7 +118,7 @@ Beni's nineteen answers are [`../design-overhaul-plan.md`](../design-overhaul-pl
 
 ## The gallery, Mon 7 – Tue 8 Dec · [`6-gallery/`](6-gallery/)
 
-Three weeks after v0.6.0, the Rack was redrawn for a wide window. From 1280 px the week is a
+Two days after v0.6.0, the Rack was redrawn for a wide window. From 1280 px the week is a
 gallery wall: the resting book's photograph fills the window, five books hang on it, the band
 lies over it as plates, and an open book is a lightbox. The 29 boards, the growth table the
 wall is built from and the rulings they were drawn under are in

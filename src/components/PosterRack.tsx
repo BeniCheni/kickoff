@@ -200,8 +200,9 @@ export function PosterRack({
   const slides = [...books, null]
   const rest = slides.findIndex(book => (book?.date ?? 'register') === resting)
   const root = useRef<HTMLDivElement>(null)
-  // From 1280 px a week of five slides or more hangs as the gallery wall; a shorter week, any
-  // window under 1280 px and a server render keep the Rack as shipped.
+  // A week of five slides or more hangs as the gallery wall from 1280 px, and as the phone's
+  // wall under 600 px; a shorter week, a window from 600 to 1279 px and a server render keep
+  // the Rack as shipped.
   const geometry = useWallWindow()
   const wall = slides.length >= WALL_SLIDES ? geometry : null
   const hung = wall !== null
