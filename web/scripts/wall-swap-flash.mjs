@@ -23,18 +23,24 @@
 // rectangle (`areaPass` in flash-gate.mjs). The worst pair is still measured and printed for
 // every case, marked where it is over the cap, so the number stays in view.
 //
-// The captures run back to back across the resize, 4 before it and 16 after, and are compared
-// on the 1279 x 900 field the two windows share, at the same screen coordinates. A case fails
+// The captures run back to back across the resize, 4 before it and then at least 16, going on
+// until one begins 1.2 seconds after it: the area test counts flashes in any one second, so the
+// captures must watch a whole one. They are compared on the 1279 x 900 field the two windows
+// share, at the same screen coordinates. A case fails
 //   · if the captures, replayed at 60 frames a second, each held until the next was taken, fail
 //     flash-gate.mjs's area test with that field as the one face;
+//   · if the captures do not cover a full second after the width change, so a flash rate over
+//     the area test's could have ended the run with too few pairs to count;
 //   · if no two captures either side of the width change were taken within a third of a
 //     second, so the swap's own pair went unseen;
+//   · if a pair over the cap lies wholly before the width change: nothing the reader did
+//     caused it, so it is motion running by itself, which keeps the cap;
 //   · if the page did not end where the swap's rule puts it (`expectedScroll`): a case that
 //     starts at the top of the page ends there, and every way a script can move the page is
 //     logged, not `scrollBy` alone, so a move the rule did not expect fails;
 //   · or if focus is not on the same book with its ring drawn, or the page scrolls sideways.
-// A pair over the cap does not fail a case, and neither does the gate's combined `pass`, which
-// includes that cap. `judge` and `expectedScroll` are exported, so their verdicts can be checked
+// The step's own pair over the cap does not fail a case, and neither does the gate's combined
+// `pass`, which includes that cap. `judge` and `expectedScroll` are exported, so their verdicts can be checked
 // without a browser, and book-open-flash.mjs judges a book's opening and closing by the same
 // rule.
 import assert from 'node:assert/strict'
@@ -48,6 +54,10 @@ const NARROW = 1279, WIDE = 1440, HEIGHT = 900
 /** The cap automatic motion keeps on one pair, and its window. A reader's one step is measured
  *  against it and not failed by it. */
 export const CAP = .5, WINDOW = 1000 / 3
+/** The captures of one step: this many before it, at least this many after it, going on until
+ *  one begins WATCH ms after it. `judge` fails a run that covers less than COVER ms after the
+ *  step, the one second in which the area test counts flashes. */
+export const BEFORE = 4, AFTER = 16, WATCH = 1200, COVER = 1000
 /** How much of an already hidden face the page brings in (PosterRack's FOCUS_STRIP). */
 export const STRIP = 32
 
@@ -65,19 +75,30 @@ export function judge(frames, width, height, step = 'the width change') {
     return out
   })
   const reasons = []
-  let worst = { share: 0 }, cross = null
+  // The first capture on the far side of the step. Every capture ahead of it was taken before
+  // the reader did anything.
+  const first = frames.findIndex(frame => frame.side !== frames[0].side)
+  const stepAt = first < 0 ? frames.length : first
+  let worst = { i: -1, j: -1, gap: 0, share: 0, beforeStep: false }, cross = null, ahead = null
   for (let i = 0; i < frames.length; i++) for (let j = i + 1; j < frames.length; j++) {
     // Two captures may have been this close: the later one began before the earlier one ended
     // plus the window.
     if (frames[j].start - frames[i].end >= WINDOW) continue
     let n = 0
     for (let k = 0; k < light[i].length; k++) if (Math.abs(light[i][k] - light[j][k]) >= .1) n++
-    const pair = { i, j, gap: Number((at(frames[j]) - at(frames[i])).toFixed(1)), share: Number((n / light[i].length).toFixed(6)) }
+    const pair = { i, j, gap: Number((at(frames[j]) - at(frames[i])).toFixed(1)), share: Number((n / light[i].length).toFixed(6)), beforeStep: j < stepAt }
     if (pair.share > worst.share) worst = pair
+    // A pair wholly before the step is not the reader's: motion that runs by itself.
+    if (pair.beforeStep && (!ahead || pair.share > ahead.share)) ahead = pair
     // The step's own pair: either side of it, certainly inside the window.
     if (frames[i].side !== frames[j].side && frames[j].end - frames[i].start < WINDOW && (!cross || pair.share > cross.share)) cross = pair
   }
   if (!cross) reasons.push(`no pair across ${step} was captured within a third of a second`)
+  if (ahead && ahead.share > CAP) reasons.push(`a pair of captures before ${step} changed ${(100 * ahead.share).toFixed(2)}% of the field: motion that runs by itself keeps the ${100 * CAP}% cap`)
+  // From the first capture after the step to the start of the last one: what was certainly
+  // watched. Under a second of it, a flash rate over the area test's can pass uncounted.
+  const covered = first < 0 ? 0 : frames.at(-1).start - frames[first].start
+  if (covered < COVER) reasons.push(`the captures cover ${Math.round(covered)} ms after ${step}, not a full second`)
   const gate = flashGate(width, height, [{ position: 'shared field', x: 0, y: 0, width, height }])
   for (let t = at(frames[0]) - 100, k = 0; t <= at(frames.at(-1)) + 340; t += 1000 / 60) {
     while (k + 1 < frames.length && at(frames[k + 1]) <= t) k++
@@ -86,11 +107,12 @@ export function judge(frames, width, height, step = 'the width change') {
   // The area test alone: the gate's combined `pass` also holds every pair to the cap.
   const { areaPass, maxPairs, maxFaceShare } = gate.result()
   if (!areaPass) reasons.push('the 60 Hz replay fails the area test')
-  return { pass: !reasons.length, reasons, worstPair: worst, overCap: worst.share > CAP, crossPair: cross, gate: { areaPass, maxFaceShare: Number(maxFaceShare.toFixed(6)), maxPairs } }
+  return { pass: !reasons.length, reasons, worstPair: worst, overCap: worst.share > CAP, crossPair: cross, covered: Math.round(covered), gate: { areaPass, maxFaceShare: Number(maxFaceShare.toFixed(6)), maxPairs } }
 }
-/** A worst pair as a case's line prints it. */
+/** A worst pair as a case's line prints it. "One step" is said only of a pair that is the
+ *  step's: one wholly before it is marked as that, and fails the case. */
 export const pairText = ({ worstPair, overCap }) =>
-  `worst pair ${(100 * worstPair.share).toFixed(2)}%${overCap ? ` (over ${100 * CAP}%, one step)` : ''}`
+  `worst pair ${(100 * worstPair.share).toFixed(2)}%${!overCap ? '' : worstPair.beforeStep ? ` (over ${100 * CAP}%, before the step)` : ` (over ${100 * CAP}%, one step)`}`
 
 const shows = (face, band, height) => face.bottom > band && face.top < height
 const near = (a, b) => Math.abs(a - b) <= 1
@@ -257,9 +279,10 @@ async function main() {
           const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false, optimizeForSpeed: true })
           shots.push({ start, end: performance.now(), png: Buffer.from(data, 'base64'), width, side: width })
         }
-        for (let i = 0; i < 4; i++) await take(from)
+        for (let i = 0; i < BEFORE; i++) await take(from)
         await page.setViewport({ width: to, height: HEIGHT, deviceScaleFactor: 1 })
-        for (let i = 0; i < 16; i++) await take(to)
+        const stepped = performance.now()
+        do await take(to); while (shots.length < BEFORE + AFTER || shots.at(-1).start - stepped < WATCH)
         const after = await page.evaluate(reading)
         const frames = shots.map(shot => ({ ...shot, ...field(shot.png) }))
         for (const frame of frames) assert.equal(frame.png.width, frame.width, 'a capture as wide as the window it was taken in')
@@ -274,6 +297,7 @@ async function main() {
         const row = {
           theme, way, clock, y, pass: !reasons.length, reasons, rule: scroll.rule, want: scroll.want,
           worstPair: verdict.worstPair, overCap: verdict.overCap, crossPair: verdict.crossPair, gate: verdict.gate,
+          captures: frames.length, covered: verdict.covered,
           scroll: [before.scrollY, after.scrollY], calls: after.calls.map(call => [call.how, call.by]),
           face: [[before.face.top, before.face.bottom], [after.face.top, after.face.bottom]], band: [before.band, after.band],
           book: after.book, focusVisible: after.focusVisible, ring: rings, fits: after.fits,

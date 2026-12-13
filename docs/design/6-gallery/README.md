@@ -119,7 +119,8 @@ book, an arrow key's step with motion off. WCAG 2.3.1 defines a flash as a pair 
 changes, and one step is one change with no change back, so such a step is held to WCAG
 2.3.1's area test, which still applies, and not to the 50% cap.
 `web/scripts/wall-swap-flash.mjs` checks the resize and `web/scripts/book-open-flash.mjs` the
-book, and both print each case's worst pair.
+book. Both watch a full second after the step, since the area test counts flashes in any one
+second, and both print each case's worst pair.
 
 ## G8 · The Drift
 

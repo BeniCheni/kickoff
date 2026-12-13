@@ -18,12 +18,16 @@
 // keeps. With motion on the cover grows into the book over 220 ms; that is the same one step.
 // The worst pair is measured and printed for both steps of every case.
 //
-// The captures run back to back across each key press, 4 before it and 16 after, on the whole
-// window. A step fails
+// The captures run back to back across each key press, on the whole window: 4 before it and
+// then at least 16, going on until one begins 1.2 seconds after it, so they watch the whole
+// second in which the area test counts flashes. A step fails
 //   · if the captures, replayed at 60 frames a second, each held until the next was taken, fail
 //     flash-gate.mjs's area test with the window as the one face;
+//   · if the captures do not cover a full second after the key press;
 //   · if no two captures either side of the key press were taken within a third of a second,
 //     so the step's own pair went unseen;
+//   · if a pair over the 50% cap lies wholly before the key press: with motion on those
+//     captures hold only motion that runs by itself, which keeps the cap;
 //   · if Enter did not open the book with focus inside it, or Escape did not close it and
 //     return focus to the same cover;
 //   · or if the page is not back where it was once the book has closed, or scrolls sideways.
@@ -31,7 +35,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import puppeteer from 'puppeteer-core'
 import { decodePng } from '../../scripts/decode-png.mjs'
-import { judge, pairText } from './wall-swap-flash.mjs'
+import { AFTER, BEFORE, WATCH, judge, pairText } from './wall-swap-flash.mjs'
 
 const WINDOWS = [[390, 844], [1279, 900], [1440, 900]]
 const CASES = ['light', 'dark'].flatMap(theme => ['off', 'on'].flatMap(motion =>
@@ -102,9 +106,10 @@ async function main() {
             const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false, optimizeForSpeed: true })
             shots.push({ start, end: performance.now(), side, png: Buffer.from(data, 'base64') })
           }
-          for (let i = 0; i < 4; i++) await take('before')
+          for (let i = 0; i < BEFORE; i++) await take('before')
           await page.keyboard.press(key)
-          for (let i = 0; i < 16; i++) await take('after')
+          const stepped = performance.now()
+          do await take('after'); while (shots.length < BEFORE + AFTER || shots.at(-1).start - stepped < WATCH)
           // The book has grown or gone before the page is read: 220 ms with motion on.
           await new Promise(resolve => setTimeout(resolve, 400))
           return judge(shots.map(shot => ({ ...shot, rgb: field(shot.png, width, height) })), width, height, `the ${key} key`)
@@ -116,13 +121,15 @@ async function main() {
         const reasons = [...opening.reasons.map(reason => 'open: ' + reason), ...closing.reasons.map(reason => 'close: ' + reason)]
         if (!(opened.open && !opened.growing && opened.inBook)) reasons.push('Enter did not open the book with focus inside it')
         if (!(!after.open && after.onFace && after.book === before.book)) reasons.push('Escape did not close the book and return focus to the same cover')
-        // Under an open book the page is held and can read a few pixels off; closed, it is back.
+        // Under an open book the week's rows leave the document, so the page is shorter and the
+        // browser clamps its scroll (400 reads 289 at 1279 px); closed, the page is back where it
+        // was. The book covers the page meanwhile, so only the return is checked.
         if (after.scrollY !== y) reasons.push(`the page did not come back to where it was: ${y} to ${after.scrollY}`)
         if (!(before.fits && opened.fits && after.fits)) reasons.push('the page scrolls sideways')
         const row = {
           theme, motion, window: [width, height], y, pass: !reasons.length, reasons, wall: before.wall, book: before.book,
-          open: { worstPair: opening.worstPair, overCap: opening.overCap, crossPair: opening.crossPair, gate: opening.gate },
-          close: { worstPair: closing.worstPair, overCap: closing.overCap, crossPair: closing.crossPair, gate: closing.gate },
+          open: { worstPair: opening.worstPair, overCap: opening.overCap, crossPair: opening.crossPair, covered: opening.covered, gate: opening.gate },
+          close: { worstPair: closing.worstPair, overCap: closing.overCap, crossPair: closing.crossPair, covered: closing.covered, gate: closing.gate },
           scroll: [before.scrollY, opened.scrollY, after.scrollY],
         }
         results.push(row)

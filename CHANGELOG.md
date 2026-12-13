@@ -93,7 +93,8 @@ The gallery wall: on a desktop and on a phone the Poster's week now hangs as boo
   on, on a phone, the Rack and the wall. Each is one step that a reader causes. WCAG 2.3.1
   defines a flash as a pair of opposing changes, and one step is one change with no change
   back, so by Beni's ruling of 12 December 2026 such a step is held to WCAG 2.3.1's area
-  test and not to the 50% cap, which motion that runs by itself keeps. Both checks print
+  test and not to the 50% cap, which motion that runs by itself keeps. Both checks watch a
+  full second after the step, fail a pair over the cap that lies wholly before it, and print
   each case's worst pair.
 - **A second required check on `main`: `kickoff/360`.** `.elenchus.json` names the gate: the
   status's context, the GitHub App that must post it, `verify` as the check it waits for, and
