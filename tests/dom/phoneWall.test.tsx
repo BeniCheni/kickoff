@@ -402,3 +402,43 @@ it('hands focus on the band\'s Drift setting on when the desk wall narrows, and 
   resizeTo(390)
   expect(document.activeElement).toBe(tools)
 })
+
+it('still hands focus on when the stylesheet hides the band\'s Drift before the page renders again', () => {
+  // Measured on the built reader, one resize in six from 1280 to 1279 with motion on: the
+  // media query stops drawing the setting first, and the browser blurs a control it no longer
+  // draws before React has taken it out. jsdom draws nothing, so the browser's answer is set here.
+  const drawn = { value: true }
+  const visibility = Object.getOwnPropertyDescriptor(Element.prototype, 'checkVisibility')
+  Object.defineProperty(Element.prototype, 'checkVisibility', { configurable: true, value() { return drawn.value } })
+  undo.push(() => {
+    if (visibility) Object.defineProperty(Element.prototype, 'checkVisibility', visibility)
+    else delete (Element.prototype as { checkVisibility?: unknown }).checkVisibility
+  })
+  const { view, band } = phone(1280, URL, 'poster', 'on')
+  const setting = () => band.querySelector<HTMLButtonElement>('.the-drift button[tabindex="0"]')!
+  act(() => setting().focus())
+  // The window narrows; the stylesheet and the browser act before the resize is heard.
+  undo.push(wideWindow(1279, 844))
+  drawn.value = false
+  act(() => setting().blur())
+  expect(document.activeElement).toBe(document.body)
+  act(() => { window.dispatchEvent(new Event('resize')) })
+  expect(band.querySelector('.the-drift')).toBeNull()
+  expect(document.activeElement).toBe(view.container.querySelector('.rack-controls .rack-stop'))
+
+  // A reader's own blur is not that: the setting is still drawn, or the window is still wide.
+  resizeTo(1280)
+  drawn.value = true
+  act(() => setting().focus())
+  act(() => setting().blur())
+  resizeTo(1279)
+  expect(document.activeElement).toBe(document.body)
+  resizeTo(1280)
+  act(() => setting().focus())
+  drawn.value = false
+  act(() => setting().blur())
+  drawn.value = true
+  act(() => (band.querySelector<HTMLButtonElement>('.imprint-tools button')!).focus())
+  resizeTo(1279)
+  expect(document.activeElement).toBe(band.querySelector('.imprint-tools button'))
+})

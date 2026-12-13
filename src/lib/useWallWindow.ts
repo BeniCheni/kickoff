@@ -20,6 +20,11 @@ function windowKey() {
   return document.documentElement.clientWidth + 'x' + window.innerHeight
 }
 
+/** Whether the window is still wide enough for the desk wall, as the stylesheet reads it. */
+export function deskWindow() {
+  return typeof window.matchMedia === 'function' && window.matchMedia(desk).matches
+}
+
 /**
  * The gallery wall's geometry for this window: the desktop wall from 1280 px, the phone wall
  * under 600 px, or null between them, where the shipped Rack stays. A server render and the

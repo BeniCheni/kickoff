@@ -25,7 +25,7 @@ import { NextLine } from './NextLine'
 import { DriftSeat, handDriftFocus, RACK_HEIRS, TheDrift } from './TheDrift'
 import { ProvenanceLine } from './ProvenanceLine'
 import { markSmokeOff } from '../lib/drift'
-import { useWallWindow } from '../lib/useWallWindow'
+import { deskWindow, useWallWindow } from '../lib/useWallWindow'
 import { WALL_SLIDES, type WallGeometry } from '../lib/wallGeometry'
 
 /**
@@ -55,6 +55,8 @@ type Reading = { date: string; source: HTMLButtonElement | null; bounds: DOMRect
  *  phone it is the two rows' 88 px between 8 px margins, under the top safe area (G5d); the
  *  band's own measured height is what the page reads, and this is only the fallback. */
 const SETTLED_BAND = 154
+
+const leftDesk = () => !deskWindow()
 
 /**
  * Over the gallery wall the band has no ground: its parts sit on plates, inset by the hang
@@ -360,7 +362,7 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister, ve
       {posterDecoration && lens === 'poster' && motion === 'on' && <PosterDecoration />}
       {band && desk && createPortal(<NextLine today={today} now={nowUtcIso} active={active} />, band)}
       {/* After the band's own controls in the document, so Tab reaches it next (G8). */}
-      {band && desk && createPortal(<DriftSeat tookFocus={bandDriftTookFocus} within=".imprint-band .the-drift">
+      {band && desk && createPortal(<DriftSeat tookFocus={bandDriftTookFocus} within=".imprint-band .the-drift" left={leftDesk}>
         <TheDrift motion={motion ?? 'off'} /></DriftSeat>, band)}
       {/* The hero is the one lens axis that changes the tree: Ledger's Next-up strip,
           and the Poster's anchored week of books. */}

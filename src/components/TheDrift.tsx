@@ -27,9 +27,28 @@ function watchSmoke(notify: () => void) {
  * of the page, so the focused element is still the reader's own. Nothing later can tell: focus
  * is on the page by then, and Chrome reports a focused control's removal with the same
  * `focusout` as an explicit `blur()`, while another browser may report nothing.
+ *
+ * The stylesheet can be first. The band's Drift is drawn only from 1280 px, by a media query,
+ * so a window that narrows hides a focused setting before React has rendered again, and the
+ * browser takes focus off a control it no longer draws (measured: one resize in six from 1280
+ * to 1279 with motion on). That blur goes to no other control, and it finds the setting
+ * undrawn in a window `left` says the layout has gone from: it counts as the seat's own.
  */
-export function DriftSeat({ tookFocus, within, children }: { tookFocus: RefObject<boolean>; within: string; children: ReactNode }) {
-  useLayoutEffect(() => () => { tookFocus.current = !!document.activeElement?.closest(within) }, [tookFocus, within])
+export function DriftSeat({ tookFocus, within, left, children }: {
+  tookFocus: RefObject<boolean>; within: string; left?: () => boolean; children: ReactNode
+}) {
+  useLayoutEffect(() => {
+    const undrawn = (event: FocusEvent) => {
+      const setting = event.target
+      if (!left || event.relatedTarget || !(setting instanceof HTMLElement) || !setting.closest(within)) return
+      if (typeof setting.checkVisibility === 'function' && !setting.checkVisibility() && left()) tookFocus.current = true
+    }
+    document.addEventListener('focusout', undrawn)
+    return () => {
+      document.removeEventListener('focusout', undrawn)
+      tookFocus.current ||= !!document.activeElement?.closest(within)
+    }
+  }, [tookFocus, within, left])
   return children
 }
 
