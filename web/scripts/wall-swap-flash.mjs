@@ -23,18 +23,25 @@
 // rectangle (`areaPass` in flash-gate.mjs). The worst pair is still measured and printed for
 // every case, marked where it is over the cap, so the number stays in view.
 //
-// The captures run back to back across the resize, 4 before it and then at least 16, going on
-// until one begins 1.2 seconds after it: the area test counts flashes in any one second, so the
-// captures must watch a whole one. They are compared on the 1279 x 900 field the two windows
-// share, at the same screen coordinates. A case fails
+// The captures run back to back across the resize: for 1.2 seconds before it and for 1.2 seconds
+// after it, and never fewer than 4 and 16. The area test counts flashes in any one second, and
+// a second that spans the resize counts too, so the captures must watch a whole one on each
+// side. They are compared on the 1279 x 900 field the two windows share, at the same screen
+// coordinates. A case fails
 //   · if the captures, replayed at 60 frames a second, each held until the next was taken, fail
 //     flash-gate.mjs's area test with that field as the one face;
-//   · if the captures do not cover a full second after the width change, so a flash rate over
-//     the area test's could have ended the run with too few pairs to count;
+//   · if the captures do not cover a full second before the width change and a full second
+//     after it, so a flash rate over the area test's could have run with too few pairs counted;
+//   · if two captures in a row are more than a seventh of a second apart (`GAP`). The slowest
+//     rhythm the area test fails is a change every seventh of a second, four pairs in a second;
+//     captures further apart than that can step over a change, so what they saw decides
+//     nothing. The case is run again, up to five times in all, and fails if it is still too
+//     sparse;
 //   · if no two captures either side of the width change were taken within a third of a
 //     second, so the swap's own pair went unseen;
-//   · if a pair over the cap lies wholly before the width change: nothing the reader did
-//     caused it, so it is motion running by itself, which keeps the cap;
+//   · if a pair over the cap lies wholly before the width change, or wholly after the step has
+//     settled (`SETTLE` after the runner made the change): nothing the reader did caused it,
+//     so it is motion running by itself, which keeps the cap;
 //   · if the page did not end where the swap's rule puts it (`expectedScroll`): a case that
 //     starts at the top of the page ends there, and every way of moving the page that is listed
 //     below is logged, not `scrollBy` alone, so a move by one of them that the rule did not
@@ -44,6 +51,14 @@
 // `pass`, which includes that cap. `judge` and `expectedScroll` are exported, so their verdicts can be checked
 // without a browser, and book-open-flash.mjs judges a book's opening and closing by the same
 // rule.
+//
+// What a pass proves, and what it does not. The captures are samples, not every frame the
+// browser drew: one every 50 ms or so of a still page, and every 100 to 150 ms of the desk wall
+// with its motion on, on the Mac this was written on. A pass says that no state
+// the page held for a seventh of a second or longer went unseen in the watched seconds, and
+// that what was seen passes the area test. A flicker faster than the captures can fall between
+// them; automatic motion, which is where such a flicker would come from, is stepped frame by
+// frame by wall-flash.mjs instead.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
@@ -55,10 +70,19 @@ const NARROW = 1279, WIDE = 1440, HEIGHT = 900
 /** The cap automatic motion keeps on one pair, and its window. A reader's one step is measured
  *  against it and not failed by it. */
 export const CAP = .5, WINDOW = 1000 / 3
-/** The captures of one step: this many before it, at least this many after it, going on until
- *  one begins WATCH ms after it. `judge` fails a run that covers less than COVER ms after the
- *  step, the one second in which the area test counts flashes. */
+/** The captures of one step: at least this many before it and after it, going on each side for
+ *  WATCH ms. `judge` fails a run that covers less than COVER ms on either side of the step, the
+ *  one second in which the area test counts flashes. */
 export const BEFORE = 4, AFTER = 16, WATCH = 1200, COVER = 1000
+/** The furthest apart two captures in a row may be: the spacing of the slowest rhythm the area
+ *  test fails, eight changes (four pairs) in one second. */
+export const GAP = 1000 / 7
+/** How long a step may take to settle: the book's 220 ms opening, and the page's own commit,
+ *  focus and scroll after it. A pair that begins later than this after the step is not the step's. */
+export const SETTLE = 400
+/** How many times a case is run while its captures alone fall short. A case with any other
+ *  reason to fail is not run again. */
+export const ATTEMPTS = 5
 /** How much of an already hidden face the page brings in (PosterRack's FOCUS_STRIP). */
 export const STRIP = 32
 
@@ -67,39 +91,61 @@ const lin = Float64Array.from({ length: 256 }, (_, v) => v <= 10.31475 ? v / 329
  * The verdict on the captures of one step a reader caused. Each frame is `{ start, end, side,
  * rgb }`: when the capture began and ended (ms), which side of the step it was taken on (the
  * window's width, for a resize), and the RGB of the field. `step` names the step in a reason.
+ * `acted` is when the runner had made the step, on the captures' clock; without it, the start
+ * of the first capture after the step stands in.
+ *
+ * `inconclusive` says the captures themselves fell short (too few, too far apart, or none
+ * across the step), and `short` holds those reasons: the verdict fails, and says nothing about
+ * the page.
  */
-export function judge(frames, width, height, step = 'the width change') {
+export function judge(frames, width, height, step = 'the width change', acted) {
   const at = frame => (frame.start + frame.end) / 2
   const light = frames.map(({ rgb }) => {
     const out = new Float32Array(width * height)
     for (let j = 0; j < out.length; j++) out[j] = .2126 * lin[rgb[3 * j]] + .7152 * lin[rgb[3 * j + 1]] + .0722 * lin[rgb[3 * j + 2]]
     return out
   })
-  const reasons = []
+  const reasons = [], short = []
   // The first capture on the far side of the step. Every capture ahead of it was taken before
   // the reader did anything.
   const first = frames.findIndex(frame => frame.side !== frames[0].side)
   const stepAt = first < 0 ? frames.length : first
-  let worst = { i: -1, j: -1, gap: 0, share: 0, beforeStep: false }, cross = null, ahead = null
+  // The step is the reader's from the moment it is made until it has settled. A capture that
+  // began after that shows the page left to itself again.
+  const settled = (acted ?? (first < 0 ? Infinity : frames[first].start)) + SETTLE
+  let worst = { i: -1, j: -1, gap: 0, share: 0, beforeStep: false, afterStep: false }, cross = null, ahead = null, late = null
   for (let i = 0; i < frames.length; i++) for (let j = i + 1; j < frames.length; j++) {
     // Two captures may have been this close: the later one began before the earlier one ended
     // plus the window.
     if (frames[j].start - frames[i].end >= WINDOW) continue
     let n = 0
     for (let k = 0; k < light[i].length; k++) if (Math.abs(light[i][k] - light[j][k]) >= .1) n++
-    const pair = { i, j, gap: Number((at(frames[j]) - at(frames[i])).toFixed(1)), share: Number((n / light[i].length).toFixed(6)), beforeStep: j < stepAt }
+    const pair = { i, j, gap: Number((at(frames[j]) - at(frames[i])).toFixed(1)), share: Number((n / light[i].length).toFixed(6)),
+      beforeStep: j < stepAt, afterStep: i >= stepAt && frames[i].start >= settled }
     if (pair.share > worst.share) worst = pair
     // A pair wholly before the step is not the reader's: motion that runs by itself.
     if (pair.beforeStep && (!ahead || pair.share > ahead.share)) ahead = pair
+    // Neither is a pair wholly after the step has settled.
+    if (pair.afterStep && (!late || pair.share > late.share)) late = pair
     // The step's own pair: either side of it, certainly inside the window.
     if (frames[i].side !== frames[j].side && frames[j].end - frames[i].start < WINDOW && (!cross || pair.share > cross.share)) cross = pair
   }
-  if (!cross) reasons.push(`no pair across ${step} was captured within a third of a second`)
+  if (!cross) short.push(`no pair across ${step} was captured within a third of a second`)
   if (ahead && ahead.share > CAP) reasons.push(`a pair of captures before ${step} changed ${(100 * ahead.share).toFixed(2)}% of the field: motion that runs by itself keeps the ${100 * CAP}% cap`)
-  // From the first capture after the step to the start of the last one: what was certainly
-  // watched. Under a second of it, a flash rate over the area test's can pass uncounted.
+  if (late && late.share > CAP) reasons.push(`a pair of captures after ${step} had settled changed ${(100 * late.share).toFixed(2)}% of the field: motion that runs by itself keeps the ${100 * CAP}% cap`)
+  // From the first capture to the start of the last one before the step, and from the first
+  // capture after it to the start of the last one: what was certainly watched. Under a second
+  // of either, a flash rate over the area test's can pass uncounted: a second that spans the
+  // step counts as much as one after it.
+  const led = stepAt < 1 ? 0 : frames[stepAt - 1].start - frames[0].start
+  if (led < COVER) short.push(`the captures cover ${Math.round(led)} ms before ${step}, not a full second`)
   const covered = first < 0 ? 0 : frames.at(-1).start - frames[first].start
-  if (covered < COVER) reasons.push(`the captures cover ${Math.round(covered)} ms after ${step}, not a full second`)
+  if (covered < COVER) short.push(`the captures cover ${Math.round(covered)} ms after ${step}, not a full second`)
+  // Captures too far apart can step over a change, so a count made from them decides nothing.
+  let maxGap = 0, widest = 0
+  for (let k = 1; k < frames.length; k++) if (at(frames[k]) - at(frames[k - 1]) > maxGap) { maxGap = at(frames[k]) - at(frames[k - 1]); widest = k }
+  if (maxGap > GAP) short.push(`captures ${widest} and ${widest + 1} are ${Math.round(maxGap)} ms apart, over ${Math.round(GAP)} ms: a change held for less could fall between them`)
+  reasons.push(...short)
   const gate = flashGate(width, height, [{ position: 'shared field', x: 0, y: 0, width, height }])
   for (let t = at(frames[0]) - 100, k = 0; t <= at(frames.at(-1)) + 340; t += 1000 / 60) {
     while (k + 1 < frames.length && at(frames[k + 1]) <= t) k++
@@ -108,12 +154,15 @@ export function judge(frames, width, height, step = 'the width change') {
   // The area test alone: the gate's combined `pass` also holds every pair to the cap.
   const { areaPass, maxPairs, maxFaceShare } = gate.result()
   if (!areaPass) reasons.push('the 60 Hz replay fails the area test')
-  return { pass: !reasons.length, reasons, worstPair: worst, overCap: worst.share > CAP, crossPair: cross, covered: Math.round(covered), gate: { areaPass, maxFaceShare: Number(maxFaceShare.toFixed(6)), maxPairs } }
+  return { pass: !reasons.length, reasons, short, inconclusive: short.length > 0, worstPair: worst, overCap: worst.share > CAP, crossPair: cross,
+    led: Math.round(led), covered: Math.round(covered), maxGap: Math.round(maxGap), gate: { areaPass, maxFaceShare: Number(maxFaceShare.toFixed(6)), maxPairs } }
 }
 /** A worst pair as a case's line prints it. "One step" is said only of a pair that is the
- *  step's: one wholly before it is marked as that, and fails the case. */
+ *  step's: one wholly before it, or wholly after it has settled, is marked as that, and fails
+ *  the case. */
 export const pairText = ({ worstPair, overCap }) =>
-  `worst pair ${(100 * worstPair.share).toFixed(2)}%${!overCap ? '' : worstPair.beforeStep ? ` (over ${100 * CAP}%, before the step)` : ` (over ${100 * CAP}%, one step)`}`
+  `worst pair ${(100 * worstPair.share).toFixed(2)}%${!overCap ? '' : worstPair.beforeStep ? ` (over ${100 * CAP}%, before the step)`
+    : worstPair.afterStep ? ` (over ${100 * CAP}%, after the step settled)` : ` (over ${100 * CAP}%, one step)`}`
 
 const shows = (face, band, height) => face.bottom > band && face.top < height
 const near = (a, b) => Math.abs(a - b) <= 1
@@ -212,101 +261,115 @@ async function main() {
     for (const { theme, way, clock, y, rules } of CASES) {
       const [from, to] = way === 'widen' ? [NARROW, WIDE] : [WIDE, NARROW]
       const centre = (way === 'widen' ? '.rack-slide' : '.wall-book') + '[data-position="center"] .rack-face-hit'
-      const context = await browser.createBrowserContext()
-      try {
-        const page = await context.newPage()
-        await page.setViewport({ width: from, height: HEIGHT, deviceScaleFactor: 1 })
-        await page.evaluateOnNewDocument((target, theme) => {
-          localStorage.setItem('kickoff-motion', 'off')
-          localStorage.setItem('kickoff-theme', theme)
-          const Real = Date, shift = target - Real.now()
-          globalThis.Date = class extends Real {
-            constructor(...args) { if (args.length) super(...args); else super(Real.now() + shift) }
-            static now() { return Real.now() + shift }
-          }
-          // The page's own scrolls, each with the focused face and the band as they stood. These
-          // calls are logged, and no others: the window's scrollBy, scrollTo and scroll, the
-          // same three and scrollTop on the page's own scroller, any element's scrollIntoView, and
-          // a focus() that does not ask for preventScroll.
-          window.swapScrolls = []
-          const record = (how, move) => {
-            const r = (document.activeElement ?? document.body).getBoundingClientRect()
-            const band = Math.max(0, document.querySelector('.imprint-band')?.getBoundingClientRect().bottom ?? 0)
-            const from = scrollY
-            const result = move()
-            window.swapScrolls.push({ how, by: scrollY - from, face: { top: r.top, bottom: r.bottom }, band, height: innerHeight, after: scrollY })
-            return result
-          }
-          const logged = (owner, name, how, counts = () => true) => {
-            const original = owner[name]
-            owner[name] = function (...args) {
-              return counts(this, args) ? record(how, () => original.apply(this, args)) : original.apply(this, args)
+      const retried = []
+      for (let attempt = 1; ; attempt++) {
+        const context = await browser.createBrowserContext()
+        try {
+          const page = await context.newPage()
+          await page.setViewport({ width: from, height: HEIGHT, deviceScaleFactor: 1 })
+          await page.evaluateOnNewDocument((target, theme) => {
+            localStorage.setItem('kickoff-motion', 'off')
+            localStorage.setItem('kickoff-theme', theme)
+            const Real = Date, shift = target - Real.now()
+            globalThis.Date = class extends Real {
+              constructor(...args) { if (args.length) super(...args); else super(Real.now() + shift) }
+              static now() { return Real.now() + shift }
             }
-          }
-          const scroller = el => el === document.scrollingElement
-          for (const name of ['scrollBy', 'scrollTo', 'scroll']) {
-            logged(window, name, name)
-            logged(Element.prototype, name, name, scroller)
-          }
-          logged(Element.prototype, 'scrollIntoView', 'scrollIntoView')
-          logged(HTMLElement.prototype, 'focus', 'focus', (_, [options]) => !options?.preventScroll)
-          const scrollTop = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop')
-          Object.defineProperty(Element.prototype, 'scrollTop', {
-            ...scrollTop,
-            set(value) {
-              return scroller(this) ? record('scrollTop', () => scrollTop.set.call(this, value)) : scrollTop.set.call(this, value)
-            },
+            // The page's own scrolls, each with the focused face and the band as they stood. These
+            // calls are logged, and no others: the window's scrollBy, scrollTo and scroll, the
+            // same three and scrollTop on the page's own scroller, any element's scrollIntoView, and
+            // a focus() that does not ask for preventScroll.
+            window.swapScrolls = []
+            const record = (how, move) => {
+              const r = (document.activeElement ?? document.body).getBoundingClientRect()
+              const band = Math.max(0, document.querySelector('.imprint-band')?.getBoundingClientRect().bottom ?? 0)
+              const from = scrollY
+              const result = move()
+              window.swapScrolls.push({ how, by: scrollY - from, face: { top: r.top, bottom: r.bottom }, band, height: innerHeight, after: scrollY })
+              return result
+            }
+            const logged = (owner, name, how, counts = () => true) => {
+              const original = owner[name]
+              owner[name] = function (...args) {
+                return counts(this, args) ? record(how, () => original.apply(this, args)) : original.apply(this, args)
+              }
+            }
+            const scroller = el => el === document.scrollingElement
+            for (const name of ['scrollBy', 'scrollTo', 'scroll']) {
+              logged(window, name, name)
+              logged(Element.prototype, name, name, scroller)
+            }
+            logged(Element.prototype, 'scrollIntoView', 'scrollIntoView')
+            logged(HTMLElement.prototype, 'focus', 'focus', (_, [options]) => !options?.preventScroll)
+            const scrollTop = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop')
+            Object.defineProperty(Element.prototype, 'scrollTop', {
+              ...scrollTop,
+              set(value) {
+                return scroller(this) ? record('scrollTop', () => scrollTop.set.call(this, value)) : scrollTop.set.call(this, value)
+              },
+            })
+          }, clocks[clock], theme)
+          await page.goto(origin + '/' + query, { waitUntil: 'networkidle0' })
+          await page.waitForSelector(centre)
+          await page.evaluate(async () => {
+            await document.fonts.ready
+            await Promise.all([...document.querySelectorAll('.rack-faces img, .gallery-wall img')].map(img => img.decode().catch(() => {})))
           })
-        }, clocks[clock], theme)
-        await page.goto(origin + '/' + query, { waitUntil: 'networkidle0' })
-        await page.waitForSelector(centre)
-        await page.evaluate(async () => {
-          await document.fonts.ready
-          await Promise.all([...document.querySelectorAll('.rack-faces img, .gallery-wall img')].map(img => img.decode().catch(() => {})))
-        })
-        // A keyboard reader: the Tab makes the focus visible, as a reader's would be.
-        await page.keyboard.press('Tab')
-        await page.$eval(centre, face => face.focus({ preventScroll: true }))
-        await page.evaluate(y => scrollTo(0, y), y)
-        await new Promise(resolve => setTimeout(resolve, 240))
-        await page.evaluate(() => { window.swapScrolls = [] })
-        const before = await page.evaluate(reading)
-        assert.ok(before.wall === (way === 'narrow') && before.focusVisible && before.scrollY === y, `focused at ${y} before the swap: ${JSON.stringify(before)}`)
-        assert.equal(before.notice, clock === 'stale', 'the staleness notice stands only with the stale clock')
-        const cdp = await page.createCDPSession()
-        const shots = []
-        const take = async width => {
-          const start = performance.now()
-          const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false, optimizeForSpeed: true })
-          shots.push({ start, end: performance.now(), png: Buffer.from(data, 'base64'), width, side: width })
+          // A keyboard reader: the Tab makes the focus visible, as a reader's would be.
+          await page.keyboard.press('Tab')
+          await page.$eval(centre, face => face.focus({ preventScroll: true }))
+          await page.evaluate(y => scrollTo(0, y), y)
+          await new Promise(resolve => setTimeout(resolve, 240))
+          await page.evaluate(() => { window.swapScrolls = [] })
+          const before = await page.evaluate(reading)
+          assert.ok(before.wall === (way === 'narrow') && before.focusVisible && before.scrollY === y, `focused at ${y} before the swap: ${JSON.stringify(before)}`)
+          assert.equal(before.notice, clock === 'stale', 'the staleness notice stands only with the stale clock')
+          const cdp = await page.createCDPSession()
+          const shots = []
+          const take = async width => {
+            const start = performance.now()
+            const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false, optimizeForSpeed: true })
+            shots.push({ start, end: performance.now(), png: Buffer.from(data, 'base64'), width, side: width })
+          }
+          // A whole second either side of the width change: a second that spans it counts too.
+          const began = performance.now()
+          do await take(from); while (shots.length < BEFORE || shots.at(-1).start - began < WATCH)
+          const lead = shots.length, acted = performance.now()
+          await page.setViewport({ width: to, height: HEIGHT, deviceScaleFactor: 1 })
+          const stepped = performance.now()
+          do await take(to); while (shots.length - lead < AFTER || shots.at(-1).start - stepped < WATCH)
+          const after = await page.evaluate(reading)
+          const frames = shots.map(shot => ({ ...shot, ...field(shot.png) }))
+          for (const frame of frames) assert.equal(frame.png.width, frame.width, 'a capture as wide as the window it was taken in')
+          const verdict = judge(frames, NARROW, HEIGHT, undefined, acted)
+          const scroll = expectedScroll(before, after.calls, after)
+          const rings = ring(frames.at(-1), after.face, after.outline)
+          const reasons = [...verdict.reasons, ...scroll.reasons]
+          if (!rules.includes(scroll.rule)) reasons.push(`ended under "${scroll.rule}", where this case expects ${rules.join(' or ')}`)
+          if (!(after.wall === (way === 'widen') && after.book === before.book && after.focusVisible)) reasons.push('focus is not on the same book\'s face, visibly, in the new tree')
+          if (!(rings > 0)) reasons.push('no ring pixels on the face')
+          if (!after.fits) reasons.push('the page scrolls sideways')
+          const row = {
+            theme, way, clock, y, pass: !reasons.length, reasons, rule: scroll.rule, want: scroll.want,
+            worstPair: verdict.worstPair, overCap: verdict.overCap, crossPair: verdict.crossPair, gate: verdict.gate,
+            captures: frames.length, led: verdict.led, covered: verdict.covered, maxGap: verdict.maxGap, attempts: attempt, retried,
+            scroll: [before.scrollY, after.scrollY], calls: after.calls.map(call => [call.how, call.by]),
+            face: [[before.face.top, before.face.bottom], [after.face.top, after.face.bottom]], band: [before.band, after.band],
+            book: after.book, focusVisible: after.focusVisible, ring: rings, fits: after.fits,
+          }
+          // Captures that fell short decide nothing about the page: the case runs again. Any
+          // other reason to fail stands as it is.
+          if (reasons.length && reasons.length === verdict.short.length && attempt < ATTEMPTS) {
+            retried.push(verdict.short)
+            console.error(`${theme} ${way} ${clock} ${y}: the captures fell short, running the case again · ${verdict.short.join('; ')}`)
+            continue
+          }
+          results.push(row)
+          console.error(`${theme} ${way} ${clock} ${y}: ${row.pass ? 'pass' : 'FAIL'} · ${row.rule} · ${pairText(row)} · widest gap ${row.maxGap} ms · scroll ${row.scroll.join(' to ')} · ring ${rings}${reasons.length ? ' · ' + reasons.join('; ') : ''}`)
+          break
+        } finally {
+          await context.close()
         }
-        for (let i = 0; i < BEFORE; i++) await take(from)
-        await page.setViewport({ width: to, height: HEIGHT, deviceScaleFactor: 1 })
-        const stepped = performance.now()
-        do await take(to); while (shots.length < BEFORE + AFTER || shots.at(-1).start - stepped < WATCH)
-        const after = await page.evaluate(reading)
-        const frames = shots.map(shot => ({ ...shot, ...field(shot.png) }))
-        for (const frame of frames) assert.equal(frame.png.width, frame.width, 'a capture as wide as the window it was taken in')
-        const verdict = judge(frames, NARROW, HEIGHT)
-        const scroll = expectedScroll(before, after.calls, after)
-        const rings = ring(frames.at(-1), after.face, after.outline)
-        const reasons = [...verdict.reasons, ...scroll.reasons]
-        if (!rules.includes(scroll.rule)) reasons.push(`ended under "${scroll.rule}", where this case expects ${rules.join(' or ')}`)
-        if (!(after.wall === (way === 'widen') && after.book === before.book && after.focusVisible)) reasons.push('focus is not on the same book\'s face, visibly, in the new tree')
-        if (!(rings > 0)) reasons.push('no ring pixels on the face')
-        if (!after.fits) reasons.push('the page scrolls sideways')
-        const row = {
-          theme, way, clock, y, pass: !reasons.length, reasons, rule: scroll.rule, want: scroll.want,
-          worstPair: verdict.worstPair, overCap: verdict.overCap, crossPair: verdict.crossPair, gate: verdict.gate,
-          captures: frames.length, covered: verdict.covered,
-          scroll: [before.scrollY, after.scrollY], calls: after.calls.map(call => [call.how, call.by]),
-          face: [[before.face.top, before.face.bottom], [after.face.top, after.face.bottom]], band: [before.band, after.band],
-          book: after.book, focusVisible: after.focusVisible, ring: rings, fits: after.fits,
-        }
-        results.push(row)
-        console.error(`${theme} ${way} ${clock} ${y}: ${row.pass ? 'pass' : 'FAIL'} · ${row.rule} · ${pairText(row)} · scroll ${row.scroll.join(' to ')} · ring ${rings}${reasons.length ? ' · ' + reasons.join('; ') : ''}`)
-      } finally {
-        await context.close()
       }
     }
   } finally {
@@ -314,7 +377,8 @@ async function main() {
   }
   const report = {
     when: new Date().toISOString(), origin, query, windows: [[NARROW, HEIGHT], [WIDE, HEIGHT]], strip: STRIP,
-    clocks: Object.fromEntries(Object.entries(clocks).map(([k, v]) => [k, new Date(v).toISOString()])), cases: results,
+    clocks: Object.fromEntries(Object.entries(clocks).map(([k, v]) => [k, new Date(v).toISOString()])),
+    captures: { watch: WATCH, cover: COVER, gap: Number(GAP.toFixed(1)), settle: SETTLE, attempts: ATTEMPTS }, cases: results,
   }
   report.pass = results.length === CASES.length && results.every(row => row.pass)
   console.log(JSON.stringify(report, null, 2))

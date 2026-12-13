@@ -18,24 +18,30 @@
 // keeps. With motion on the cover grows into the book over 220 ms; that is the same one step.
 // The worst pair is measured and printed for both steps of every case.
 //
-// The captures run back to back across each key press, on the whole window: 4 before it and
-// then at least 16, going on until one begins 1.2 seconds after it, so they watch the whole
-// second in which the area test counts flashes. A step fails
+// The captures run back to back across each key press, on the whole window: for 1.2 seconds
+// before it and for 1.2 seconds after it, and never fewer than 4 and 16, so they watch a whole
+// second on each side, the span in which the area test counts flashes. A step fails
 //   · if the captures, replayed at 60 frames a second, each held until the next was taken, fail
 //     flash-gate.mjs's area test with the window as the one face;
-//   · if the captures do not cover a full second after the key press;
+//   · if the captures do not cover a full second before the key press and a full second after;
+//   · if two captures in a row are more than a seventh of a second apart, the spacing of the
+//     slowest rhythm the area test fails: a change held for less could fall between them, so
+//     what they saw decides nothing. The case is run again, up to five times in all, and fails
+//     if its captures are still too sparse;
 //   · if no two captures either side of the key press were taken within a third of a second,
 //     so the step's own pair went unseen;
-//   · if a pair over the 50% cap lies wholly before the key press: with motion on those
-//     captures hold only motion that runs by itself, which keeps the cap;
+//   · if a pair over the 50% cap lies wholly before the key press, or wholly after the step has
+//     settled, 400 ms after the key: those captures hold only motion that runs by itself, which
+//     keeps the cap. The cover's 220 ms growth is inside the step;
 //   · if Enter did not open the book with focus inside it, or Escape did not close it and
 //     return focus to the same cover;
 //   · or if the page is not back where it was once the book has closed, or scrolls sideways.
+// wall-swap-flash.mjs's header says what a pass of sampled captures proves and what it does not.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import puppeteer from 'puppeteer-core'
 import { decodePng } from '../../scripts/decode-png.mjs'
-import { AFTER, BEFORE, WATCH, judge, pairText } from './wall-swap-flash.mjs'
+import { AFTER, ATTEMPTS, BEFORE, COVER, GAP, SETTLE, WATCH, judge, pairText } from './wall-swap-flash.mjs'
 
 const WINDOWS = [[390, 844], [1279, 900], [1440, 900]]
 const CASES = ['light', 'dark'].flatMap(theme => ['off', 'on'].flatMap(motion =>
@@ -71,77 +77,95 @@ async function main() {
   const results = []
   try {
     for (const { theme, motion, width, height, y } of CASES) {
-      const context = await browser.createBrowserContext()
-      try {
-        const page = await context.newPage()
-        await page.setViewport({ width, height, deviceScaleFactor: 1 })
-        await page.evaluateOnNewDocument((target, theme, motion) => {
-          localStorage.setItem('kickoff-motion', motion)
-          localStorage.setItem('kickoff-theme', theme)
-          const Real = Date, shift = target - Real.now()
-          globalThis.Date = class extends Real {
-            constructor(...args) { if (args.length) super(...args); else super(Real.now() + shift) }
-            static now() { return Real.now() + shift }
+      const retried = []
+      for (let attempt = 1; ; attempt++) {
+        const context = await browser.createBrowserContext()
+        try {
+          const page = await context.newPage()
+          await page.setViewport({ width, height, deviceScaleFactor: 1 })
+          await page.evaluateOnNewDocument((target, theme, motion) => {
+            localStorage.setItem('kickoff-motion', motion)
+            localStorage.setItem('kickoff-theme', theme)
+            const Real = Date, shift = target - Real.now()
+            globalThis.Date = class extends Real {
+              constructor(...args) { if (args.length) super(...args); else super(Real.now() + shift) }
+              static now() { return Real.now() + shift }
+            }
+          }, now, theme, motion)
+          await page.goto(origin + '/' + query, { waitUntil: 'networkidle0' })
+          await page.waitForSelector(CENTRE)
+          await page.evaluate(async () => {
+            await document.fonts.ready
+            await Promise.all([...document.querySelectorAll('.rack-faces img, .gallery-wall img')].map(img => img.decode().catch(() => {})))
+          })
+          // A keyboard reader: the Tab makes the focus visible, as a reader's would be.
+          await page.keyboard.press('Tab')
+          await page.$eval(CENTRE, face => face.focus({ preventScroll: true }))
+          await page.evaluate(y => scrollTo(0, y), y)
+          await new Promise(resolve => setTimeout(resolve, 240))
+          const before = await page.evaluate(reading)
+          assert.ok(before.onFace && !before.open && before.scrollY === y, `focused on a cover at ${y} before the book opens: ${JSON.stringify(before)}`)
+          const cdp = await page.createCDPSession()
+          // One key press, with the captures either side of it.
+          const step = async key => {
+            const shots = []
+            const take = async side => {
+              const start = performance.now()
+              const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false, optimizeForSpeed: true })
+              shots.push({ start, end: performance.now(), side, png: Buffer.from(data, 'base64') })
+            }
+            // A whole second either side of the key: a second that spans it counts too.
+            const began = performance.now()
+            do await take('before'); while (shots.length < BEFORE || shots.at(-1).start - began < WATCH)
+            const lead = shots.length, acted = performance.now()
+            await page.keyboard.press(key)
+            const stepped = performance.now()
+            do await take('after'); while (shots.length - lead < AFTER || shots.at(-1).start - stepped < WATCH)
+            // The book has grown or gone before the page is read: 220 ms with motion on.
+            await new Promise(resolve => setTimeout(resolve, 400))
+            return judge(shots.map(shot => ({ ...shot, rgb: field(shot.png, width, height) })), width, height, `the ${key} key`, acted)
           }
-        }, now, theme, motion)
-        await page.goto(origin + '/' + query, { waitUntil: 'networkidle0' })
-        await page.waitForSelector(CENTRE)
-        await page.evaluate(async () => {
-          await document.fonts.ready
-          await Promise.all([...document.querySelectorAll('.rack-faces img, .gallery-wall img')].map(img => img.decode().catch(() => {})))
-        })
-        // A keyboard reader: the Tab makes the focus visible, as a reader's would be.
-        await page.keyboard.press('Tab')
-        await page.$eval(CENTRE, face => face.focus({ preventScroll: true }))
-        await page.evaluate(y => scrollTo(0, y), y)
-        await new Promise(resolve => setTimeout(resolve, 240))
-        const before = await page.evaluate(reading)
-        assert.ok(before.onFace && !before.open && before.scrollY === y, `focused on a cover at ${y} before the book opens: ${JSON.stringify(before)}`)
-        const cdp = await page.createCDPSession()
-        // One key press, with the captures either side of it.
-        const step = async key => {
-          const shots = []
-          const take = async side => {
-            const start = performance.now()
-            const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false, optimizeForSpeed: true })
-            shots.push({ start, end: performance.now(), side, png: Buffer.from(data, 'base64') })
+          const opening = await step('Enter')
+          const opened = await page.evaluate(reading)
+          const closing = await step('Escape')
+          const after = await page.evaluate(reading)
+          const reasons = [...opening.reasons.map(reason => 'open: ' + reason), ...closing.reasons.map(reason => 'close: ' + reason)]
+          if (!(opened.open && !opened.growing && opened.inBook)) reasons.push('Enter did not open the book with focus inside it')
+          if (!(!after.open && after.onFace && after.book === before.book)) reasons.push('Escape did not close the book and return focus to the same cover')
+          // Under an open book the week's rows leave the document, so the page is shorter and the
+          // browser clamps its scroll (400 reads 289 at 1279 px); closed, the page is back where it
+          // was. The book covers the page meanwhile, so only the return is checked.
+          if (after.scrollY !== y) reasons.push(`the page did not come back to where it was: ${y} to ${after.scrollY}`)
+          if (!(before.fits && opened.fits && after.fits)) reasons.push('the page scrolls sideways')
+          const row = {
+            theme, motion, window: [width, height], y, pass: !reasons.length, reasons, wall: before.wall, book: before.book,
+            open: { worstPair: opening.worstPair, overCap: opening.overCap, crossPair: opening.crossPair, led: opening.led, covered: opening.covered, maxGap: opening.maxGap, gate: opening.gate },
+            close: { worstPair: closing.worstPair, overCap: closing.overCap, crossPair: closing.crossPair, led: closing.led, covered: closing.covered, maxGap: closing.maxGap, gate: closing.gate },
+            scroll: [before.scrollY, opened.scrollY, after.scrollY], attempts: attempt, retried,
           }
-          for (let i = 0; i < BEFORE; i++) await take('before')
-          await page.keyboard.press(key)
-          const stepped = performance.now()
-          do await take('after'); while (shots.length < BEFORE + AFTER || shots.at(-1).start - stepped < WATCH)
-          // The book has grown or gone before the page is read: 220 ms with motion on.
-          await new Promise(resolve => setTimeout(resolve, 400))
-          return judge(shots.map(shot => ({ ...shot, rgb: field(shot.png, width, height) })), width, height, `the ${key} key`)
+          // Captures that fell short decide nothing about the page: the case runs again. Any
+          // other reason to fail stands as it is.
+          const short = [...opening.short.map(reason => 'open: ' + reason), ...closing.short.map(reason => 'close: ' + reason)]
+          if (reasons.length && reasons.length === short.length && attempt < ATTEMPTS) {
+            retried.push(short)
+            console.error(`${theme} motion ${motion} ${width}x${height} y${y}: the captures fell short, running the case again · ${short.join('; ')}`)
+            continue
+          }
+          results.push(row)
+          console.error(`${theme} motion ${motion} ${width}x${height} y${y}: ${row.pass ? 'pass' : 'FAIL'} · open ${pairText(opening)} · close ${pairText(closing)} · widest gap ${Math.max(opening.maxGap, closing.maxGap)} ms${reasons.length ? ' · ' + reasons.join('; ') : ''}`)
+          break
+        } finally {
+          await context.close()
         }
-        const opening = await step('Enter')
-        const opened = await page.evaluate(reading)
-        const closing = await step('Escape')
-        const after = await page.evaluate(reading)
-        const reasons = [...opening.reasons.map(reason => 'open: ' + reason), ...closing.reasons.map(reason => 'close: ' + reason)]
-        if (!(opened.open && !opened.growing && opened.inBook)) reasons.push('Enter did not open the book with focus inside it')
-        if (!(!after.open && after.onFace && after.book === before.book)) reasons.push('Escape did not close the book and return focus to the same cover')
-        // Under an open book the week's rows leave the document, so the page is shorter and the
-        // browser clamps its scroll (400 reads 289 at 1279 px); closed, the page is back where it
-        // was. The book covers the page meanwhile, so only the return is checked.
-        if (after.scrollY !== y) reasons.push(`the page did not come back to where it was: ${y} to ${after.scrollY}`)
-        if (!(before.fits && opened.fits && after.fits)) reasons.push('the page scrolls sideways')
-        const row = {
-          theme, motion, window: [width, height], y, pass: !reasons.length, reasons, wall: before.wall, book: before.book,
-          open: { worstPair: opening.worstPair, overCap: opening.overCap, crossPair: opening.crossPair, covered: opening.covered, gate: opening.gate },
-          close: { worstPair: closing.worstPair, overCap: closing.overCap, crossPair: closing.crossPair, covered: closing.covered, gate: closing.gate },
-          scroll: [before.scrollY, opened.scrollY, after.scrollY],
-        }
-        results.push(row)
-        console.error(`${theme} motion ${motion} ${width}x${height} y${y}: ${row.pass ? 'pass' : 'FAIL'} · open ${pairText(opening)} · close ${pairText(closing)}${reasons.length ? ' · ' + reasons.join('; ') : ''}`)
-      } finally {
-        await context.close()
       }
     }
   } finally {
     await browser.close()
   }
-  const report = { when: new Date().toISOString(), origin, query, now: new Date(now).toISOString(), cases: results }
+  const report = {
+    when: new Date().toISOString(), origin, query, now: new Date(now).toISOString(),
+    captures: { watch: WATCH, cover: COVER, gap: Number(GAP.toFixed(1)), settle: SETTLE, attempts: ATTEMPTS }, cases: results,
+  }
   report.pass = results.length === CASES.length && results.every(row => row.pass)
   console.log(JSON.stringify(report, null, 2))
   console.error('overall ' + (report.pass ? 'PASS' : 'FAIL'))
