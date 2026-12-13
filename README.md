@@ -53,11 +53,10 @@ Germany, the three European club cups, and six one-off super cups. 1,318 fixture
 tables as of the sync of 11 December 2026, from ESPN's public scoreboard, through two *lenses*:
 **Poster**, big and loud, and **Ledger**, dense and fast.
 
-In the Poster each day's matches are a book. Since v0.7.0 the week hangs on a wall, on a desk
-and on a phone (a tablet and a short week keep the older Rack). A book opens as a lightbox, and
-Back closes it. The Drift sets how fast the smoke moves, and one control stops all motion.
-v0.6.2 taught the Rack a mouse and a keyboard and left no text on Fixtures or the Table under
-12 px.
+In the Poster each day's matches are a book. Since v0.7.0 the week hangs as books on a wall, on
+desktop screens and on phones (a tablet and a short week keep the older Rack). A book opens as a
+lightbox, and Back closes it. The Drift sets how fast the smoke moves, and one control stops the
+moving art.
 
 <p align="center">
   <img src="docs/screenshots/2026-12-12/phone-wall-390x844-dark.jpg" width="230" alt="The wall on a 390 px phone, dark theme, from the same snapshot: The Valley Doors for Saturday 12 December, 21 matches, the first at 8:00 AM ET, with Pause, The Drift and the week's markers under it.">
@@ -128,7 +127,7 @@ This is the part I'd read first if I weren't a football person.
 The words it uses, from *fixture* to *synthesis*, are in the [glossary](docs/GLOSSARY.md).
 
 **Nobody types the code.** Coding agents write it. One vendor builds a change and the other
-reviews it cold, the depth of that review follows the risk, and Beni rules and merges. As of
+reviews it cold, the depth of that review follows the risk, and I, Beni, rule and merge. As of
 12 December 2026 the repo has merged 452 pull requests: 279 from the scheduled data sync and
 173 features, fixes and docs. The root suite has 2,053 passing tests, the sync's and the
 tooling's included.
@@ -137,7 +136,7 @@ tooling's included.
 
 | Tier | Changes | Review and merge |
 |---|---|---|
-| 0 · Generated | Scheduled sync PRs as described above | The workflow posts the gate on its own commit and merges after `verify` passes. |
+| 0 · Generated | Scheduled sync PRs, as described in the fine print below | The workflow posts the gate on its own commit and merges after `verify` passes. |
 | 1 · Docs | Prose in `docs/` or this README, outside Tier 3 | One cold read by the other vendor, then Beni merges. The `tier` workflow posts the gate. A planned automated read will run only on branches in this repo. |
 | 2 · Code | App or tooling code, and anything no other tier covers | One report-only cold read by the other vendor. The builder fixes findings. The `tier` workflow posts the gate. |
 | 3 · Sensitive | Data honesty, sync, workflows, schema, clocks, the review gate, standing agent instructions, releases and numbering | The six-pass 360, with the merge on Beni's word. Beni posts the gate. |
@@ -382,7 +381,8 @@ author's typescript, and the league table is *The Register*. The titles and tagl
 
 **The horror is allowed to touch everything except the facts.** Every date, score and clock is
 live text that nothing burns, drips or glitches on. Amber still means "check this number". Every
-photograph is captioned ILLUSTRATIVE. The design week is in
+cover you can open and every plate is captioned ILLUSTRATIVE, and the foot of Fixtures says every
+photograph there is generated. The design week is in
 **[docs/design/](docs/design/README.md)**, and the gallery wall's boards and rulings are in
 [docs/design/6-gallery/](docs/design/6-gallery/README.md).
 
@@ -446,7 +446,7 @@ this repo's signature issue; there's a
 
 One subject line per release. The honours board:
 
-- **v0.7.0** *(Sat 12 Dec 2026)* — the gallery wall: the Poster's week hangs on a wall, on a desk and on a phone, and a book opens as a lightbox that Back closes.
+- **v0.7.0** *(Sat 12 Dec 2026)* — the gallery wall: the Poster's week hangs as books on a wall, on desktop screens and on phones, and a book opens as a lightbox that Back closes.
 - **v0.6.2** *(Wed 9 Dec 2026)* — the second edition's fix pack: the Rack loops, has its own Pause and answers a mouse and a keyboard, and no text on Fixtures or the Table is set under 12 px.
 - **v0.6.1** *(Sun 6 Dec 2026)* — every pass of a Tier 3 review ends its comment with a seat record, and a pinned elenchus reads the records back.
 
