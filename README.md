@@ -50,8 +50,8 @@ review each other's work. You don't need the football: a *fixture* is a schedule
 
 Fourteen competitions: the five big domestic leagues of Spain, England, Italy, France and
 Germany, the three European club cups, and six one-off super cups. 1,318 fixtures and six league
-tables as of the sync of 11 December 2026, from ESPN's public scoreboard, through two *lenses*:
-**Poster**, big and loud, and **Ledger**, dense and fast.
+tables as of the sync of 11 December 2026, from ESPN's public scoreboard and standings feeds,
+through two *lenses*: **Poster**, big and loud, and **Ledger**, dense and fast.
 
 In the Poster each day's matches are a book. Since v0.7.0 the week hangs as books on a wall, on
 desktop screens and on phones (a tablet and a short week keep the older Rack). A book opens as a
@@ -59,11 +59,11 @@ lightbox, and Back closes it. The Drift sets how fast the smoke moves, and one c
 moving art.
 
 <p align="center">
-  <img src="docs/screenshots/2026-12-12/phone-wall-390x844-dark.jpg" width="230" alt="The wall on a 390 px phone, dark theme, from the same snapshot: The Valley Doors for Saturday 12 December, 21 matches, the first at 8:00 AM ET, with Pause, The Drift and the week's markers under it.">
+  <img src="docs/screenshots/2026-12-12/phone-wall-390x844-dark.jpg" width="230" alt="The wall on a 390 px phone, dark theme, from the snapshot synced 11 December 2026, Brooklyn time: The Valley Doors for Saturday 12 December, 21 matches, the first at 8:00 AM ET, with Pause, The Drift and the week's markers under it.">
   &nbsp;
-  <img src="docs/screenshots/2026-12-12/phone-book-open-390x844-dark.jpg" width="230" alt="The same book open on the phone as a sheet over its photograph: Saturday's matches, each with the Brooklyn clock and the stadium's own, and Levante v Alavés marked NEXT.">
+  <img src="docs/screenshots/2026-12-12/phone-book-open-390x844-dark.jpg" width="230" alt="The same book open on the phone as a sheet over its photograph, from the snapshot synced 11 December 2026, Brooklyn time: Saturday's matches, each with the Brooklyn clock and the stadium's own, and Levante v Alavés marked NEXT.">
   &nbsp;
-  <img src="docs/screenshots/2026-12-12/ledger-390x844-light.jpg" width="230" alt="The Ledger lens on the phone, light theme, from the same snapshot: a Next up strip of four fixtures on both clocks, then the week of 7 to 13 December with Monday's three results.">
+  <img src="docs/screenshots/2026-12-12/ledger-390x844-light.jpg" width="230" alt="The Ledger lens on the phone, light theme, from the snapshot synced 11 December 2026, Brooklyn time: a Next up strip of four fixtures on both clocks, then the week of 7 to 13 December with Monday's three results.">
 </p>
 
 What the app refuses to do is the feature:
@@ -79,7 +79,7 @@ What the app refuses to do is the feature:
 - **The table says what it can't compare.** "2 clubs have a game in hand — sort by PPG."
 
 <p align="center">
-  <img src="docs/screenshots/2026-12-12/table-1000x800-light.jpg" width="720" alt="La Liga's table at 1000 px, light theme, from the same snapshot: The Register's cover, as of matchday 16 of 38, a note that 14 clubs have a game in hand, and each club's next fixture on both clocks.">
+  <img src="docs/screenshots/2026-12-12/table-1000x800-light.jpg" width="720" alt="La Liga's table at 1000 px, light theme, from the snapshot synced 11 December 2026, Brooklyn time: The Register's cover, as of matchday 16 of 38, a note that 14 clubs have a game in hand, and each club's next fixture on both clocks.">
 </p>
 
 The full argument is in **[docs/HONESTY.md](docs/HONESTY.md)**.
@@ -129,7 +129,7 @@ The words it uses, from *fixture* to *synthesis*, are in the [glossary](docs/GLO
 **Nobody types the code.** Coding agents write it. One vendor builds a change and the other
 reviews it cold, the depth of that review follows the risk, and I, Beni, rule and merge. As of
 12 December 2026 the repo has merged 452 pull requests: 279 from the scheduled data sync and
-173 features, fixes and docs. The root suite has 2,053 passing tests, the sync's and the
+173 features, fixes and docs. The root suite has 2,068 passing tests, the sync's and the
 tooling's included.
 
 **Four tiers, by risk.**
@@ -318,7 +318,7 @@ the wrong team. These were *provenance* bugs, not rendering bugs, and no model, 
 charming, can out-reason a fixture list that lies to it.
 
 So the fix got carved over the door: **fixture data is generated and diffed, never typed.** A
-script fetches, validates, snapshots and diffs; a human reads the diff.
+script fetches, validates, snapshots and diffs; every change is written down.
 
 ### Act II · the second confident lie
 
@@ -438,7 +438,7 @@ so it is a runbook rather than a quick start: [`web/README.md`](web/README.md) a
 [`studio/README.md`](studio/README.md).
 
 Lens, tab, week and filters all live in the URL (`?lens=ledger&tab=table` means what it says), so
-any view survives a reload and can be sent to someone. Found a fixture the app gets wrong? That's
+each survives a reload and can be sent to someone. Found a fixture the app gets wrong? That's
 this repo's signature issue; there's a
 [template](.github/ISSUE_TEMPLATE/wrong-fixture-data.md).
 
@@ -478,9 +478,9 @@ One subject line per release. The honours board:
 
 </details>
 
-Every proposal, design brief, build spec and review prompt behind those lines is indexed in
-[docs/README.md](docs/README.md). *Fergie Time*, the design system they're built against (yes,
-really), keeps its own files in the tunnel.
+Every archived proposal, design brief, build spec and review prompt behind those lines is
+indexed in [docs/README.md](docs/README.md). *Fergie Time*, the design system they're built
+against (yes, really), keeps its own files in the tunnel.
 
 ## ⚖️ License and the small print
 
