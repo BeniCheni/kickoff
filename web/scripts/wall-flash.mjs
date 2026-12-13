@@ -14,21 +14,33 @@
 // It steps the page's clock at 60 frames a second and pushes every captured frame of
 //   · the first hold, from first paint to the first crossing (the layer fading in, the
 //     rift's flicker, the smoke, the rim fire, the push-in and the title's throb), and
-//   · every crossing of the week, each with the frame before it and the 12 frames after it:
-//     the photograph's dissolve, and the crossing from the last book back to the first
+//   · every crossing of the week, each with the whole second of frames before it and the whole
+//     second after it: the photograph's dissolve, and the crossing from the last book back to
+//     the first
 // through web/scripts/flash-gate.mjs. The faces are the whole wall and each hung book.
+//
+// A crossing's gate starts from the last second of the hold before it (flash-history.mjs), the
+// first hold's last second included, and runs on for a second of the hold after it. The gate
+// counts flashes in any one second and caps any two frames a third of a second apart, so a
+// change late in a hold and another early in the crossing are judged together, as are one late
+// in the crossing and one early in the next hold. The runner fails if a crossing begins
+// before a full second of frames in a row has been captured.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import puppeteer from 'puppeteer-core'
 import { decodePng } from '../../scripts/decode-png.mjs'
 import { cropRgb, stepClock } from './decoration-evidence.mjs'
 import { flashGate } from './flash-gate.mjs'
+import { SECOND, lastSecond } from './flash-history.mjs'
 
 const origin = process.argv[2] ?? 'http://localhost:5174'
 const query = process.env.WALL_QUERY ?? '?date=2026-12-07&lens=poster'
 const [width, height] = (process.env.WALL_SIZE ?? '1440x900').split('x').map(Number)
 const chrome = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-const FIRST_HOLD = 4000, HOLD = 5000, SETTLE = 12
+const FIRST_HOLD = 4000, HOLD = 5000
+// A crossing's gate is shown a second of frames either side of it. The captures of a hold begin
+// a fifth of a second sooner than that second, so a crossing a few frames early still has it.
+const LEAD = SECOND + 12, TAIL = SECOND
 const synced = JSON.parse(readFileSync(new URL('../../src/data/meta.json', import.meta.url), 'utf8')).lastSyncAt
 const now = Date.parse(process.env.WALL_NOW ?? new Date(Date.parse(synced) + 3600e3).toISOString())
 assert.ok(Number.isFinite(now), 'WALL_NOW is an instant: ' + process.env.WALL_NOW)
@@ -122,6 +134,8 @@ try {
 
   // The first hold.
   const hold = flashGate(view.width, view.height, shapes)
+  // The last second of frames, kept for the gate of the crossing that follows them.
+  const led = lastSecond()
   let previous, layerAt
   let i = 0
   for (; i < frameOf(FIRST_HOLD) - 1; i++) {
@@ -129,42 +143,52 @@ try {
     checked = previous.box
     assert.ok(!previous.crossing, 'a crossing began inside the first hold, at frame ' + i)
     if (previous.layer) layerAt ??= i * 1000 / 60
-    hold.push(await capture())
+    const frame = await capture()
+    hold.push(frame)
+    led.push(frame)
   }
   assert.ok(layerAt !== undefined && layerAt <= 2000, 'the wall\'s layer is live within two seconds of load: ' + layerAt)
   const first = previous.date
   const results = []
   // Every crossing, the last book's back to the first included.
-  let gate, lead, from, mixes
-  // A hold is stepped without a capture until its last third of a second: the frame before a
-  // crossing is the only one of a hold that a crossing's gate needs.
-  // The first hold is nearly over when this loop starts, so its lead frame is due at once.
+  let gate, from, mixes
+  // A hold is stepped without a capture between the second after one crossing and the second
+  // before the next: those two seconds are what the crossings' gates need of it.
+  // The first hold is nearly over when this loop starts, and every frame of it so far was
+  // captured, so its captures simply go on.
   let rested = i - frameOf(HOLD)
   for (; i < 60 * (12 + markers * 10) && results.length < markers; i++) {
     const state = await step(i)
     checked = state.box
     assert.ok(!state.shake, 'something on the wall was displaced at frame ' + i + ' (G7-1)')
     if (!gate && !state.crossing) {
-      if (i - rested >= frameOf(HOLD) - 20) lead = await capture()
+      if (i - rested >= frameOf(HOLD) - LEAD) led.push(await capture())
+      else led.gap()
       previous = state
       continue
     }
     if (!gate) {
-      assert.ok(lead, 'a crossing began at frame ' + i + ' before its lead frame was captured')
-      gate = { flash: flashGate(view.width, view.height, shapes), start: i, tail: 0 }
+      assert.ok(led.whole, 'a crossing began at frame ' + i + ' with ' + led.length + ' frames captured in a row before it, not a full second')
+      gate = { flash: led.seed(flashGate(view.width, view.height, shapes)), start: i, tail: 0, led: led.length }
       from = previous.date; mixes = []
-      gate.flash.push(lead)
     }
-    if (state.crossing) mixes.push(state.mix)
+    if (state.crossing) {
+      assert.equal(gate.tail, 0, 'a crossing began again at frame ' + i + ', inside the second after the last one')
+      mixes.push(state.mix)
+    }
     gate.flash.push(await capture())
-    if (!state.crossing && ++gate.tail > SETTLE) {
+    if (!state.crossing && ++gate.tail >= TAIL) {
       const frames = i - gate.start - gate.tail + 1
       assert.ok(Math.abs(frames * 1000 / 60 - 1800) <= 2 * 1000 / 60 + .01, 'a crossing takes 1.8 s: ' + frames + ' frames')
       assert.ok(mixes.every((m, k) => !k || m >= mixes[k - 1]), 'the photograph\'s dissolve only ever goes forward')
       assert.ok(mixes.at(-1) > .98 && mixes[0] < .02, 'the dissolve runs the whole crossing: ' + mixes[0] + ' to ' + mixes.at(-1))
-      results.push({ from, to: state.date, startFrame: gate.start, frames, ...summary(gate.flash.result()) })
+      // `frames` is the crossing's own length, and `gated` every frame its gate saw: the second
+      // before it, the crossing, and the second after it.
+      const { frames: gated, ...verdict } = summary(gate.flash.result())
+      results.push({ from, to: state.date, startFrame: gate.start, frames, framesBefore: gate.led, framesAfter: gate.tail, gated, ...verdict })
       console.error(`crossing ${results.length}/${markers}: ${from} to ${state.date} · pass ${results.at(-1).pass} · worst face share ${results.at(-1).maxFaceShare}`)
-      gate = null; lead = undefined; rested = i - SETTLE
+      rested = i - gate.tail + 1
+      gate = null; led.gap()
     }
     previous = state
   }
