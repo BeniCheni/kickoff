@@ -303,3 +303,46 @@ it('a Step 0 style link that hangs the wall opens from the centre wall face and 
   expect(window.location.href).toBe(landed)
   expect(document.activeElement).toBe(face)
 })
+
+it('choosing the tab or the lens already showing leaves an open book its history entry', () => {
+  // #474 review, finding 14. The band stays in reach over an open book. Fixtures and Poster
+  // are already chosen there: pressing either used to write the same address with no state,
+  // so Escape closed the book without its Back and the browser's Back opened it again.
+  for (const [width, height] of [[390, 844], [1440, 900]] as const) {
+    undo.push(wideWindow(width, height))
+    undo.push(primeClock(new Date('2030-01-08T11:00:00.000Z')))
+    window.history.replaceState(null, '', URL)
+    const view = render(<App />)
+    const href = window.location.href
+    const face = view.container.querySelector<HTMLButtonElement>('[data-position="center"] .rack-face-hit')!
+    const date = face.closest('[data-date]')!.getAttribute('data-date')
+    const push = vi.spyOn(window.history, 'pushState')
+    const back = vi.spyOn(window.history, 'back')
+    undo.push(() => { push.mockRestore(); back.mockRestore() })
+    fireEvent.click(face)
+    expect(view.container.querySelector('.opened-book')).not.toBeNull()
+    const length = window.history.length
+    const fixtures = [...view.container.querySelectorAll<HTMLButtonElement>('.imprint-tabs button')].find(tab => tab.textContent === 'Fixtures')!
+    fireEvent.click(fixtures)
+    fireEvent.click(view.getByRole('radio', { name: 'Poster' }))
+    expect(view.container.querySelector('.opened-book')).not.toBeNull()
+    expect(push).toHaveBeenCalledTimes(1)
+    expect(window.history.length).toBe(length)
+    expect(window.location.href).toBe(href)
+    expect(window.history.state).toEqual({ kickoffBook: date })
+    // Escape still takes the book's entry with it.
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(view.container.querySelector('.opened-book')).toBeNull()
+    expect(back).toHaveBeenCalledTimes(1)
+    act(() => popTo(URL))
+    expect(view.container.querySelector('.opened-book')).toBeNull()
+    expect(window.location.href).toBe(href)
+    // Real navigation is kept: the Table is still one push away.
+    fireEvent.click([...view.container.querySelectorAll<HTMLButtonElement>('.imprint-tabs button')].find(tab => tab.textContent === 'Table')!)
+    expect(push).toHaveBeenCalledTimes(2)
+    expect(new URLSearchParams(window.location.search).get('tab')).toBe('table')
+    cleanup()
+    for (const step of undo.reverse()) step()
+    undo = []
+  }
+})

@@ -48,6 +48,10 @@ export function useUrlState<T>(
       else params.set(key, encoded)
       const qs = params.toString()
       const url = window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash
+      // A write that leaves the address byte for byte as it is, is not navigation: choosing
+      // the tab or the lens already showing. It adds no entry and keeps the entry's state,
+      // which is where an open book is recorded (FixturesPage).
+      if (url === window.location.pathname + window.location.search + window.location.hash) return
       if (history === 'push') window.history.pushState(null, '', url)
       else window.history.replaceState(null, '', url)
     },

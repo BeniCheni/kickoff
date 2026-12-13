@@ -100,6 +100,27 @@ describe('useUrlState — the popstate handler (affordance 2)', () => {
     expect(window.location.search).toBe('?view=month')
     expect(window.history.length).toBe(before + 2)
   })
+
+  it('a set() that leaves the address as it is adds no entry and keeps the entry’s state', () => {
+    // #474 review, finding 14: choosing the tab already showing pushed the same address with
+    // no state, which is where an open book is recorded.
+    window.history.replaceState({ kickoffBook: '2030-01-08' }, '', '/?date=2030-01-07#shelf')
+    const before = window.history.length
+    const pushed = renderHook(() => useUrlState<Tab>('tab', 'fixtures', encodeTab, decodeTab, 'push'))
+    act(() => pushed.result.current[1]('fixtures'))
+    expect(window.history.length).toBe(before)
+    expect(window.location.href.endsWith('/?date=2030-01-07#shelf')).toBe(true)
+    expect(window.history.state).toEqual({ kickoffBook: '2030-01-08' })
+    const replaced = renderHook(() => useUrlState<string>('view', 'week', (v) => (v === 'week' ? null : v), (s) => s))
+    act(() => replaced.result.current[1]('week'))
+    expect(window.history.state).toEqual({ kickoffBook: '2030-01-08' })
+    // A real change still lands, as navigation or as a replace, and starts a plain entry.
+    act(() => pushed.result.current[1]('table'))
+    expect(window.history.length).toBe(before + 1)
+    expect(window.location.search).toBe('?date=2030-01-07&tab=table')
+    expect(window.history.state).toBeNull()
+    expect(pushed.result.current[0]).toBe('table')
+  })
 })
 
 describe('App normalizes once on load', () => {
