@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { flashGate } from '../scripts/flash-gate.mjs'
 import { SECOND, lastSecond } from '../scripts/flash-history.mjs'
+
+// The gate compares every pair of frames in a third of a second, so the first case here takes about
+// three seconds on an Apple Silicon Mac and about twice that on a CI runner; vitest's default is five.
+vi.setConfig({ testTimeout: 30_000 })
 
 // The frames a gate at a boundary starts from (Pass 1, finding 3). On a black 341 x 256 field
 // the top 96 rows turn white four frames before a crossing and the next 96 rows four frames

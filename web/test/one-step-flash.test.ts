@@ -1,5 +1,9 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { COVER, GAP, SETTLE, judge, pairText } from '../scripts/wall-swap-flash.mjs'
+
+// The gate compares every pair of captures in a third of a second, so a case here takes one to six
+// seconds on an Apple Silicon Mac and about twice that on a CI runner; vitest's default is five.
+vi.setConfig({ testTimeout: 30_000 })
 
 // The verdict on one step a reader causes (a resize across 1280 px, a book opening or closing),
 // on made-up captures taken back to back: `lead` of them before the step, one every 50 ms, and
@@ -129,4 +133,4 @@ it('rejects captures too far apart to see four flashes in a second (Pass 1, find
   // The bound is the spacing of the slowest rhythm the area test fails: eight changes in a second.
   expect(GAP).toBeCloseTo(1000 / 7, 6)
   expect(judge(captures(12, step(white), { every: 140 }), width, height, 'the Enter key').pass).toBe(true)
-}, 20_000)
+})
