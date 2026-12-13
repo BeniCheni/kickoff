@@ -306,13 +306,15 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister, ve
     if (reading || !opener) return
     // Follow an unpinned rollover before restoring focus: the old shelf will unmount.
     if (prevToday.current !== today && !new URLSearchParams(location.search).has('date')) return
-    // The control that opened the book takes focus as it always has. Without it (a book
-    // opened from its history entry, or a layout that changed while it was open) the book's
-    // cover or spine takes it, and the page is not moved until its scroll has settled.
+    // The control that opened the book takes focus as it always has, and that is the end of
+    // it: the reader pressed it where it stood, and the page comes back to where it was.
+    // Without it (a book opened from its history entry, or a layout that changed while it was
+    // open) the book's cover or spine takes focus, and the page is not moved until its scroll
+    // has settled.
     for (const target of returnTargets(opener)) {
       target.focus({ preventScroll: target !== opener.source })
       if (document.activeElement !== target) continue
-      landed.current = { opener, target }
+      if (target !== opener.source) landed.current = { opener, target }
       break
     }
     returnFocus.current = null

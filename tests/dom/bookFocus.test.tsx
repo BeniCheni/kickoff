@@ -157,3 +157,27 @@ it('leaves a reader who moved focus on before the page settled, and an opener th
   paint()
   expect(document.activeElement).toBe(at.spine(tuesday))
 })
+
+it.each([390, 1440])('leaves the page where it was at %i px when a book closes onto the cover that opened it, shown or not', width => {
+  // A keyboard reader scrolls until the centred cover is under the band, then presses Enter on
+  // it. Closing the book gives focus back to that cover and moves nothing: the page comes back
+  // to where it was, and it is not scrolled to bring the cover out (book-open-flash.mjs).
+  const at = page(width)
+  const paint = holdFrames()
+  boxes(() => false)
+  const scrolling = vi.fn()
+  Element.prototype.scrollIntoView = scrolling
+  undo.push(() => { delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView })
+  const cover = at.centre()
+  cover.focus()
+  fireEvent.click(cover)
+  expect(at.opened()).not.toBeNull()
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+  expect(at.opened()).toBeNull()
+  expect(document.activeElement).toBe(cover)
+  paint()
+  act(() => popTo(URL))
+  paint()
+  expect(document.activeElement).toBe(cover)
+  expect(scrolling).not.toHaveBeenCalled()
+})
