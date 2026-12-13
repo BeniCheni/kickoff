@@ -355,3 +355,50 @@ it('an arrow key in The Drift moves the setting and leaves the book where it is'
     window.localStorage.clear()
   }
 })
+
+it('hands focus on the band\'s Drift setting on when the desk wall narrows, and leaves a reader who had left it', () => {
+  // #474 review, finding 16: the band's Drift is there only over the desk wall, so 1280 to
+  // 1279, 1440 to 1279 and 1440 to 390 took a focused setting away and focus fell to the page.
+  const bandSetting = (band: HTMLElement) => band.querySelector<HTMLButtonElement>('.the-drift button[tabindex="0"]')!
+  for (const from of [1280, 1440]) {
+    // To the Rack, which has no Drift: Pause takes it, the next control after it in the page.
+    const { view, band } = phone(from, URL, 'poster', 'on')
+    act(() => bandSetting(band).focus())
+    expect(document.activeElement).toBe(bandSetting(band))
+    resizeTo(1279)
+    expect(band.querySelector('.the-drift')).toBeNull()
+    expect(view.container.querySelector('.gallery-wall')).toBeNull()
+    expect(document.activeElement).toBe(view.container.querySelector('.rack-controls .rack-stop'))
+    cleanup()
+  }
+  // Where Pause cannot be pressed, the resting marker.
+  const still = phone(1280)
+  expect(still.view.container.querySelector<HTMLButtonElement>('.rack-controls .rack-stop')!.disabled).toBe(true)
+  act(() => bandSetting(still.band).focus())
+  resizeTo(1279)
+  expect(document.activeElement).toBe(still.view.container.querySelector('.rack-controls .rack-marker[aria-current]'))
+  cleanup()
+  // To the phone's wall, which has a Drift of its own: the same setting there.
+  document.documentElement.dataset.drift = 'rush'
+  const narrow = phone(1440)
+  expect(bandSetting(narrow.band).getAttribute('aria-label')).toBe('Rush: fast')
+  act(() => bandSetting(narrow.band).focus())
+  resizeTo(390)
+  expect(narrow.band.querySelector('.the-drift')).toBeNull()
+  const compact = narrow.view.container.querySelector<HTMLButtonElement>('.rack-controls .the-drift button[tabindex="0"]')!
+  expect(compact.getAttribute('aria-label')).toBe('Rush: fast')
+  expect(document.activeElement).toBe(compact)
+  cleanup()
+  delete document.documentElement.dataset.drift
+  // A reader who took focus off the setting first is left alone, and so is one elsewhere.
+  const left = phone(1440, URL, 'poster', 'on')
+  act(() => bandSetting(left.band).focus())
+  act(() => bandSetting(left.band).blur())
+  resizeTo(1279)
+  expect(document.activeElement).toBe(document.body)
+  resizeTo(1440)
+  const tools = left.band.querySelector<HTMLButtonElement>('.imprint-tools button')!
+  act(() => tools.focus())
+  resizeTo(390)
+  expect(document.activeElement).toBe(tools)
+})

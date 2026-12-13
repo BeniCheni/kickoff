@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { posterDecoration } from '../lib/decorationFrames'
 import { DRIFTS, driftStill, driftStorageKey, parseDrift, readBootDrift, smokeState, writeStoredDrift, type Drift } from '../lib/drift'
 import type { Motion } from '../lib/motion'
@@ -18,6 +18,35 @@ function watchSmoke(notify: () => void) {
   const observer = new MutationObserver(notify)
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-smoke'] })
   return () => observer.disconnect()
+}
+
+/**
+ * The Drift's place on the page: `within` is the selector of the copy seated here, the band's
+ * or the phone controls'. As it leaves, it notes in `tookFocus` whether the reader's focus was on
+ * one of its settings at that moment. React runs this cleanup before it takes the settings out
+ * of the page, so the focused element is still the reader's own. Nothing later can tell: focus
+ * is on the page by then, and Chrome reports a focused control's removal with the same
+ * `focusout` as an explicit `blur()`, while another browser may report nothing.
+ */
+export function DriftSeat({ tookFocus, within, children }: { tookFocus: RefObject<boolean>; within: string; children: ReactNode }) {
+  useLayoutEffect(() => () => { tookFocus.current = !!document.activeElement?.closest(within) }, [tookFocus, within])
+  return children
+}
+
+/** Where focus goes when The Drift leaves and none takes its place: Pause, or, where Pause
+ *  cannot be pressed, the resting marker. The nearest live control, in the Rack's controls. */
+export const RACK_HEIRS = ['.rack-stop', '.rack-marker[aria-current]', '.rack-marker'].map(control => `.rack-controls ${control}:not(:disabled)`)
+
+/**
+ * Focus for a reader whose Drift setting has just left the page: the first of `controls` that
+ * is there to take it, without moving the page unless that control would be wholly hidden.
+ */
+export function handDriftFocus(controls: readonly string[], root: ParentNode = document) {
+  const control = controls.map(selector => root.querySelector<HTMLButtonElement>(selector)).find(Boolean)
+  if (!control) return
+  control.focus({ preventScroll: true })
+  const box = control.getBoundingClientRect()
+  if (box.height && (box.bottom <= 0 || box.top >= window.innerHeight)) control.scrollIntoView({ block: 'nearest' })
 }
 
 /**

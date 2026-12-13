@@ -21,7 +21,7 @@ import { posterDecoration } from '../lib/decorationFrames'
 import { FilterBar } from './FilterBar'
 import { WeekView } from './WeekView'
 import { NextLine } from './NextLine'
-import { TheDrift } from './TheDrift'
+import { DriftSeat, handDriftFocus, RACK_HEIRS, TheDrift } from './TheDrift'
 import { ProvenanceLine } from './ProvenanceLine'
 import { markSmokeOff } from '../lib/drift'
 import { useWallWindow } from '../lib/useWallWindow'
@@ -219,6 +219,19 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister, ve
   // Under 600 px the wall is the phone's (G5): its band is four plates with no next-kickoff
   // line (G5-3), and The Drift and the ProvenanceLine sit in the controls under the wall.
   const desk = hung?.size === 'desk'
+  // The band's Drift is there only over the desk wall. Narrowing the window takes it away:
+  // to the Rack under 1280 px, or to the phone's wall under 600, where The Drift sits beside
+  // Pause. A reader whose focus was on one of its settings keeps it on the same setting there,
+  // or on Pause where there is no Drift (the resting marker where Pause cannot be pressed).
+  // Anyone who had left it by then is not moved (`DriftSeat`).
+  const bandDrift = !!band && desk
+  const bandDriftTookFocus = useRef(false)
+  useLayoutEffect(() => {
+    const took = bandDriftTookFocus.current
+    bandDriftTookFocus.current = false
+    const lost = !document.activeElement || document.activeElement === document.body
+    if (took && lost) handDriftFocus(['.rack-controls .the-drift [role="radio"][tabindex="0"]', ...RACK_HEIRS])
+  }, [bandDrift])
   const book = books.find(item => item.date === reading?.date)
   const opened = book && !reading?.opening ? book : undefined
   useEffect(() => {
@@ -324,7 +337,8 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister, ve
       {posterDecoration && lens === 'poster' && motion === 'on' && <PosterDecoration />}
       {band && desk && createPortal(<NextLine today={today} now={nowUtcIso} active={active} />, band)}
       {/* After the band's own controls in the document, so Tab reaches it next (G8). */}
-      {band && desk && createPortal(<TheDrift motion={motion ?? 'off'} />, band)}
+      {band && desk && createPortal(<DriftSeat tookFocus={bandDriftTookFocus} within=".imprint-band .the-drift">
+        <TheDrift motion={motion ?? 'off'} /></DriftSeat>, band)}
       {/* The hero is the one lens axis that changes the tree: Ledger's Next-up strip,
           and the Poster's anchored week of books. */}
       {quiet ? <QuietWeek start={weekStart} today={today} active={active} now={nowUtcIso}

@@ -14,6 +14,7 @@ import { holdRack, releaseRack, useRackHeld } from '../lib/rackPause'
 import { BookCover } from './BookCover'
 import { Glyph } from './glyphs'
 import { Photograph } from './Photograph'
+import { DriftSeat, handDriftFocus, RACK_HEIRS } from './TheDrift'
 import { WallPlacard } from './WallPlacard'
 import { getWallBook, getWallPhotograph, type PhotographFiles } from '../lib/photographs'
 import { useWallWindow } from '../lib/useWallWindow'
@@ -78,18 +79,6 @@ function useTaglineGivesWay(root: RefObject<HTMLDivElement | null>, centre: stri
     if (title) watch?.observe(title)
     return () => watch?.disconnect()
   }, [root, centre])
-}
-
-/**
- * The Drift's place in the phone's controls. As it leaves, it notes in `tookFocus` whether
- * the reader's focus was on one of its settings at that moment. React runs this cleanup before it
- * takes the settings out of the page, so the focused element is still the reader's own. Nothing
- * later can tell: focus is on the page by then, and Chrome reports a focused control's removal
- * with the same `focusout` as an explicit `blur()`, while another browser may report nothing.
- */
-function DriftSeat({ tookFocus, children }: { tookFocus: RefObject<boolean>; children: ReactNode }) {
-  useLayoutEffect(() => () => { tookFocus.current = !!document.activeElement?.closest('.rack-controls .the-drift') }, [tookFocus])
-  return children
 }
 
 type Files = PhotographFiles | undefined
@@ -409,12 +398,7 @@ export function PosterRack({
     driftTookFocus.current = false
     const lost = !document.activeElement || document.activeElement === document.body
     if (!took || !lost) return
-    const control = ['.rack-stop', '.rack-marker[aria-current]', '.rack-marker']
-      .map(selector => root.current?.querySelector<HTMLButtonElement>(`.rack-controls ${selector}:not(:disabled)`)).find(Boolean)
-    if (!control) return
-    control.focus({ preventScroll: true })
-    const box = control.getBoundingClientRect()
-    if (box.height && (box.bottom <= 0 || box.top >= window.innerHeight)) control.scrollIntoView({ block: 'nearest' })
+    if (root.current) handDriftFocus(RACK_HEIRS, root.current)
   }, [phone])
   const names = slides.map((book, i) => book
     ? `${COVER_LIBRARY[book.closed ? 'closed' : book.slot][0]}, ${bookCalendar(book.date).longDate}, ${i + 1} of ${slides.length}`
@@ -457,7 +441,7 @@ export function PosterRack({
           <span className="motion-when-off"><Glyph name="play" />Start motion</span>
         </span>
       </button>
-      {phone && <DriftSeat tookFocus={driftTookFocus}>{drift}</DriftSeat>}
+      {phone && <DriftSeat tookFocus={driftTookFocus} within=".rack-controls .the-drift">{drift}</DriftSeat>}
       {/* Previous and next, for a mouse: shown where a fine pointer can hover. */}
       {count > 1 && <button type="button" className="rack-step" data-step="previous" disabled={locked}
         aria-label={'Previous book, ' + names[(index - 1 + count) % count]} onClick={() => step(-1)}>
