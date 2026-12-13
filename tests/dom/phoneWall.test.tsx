@@ -323,3 +323,35 @@ it('under 360 px trades the lens switch and the tools between the band\'s rows, 
   // Nothing else is scoped under 360 px.
   expect(css.match(/@media \(max-width: 35\d(\.\d+)?px\)/g)).toEqual(['@media (max-width: 359.98px)'])
 })
+
+it('an arrow key in The Drift moves the setting and leaves the book where it is', async () => {
+  // #474 review, finding 15: on a phone The Drift sits inside the Rack, whose own arrow keys
+  // step a book. Right on Roll chose Rush and turned Saturday to Sunday as well; with the
+  // smoke still, the setting stayed and the book still turned.
+  for (const motion of ['on', 'off'] as const) {
+    const { view, hung } = phone(390, URL, 'poster', motion)
+    if (motion === 'on') await act(async () => { document.documentElement.dataset.smoke = 'live' })
+    const centre = hung('center')!.dataset.date
+    const setting = () => view.container.querySelector<HTMLButtonElement>('.rack-controls .the-drift button[tabindex="0"]')!
+    expect(setting().getAttribute('aria-label')).toBe('Roll: normal')
+    act(() => setting().focus())
+    for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowLeft']) {
+      fireEvent.keyDown(document.activeElement!, { key })
+      expect(hung('center')!.dataset.date).toBe(centre)
+    }
+    // The setting moved where the smoke can take a choice (Roll, Rush, Roll, Creep), and stayed otherwise.
+    expect(setting().getAttribute('aria-label')).toBe(motion === 'on' ? 'Creep: slow' : 'Roll: normal')
+    expect(view.container.querySelector('.the-drift')!.contains(document.activeElement)).toBe(true)
+    // The Rack's own arrows are untouched: from the cover, Right still steps one book.
+    const face = hung('center')!.querySelector<HTMLButtonElement>('.rack-face-hit')!
+    act(() => face.focus())
+    fireEvent.keyDown(face, { key: 'ArrowRight' })
+    expect(hung('center')!.dataset.date).not.toBe(centre)
+    cleanup()
+    for (const step of undo.reverse()) step()
+    undo = []
+    delete document.documentElement.dataset.drift
+    delete document.documentElement.dataset.smoke
+    window.localStorage.clear()
+  }
+})

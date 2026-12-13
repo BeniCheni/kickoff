@@ -430,6 +430,10 @@ export function PosterRack({
       // ← and → step one book while focus is inside the Rack. Modified keys are the browser's.
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      // An arrow a control inside the Rack has taken is that control's: on a phone The Drift
+      // sits in these controls, and its radio group moves with the arrows whether or not the
+      // smoke can take a choice just now.
+      if (event.defaultPrevented || (event.target as Element).closest('[role="radiogroup"]')) return
       event.preventDefault()
       focusCentre.current = !locked && count > 1 &&
         (event.target as Element).matches('[data-position="center"] > .rack-face-hit')
