@@ -2362,7 +2362,7 @@ export async function provePhotographFallback(browser, origins, anchor, quietDat
           pictures: document.querySelectorAll('.photograph-picture').length,
           captions: document.querySelectorAll('.photograph-caption').length,
           artHidden: document.querySelector('.quiet-art, .register-cover-art')?.getAttribute('aria-hidden'),
-          disclosure: /generated photographs?|photograph is generated/i.test(document.querySelector('.page-foot')?.textContent ?? ''),
+          disclosure: /generated photographs?|photograph\b[^.]*\bis generated/i.test(document.querySelector('.page-foot')?.textContent ?? ''),
           overflow: document.documentElement.scrollWidth !== innerWidth,
         }))
         rows.push({ app, mode, view, requests, ...state })
@@ -2438,7 +2438,7 @@ export async function capturePhotographs(browser, origins, out, window, result, 
         const state = await inspect(page)
         assertCell(state, errors, { id, lens: 'poster', theme, tab: 'fixtures' })
         assert.match(state.text, /Beyond the Snapshot/i, id)
-        assert.doesNotMatch(state.text, /generated photographs?|photograph is generated/i, id)
+        assert.doesNotMatch(state.text, /generated photographs?|photograph\b[^.]*\bis generated/i, id)
         assert.equal(await page.$('.photograph-picture, .photograph-caption'), null, id)
         await shoot(page, path.join(out, id + '.png'), width)
         result.push(cellReceipt(id, state, errors))

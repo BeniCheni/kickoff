@@ -132,6 +132,10 @@ The gallery wall: on a desktop and on a phone the Poster's week now hangs as boo
   do the back line and Escape, from the moment the book starts to open. Forward, or a
   reload, opens it again. The address is unchanged by opening and closing, so a shared
   `?only=` and `&date=` link is the same link.
+- **The foot of Fixtures says every photograph on the page is generated.** It read "The
+  cover and plates are generated photographs", which left out the wall's own photograph, the
+  largest on the page and one that carries no caption. It now reads "Every photograph on
+  this page is generated." The quiet week's sentence and the Table's are unchanged.
 - **The band lies over the wall.** From 1280 px, while the wall is on screen, the band is
   a set of plates over the photograph instead of a solid strip. Once the page scrolls past the
   wall it settles onto its own ground.
