@@ -2041,8 +2041,11 @@ body:has(.poster-rack) { container-type: inline-size; }
  * book's landscape fills the window and the plaque sits on the cover scrim, 560 px wide,
  * 40 px from the right edge and 10 px under the band (840, 164 at 1440). It grows with the
  * day to 20 px above the window's foot; a longer day scrolls inside it and the heading
- * holds. Under 840 px it is a sheet below the band: a grab bar, the photograph as a strip
- * 128 px tall, and the same parts in one scrolling column, the back line pinned to its head.
+ * holds. Where the window is too short for the heading and two rows under it, the list keeps
+ * 160 px and the whole plaque scrolls, back line and all: a day of three matches or more
+ * is never left with no row to read. Under 840 px it is a sheet below the band: a grab bar,
+ * the photograph as a strip 128 px tall, and the same parts in one scrolling column, the
+ * back line pinned to its head.
  */
 html[data-book-open] { overflow: hidden; }
 .opened-book { position: fixed; inset: var(--band-height) 0 0; z-index: 15; overflow-y: auto; overscroll-behavior: contain;
@@ -2086,6 +2089,7 @@ html[data-book-open] { overflow: hidden; }
   .opened-photograph .photograph-caption { inset: auto auto 22px 24px; }
   .book-plaque, .book-landing { inset: calc(var(--band-height) + 10px) 40px auto auto; width: 560px; }
   .book-plaque { position: absolute; box-sizing: border-box; min-height: 0; max-height: calc(100% - var(--band-height) - 30px); padding-top: 8px;
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgb(242 235 221 / .5) transparent;
     background: var(--fb-scrim); box-shadow: 0 0 0 1px rgb(242 235 221 / .22); }
   .book-back { position: static; padding: 0 24px; background: none; }
   .plaque-head { padding: 0 24px; }
@@ -2093,8 +2097,11 @@ html[data-book-open] { overflow: hidden; }
   .book-plaque .book-date { font-size: 14px; }
   .book-plaque .book-tagline { margin-top: 8px; font-size: 16px; }
   .this-volume h2 { font-size: 28px; }
-  .plaque-scroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 24px;
+  /* The list gives way to the heading only as far as two rows. A shorter day is never cut,
+     and the plaque above takes whatever scrolling is left, so the list hands it on. */
+  .plaque-scroll { flex: 0 0 auto; min-height: 0; overflow-y: auto; padding: 0 24px;
     scrollbar-width: thin; scrollbar-color: rgb(242 235 221 / .5) transparent; }
+  .plaque-scroll:has([data-fixture-id] ~ [data-fixture-id] ~ [data-fixture-id]) { flex-shrink: 1; min-height: 160px; }
   .book-plaque .book-imprint { padding: 7px 24px; }
 }
 /* An open book has the wall's band over its photograph, wherever the page was scrolled to. */
