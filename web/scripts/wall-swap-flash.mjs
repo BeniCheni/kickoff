@@ -32,16 +32,18 @@
 //     flash-gate.mjs's area test with that field as the one face;
 //   · if the captures do not cover a full second before the width change and a full second
 //     after it, so a flash rate over the area test's could have run with too few pairs counted;
-//   · if two captures in a row are more than a seventh of a second apart (`GAP`). The slowest
-//     rhythm the area test fails is a change every seventh of a second, four pairs in a second;
-//     captures further apart than that can step over a change, so what they saw decides
-//     nothing. The case is run again, up to five times in all, and fails if it is still too
-//     sparse;
+//   · if the estimated midpoints of two captures in a row are more than a seventh of a second
+//     apart (`GAP`). The slowest rhythm the area test fails is a change every seventh of a
+//     second, four pairs in a second; captures further apart than that can step over a change,
+//     so what they saw decides nothing. The case is run again, up to five times in all, and
+//     fails if it is still too sparse;
 //   · if no two captures either side of the width change were taken within a third of a
 //     second, so the swap's own pair went unseen;
-//   · if a pair over the cap lies wholly before the width change, or wholly after the step has
-//     settled (`SETTLE` after the runner made the change): nothing the reader did caused it,
-//     so it is motion running by itself, which keeps the cap;
+//   · if a pair over the cap lies wholly before the width change, or wholly after the step's
+//     own change has ended: nothing the reader did caused it, so it is motion running by
+//     itself, which keeps the cap. The end is read from the page, as set out below, and is
+//     never later than `SETTLE` after the runner made the change;
+//   · if the page does not report that end within two seconds of the captures;
 //   · if the page did not end where the swap's rule puts it (`expectedScroll`): a case that
 //     starts at the top of the page ends there, and every way of moving the page that is listed
 //     below is logged, not `scrollBy` alone, so a move by one of them that the rule did not
@@ -52,13 +54,43 @@
 // without a browser, and book-open-flash.mjs judges a book's opening and closing by the same
 // rule.
 //
-// What a pass proves, and what it does not. The captures are samples, not every frame the
-// browser drew: one every 50 ms or so of a still page, and every 100 to 150 ms of the desk wall
-// with its motion on, on the Mac this was written on. A pass says that no state
-// the page held for a seventh of a second or longer went unseen in the watched seconds, and
-// that what was seen passes the area test. A flicker faster than the captures can fall between
-// them; automatic motion, which is where such a flicker would come from, is stepped frame by
-// frame by wall-flash.mjs instead.
+// Where a step ends (#474 review, finding 31). A step is the reader's from the moment the
+// runner makes it until its own change has been drawn, and no longer: a second repaint 300 ms
+// after a key is not the key's. The page says when the step ended. `watchEnd` is put into it
+// just before the step and looks once every animation frame. The step has ended at the second
+// frame in a row that finds the end state standing exactly as it first stood, with every
+// picture the step brought in decoded; a frame that holds that state has been drawn by then.
+//   · A resize ends with its new layout: the window at its new width, the wall or the Rack in
+//     the tree as that width has it, focus on the same book's face there, and the page's own
+//     scroll, which the swap's rule makes in the frame after the swap, done.
+//   · A book's opening ends when the book is open: the cover's 220 ms growth, where motion is
+//     on, is over and out of the tree, the plaque is in it with focus inside, and the book's
+//     photograph is decoded.
+//   · A book's closing has no animation of its own: the book leaves the tree in one commit.
+//     It ends when the book is out of the tree, the Back the page asked for has arrived (the
+//     history entry names no book), focus is back on a cover, and the page's scroll, which
+//     the browser puts back with that entry, is where it was before the book opened.
+// The watcher reads the page's `performance.now()`, and the captures are timed by this
+// process's. `clockShift` puts the two on one scale: it asks the page for its clock five times
+// and keeps the quickest answer. The page read its clock after that question was sent, so the
+// send time bounds the difference from below, and the end is placed no later than it was. The
+// end counts only where it comes before `SETTLE` (400 ms) after the step: `judge` takes the
+// earlier of the two, so the boundary can move toward the step and never away from it. With
+// no end reported, the step ends where it was made, and no pair after it is excused.
+//
+// What a pass proves, and what it does not (#474 review, finding 28). The captures are
+// samples, not every frame the browser drew: one every 50 ms or so of a still page, and every
+// 100 to 150 ms of the desk wall with its motion on, on the Mac this was written on. The
+// browser does not say when it took a capture, only that it was between the request and the
+// answer, so `judge` places each at the midpoint of the two. `GAP` therefore bounds the
+// spacing of those estimated midpoints, and not the time between the moments of capture: two
+// captures whose midpoints are 130 ms apart may have been taken 200 ms apart, and a state the
+// page held for 150 ms between them is in neither (web/test/one-step-flash.test.ts keeps that
+// trace, which passes). A pass says that the frames that were sampled pass the area test, and
+// that their estimated midpoints were never further apart than `GAP`. It does not say that no
+// state went unseen. A flicker faster than the captures can fall between them; automatic
+// motion, which is where such a flicker would come from, is stepped frame by frame by
+// wall-flash.mjs instead.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
@@ -77,9 +109,13 @@ export const BEFORE = 4, AFTER = 16, WATCH = 1200, COVER = 1000
 /** The furthest apart two captures in a row may be: the spacing of the slowest rhythm the area
  *  test fails, eight changes (four pairs) in one second. */
 export const GAP = 1000 / 7
-/** How long a step may take to settle: the book's 220 ms opening, and the page's own commit,
- *  focus and scroll after it. A pair that begins later than this after the step is not the step's. */
+/** The longest a step may take to end: the book's 220 ms opening, and the page's own commit,
+ *  focus and scroll after it. A pair that begins later than this after the step is not the
+ *  step's, whatever the page reports; where the page reports an earlier end, that is the
+ *  boundary. This figure does not grow. */
 export const SETTLE = 400
+/** How long the runner waits for the page to report a step's end once the captures are in. */
+export const REPORT = 2000
 /** How many times a case is run while its captures alone fall short. A case with any other
  *  reason to fail is not run again. */
 export const ATTEMPTS = 5
@@ -92,13 +128,19 @@ const lin = Float64Array.from({ length: 256 }, (_, v) => v <= 10.31475 ? v / 329
  * rgb }`: when the capture began and ended (ms), which side of the step it was taken on (the
  * window's width, for a resize), and the RGB of the field. `step` names the step in a reason.
  * `acted` is when the runner had made the step, on the captures' clock; without it, the start
- * of the first capture after the step stands in.
+ * of the first capture after the step stands in. `ended` is when the page reported the step's
+ * own change over, on the same clock (`watchEnd`, `clockShift`). The step is the reader's
+ * until then or until `SETTLE` after it was made, whichever comes first. With no `ended` the
+ * step is over as soon as it is made: only a pair across it is the reader's. `stepEnd` says
+ * where the boundary fell, in ms after the step, and what set it: the page's report, the
+ * limit, or the step itself. A capture's time is the midpoint of its request and its answer,
+ * an estimate.
  *
  * `inconclusive` says the captures themselves fell short (too few, too far apart, or none
  * across the step), and `short` holds those reasons: the verdict fails, and says nothing about
  * the page.
  */
-export function judge(frames, width, height, step = 'the width change', acted) {
+export function judge(frames, width, height, step = 'the width change', acted, ended) {
   const at = frame => (frame.start + frame.end) / 2
   const light = frames.map(({ rgb }) => {
     const out = new Float32Array(width * height)
@@ -110,9 +152,13 @@ export function judge(frames, width, height, step = 'the width change', acted) {
   // the reader did anything.
   const first = frames.findIndex(frame => frame.side !== frames[0].side)
   const stepAt = first < 0 ? frames.length : first
-  // The step is the reader's from the moment it is made until it has settled. A capture that
-  // began after that shows the page left to itself again.
-  const settled = (acted ?? (first < 0 ? Infinity : frames[first].start)) + SETTLE
+  // The step is the reader's from the moment it is made until its own change has ended, as
+  // the page reported it, and never for longer than SETTLE. A capture that began after that
+  // shows the page left to itself again.
+  const made = acted ?? (first < 0 ? Infinity : frames[first].start)
+  const reported = typeof ended === 'number' && !Number.isNaN(ended)
+  const settled = reported ? Math.min(made + SETTLE, Math.max(made, ended)) : made
+  const from = !reported ? 'step' : ended < made + SETTLE ? 'page' : 'limit'
   let worst = { i: -1, j: -1, gap: 0, share: 0, beforeStep: false, afterStep: false }, cross = null, ahead = null, late = null
   for (let i = 0; i < frames.length; i++) for (let j = i + 1; j < frames.length; j++) {
     // Two captures may have been this close: the later one began before the earlier one ended
@@ -144,7 +190,7 @@ export function judge(frames, width, height, step = 'the width change', acted) {
   // Captures too far apart can step over a change, so a count made from them decides nothing.
   let maxGap = 0, widest = 0
   for (let k = 1; k < frames.length; k++) if (at(frames[k]) - at(frames[k - 1]) > maxGap) { maxGap = at(frames[k]) - at(frames[k - 1]); widest = k }
-  if (maxGap > GAP) short.push(`captures ${widest} and ${widest + 1} are ${Math.round(maxGap)} ms apart, over ${Math.round(GAP)} ms: a change held for less could fall between them`)
+  if (maxGap > GAP) short.push(`the midpoints of captures ${widest} and ${widest + 1} are ${Math.round(maxGap)} ms apart, over ${Math.round(GAP)} ms: a change held for less could fall between them`)
   reasons.push(...short)
   const gate = flashGate(width, height, [{ position: 'shared field', x: 0, y: 0, width, height }])
   for (let t = at(frames[0]) - 100, k = 0; t <= at(frames.at(-1)) + 340; t += 1000 / 60) {
@@ -155,6 +201,7 @@ export function judge(frames, width, height, step = 'the width change', acted) {
   const { areaPass, maxPairs, maxFaceShare } = gate.result()
   if (!areaPass) reasons.push('the 60 Hz replay fails the area test')
   return { pass: !reasons.length, reasons, short, inconclusive: short.length > 0, worstPair: worst, overCap: worst.share > CAP, crossPair: cross,
+    stepEnd: { after: Number.isFinite(settled) ? Math.round(settled - made) : null, from },
     led: Math.round(led), covered: Math.round(covered), maxGap: Math.round(maxGap), gate: { areaPass, maxFaceShare: Number(maxFaceShare.toFixed(6)), maxPairs } }
 }
 /** A worst pair as a case's line prints it. "One step" is said only of a pair that is the
@@ -163,6 +210,73 @@ export function judge(frames, width, height, step = 'the width change', acted) {
 export const pairText = ({ worstPair, overCap }) =>
   `worst pair ${(100 * worstPair.share).toFixed(2)}%${!overCap ? '' : worstPair.beforeStep ? ` (over ${100 * CAP}%, before the step)`
     : worstPair.afterStep ? ` (over ${100 * CAP}%, after the step settled)` : ` (over ${100 * CAP}%, one step)`}`
+
+/**
+ * Runs in the page, just before a reader's step: leaves on `window.kickoffStepEnd` a promise of
+ * the page's `performance.now()` at the end of the step's own change, as the header sets out.
+ * `kind` is 'resize', 'open' or 'close'. `want` is the end state the runner expects: the
+ * window's width, whether the wall hangs and the focused book's date for a resize; the scroll
+ * the page comes back to for a close. A page that never reaches it never resolves.
+ */
+export function watchEnd(kind, want) {
+  const frame = () => new Promise(resolve => requestAnimationFrame(resolve))
+  const names = new WeakMap()
+  let count = 0
+  const id = node => { if (!node) return 'none'; if (!names.has(node)) names.set(node, String(++count)); return names.get(node) }
+  // The end state as one string, or null while the page is not in it.
+  const reached = () => {
+    const active = document.activeElement, book = document.querySelector('.opened-book')
+    if (document.querySelector('.book-growth')) return null
+    if (kind === 'open') {
+      if (!book || !active?.closest('.opened-book')) return null
+      if (![...book.querySelectorAll('img')].every(img => img.complete)) return null
+      return ['open', id(active), scrollY, book.querySelector('.book-plaque')?.getAttribute('data-scroller')].join(' ')
+    }
+    if (book || document.documentElement.hasAttribute('data-book-open')) return null
+    if (!active?.matches('.rack-face-hit')) return null
+    if (kind === 'close') {
+      if (history.state?.kickoffBook != null || scrollY !== want.y) return null
+      return ['close', id(active), scrollY].join(' ')
+    }
+    if (innerWidth !== want.width || !!document.querySelector('.gallery-wall') !== want.wall) return null
+    if (!active.closest(want.wall ? '.wall-book' : '.rack-slide') || active.closest('[data-date]')?.getAttribute('data-date') !== want.book) return null
+    return ['resize', id(active), scrollY].join(' ')
+  }
+  window.kickoffStepEnd = (async () => {
+    for (let held = null, frames = 0; ;) {
+      await frame()
+      const seen = reached()
+      if (seen === null) { held = null; continue }
+      if (seen !== held) {
+        held = seen; frames = 0
+        // A picture the step brought in is the step's until it can be drawn.
+        await Promise.all([...document.querySelectorAll('.opened-book img')].map(img => img.decode().catch(() => {})))
+        continue
+      }
+      // The frame before this one found the same state and has drawn it.
+      if (++frames === 2) return performance.now()
+    }
+  })()
+}
+/** What the runner reads after the captures: the end, or null where the page reported none in time. */
+export const readEnd = page => page.evaluate(wait => Promise.race([window.kickoffStepEnd, new Promise(resolve => setTimeout(resolve, wait, null))]), REPORT)
+/**
+ * The page's clock on the captures' clock. `shift` added to the page's `performance.now()` is
+ * this process's, taken from the quickest of five answers. The page read its clock at some
+ * moment after the question was sent, so the send time is a lower bound on the difference:
+ * a time moved by it is never later here than it really was. `spread` is how long that answer
+ * took, the most the bound can be out by.
+ */
+export async function clockShift(page) {
+  let best = { shift: 0, spread: Infinity }
+  for (let n = 0; n < 5; n++) {
+    const sent = performance.now()
+    const there = await page.evaluate(() => performance.now())
+    const spread = performance.now() - sent
+    if (spread < best.spread) best = { shift: sent - there, spread }
+  }
+  return best
+}
 
 const shows = (face, band, height) => face.bottom > band && face.top < height
 const near = (a, b) => Math.abs(a - b) <= 1
@@ -325,6 +439,7 @@ async function main() {
           assert.ok(before.wall === (way === 'narrow') && before.focusVisible && before.scrollY === y, `focused at ${y} before the swap: ${JSON.stringify(before)}`)
           assert.equal(before.notice, clock === 'stale', 'the staleness notice stands only with the stale clock')
           const cdp = await page.createCDPSession()
+          const scale = await clockShift(page)
           const shots = []
           const take = async width => {
             const start = performance.now()
@@ -334,17 +449,22 @@ async function main() {
           // A whole second either side of the width change: a second that spans it counts too.
           const began = performance.now()
           do await take(from); while (shots.length < BEFORE || shots.at(-1).start - began < WATCH)
-          const lead = shots.length, acted = performance.now()
+          const lead = shots.length
+          await page.evaluate(watchEnd, 'resize', { width: to, wall: way === 'widen', book: before.book })
+          const acted = performance.now()
           await page.setViewport({ width: to, height: HEIGHT, deviceScaleFactor: 1 })
           const stepped = performance.now()
           do await take(to); while (shots.length - lead < AFTER || shots.at(-1).start - stepped < WATCH)
+          const reported = await readEnd(page)
+          const ended = reported === null ? null : reported + scale.shift
           const after = await page.evaluate(reading)
           const frames = shots.map(shot => ({ ...shot, ...field(shot.png) }))
           for (const frame of frames) assert.equal(frame.png.width, frame.width, 'a capture as wide as the window it was taken in')
-          const verdict = judge(frames, NARROW, HEIGHT, undefined, acted)
+          const verdict = judge(frames, NARROW, HEIGHT, undefined, acted, ended)
           const scroll = expectedScroll(before, after.calls, after)
           const rings = ring(frames.at(-1), after.face, after.outline)
           const reasons = [...verdict.reasons, ...scroll.reasons]
+          if (ended === null) reasons.push(`the page did not report the end of the swap within ${REPORT / 1000} seconds`)
           if (!rules.includes(scroll.rule)) reasons.push(`ended under "${scroll.rule}", where this case expects ${rules.join(' or ')}`)
           if (!(after.wall === (way === 'widen') && after.book === before.book && after.focusVisible)) reasons.push('focus is not on the same book\'s face, visibly, in the new tree')
           if (!(rings > 0)) reasons.push('no ring pixels on the face')
@@ -353,6 +473,7 @@ async function main() {
             theme, way, clock, y, pass: !reasons.length, reasons, rule: scroll.rule, want: scroll.want,
             worstPair: verdict.worstPair, overCap: verdict.overCap, crossPair: verdict.crossPair, gate: verdict.gate,
             captures: frames.length, led: verdict.led, covered: verdict.covered, maxGap: verdict.maxGap, attempts: attempt, retried,
+            stepEnd: { ...verdict.stepEnd, reported: ended === null ? null : Math.round(ended - acted), clockSpread: Number(scale.spread.toFixed(2)) },
             scroll: [before.scrollY, after.scrollY], calls: after.calls.map(call => [call.how, call.by]),
             face: [[before.face.top, before.face.bottom], [after.face.top, after.face.bottom]], band: [before.band, after.band],
             book: after.book, focusVisible: after.focusVisible, ring: rings, fits: after.fits,
@@ -365,7 +486,7 @@ async function main() {
             continue
           }
           results.push(row)
-          console.error(`${theme} ${way} ${clock} ${y}: ${row.pass ? 'pass' : 'FAIL'} · ${row.rule} · ${pairText(row)} · widest gap ${row.maxGap} ms · scroll ${row.scroll.join(' to ')} · ring ${rings}${reasons.length ? ' · ' + reasons.join('; ') : ''}`)
+          console.error(`${theme} ${way} ${clock} ${y}: ${row.pass ? 'pass' : 'FAIL'} · ${row.rule} · ${pairText(row)} · widest gap ${row.maxGap} ms · step ended ${row.stepEnd.reported ?? 'unreported'} ms after it · scroll ${row.scroll.join(' to ')} · ring ${rings}${reasons.length ? ' · ' + reasons.join('; ') : ''}`)
           break
         } finally {
           await context.close()

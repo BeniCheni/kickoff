@@ -24,24 +24,30 @@
 //   · if the captures, replayed at 60 frames a second, each held until the next was taken, fail
 //     flash-gate.mjs's area test with the window as the one face;
 //   · if the captures do not cover a full second before the key press and a full second after;
-//   · if two captures in a row are more than a seventh of a second apart, the spacing of the
-//     slowest rhythm the area test fails: a change held for less could fall between them, so
-//     what they saw decides nothing. The case is run again, up to five times in all, and fails
-//     if its captures are still too sparse;
+//   · if the estimated midpoints of two captures in a row are more than a seventh of a second
+//     apart, the spacing of the slowest rhythm the area test fails: a change held for less
+//     could fall between them, so what they saw decides nothing. The case is run again, up to
+//     five times in all, and fails if its captures are still too sparse;
 //   · if no two captures either side of the key press were taken within a third of a second,
 //     so the step's own pair went unseen;
-//   · if a pair over the 50% cap lies wholly before the key press, or wholly after the step has
-//     settled, 400 ms after the key: those captures hold only motion that runs by itself, which
-//     keeps the cap. The cover's 220 ms growth is inside the step;
+//   · if a pair over the 50% cap lies wholly before the key press, or wholly after the step's
+//     own change has ended: those captures hold only motion that runs by itself, which keeps
+//     the cap. The page reports the end. An opening ends when the cover's 220 ms growth is out
+//     of the tree, the plaque is in it with focus inside and the photograph is decoded; a
+//     closing ends when the book is out of the tree, the Back has arrived, focus is back on
+//     the cover and the page's scroll is where it was. The end is never later than 400 ms
+//     after the key (#474 review, finding 31);
+//   · if the page does not report that end within two seconds of the captures;
 //   · if Enter did not open the book with focus inside it, or Escape did not close it and
 //     return focus to the same cover;
 //   · or if the page is not back where it was once the book has closed, or scrolls sideways.
-// wall-swap-flash.mjs's header says what a pass of sampled captures proves and what it does not.
+// wall-swap-flash.mjs's header says how the end is read and put on the captures' clock, and
+// what a pass of sampled captures proves and what it does not.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import puppeteer from 'puppeteer-core'
 import { decodePng } from '../../scripts/decode-png.mjs'
-import { AFTER, ATTEMPTS, BEFORE, COVER, GAP, SETTLE, WATCH, judge, pairText } from './wall-swap-flash.mjs'
+import { AFTER, ATTEMPTS, BEFORE, COVER, GAP, REPORT, SETTLE, WATCH, clockShift, judge, pairText, readEnd, watchEnd } from './wall-swap-flash.mjs'
 
 const WINDOWS = [[390, 844], [1279, 900], [1440, 900]]
 const CASES = ['light', 'dark'].flatMap(theme => ['off', 'on'].flatMap(motion =>
@@ -108,6 +114,7 @@ async function main() {
           const cdp = await page.createCDPSession()
           // One key press, with the captures either side of it.
           const step = async key => {
+            const clock = await clockShift(page)
             const shots = []
             const take = async side => {
               const start = performance.now()
@@ -117,13 +124,19 @@ async function main() {
             // A whole second either side of the key: a second that spans it counts too.
             const began = performance.now()
             do await take('before'); while (shots.length < BEFORE || shots.at(-1).start - began < WATCH)
-            const lead = shots.length, acted = performance.now()
+            const lead = shots.length
+            await page.evaluate(watchEnd, key === 'Enter' ? 'open' : 'close', { y })
+            const acted = performance.now()
             await page.keyboard.press(key)
             const stepped = performance.now()
             do await take('after'); while (shots.length - lead < AFTER || shots.at(-1).start - stepped < WATCH)
             // The book has grown or gone before the page is read: 220 ms with motion on.
             await new Promise(resolve => setTimeout(resolve, 400))
-            return judge(shots.map(shot => ({ ...shot, rgb: field(shot.png, width, height) })), width, height, `the ${key} key`, acted)
+            const reported = await readEnd(page)
+            const ended = reported === null ? null : reported + clock.shift
+            const verdict = judge(shots.map(shot => ({ ...shot, rgb: field(shot.png, width, height) })), width, height, `the ${key} key`, acted, ended)
+            if (ended === null) verdict.reasons.push(`the page did not report the end of the step within ${REPORT / 1000} seconds`)
+            return { ...verdict, stepEnd: { ...verdict.stepEnd, reported: ended === null ? null : Math.round(ended - acted), clockSpread: Number(clock.spread.toFixed(2)) } }
           }
           const opening = await step('Enter')
           const opened = await page.evaluate(reading)
@@ -139,8 +152,8 @@ async function main() {
           if (!(before.fits && opened.fits && after.fits)) reasons.push('the page scrolls sideways')
           const row = {
             theme, motion, window: [width, height], y, pass: !reasons.length, reasons, wall: before.wall, book: before.book,
-            open: { worstPair: opening.worstPair, overCap: opening.overCap, crossPair: opening.crossPair, led: opening.led, covered: opening.covered, maxGap: opening.maxGap, gate: opening.gate },
-            close: { worstPair: closing.worstPair, overCap: closing.overCap, crossPair: closing.crossPair, led: closing.led, covered: closing.covered, maxGap: closing.maxGap, gate: closing.gate },
+            open: { worstPair: opening.worstPair, overCap: opening.overCap, crossPair: opening.crossPair, led: opening.led, covered: opening.covered, maxGap: opening.maxGap, stepEnd: opening.stepEnd, gate: opening.gate },
+            close: { worstPair: closing.worstPair, overCap: closing.overCap, crossPair: closing.crossPair, led: closing.led, covered: closing.covered, maxGap: closing.maxGap, stepEnd: closing.stepEnd, gate: closing.gate },
             scroll: [before.scrollY, opened.scrollY, after.scrollY], attempts: attempt, retried,
           }
           // Captures that fell short decide nothing about the page: the case runs again. Any
@@ -152,7 +165,7 @@ async function main() {
             continue
           }
           results.push(row)
-          console.error(`${theme} motion ${motion} ${width}x${height} y${y}: ${row.pass ? 'pass' : 'FAIL'} · open ${pairText(opening)} · close ${pairText(closing)} · widest gap ${Math.max(opening.maxGap, closing.maxGap)} ms${reasons.length ? ' · ' + reasons.join('; ') : ''}`)
+          console.error(`${theme} motion ${motion} ${width}x${height} y${y}: ${row.pass ? 'pass' : 'FAIL'} · open ${pairText(opening)} · close ${pairText(closing)} · widest gap ${Math.max(opening.maxGap, closing.maxGap)} ms · ended ${opening.stepEnd.reported ?? 'unreported'} and ${closing.stepEnd.reported ?? 'unreported'} ms after the keys${reasons.length ? ' · ' + reasons.join('; ') : ''}`)
           break
         } finally {
           await context.close()
