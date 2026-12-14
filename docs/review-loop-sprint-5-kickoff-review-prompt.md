@@ -663,7 +663,8 @@ the PR body; it carries no seat record
 ([7643424971](https://github.com/BeniCheni/kickoff/pull/460#issuecomment-7643424971)).
 
 A pre-read on `claude-opus-5-5` at `xhigh` ran before Pass 0. It posted nothing, and its findings
-reached only the builder.
+went to the builder. Beni also saw them and ruled on some. #460's body then listed them with their
+dispositions until Pass 2 removed that section (finding 19 of Pass 1).
 
 The first three Pass 1 sessions stopped because the seat's own memory held an earlier cycle's
 findings. The fourth ran with memory off, and posted the Pass 1 comment above.
@@ -674,8 +675,10 @@ re-read's wording; no Codex seat did.
 
 ### Beni's rulings
 
-Each label is the one Beni chose, on a card or in chat. "(Recommended)" marks the Planner's or the
-PM seat's recommendation.
+Each label is the one Beni chose, on a card, on the next-step box or in chat. "(Recommended)" marks
+the Planner's or the PM seat's recommendation. "Keep, send Pass 2", "Turn it on" and "Yes, count
+one" were the first button on the next-step box, which is the PM seat's recommendation and carries
+no "(Recommended)" mark.
 
 - Thu 10 Dec 2026, about 3:32 PM EST, card: on Sprint 3's items 7 and 12, "Later elenchus sprint
   (Recommended)"; on when the setup acts happen, "App, env, token first (Recommended)"; on the
@@ -685,17 +688,19 @@ PM seat's recommendation.
   `main`'s tip; and "Words only (Recommended)".
 - About 11:05 PM EST: "Accept the limit (Recommended)", on no workflow post at 300 files or more;
   "First real Tier 3 PR (Recommended)", on where T6 runs.
-- Fri 11 Dec, about 3:02 PM EST: "Keep", on the five commit subjects ending "(pre-read N)".
+- Fri 11 Dec, about 3:02 PM EST, next-step box: "Keep, send Pass 2", on the five commit subjects
+  ending "(pre-read N)". #460 quotes it as "Keep".
 - About 8:58 PM EST, card: "Login (Recommended)", "Head (Recommended)" and "Before (Recommended)",
   on findings 10, 17 and 16.
-- About 9:40 PM EST: "Fix (Recommended)", on a second fix round.
+- 9:36 PM EST, card: "Fix (Recommended)", on a second fix round. #460 gives the time as about
+  9:40.
 - About 10:25 PM EST: "Body only (Recommended)", on what was left after both rounds; "Empty
   (Recommended)", on the new ruleset's bypass list.
 - About 10:36 PM EST: "Rule as proposed (Recommended)", Pass 3. The record was posted from
   `claude-opus-5-5`, because `main`'s `.elenchus.json` lists no Sonnet model.
-- About 11:50 PM EST: "Turn it on", on the ruleset.
+- About 11:50 PM EST, next-step box: "Turn it on", on the ruleset.
 - Sat 12 Dec, about 10:00 AM EST, chat: "Run canary rows".
-- 11:55 AM EST, card: "Yes, count one", on counting one hand-run sync toward C10.
+- 11:55 AM EST, next-step box: "Yes, count one", on counting one hand-run sync toward C10.
 
 The Pass 3 comment says that ruling gave no word to merge.
 

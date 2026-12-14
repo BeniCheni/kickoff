@@ -143,7 +143,7 @@ Your last message, in chat, gives:
 The Planner seat (Claude Code 2.1.339, `claude-opus-5-5`, `high`) wrote this on Thu 10 Dec 2026, at
 about 9:50 PM EST, after the builder reported draft #460 ready. It is for a fresh Claude Code session
 on `claude-opus-5-5` at `xhigh`. The pre-read is part of the build and posts no record. Its findings
-reached only the builder and are not copied here.
+went to the builder and are not copied here.
 
 ````text
 Kickoff PR 460 — the pre-read (fresh Claude Code session, claude-opus-5-5, xhigh). Not a pass.

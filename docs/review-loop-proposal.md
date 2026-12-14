@@ -2202,9 +2202,11 @@ for Cursor (S7).
     elenchus App on `BeniCheni/kickoff`; create the Kickoff seat token and its Keychain item; create
     an Actions environment restricted to `main` that holds the App's key (and id); apply the
     `kickoff/360` ruleset, and disable it to roll back.
-- **Kickoff's half of Sprint 5 (Beni, Thu 10 to Sat 12 Dec 2026, on cards and once in chat).** #460's
+- **Kickoff's half of Sprint 5 (Beni, Thu 10 to Sat 12 Dec 2026, on cards, the next-step box and in chat).** #460's
   six passes, the ruleset and the canary. Each label is Beni's, word for word, and "(Recommended)"
-  marks the Planner's or the PM seat's recommendation. The record is #460's
+  marks the Planner's or the PM seat's recommendation. "Keep, send Pass 2", "Turn it on" and "Yes,
+  count one" were the first button on the next-step box, which is the PM seat's recommendation and
+  carries no "(Recommended)" mark. The record is #460's
   [Pass 3](https://github.com/BeniCheni/kickoff/pull/460#issuecomment-7643624172).
   - **Thu 10 Dec, about 3:32 PM EST, card.** On Sprint 3's items 7 and 12: "Later elenchus sprint
     (Recommended)". On when the setup acts happen: "App, env, token first (Recommended)". On the
@@ -2214,22 +2216,23 @@ for Cursor (S7).
     tip: "Drop it (Recommended)" (#460's body, Resolutions 3). And "Words only (Recommended)".
   - **Thu 10 Dec, about 11:05 PM EST, card.** On no workflow post at 300 files or more: "Accept the
     limit (Recommended)". On where T6 runs: "First real Tier 3 PR (Recommended)".
-  - **Fri 11 Dec, about 3:02 PM EST, card.** On the five commit subjects ending "(pre-read N)":
-    "Keep".
+  - **Fri 11 Dec, about 3:02 PM EST, next-step box.** On the five commit subjects ending
+    "(pre-read N)": "Keep, send Pass 2". #460 quotes it as "Keep".
   - **Fri 11 Dec, about 8:58 PM EST, card.** On finding 10: "Login (Recommended)". On finding 17:
     "Head (Recommended)". On finding 16: "Before (Recommended)".
-  - **Fri 11 Dec, about 9:40 PM EST, card.** On a second fix round: "Fix (Recommended)".
+  - **Fri 11 Dec, 9:36 PM EST, card.** On a second fix round: "Fix (Recommended)". #460 gives the
+    time as about 9:40.
   - **Fri 11 Dec, about 10:25 PM EST, card.** On what was left after both rounds: "Body only
     (Recommended)". On the new ruleset's bypass list: "Empty (Recommended)".
   - **Fri 11 Dec, about 10:36 PM EST, card, Pass 3.** "Rule as proposed (Recommended)": 16 and 21
     fixed in the PR body's Part F, 23 accepted as a cost, 24 fixed in Part F with its sync-rule half
     accepted as a cost. The record was posted from `claude-opus-5-5`, because `main`'s
     `.elenchus.json` lists no Sonnet model.
-  - **Fri 11 Dec, about 11:50 PM EST.** On the ruleset: "Turn it on". Not on #460, so not checked
+  - **Fri 11 Dec, about 11:50 PM EST, next-step box.** On the ruleset: "Turn it on". Not on #460, so not checked
     against it.
   - **Sat 12 Dec, about 10:00 AM EST, chat.** On the canary: "Run canary rows". Not on #460, so not
     checked against it.
-  - **Sat 12 Dec, 11:55 AM EST, card.** On counting one hand-run sync toward C10: "Yes, count one".
+  - **Sat 12 Dec, 11:55 AM EST, next-step box.** On counting one hand-run sync toward C10: "Yes, count one".
     Not on #460, so not checked against it.
   - **Landing.** Beni squash-merged #460 as `21be24c` at 10:53 PM EST on Fri 11 Dec. Its tree is the
     reviewed head `269765a` merged onto its parent `627320d`, and push CI passed on attempt 1. No
