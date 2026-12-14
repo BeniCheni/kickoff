@@ -205,13 +205,13 @@ The gallery wall: on a desktop and on a phone the Poster's week now hangs as boo
 
 - **A short wall.** The wall hangs five, and no board has been drawn for a wall of fewer, so
   a week with one to three books keeps the Rack at every width (Beni's ruling of 10
-  December 2026; row 164 of [`docs/v0.2.6-ideas.md`](docs/v0.2.6-ideas.md)). A week with no
+  December 2026; row 165 of [`docs/v0.2.6-ideas.md`](docs/v0.2.6-ideas.md)). A week with no
   matches is A Quiet Week, with neither.
 - **A tablet layout.** From 600 to 1279 px, a phone turned sideways included, the Rack
-  stays. The boards draw a wall for a desktop and for a phone and none between (row 165).
+  stays. The boards draw a wall for a desktop and for a phone and none between (row 166).
 - **A photograph for each Part's plate.** Below the wall every Part's plate still carries
   the one shared photograph. Beni ruled Yes to a plate for each day on 12 December 2026;
-  they come in a later photograph pass (row 166).
+  they come in a later photograph pass (row 167).
 - **The wall before the page hydrates, on the Next.js reader.** The Next.js reader, which
   is not the public site yet, paints the Rack first and hangs the wall once the page
   hydrates. Beni accepted that on 10 December 2026 until the cutover.
@@ -219,7 +219,7 @@ The gallery wall: on a desktop and on a phone the Poster's week now hangs as boo
   photographs have no certified safe fraction for moving smoke, so on the Rack those two
   covers are still.
 - **Four small findings from the gallery's reviews, filed and not fixed** (Beni's ruling of
-  12 December 2026, "File"; rows 160 to 163):
+  12 December 2026, "File"; rows 161 to 164):
   - When a book's landscape fails to load, the wall keeps the photograph it shows, and the
     crossing after that one changes photographs without a dissolve.
   - With keyboard focus on the wall's centre book, widening the window across 1280 px can
@@ -230,7 +230,7 @@ The gallery wall: on a desktop and on a phone the Poster's week now hangs as boo
   - On a phone, after a scroll by touch that began outside The Drift while one of its
     settings held focus, widening the window to 600 px moves focus to Pause.
 - **Two faults in the full evidence run, filed and not fixed** (Beni's ruling of 13 December
-  2026, "File it"; rows 167 and 168). `web/scripts/evidence.mjs`, which is not one of the
+  2026, "File it"; rows 168 and 169). `web/scripts/evidence.mjs`, which is not one of the
   release's required checks, stops at the Rack's gesture proof, which opens a full week on a
   phone where the wall now hangs, and its quiet-week checks open a fixed week that the
   snapshot no longer covers.
