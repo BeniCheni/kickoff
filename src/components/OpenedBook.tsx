@@ -3,6 +3,7 @@ import { bookCalendar } from '../lib/time'
 import { catalogueNumber, COVER_LIBRARY, matchCount, nextKickoffId, staleLiveIds, type MatchdayBook } from '../lib/lensSelectors'
 import { FIXTURES, totalOn } from '../lib/fixtures'
 import { getOpenedPhotograph } from '../lib/photographs'
+import { usePlaqueScroller } from '../lib/usePlaqueScroller'
 import { BookCover } from './BookCover'
 import { BookDateLine } from './BookDateLine'
 import { FixtureRows } from './FixtureRow'
@@ -63,7 +64,9 @@ export function OpenedBook({ book, back, now, close }: {
   book: MatchdayBook; back?: MatchdayBook; now: string; close: () => void
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
+  const plaque = useRef<HTMLElement>(null), list = useRef<HTMLDivElement>(null)
   const title = useId()
+  usePlaqueScroller(plaque, list, book.date)
   useLayoutEffect(() => { heading.current?.focus() }, [book.date])
   // Escape is the page's: it closes the book from the moment it starts to open.
   const slot = book.closed ? 'closed' : book.slot
@@ -74,7 +77,7 @@ export function OpenedBook({ book, back, now, close }: {
   return <div className="opened-book" data-stock="black" data-slot={slot}>
     <div className="sheet-grab" aria-hidden="true"><i /></div>
     {photograph && <div className="opened-photograph"><Photograph files={photograph} caption="ART · ILLUSTRATIVE" priority /></div>}
-    <section className="book-plaque" data-week-date={book.date} aria-labelledby={title}>
+    <section ref={plaque} className="book-plaque" data-week-date={book.date} aria-labelledby={title}>
       <button type="button" className="book-back" onClick={close}>{backLine(back)}</button>
       <div className="plaque-head">
         <StalenessBanner />
@@ -88,8 +91,9 @@ export function OpenedBook({ book, back, now, close }: {
         </div>
         <MatchdayLines fixtures={book.shown.slice(0, 1)} />
       </div>
-      {/* A long day scrolls here, inside the window, so the keyboard has to reach it. */}
-      <div className="plaque-scroll" tabIndex={0} role="group" aria-label={weekday + ', every match'}>
+      {/* A long day scrolls here, inside the window, so the keyboard has to reach it. In a
+          plaque too short for that the plaque scrolls instead, and the keys reach it from here. */}
+      <div ref={list} className="plaque-scroll" tabIndex={0} role="group" aria-label={weekday + ', every match'}>
         <FixtureRows fixtures={book.shown} lens="poster" nowUtcIso={now}
           next={nextKickoffId(FIXTURES, now)} stale={staleLiveIds(FIXTURES, now)} />
       </div>

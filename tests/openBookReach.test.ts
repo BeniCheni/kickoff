@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
+import { LIST_FLOOR, plaqueScroller, SCROLLER } from '../src/lib/plaqueScroller'
 
 const css = readFileSync(new URL('../src/shell.css', import.meta.url), 'utf8')
 
@@ -31,9 +32,47 @@ it('a plaque too short for its heading and its list scrolls as a whole, and keep
   expect(list).not.toContain('overscroll-behavior')
 
   // Three rows or more may give way, and never past 160 px: two rows of 68 to 73 px.
-  const long = rule(plaque, '  .plaque-scroll:has([data-fixture-id] ~ [data-fixture-id] ~ [data-fixture-id])')
+  const long = rule(plaque, `  .book-plaque:not([${SCROLLER}='plaque']) .plaque-scroll:has([data-fixture-id] ~ [data-fixture-id] ~ [data-fixture-id])`)
   expect(long).toContain('flex-shrink: 1')
   expect(Number(long.match(/min-height: (\d+)px/)![1])).toBeGreaterThanOrEqual(2 * 73)
+  // The page's measure and the stylesheet's floor are one figure.
+  expect(Number(long.match(/min-height: (\d+)px/)![1])).toBe(LIST_FLOOR)
+})
+
+// #474 review, finding 27. At 1440 x 500 the list was a 56 px strip in a plaque that scrolled
+// as well, and eight turns of a wheel on the strip showed no whole row. The browser check
+// measures it; these hold the rule the page and the stylesheet share.
+it('the plaque and the list never both scroll: a plaque too short for two rows lays the list out whole', () => {
+  // The list shrinks, and so scrolls, only where the page has not named the plaque.
+  const giving = [...plaque.matchAll(/\n {2}([^\n{}]*\.plaque-scroll[^\n{}]*) \{([^}]*)\}/g)]
+    .filter(([, , body]) => /flex-shrink: 1|min-height: [1-9]/.test(body!))
+  expect(giving.map(([, selector]) => selector)).toEqual([
+    `.book-plaque:not([${SCROLLER}='plaque']) .plaque-scroll:has([data-fixture-id] ~ [data-fixture-id] ~ [data-fixture-id])`,
+  ])
+  // Where it has, the list clips nothing, so it has nowhere to scroll and the plaque takes the gesture.
+  const whole = rule(plaque, `  .book-plaque[${SCROLLER}='plaque'] .plaque-scroll`)
+  expect(whole).toContain('overflow-y: visible')
+  expect(whole).not.toMatch(/height|flex/)
+  // The plaque is still the scroller it was, and the last before the locked page.
+  expect(rule(plaque, '  .book-plaque')).toContain('overflow-y: auto')
+  // No window height decides it: the band and the heading change the room.
+  expect(plaque).not.toMatch(/max-height: \d|min-height: \d+px\)|@media[^{]*height/)
+})
+
+it('the page names the plaque exactly when the heading and two rows do not fit', () => {
+  // Saturday 12 December at 1440 wide, as measured: 289 px of back line, heading and imprint,
+  // a 1,562 px list. The plaque has 476 px at 660 tall, 436 at 620.
+  expect(plaqueScroller(476, 289, 1562)).toBe('list')
+  expect(plaqueScroller(289 + LIST_FLOOR, 289, 1562)).toBe('list')
+  expect(plaqueScroller(289 + LIST_FLOOR - 1, 289, 1562)).toBe('plaque')
+  expect(plaqueScroller(436, 289, 1562)).toBe('plaque')
+  // The staleness notice adds 91 px to the heading, and the limit moves with it.
+  expect(plaqueScroller(476, 380, 1587)).toBe('plaque')
+  expect(plaqueScroller(380 + LIST_FLOOR, 380, 1587)).toBe('list')
+  // A day of one or two matches is never cut, so it needs only its own height.
+  expect(plaqueScroller(289 + 147, 289, 147)).toBe('list')
+  expect(plaqueScroller(289 + 146, 289, 147)).toBe('plaque')
+  expect(plaqueScroller(289 + 74, 289, 74)).toBe('list')
 })
 
 it('the sheet under 840 px still scrolls as one column', () => {
