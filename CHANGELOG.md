@@ -104,10 +104,14 @@ The gallery wall: on a desktop and on a phone the Poster's week now hangs as boo
   back, so by Beni's ruling of 12 December 2026 such a step is held to WCAG 2.3.1's area
   test and not to the 50% cap, which motion that runs by itself keeps. Both checks watch a
   full second on each side of the step, and fail a pair over the cap that lies wholly before
-  it or wholly after it has settled, 400 ms on. Their captures are samples, not every frame:
-  a run whose captures are more than a seventh of a second apart decides nothing, is run
-  again, and fails if it is still that sparse. Both print each case's worst pair and widest
-  gap.
+  it or wholly after its own change has ended. The page reports that end: a resize's new
+  layout; a book open, its cover's growth over and its photograph decoded; a book closed, the
+  Back arrived and the page's scroll put back. It never counts later than 400 ms after the
+  step. Their captures are samples, not every frame, and each is timed at the midpoint of its
+  request and its answer, which is an estimate: a run whose midpoints are more than a seventh
+  of a second apart decides nothing, is run again, and fails if it is still that sparse. A
+  pass speaks for the frames that were sampled. Both print each case's worst pair, its widest
+  gap and when its step ended.
 - **A second required check on `main`: `kickoff/360`.** `.elenchus.json` names the gate: the
   status's context, the GitHub App that must post it, `verify` as the check it waits for, and
   the changes a reviewed head may take without a re-read. GitHub enforces it through a
@@ -139,8 +143,11 @@ The gallery wall: on a desktop and on a phone the Poster's week now hangs as boo
 - **An open book is a lightbox, and Back closes it.** Opening a book used to replace the
   page's contents in place. From 840 px it now opens as a plaque, 560 px wide, over the
   book's own landscape; under 840 px it is a sheet that rises from the foot of the window.
-  In a window too short for the plaque, a phone turned sideways included, the whole plaque
-  scrolls, so its matches and its back line can always be reached.
+  One box scrolls in it. Where the plaque has room for its heading and two rows of the day's
+  list, the heading is held and the list scrolls. Where it has not, a phone turned sideways
+  included, the list is laid out whole and the plaque scrolls, so a wheel, a finger or the
+  keyboard reaches its matches, its foot and its back line from wherever it starts. The page
+  measures that room, which the band, a staleness notice and the day's own length all change.
   The page behind does not scroll and cannot be reached by keyboard while a book is open.
   The browser's Back closes the book and returns focus to the cover that opened it, and so
   do the back line and Escape, from the moment the book starts to open. Forward, or a

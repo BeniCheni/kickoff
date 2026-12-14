@@ -256,9 +256,11 @@ band ([plan](design-overhaul-plan.md), section 1.1).
 
 **Provenance line**:
 The header line that gives the app's version, the **snapshot**'s **fixture** count and the **sync**
-time. Since v0.6.0 it sits inside the **imprint band**
+time. Since v0.6.0 it sits inside the **imprint band**. The phone's **gallery wall** is the one
+exception, since v0.7.0: under 600 px, where the week hangs as that wall, the band does not draw
+the line, and it is printed in the wall's controls, under the markers
 ([`ProvenanceLine.tsx`](../src/components/ProvenanceLine.tsx); [plan](design-overhaul-plan.md),
-section 1.1).
+section 1.1; [design record](design/6-gallery/README.md), G5).
 
 **Motion control**:
 The **imprint band**'s motion button, which reads "Stop motion" or "Start motion" and stops or

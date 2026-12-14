@@ -122,9 +122,11 @@ changes, and one step is one change with no change back, so such a step is held 
 2.3.1's area test, which still applies, and not to the 50% cap.
 `web/scripts/wall-swap-flash.mjs` checks the resize and `web/scripts/book-open-flash.mjs` the
 book. Both watch a full second on each side of the step, since the area test counts flashes
-in any one second, hold a pair that lies wholly before the step or wholly after it has settled
-to the cap, and print each case's worst pair. The automatic runner judges each crossing with
-the second of frames before it and the second after it.
+in any one second, hold a pair that lies wholly before the step or wholly after its own change
+has ended to the cap, and print each case's worst pair. The page reports that end, and it never
+counts later than 400 ms after the step. The captures are samples, each timed at the midpoint
+of its request and its answer, so a pass speaks for the frames that were sampled. The automatic
+runner judges each crossing with the second of frames before it and the second after it.
 
 ## G8 · The Drift
 
