@@ -692,8 +692,8 @@ no "(Recommended)" mark.
   ending "(pre-read N)". #460 quotes it as "Keep".
 - About 8:58 PM EST, card: "Login (Recommended)", "Head (Recommended)" and "Before (Recommended)",
   on findings 10, 17 and 16.
-- 9:36 PM EST, card: "Fix (Recommended)", on a second fix round. #460 gives the time as about
-  9:40.
+- 9:36 PM EST, card: "Fix (Recommended)", on a second fix round. The time is from the PM seat's
+  check of its session log; #460 gives about 9:40.
 - About 10:25 PM EST: "Body only (Recommended)", on what was left after both rounds; "Empty
   (Recommended)", on the new ruleset's bypass list.
 - About 10:36 PM EST: "Rule as proposed (Recommended)", Pass 3. The record was posted from
@@ -739,11 +739,11 @@ Fri 11 Dec with an empty bypass list, requiring `kickoff/360` from App 5804709 o
 |---|---|---|
 | C1 | canary A, read at 11:52 PM on Fri 11 Dec, after activation: with a green `verify` and the App's status it was mergeable | pass |
 | C2 | canary B, PR #469: the Tier 1 head was mergeable, and the Tier 3 head was `BLOCKED` with no `kickoff/360` | pass |
-| C3 | Beni ran it: the seat token's POST of a status got HTTP 403, and the status list was the same before and after | pass |
+| C3 | Beni ran it: the seat token's POST of a status got HTTP 403, and the status list was the same before and after. C3 ran at 10:59 AM, after C4's status from Beni's `gh` login (10:09 AM) was already on the head, and the 403 left that list unchanged | pass |
 | C4 | a `kickoff/360` posted from Beni's `gh` login left B `BLOCKED`. GraphQL still reported `isRequired` true for it, so only the merge state and the status's creator tell it from the App's | pass |
 | C5, C6 | canary R, PR #470: the App's status on a red head left it `BLOCKED`, and `authorize --dry-run` refused with exit 1, naming the failed `ci verify` beside the missing records | pass |
 | C7 | canary A's tier run re-run: the `gate` job failed as attempt 2 and posted nothing | pass |
-| C8 | canary O, PR #471: the `gate` job was skipped for the base `canary-base`, and no `kickoff/360` was posted. The row says both status lists are empty, which is wrong as worded: Vercel posts statuses on every branch | pass |
+| C8 | canary O, PR #471: the `gate` job was skipped for the base `canary-base`, and no `kickoff/360` was posted. The row's written criterion, "Both status lists are empty", was not met: on head `89c5c3c` Vercel had posted a status before O was opened, and Vercel and `vercel-smoke` statuses followed | gate check passed; written criterion not met |
 | C9 | canary W, PR #472: the environment job was refused before any step, and a `kickoff/360` posted with `GITHUB_TOKEN` left it `BLOCKED` | pass |
 | C10 | manual run 49000534268 (PR #473) and scheduled run 49059426174 (PR #475) each published and landed with the gate on. The row asks for two scheduled runs; counting one hand-run sync is Beni's ruling above | pass, with that departure |
 | C11 | T6, on the first real Tier 3 PR after the merge | open |

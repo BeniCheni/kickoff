@@ -1019,8 +1019,10 @@ lines below are kept as planned and marked where they changed.
   and two fix rounds, then one edit to the PR body alone after the second re-read. No version, tag or
   release. The ruleset "main — kickoff/360" (29346401) was turned on at 11:52 PM EST that night and
   read active on Sun 13 Dec; it was off for four seconds on Sat 12 Dec, for #466. Of the canary's
-  rows, C1 to C10 pass, C10 with one hand-run sync counted by Beni's ruling, and C11 (T6) is open: it
-  waits for the next Tier 3 PR. The cycle's prompts, rulings and canary record are in
+  rows, C1 to C7, C9 and C10 pass, C10 with one hand-run sync counted by Beni's ruling. C8 passed its
+  gate check (`gate` skipped, no `kickoff/360`) but not its written criterion that both status lists
+  be empty: Vercel and `vercel-smoke` statuses were on its head. C11 (T6) is open: it waits for the
+  next Tier 3 PR. The cycle's prompts, rulings and canary record are in
   [`review-loop-sprint-5-kickoff-build-prompt.md`](review-loop-sprint-5-kickoff-build-prompt.md),
   [`review-loop-sprint-5-kickoff-review-prompt.md`](review-loop-sprint-5-kickoff-review-prompt.md) and
   [`review-loop-sprint-5-kickoff-rebuttal-prompt.md`](review-loop-sprint-5-kickoff-rebuttal-prompt.md);
@@ -1030,8 +1032,8 @@ lines below are kept as planned and marked where they changed.
   - **Finding 23 (Low; open, accepted as a cost; not filed).** Six comments in `sync.yml`,
     `tier.yml`, `gate-post.ts` and `tier.ts` state the `kickoff/360` requirement without its
     condition ([comment 7643258559](https://github.com/BeniCheni/kickoff/pull/460#issuecomment-7643258559)).
-  - **Finding 24 (Medium; open in part, accepted as a cost; not filed).** Disabling the ruleset does
-    not restore unattended sync landing. The PR body's Part F says so; the line the finding asks for
+  - **Finding 24 (Medium; open in part, accepted as a cost; not filed).** If the App cannot post,
+    disabling the ruleset does not restore unattended sync landing. The PR body's Part F says so; the line the finding asks for
     in `.claude/rules/sync.md` was not added ([comment 7643624172](https://github.com/BeniCheni/kickoff/pull/460#issuecomment-7643624172)).
   - **C11 (open; not filed).** T6, on the first real Tier 3 PR whose review can carry it.
   - **The App id bound to the status actor (not filed).** An elenchus follow-up the plan already
@@ -1039,6 +1041,9 @@ lines below are kept as planned and marked where they changed.
     ([comment 7642203746](https://github.com/BeniCheni/kickoff/pull/460#issuecomment-7642203746)).
   - **An evidence fixture for the publishing receipt and the merge-state classifier (not filed).**
     The same comment's second candidate, ideas row 160 in [`v0.2.6-ideas.md`](v0.2.6-ideas.md).
+  - **Sprint 3's items 7 and 12 (not filed).** They stay in a later elenchus sprint by Beni's ruling,
+    recorded under "Rulings received"; Pass 2.5's "Deliberately not done" names them
+    ([comment 7642203746](https://github.com/BeniCheni/kickoff/pull/460#issuecomment-7642203746)).
 
 **Sprint 6 onward — headless dispatch, one vendor per sprint.**
 - Claude Code first: it has the best observability (S2), and S1 proves it can start the skill.
@@ -2206,8 +2211,11 @@ for Cursor (S7).
   six passes, the ruleset and the canary. Each label is Beni's, word for word, and "(Recommended)"
   marks the Planner's or the PM seat's recommendation. "Keep, send Pass 2", "Turn it on" and "Yes,
   count one" were the first button on the next-step box, which is the PM seat's recommendation and
-  carries no "(Recommended)" mark. The record is #460's
-  [Pass 3](https://github.com/BeniCheni/kickoff/pull/460#issuecomment-7643624172).
+  carries no "(Recommended)" mark. #460's
+  [Pass 3](https://github.com/BeniCheni/kickoff/pull/460#issuecomment-7643624172) records the 10:25
+  and 10:36 PM rulings of 11 Dec. The earlier ones are in #460's body and other comments or in the
+  planning record. "Keep, send Pass 2", "Turn it on", "Run canary rows" and "Yes, count one" come
+  from the PM seat.
   - **Thu 10 Dec, about 3:32 PM EST, card.** On Sprint 3's items 7 and 12: "Later elenchus sprint
     (Recommended)". On when the setup acts happen: "App, env, token first (Recommended)". On the
     builder: "Fable, clear (Recommended)". On Kickoff's `blocking_unverified`: "Model only
@@ -2220,8 +2228,8 @@ for Cursor (S7).
     "(pre-read N)": "Keep, send Pass 2". #460 quotes it as "Keep".
   - **Fri 11 Dec, about 8:58 PM EST, card.** On finding 10: "Login (Recommended)". On finding 17:
     "Head (Recommended)". On finding 16: "Before (Recommended)".
-  - **Fri 11 Dec, 9:36 PM EST, card.** On a second fix round: "Fix (Recommended)". #460 gives the
-    time as about 9:40.
+  - **Fri 11 Dec, 9:36 PM EST, card.** On a second fix round: "Fix (Recommended)". The time is from
+    the PM seat's check of its session log; #460 gives about 9:40.
   - **Fri 11 Dec, about 10:25 PM EST, card.** On what was left after both rounds: "Body only
     (Recommended)". On the new ruleset's bypass list: "Empty (Recommended)".
   - **Fri 11 Dec, about 10:36 PM EST, card, Pass 3.** "Rule as proposed (Recommended)": 16 and 21
