@@ -2044,9 +2044,9 @@ body:has(.poster-rack) { container-type: inline-size; }
  * book's landscape fills the window and the plaque sits on the cover scrim, 560 px wide,
  * 40 px from the right edge and 10 px under the band (840, 164 at 1440). It grows with the
  * day to 20 px above the window's foot; a longer day scrolls inside it and the heading
- * holds. Where the window is too short for the heading and two rows under it, the list keeps
- * 160 px and the whole plaque scrolls, back line and all: a day of three matches or more
- * is never left with no row to read. Under 840 px it is a sheet below the band: a grab bar,
+ * holds. Where the window is too short for the heading and two rows under it, the list is
+ * laid out whole and the plaque scrolls instead, back line and all, so a day is never left
+ * a strip of its list with no row to read. Under 840 px it is a sheet below the band: a grab bar,
  * the photograph as a strip 128 px tall, and the same parts in one scrolling column, the
  * back line pinned to its head.
  */
@@ -2101,7 +2101,8 @@ html[data-book-open] { overflow: hidden; }
   .book-plaque .book-tagline { margin-top: 8px; font-size: 16px; }
   .this-volume h2 { font-size: 28px; }
   /* One box scrolls. While the heading and two rows of the list fit, the heading is held
-     and the list gives way to it, as far as those two rows; a shorter day is never cut.
+     and the list gives way to it, as far as those two rows, measured, and never past
+     160 px; a shorter day is never cut.
      Where they do not fit, the page says so on the plaque (src/lib/usePlaqueScroller.ts): the
      list is laid out whole and the plaque scrolls, so a wheel or a finger that starts on
      the list moves the one box there is. */

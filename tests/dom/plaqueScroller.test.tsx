@@ -98,6 +98,31 @@ it('the window, the notice and the day each move the limit, and the page follows
   expect(plaque()!.getAttribute(SCROLLER)).toBe('plaque')
 })
 
+it('the limit is the day\'s own first two rows where they are taller than the floor', () => {
+  // Rows of 98 px, as a European night prints them at 1280 and wider; the list has a 1 px rule above.
+  const rows = (node: Element) => [...node.closest('.plaque-scroll')!.querySelectorAll('[data-fixture-id]')]
+  let scrolled = 0
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const at = this.matches('.plaque-scroll [data-fixture-id]') ? 1 + 98 * rows(this).indexOf(this) - scrolled : undefined
+    return new DOMRect(0, 300 + (at ?? 0), 512, at === undefined ? 0 : 98)
+  })
+  const layout = installPlaqueLayout({ room: 486, rest: 289, rows: 3004 })
+  const { spine, plaque } = page()
+  fireEvent.click(spine(sunday))
+  expect(plaque()!.querySelectorAll('[data-fixture-id]').length).toBeGreaterThan(2)
+  expect(plaque()!.hasAttribute(SCROLLER)).toBe(false)
+  layout.resize({ room: 485 })
+  expect(plaque()!.getAttribute(SCROLLER)).toBe('plaque')
+  // A list the reader has scrolled gives the same answer: its scroll is put back into the figure.
+  layout.resize({ room: 486 })
+  scrolled = 150
+  plaque()!.querySelector('.plaque-scroll')!.scrollTop = 150
+  layout.resize({ room: 486 })
+  expect(plaque()!.hasAttribute(SCROLLER)).toBe(false)
+  layout.resize({ room: 485 })
+  expect(plaque()!.getAttribute(SCROLLER)).toBe('plaque')
+})
+
 it('with no ResizeObserver the plaque is still measured once', () => {
   installPlaqueLayout({ room: 436, rest: 289, rows: 1562 })
   vi.stubGlobal('ResizeObserver', undefined)

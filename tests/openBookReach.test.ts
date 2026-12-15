@@ -69,6 +69,13 @@ it('the page names the plaque exactly when the heading and two rows do not fit',
   // The staleness notice adds 91 px to the heading, and the limit moves with it.
   expect(plaqueScroller(476, 380, 1587)).toBe('plaque')
   expect(plaqueScroller(380 + LIST_FLOOR, 380, 1587)).toBe('list')
+  // A Champions League night's rows are 98 px at 1280 and wider, so two of them need 197, not 160:
+  // Thursday 10 December at 1440 x 660 showed one whole row in a list 186 px tall.
+  expect(plaqueScroller(476, 289, 3004, 197)).toBe('plaque')
+  expect(plaqueScroller(289 + 197, 289, 3004, 197)).toBe('list')
+  // Two short rows do not lower the floor, and a whole day of two is never asked for more than itself.
+  expect(plaqueScroller(289 + LIST_FLOOR - 1, 289, 1562, 147)).toBe('plaque')
+  expect(plaqueScroller(289 + 196, 289, 196, 197)).toBe('list')
   // A day of one or two matches is never cut, so it needs only its own height.
   expect(plaqueScroller(289 + 147, 289, 147)).toBe('list')
   expect(plaqueScroller(289 + 146, 289, 147)).toBe('plaque')
