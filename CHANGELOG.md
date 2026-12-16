@@ -8,7 +8,7 @@ releases.
 
 ## [Unreleased]
 
-## [0.7.0] — 2026-12-15
+## [0.7.0] — 2026-12-16
 
 The gallery wall: on a desktop and on a phone the Poster's week now hangs as books on a wall over the resting book's photograph, a book opens as a lightbox that Back closes, and a new control, The Drift, sets how fast the smoke moves.
 

@@ -446,7 +446,7 @@ this repo's signature issue; there's a
 
 One subject line per release. The honours board:
 
-- **v0.7.0** *(Tue 15 Dec 2026)* — the gallery wall: the Poster's week hangs as books on a wall, on desktop screens and on phones, and a book opens as a lightbox that Back closes.
+- **v0.7.0** *(Wed 16 Dec 2026)* — the gallery wall: the Poster's week hangs as books on a wall, on desktop screens and on phones, and a book opens as a lightbox that Back closes.
 - **v0.6.2** *(Wed 9 Dec 2026)* — the second edition's fix pack: the Rack loops, has its own Pause and answers a mouse and a keyboard, and no text on Fixtures or the Table is set under 12 px.
 - **v0.6.1** *(Sun 6 Dec 2026)* — every pass of a Tier 3 review ends its comment with a seat record, and a pinned elenchus reads the records back.
 
