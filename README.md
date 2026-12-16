@@ -129,7 +129,7 @@ The words it uses, from *fixture* to *synthesis*, are in the [glossary](docs/GLO
 **Nobody types the code.** Coding agents write it. One vendor builds a change and the other
 reviews it cold, the depth of that review follows the risk, and I, Beni, rule and merge. As of
 12 December 2026 the repo has merged 452 pull requests: 279 from the scheduled data sync and
-173 features, fixes and docs. The root suite has 2,075 passing tests, the sync's and the
+173 features, fixes and docs. The root suite has 2,082 passing tests, the sync's and the
 tooling's included.
 
 **Four tiers, by risk.**

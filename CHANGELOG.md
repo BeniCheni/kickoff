@@ -148,6 +148,8 @@ The gallery wall: on a desktop and on a phone the Poster's week now hangs as boo
   included, the list is laid out whole and the plaque scrolls, so a wheel, a finger or the
   keyboard reaches its matches, its foot and its back line from wherever it starts. The page
   measures that room, which the band, a staleness notice and the day's own length all change.
+  When a resize hands the scroll from one to the other, the first match in view keeps its
+  place. A resize across 840 px, where the sheet takes over, still starts at the day's top.
   The page behind does not scroll and cannot be reached by keyboard while a book is open.
   The browser's Back closes the book and returns focus to the cover that opened it, and so
   do the back line and Escape, from the moment the book starts to open. Forward, or a
