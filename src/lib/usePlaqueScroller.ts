@@ -4,8 +4,8 @@ import { plaqueScroller, SCROLLER } from './plaqueScroller'
 /**
  * Measures the plaque and says which box scrolls. The room is not a window height: the
  * band above the plaque grows when it wraps, the heading grows by a staleness notice or a
- * tagline on two lines, a day has one match or thirty, and a row is 68 px or 98. The figures are layout sizes,
- * which read the same in either state, so the answer does not move when it is applied.
+ * tagline on two lines, a day has one match or thirty, and a row is 68 px or 98. The figures read the
+ * same in either state, so the answer does not move when it is applied.
  * `day` is the book's date: another volume opens in the same plaque, and is measured again.
  *
  * When a resize hands the scroll from one box to the other, the reader's place goes with it:
@@ -23,10 +23,12 @@ export function usePlaqueScroller(plaque: RefObject<HTMLElement | null>, list: R
     const head = (node: HTMLElement) => node.getBoundingClientRect().top + node.clientTop
     // Under 840 px the plaque clips nothing: the sheet around both boxes scrolls, not either.
     const scrolling = () => getComputedStyle(box).overflowY === 'visible' ? undefined : box.hasAttribute(SCROLLER) ? box : rows
-    let held: HTMLElement | undefined
+    const size = () => [box.clientWidth, box.clientHeight, box.scrollHeight, rows.clientHeight, rows.scrollHeight].join()
+    let held: HTMLElement | undefined, sized = ''
     let place: { id?: string; down: number; atTop: boolean } | undefined
     const note = () => {
       held = scrolling()
+      sized = size()
       const view = Math.max(head(box), head(rows)), all = matches()
       const first = all.find(match => match.getBoundingClientRect().top >= view - 1) ?? all.at(-1)
       place = held && first && { id: first.dataset.fixtureId, down: first.getBoundingClientRect().top - view, atTop: held.scrollTop <= 0 }
@@ -40,10 +42,14 @@ export function usePlaqueScroller(plaque: RefObject<HTMLElement | null>, list: R
       next.scrollTop += next === box && atTop ? match.bottom - head(box) - box.clientHeight : match.top - head(next) - down
     }
     const settle = () => {
-      const rest = box.scrollHeight - rows.offsetHeight
+      // In the 64ths of a pixel a browser lays out in: the totals it rounds differ by one between
+      // the two states, and at the limit the answer would then depend on the state it made.
+      const px = (length: number) => Math.round(length * 64) / 64
+      const own = rows.getBoundingClientRect()
+      const rest = px(own.top - head(box) + box.scrollTop + box.lastElementChild!.getBoundingClientRect().bottom - own.bottom)
       const whole = rows.scrollHeight + rows.offsetHeight - rows.clientHeight
       const second = rows.querySelectorAll('[data-fixture-id]')[1]
-      const pair = second ? Math.ceil(second.getBoundingClientRect().bottom - rows.getBoundingClientRect().top + rows.scrollTop) : 0
+      const pair = second ? Math.ceil(px(second.getBoundingClientRect().bottom - own.top + rows.scrollTop)) : 0
       const next = plaqueScroller(box.clientHeight, rest, whole, pair)
       if (next === 'plaque') { if (box.getAttribute(SCROLLER) !== next) box.setAttribute(SCROLLER, next) }
       else if (box.hasAttribute(SCROLLER)) box.removeAttribute(SCROLLER)
@@ -53,14 +59,16 @@ export function usePlaqueScroller(plaque: RefObject<HTMLElement | null>, list: R
     for (const part of [box, rows]) part.scrollTop = 0
     settle()
     if (typeof ResizeObserver === 'undefined') return
-    // Noted as the reader scrolls, so that a resize finds the place as it was before it.
-    for (const part of [box, rows]) part.addEventListener('scroll', note, { passive: true })
+    // Noted as the reader scrolls, so that a resize finds the place as it was before it. A taller
+    // window pulls a box back from its end and that scrolls too, before the resize is settled here.
+    const scrolled = () => { if (size() === sized) note() }
+    for (const part of [box, rows]) part.addEventListener('scroll', scrolled, { passive: true })
     // The window, the band, the notice and the day's rows all change one of these boxes.
     const observer = new ResizeObserver(settle)
     for (const part of [box, ...box.children]) observer.observe(part)
     return () => {
       observer.disconnect()
-      for (const part of [box, rows]) part.removeEventListener('scroll', note)
+      for (const part of [box, rows]) part.removeEventListener('scroll', scrolled)
     }
   }, [plaque, list, day])
 }

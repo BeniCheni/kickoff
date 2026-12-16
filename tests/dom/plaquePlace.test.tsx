@@ -18,7 +18,7 @@ const HEAD = 257, FOOT = 32, ROW = 98, TOP = 164
  * box's scroll is clamped to what it can scroll, and a box that cannot scroll reads 0.
  */
 function installPlaque(room: number) {
-  const size = { room, row: ROW }, at = { plaque: 0, list: 0 }, observers = new Set<() => void>()
+  const size = { room, row: ROW, head: HEAD }, at = { plaque: 0, list: 0 }, observers = new Set<() => void>()
   vi.stubGlobal('ResizeObserver', class {
     private readonly notify: () => void
     constructor(callback: () => void) { this.notify = callback }
@@ -30,29 +30,30 @@ function installPlaque(room: number) {
   const rows = () => [...box().querySelectorAll<HTMLElement>('.plaque-scroll [data-fixture-id]')]
   const whole = () => rows().length * size.row
   const named = () => box().getAttribute(SCROLLER) === 'plaque'
-  const listRoom = () => named() ? whole() : Math.min(whole(), size.room - HEAD - FOOT)
-  const limit = { plaque: () => Math.max(0, HEAD + listRoom() + FOOT - size.room), list: () => whole() - listRoom() }
+  const listRoom = () => named() ? whole() : Math.min(whole(), size.room - size.head - FOOT)
+  const limit = { plaque: () => Math.max(0, size.head + listRoom() + FOOT - size.room), list: () => whole() - listRoom() }
   const scroll = (part: 'plaque' | 'list') => Math.min(at[part], limit[part]())
   const part = (node: Element) => node.classList.contains('book-plaque') ? 'plaque' : node.classList.contains('plaque-scroll') ? 'list' : undefined
-  const rowTop = (node: HTMLElement) => TOP + HEAD - scroll('plaque') - scroll('list') + rows().indexOf(node) * size.row
+  const rowTop = (node: HTMLElement) => TOP + size.head - scroll('plaque') - scroll('list') + rows().indexOf(node) * size.row
   const figures = {
     clientHeight: { plaque: () => size.room, list: listRoom }, offsetHeight: { plaque: () => size.room, list: listRoom },
-    scrollHeight: { plaque: () => Math.max(size.room, HEAD + listRoom() + FOOT), list: whole },
+    scrollHeight: { plaque: () => Math.max(size.room, size.head + listRoom() + FOOT), list: whole },
   }
   for (const name of ['clientHeight', 'offsetHeight', 'scrollHeight'] as const)
-    vi.spyOn(HTMLElement.prototype, name, 'get').mockImplementation(function (this: HTMLElement) { const own = part(this); return own ? figures[name][own]() : 0 })
+    vi.spyOn(HTMLElement.prototype, name, 'get').mockImplementation(function (this: HTMLElement) { const own = part(this); return own ? Math.round(figures[name][own]()) : 0 })
   vi.spyOn(Element.prototype, 'scrollTop', 'get').mockImplementation(function (this: Element) { const own = part(this); return own ? scroll(own) : 0 })
   vi.spyOn(Element.prototype, 'scrollTop', 'set').mockImplementation(function (this: Element, to: number) { const own = part(this); if (own) at[own] = Math.max(0, Math.min(to, limit[own]())) })
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const own = part(this)
-    if (own) return new DOMRect(0, own === 'plaque' ? TOP : TOP + HEAD - scroll('plaque'), 560, figures.clientHeight[own]())
+    if (own) return new DOMRect(0, own === 'plaque' ? TOP : TOP + size.head - scroll('plaque'), 560, figures.clientHeight[own]())
+    if (this.matches('.book-plaque .book-imprint')) return new DOMRect(0, TOP + size.head - scroll('plaque') + listRoom(), 560, FOOT)
     return this.matches('.plaque-scroll [data-fixture-id]') ? new DOMRect(0, rowTop(this as HTMLElement), 512, size.row) : new DOMRect()
   })
   return {
     size, at: () => ({ plaque: scroll('plaque'), list: scroll('list') }),
     // Matches whole in view, counted from 1, and how far down the view the first of them is.
     view() {
-      const top = Math.max(TOP, TOP + HEAD - scroll('plaque')), low = Math.min(TOP + size.room, TOP + HEAD - scroll('plaque') + listRoom())
+      const top = Math.max(TOP, TOP + size.head - scroll('plaque')), low = Math.min(TOP + size.room, TOP + size.head - scroll('plaque') + listRoom())
       const seen = rows().map((row, i) => ({ n: i + 1, y: rowTop(row) })).filter(({ y }) => y >= top && y + size.row <= low)
       return { matches: seen.map(({ n }) => n), down: seen[0] && seen[0].y - top }
     },
@@ -108,6 +109,9 @@ it('the place is the one before the resize, not the one the resize left behind',
   // At the plaque's foot a taller window pulls the page down and earlier matches into view.
   layout.read('plaque', 1e6)
   const { matches } = layout.view()
+  // The browser sends that scroll before it says the box has a new size.
+  layout.size.room = LIMIT + 20
+  layout.read('plaque', layout.at().plaque)
   layout.resize(LIMIT + 20)
   expect(layout.view().matches[0]).toBe(matches[0])
 })
@@ -157,4 +161,28 @@ it('under 840 px the sheet scrolls, so neither box is moved', () => {
   layout.read('list', 2 * ROW)
   layout.resize(300)
   expect(layout.at().plaque).toBe(0)
+})
+
+it('a plaque the reader has scrolled gives the same answer as one at its top', () => {
+  const { layout } = open(LIMIT - 40)
+  layout.read('plaque', 900)
+  layout.resize(LIMIT - 1)
+  expect(layout.named()).toBe(true)
+  expect(layout.at().plaque).toBe(900)
+  layout.resize(LIMIT)
+  expect(layout.named()).toBe(false)
+})
+
+it('the answer does not depend on the state it made, where the sizes are fractions of a pixel', () => {
+  const { layout } = open(LIMIT + 60)
+  const turned: string[] = []
+  for (const head of [257, 257.5]) for (const row of [98, 98.4]) {
+    Object.assign(layout.size, { head, row })
+    for (let room = LIMIT - 4; room <= LIMIT + 4; room++) {
+      const from = [400, 900].map(start => { layout.resize(start); layout.resize(room); return layout.named() })
+      const still = layout.named(); layout.resize(room)
+      if (from[0] !== from[1] || layout.named() !== still) turned.push(`${head} ${row} ${room}`)
+    }
+  }
+  expect(turned).toEqual([])
 })

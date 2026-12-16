@@ -41,6 +41,14 @@ function installPlaqueLayout(sizes: { room: number; rest: number; rows: number }
   vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(figure(node =>
     is(node, 'book-plaque') ? Math.max(sizes.room, sizes.rest + listHeight(node.querySelector('.plaque-scroll')!))
       : is(node, 'plaque-scroll') ? sizes.rows : undefined))
+  const rects = vi.mocked(Element.prototype.getBoundingClientRect).getMockImplementation?.()
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const list = this.closest('.book-plaque')?.querySelector('.plaque-scroll')
+    if (list && is(this as HTMLElement, 'book-plaque')) return new DOMRect(0, 0, 560, sizes.room)
+    if (list && is(this as HTMLElement, 'plaque-scroll')) return new DOMRect(0, sizes.rest, 560, listHeight(list))
+    if (list && is(this as HTMLElement, 'book-imprint')) return new DOMRect(0, sizes.rest + listHeight(list), 560, 0)
+    return rects?.call(this) ?? new DOMRect()
+  })
   return {
     sizes,
     watched: () => [...observers.values()].flatMap(nodes => [...nodes]),
@@ -104,7 +112,7 @@ it('the limit is the day\'s own first two rows where they are taller than the fl
   let scrolled = 0
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const at = this.matches('.plaque-scroll [data-fixture-id]') ? 1 + 98 * rows(this).indexOf(this) - scrolled : undefined
-    return new DOMRect(0, 300 + (at ?? 0), 512, at === undefined ? 0 : 98)
+    return new DOMRect(0, 289 + (at ?? 0), 512, at === undefined ? 0 : 98)
   })
   const layout = installPlaqueLayout({ room: 486, rest: 289, rows: 3004 })
   const { spine, plaque } = page()
