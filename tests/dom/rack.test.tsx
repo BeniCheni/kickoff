@@ -11,7 +11,7 @@ import { bookWeek, posterBooks } from '../../src/lib/lensSelectors'
 import { BY_DATE, META } from '../../src/lib/fixtures'
 import { COMPETITION_KEYS } from '../../src/lib/competitions'
 import { addDays, startOfWeek, weekdayShort } from '../../src/lib/time'
-import { hiddenTabRig, installMatchMedia, intersectionRig, popTo } from './rig'
+import { hiddenTabRig, installMatchMedia, intersectionRig, popTo, popKeeping } from './rig'
 
 const all = new Set(COMPETITION_KEYS)
 // Three specimen weeks in the committed files' place, loaded by the reader before anything
@@ -351,7 +351,9 @@ it('waits for growth, keeps a surviving filtered volume and closes on removal, n
   expect(opened()).toBeTruthy()
   v.rerender(<FixturesPage lens="poster" today={date.slice(0,8) + '28'} motion="on" />)
   expect(opened()).toBeTruthy()
-  act(() => popTo(url + '&only=' + BY_DATE.get(date)![0]!.competition))
+  // The filter changes under the open book, whose history entry is kept (gallery PR 2: an
+  // open book is one entry, and a popstate to an entry without it is Back, which closes).
+  act(() => popKeeping(url + '&only=' + BY_DATE.get(date)![0]!.competition))
   expect(opened()?.querySelector('.week-hidden')).toBeTruthy()
   act(() => popTo(url + '&only='))
   expect(opened()).toBeNull()

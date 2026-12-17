@@ -70,8 +70,10 @@ Fixtures tab, and nothing else ([architecture](ARCHITECTURE.md#one-skeleton-two-
 _Avoid_: view, for a lens
 
 **Poster**:
-The default **lens**, big and loud. Its Fixtures hero is **The Rack**, and each **matchday**
-of the week below it is a **book**.
+The default **lens**, big and loud. Each **matchday** of the week is a **book**. Its Fixtures hero
+is the **gallery wall** in a window 1280 px wide or more, or under 600 px, when the week has four
+books or more, and **The Rack** when the week has one to three books or the window is from 600 to
+1279 px. A week with no matches has no books: it shows A Quiet Week, with neither.
 
 **Ledger**:
 The dense, fast **lens**. Its Fixtures hero is the Next-up strip. Since v0.6.0 it lists every
@@ -214,6 +216,22 @@ The carousel of covers holding the anchored week's **matchday** **books** in dat
 **The Register** ([plan](design-overhaul-plan.md), section 1.2;
 [handoff](design/5-handoff/second-edition-handoff.md), section 5).
 
+**Gallery wall**:
+The same week hung as framed covers over one photograph, the centre book's, which fills the wall.
+From 1280 px the wall hangs five covers across; under 600 px it shows one cover and a sliver of
+each neighbour. From 600 to 1279 px, and in a week with one to three books, **The Rack** stays. A
+week with no matches shows A Quiet Week, with neither.
+A book opens from either as a lightbox ([`wallGeometry.ts`](../src/lib/wallGeometry.ts);
+[`useWallWindow.ts`](../src/lib/useWallWindow.ts); [design record](design/6-gallery/README.md);
+[CHANGELOG](../CHANGELOG.md) `[0.7.0]`).
+
+**The Drift**:
+The **gallery wall**'s control for how fast its smoke moves: Creep, Roll or Rush, with Roll the
+default and the choice kept in the browser. When the smoke cannot move (motion is
+stopped, the device asks for reduced motion, or the layer is off on this screen) the control is
+still and says why ([`TheDrift.tsx`](../src/components/TheDrift.tsx);
+[`drift.ts`](../src/lib/drift.ts); [CHANGELOG](../CHANGELOG.md) `[0.7.0]`).
+
 **Spine**:
 A **book**'s upright strip on the shelf below the contents: a control, with the title running up
 it ([plan](design-overhaul-plan.md), section 1.2;
@@ -238,9 +256,11 @@ band ([plan](design-overhaul-plan.md), section 1.1).
 
 **Provenance line**:
 The header line that gives the app's version, the **snapshot**'s **fixture** count and the **sync**
-time. Since v0.6.0 it sits inside the **imprint band**
+time. Since v0.6.0 it sits inside the **imprint band**. The phone's **gallery wall** is the one
+exception, since v0.7.0: under 600 px, where the week hangs as that wall, the band does not draw
+the line, and it is printed in the wall's controls, under the markers
 ([`ProvenanceLine.tsx`](../src/components/ProvenanceLine.tsx); [plan](design-overhaul-plan.md),
-section 1.1).
+section 1.1; [design record](design/6-gallery/README.md), G5).
 
 **Motion control**:
 The **imprint band**'s motion button, which reads "Stop motion" or "Start motion" and stops or
@@ -254,17 +274,21 @@ rotation while the decorative effects stay off
 [`posterScene.ts`](../src/lib/posterScene.ts); [CHANGELOG](../CHANGELOG.md) `[0.6.0]`).
 
 **Hold**:
-In **The Rack**'s automatic pass, the time it rests on a cover: nine seconds before its first
-**crossing** and seven on each cover after that. Choosing another cover keeps what is left of the
-current hold, and the Rack waits while a pointer, a finger or keyboard focus is on it
-([`rackRotation.ts`](../src/lib/rackRotation.ts); [CHANGELOG](../CHANGELOG.md) `[0.6.0]`).
+In the automatic pass of **The Rack** or the **gallery wall**, the time it rests on a cover: four
+seconds before its first **crossing** and five on each cover after that. Choosing another cover
+starts a fresh hold on it, and the pass waits while a pointer, a finger or keyboard focus is on
+it, while its own Pause is on and while a book is open
+([`rackRotation.ts`](../src/lib/rackRotation.ts); [CHANGELOG](../CHANGELOG.md) `[0.6.2]`).
 
 **Crossing**:
-**The Rack**'s move from one cover to the next. In the automatic pass each crossing takes 1.8
-seconds; the Rack crosses to each cover in turn, ends on its resting cover as that stands at the
-end, which can differ from the one it began on, and stops. A horizontal drag follows the reader's
-finger. On lift it selects the neighbouring cover in that direction if the drag went far or fast
-enough, or springs back ([`rackRotation.ts`](../src/lib/rackRotation.ts);
+The move from one cover to the next, on **The Rack** or the **gallery wall**. In the automatic
+pass each crossing takes 1.8 seconds; the pass crosses to each cover in turn, and after the last
+it crosses to the first and keeps going. On the wall the photograph dissolves to the new centre
+book's. On the Rack a horizontal drag follows the reader's finger; on lift it selects the
+neighbouring cover in that direction if the drag went far or fast enough, or springs back. The
+wall does not follow the finger: it stays where it is during the drag and steps to the
+neighbouring cover on lift, by the same test
+([`rackRotation.ts`](../src/lib/rackRotation.ts);
 [`PosterRack.tsx`](../src/components/PosterRack.tsx)).
 
 **Still**:
@@ -295,9 +319,12 @@ moment the finger lifts. [`flash-gate.mjs`](../web/scripts/flash-gate.mjs) reads
 runner**'s captures against WCAG 2.3.1's frequency and area thresholds and against Kickoff's own
 marks: a change of 10% across more than half a face takes a third of a second or more, and the
 saturated-red area mark is a quarter of the 341 × 256 px field. Two older motions sit outside the
-half-face mark, and ideas row 146 tracks them ([plan](design-overhaul-plan.md), section 5.2; [PR 8
-record](design-overhaul-pr8-review-prompt.md), Beni's calls "Quarter" and "Later";
-[CHANGELOG](../CHANGELOG.md) `[0.6.0]`).
+half-face mark, and ideas row 146 tracks them. One step that a reader causes (a resize across
+1280 px, a book opening or closing) is held to WCAG 2.3.1's area test and not to the half-face
+mark, by Beni's ruling of 12 December 2026: one step is one change with no change back
+([plan](design-overhaul-plan.md), section 5.2; [PR 8 record](design-overhaul-pr8-review-prompt.md),
+Beni's calls "Quarter" and "Later"; [design record](design/6-gallery/README.md), "The flash rule";
+[CHANGELOG](../CHANGELOG.md) `[0.6.0]` and `[0.7.0]`).
 
 **Phone bench**:
 A page outside the shipped app, `tests/harness/bench.html`, that runs fixed Poster scenarios on a

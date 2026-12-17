@@ -8,8 +8,110 @@ releases.
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-16
+
+The gallery wall: on a desktop and on a phone the Poster's week now hangs as books on a wall over the resting book's photograph, a book opens as a lightbox that Back closes, and a new control, The Drift, sets how fast the smoke moves.
+
 ### Added
 
+- **The gallery wall.** In a window 1280 px wide or wider, the Poster's week is hung on a
+  wall. The resting book's photograph fills the window as a landscape and fades into the void
+  at its edges, and five books hang on it: the resting book in the centre and two smaller
+  ones on each side, each with a placard under its frame. The sizes follow the boards' growth
+  table (`src/lib/wallGeometry.ts`): the centre book is the wall less 192 px tall and never
+  over 720 × 900, the near books are 52% of it, the far ones are about 39% and never under
+  164 px wide, and a window 780 px tall is the floor. Beni's 1280 rule caps the centre book so
+  five books and six 12 px gaps always fit. From 600 to 1279 px the Rack stays, and a phone
+  under 600 px has a wall of its own (below). The wall hangs five, so a week with one to three books, filtered or not, also
+  keeps that Rack and its band at every width until a short wall is designed. A week with no
+  matches still shows A Quiet Week. Eleven
+  landscape photographs were made for the wall, all ILLUSTRATIVE; their fal requests are the round-4 rows of
+  `docs/design/5-handoff/fal-provenance.jsonl`. Monday's book on the wall hangs the boards'
+  own frame of its landscape, the street of houses right of centre, and so does the phone's
+  wall; the Rack keeps the cover it shipped with.
+- **The next kickoff, in the band.** Over the wall the band prints the first coming match,
+  and only when the league has set its kickoff exactly: the two names, the Brooklyn clock
+  with "ET" and, where there is room, the stadium's own clock marked "local" and the
+  competition. A kickoff on another Brooklyn day carries its weekday. When the first coming
+  match has no exact kickoff, or nothing is coming, the line prints nothing; it never skips
+  to a later match.
+- **Motion you notice on the wall.** With motion on, smoke drifts across the wall's
+  lower half, a rift flickers above the centre book, cold fire runs along the wall's foot
+  and up both sides of the centre book, the photograph pushes in slowly and the centre
+  title's glow throbs. The title itself is set under the foil, still, in every state of
+  motion. Across each 1.8-second crossing the wall's photograph dissolves to the next book's.
+  The layer is drawn under the books, so nothing moves over a title, a date
+  or a kickoff time. Motion off leaves the photograph and its scrim, as it does on the Rack,
+  and the wall does not turn by itself. A device set to reduce motion starts with motion off
+  when no choice is saved. If its reader presses Start motion, the wall turns for that visit,
+  as the Rack does, and the smoke, the rift, the fire, the push-in and the throb stay off. A browser that refuses WebGL
+  and a slow first second leave out the smoke, the rift, the fire, the push-in and the
+  throb; with motion on, the books still cross and the photograph still dissolves. Friday's
+  photograph holds lightning, so nothing moves over it.
+- **The Drift.** A new control in the band over the wall sets how fast the smoke moves:
+  Creep, Roll or Rush. Roll crosses one smoke-layer height in 10.5 seconds at every width,
+  about 39 px a second on a 1440 px wall, 48 at 1920 and 66 at 2560; Creep and
+  Rush are 4/7 and 12/7 of that. The chosen setting is filled and carries a tick. The choice
+  is saved under its own key and read before the page paints; with nothing saved it is Roll.
+  Stop motion and reduced motion always win: the settings turn dashed and unfilled and say
+  "Still: motion is stopped" or "Still: reduced motion is on", and a saved pace never
+  restarts stilled smoke. Where the smoke cannot move on this screen (WebGL refused or lost,
+  or the layer stilled because frames run slow), they say "Still: the smoke is off on this
+  screen". Until the page knows which, they show the saved pace and take no choice. On a
+  phone it sits beside Pause (below). Narrowing the window under 1280 px with focus on one
+  of its settings hands focus to Pause on the Rack, or to the resting marker when Pause
+  cannot be pressed.
+- **The wall on a phone.** Under 600 px a week with four books or more hangs as a wall
+  too: the resting book 304 × 380 in the centre and its neighbours as slivers at the window's
+  edges, on a wall 498 px tall (486 under 375 px, or on a screen too short for it). The band's
+  plates lie over the sky in two 44 px rows under the device's safe area: the wordmark and the
+  tools, then the tabs and the lens switch. Under 360 px the tools and the lens switch trade
+  rows, so no two plates meet, and eight markers hang in two rows of four. The next kickoff
+  line is not shown on a phone, and the line naming the version and the sync moves under the
+  markers, clear of the device's bottom safe area. Once the wall has gone under the band, the
+  band settles to cover black. Where a cover's title, tagline and kickoffs would crowd each
+  other, the tagline gives way; a pair of names too long for the cover keeps its one line and
+  ends in an ellipsis, and the clocks stay whole. The photograph's caption is drawn over the
+  fade behind the title, not under it. The wall keeps the smoke, the rift and the
+  crossing's dissolve, and leaves out the rim fire, the push-in and the title's throb.
+  From 600 to 1279 px, a phone turned sideways included, the Rack stays; there is no tablet
+  layout.
+- **The Drift on a phone.** Beside Pause under the phone's wall, compact: its title and
+  Creep, Roll and Rush, each a 44 × 44 target. When the smoke is still, the title leads the
+  reason line under the row instead: "The Drift · still: motion is stopped". An arrow key
+  there changes the setting, or does nothing while the smoke is still; it never turns the
+  book. Widening the window to 600 px with focus on one of its settings hands focus to
+  Pause, or to the resting marker when Pause cannot be pressed.
+- **The gallery's design record.** `docs/design/6-gallery/` holds the 29 boards as WebP
+  previews with the rulings they were drawn under, and `docs/design/shaders/gallery/` holds
+  the five pen.dev shaders the wall's motion was ported from, unchanged, each with its file
+  time and a note of what the port changed.
+- **A flash check for the wall.** `web/scripts/wall-flash.mjs` steps the wall at 60 frames a
+  second through its first hold and every crossing of a week, the last book back to the
+  first included, and puts each frame through the WCAG 2.3.1 gate in
+  `web/scripts/flash-gate.mjs`. It sets the page's clock to an hour after the snapshot's
+  sync, so no staleness notice pushes the wall down, and it fails unless every frame it
+  checks is the whole wall. Each crossing is judged with the whole second of frames before
+  it and the whole second after it, so a change late in a hold and one early in the crossing
+  count together.
+- **A flash check for a reader's one step.** `web/scripts/wall-swap-flash.mjs` checks the
+  swap across 1280 px: a keyboard reader on the centre face widens or narrows the window, at
+  the top, from a face partly in view and from one already hidden, in the light and the dark
+  theme, with a fresh and a stale clock, and the check also says where the page must end up.
+  `web/scripts/book-open-flash.mjs` checks a book opening and closing, with motion off and
+  on, on a phone, the Rack and the wall. Each is one step that a reader causes. WCAG 2.3.1
+  defines a flash as a pair of opposing changes, and one step is one change with no change
+  back, so by Beni's ruling of 12 December 2026 such a step is held to WCAG 2.3.1's area
+  test and not to the 50% cap, which motion that runs by itself keeps. Both checks watch a
+  full second on each side of the step, and fail a pair over the cap that lies wholly before
+  it or wholly after its own change has ended. The page reports that end: a resize's new
+  layout; a book open, its cover's growth over and its photograph decoded; a book closed, the
+  Back arrived and the page's scroll put back. It never counts later than 400 ms after the
+  step. Their captures are samples, not every frame, and each is timed at the midpoint of its
+  request and its answer, which is an estimate: a run whose midpoints are more than a seventh
+  of a second apart decides nothing, is run again, and fails if it is still that sparse. A
+  pass speaks for the frames that were sampled. Both print each case's worst pair, its widest
+  gap and when its step ended.
 - **A second required check on `main`: `kickoff/360`.** `.elenchus.json` names the gate: the
   status's context, the GitHub App that must post it, `verify` as the check it waits for, and
   the changes a reviewed head may take without a re-read. GitHub enforces it through a
@@ -25,6 +127,52 @@ releases.
 
 ### Changed
 
+- **Below the wall at desktop, one column.** From 1280 px the Poster's contents are one
+  column of 960 px, under the wall and under a short week's Rack alike. A Part's plate is
+  200 px tall with a 56 px day word, and 48 px stand between Parts. Each match is one line,
+  48 px tall: the names, with the NEXT pill beside them on the next match, and their leader,
+  then the result, the competition and the venue, then the Brooklyn clock and the stadium's
+  own, right-aligned. Only a long venue is cut short, with an ellipsis; names and clocks never
+  are. A match whose kickoff the league has not set keeps its line under it. The shelf is one
+  row of eight spines across the column. Under 1280 px, and on the Ledger, the Table and
+  Moments, nothing changes.
+- **The Second Night and The Night Between have their own covers under 1280 px.** On the Rack
+  they borrowed The First Night's and Friday's, which the same week shows beside them. They
+  now use their own photographs, the ones they hang on the wall, at every width. Neither is
+  certified for the Rack's moving smoke yet, so their covers on the Rack are still.
+- **An open book is a lightbox, and Back closes it.** Opening a book used to replace the
+  page's contents in place. From 840 px it now opens as a plaque, 560 px wide, over the
+  book's own landscape; under 840 px it is a sheet that rises from the foot of the window.
+  One box scrolls in it. Where the plaque has room for its heading and two rows of the day's
+  list, the heading is held and the list scrolls. Where it has not, a phone turned sideways
+  included, the list is laid out whole and the plaque scrolls, so a wheel, a finger or the
+  keyboard reaches its matches, its foot and its back line from wherever it starts. The page
+  measures that room, which the band, a staleness notice and the day's own length all change.
+  When a resize hands the scroll from one to the other, the first match in view keeps its
+  place. A resize across 840 px, where the sheet takes over, still starts at the day's top.
+  Near the end of a book, the match kept can sit lower, with earlier matches above it.
+  The page behind does not scroll and cannot be reached by keyboard while a book is open.
+  The browser's Back closes the book and returns focus to the cover that opened it, and so
+  do the back line and Escape, from the moment the book starts to open. Forward, or a
+  reload, opens it again. A book opened that way has no cover that opened it, so closing it
+  puts focus on that book's cover in the centre of the wall or the Rack, or on its spine in
+  the shelf, whichever is in the window; if neither is, the page moves just far enough to
+  show the one that has focus. The address is unchanged by opening and closing, so a shared
+  `?only=` and `&date=` link is the same link. Choosing the tab or the lens that is already
+  showing adds no history entry, so Back still closes the book.
+- **The foot of Fixtures says every photograph on the page is generated.** It read "The
+  cover and plates are generated photographs", which left out the wall's own photograph, the
+  largest on the page and one that carries no caption. It now reads "Every photograph on
+  this page is generated." The quiet week's sentence and the Table's are unchanged.
+- **The band lies over the wall.** From 1280 px, while the wall is on screen, the band is
+  a set of plates over the photograph instead of a solid strip. Once the page scrolls past the
+  wall it settles onto its own ground.
+- **A crossing no longer shakes.** The 70 ms hit-stop and the sideways shake are gone
+  from the Rack's art crossing at every width. The Rack's timing is unchanged: 4 seconds,
+  then 5 seconds a book, looping.
+- **The frame bench measures the wall.** In a window 1280 px or wider the bench's frame is
+  the whole window, so its Automatic run measures the wall's layer as it measures the Rack's
+  under that width.
 - **The elenchus pin moves to `7291b4d`,** the commit that carries the gate.
   `.elenchus.json` requires coverage on Passes 1 and 2.5 and every finding id in every
   later record, and gains what `prep` and `handoff` read. A release's merge and tag come from
@@ -42,6 +190,53 @@ releases.
   the pin, and the review skill's example record names it. `.elenchus.json` adds the 6.3 model
   ID and keeps the 6.2 line, so elenchus still recognises a matching 6.2 ID; a model line
   meets none of the gate's other requirements.
+
+### Fixed
+
+- **The open book's back line names the book you go back to.** It named the week's resting
+  book, or the first other one when the resting book was open, even when Back returned the
+  page to another book on the Rack. It now names the book in the centre of the Rack, or of
+  the wall, when the book was opened, and says only "Back to the week" when that cannot be
+  known: with the Register in the centre, or on a page loaded on the open book.
+- **The line under the resting book's marker shows in the light theme.** The Rack's
+  controls sit on cover black in both themes, and in the light theme that 2 px line took the
+  light page's green, 2.30 to 1 against the black. The controls under the Rack and under the
+  wall now take the black stock's colours at every width (Beni's ruling of 12 December
+  2026), and the line is 8.73 to 1.
+
+### Deliberately not done
+
+- **A short wall.** The wall hangs five, and no board has been drawn for a wall of fewer, so
+  a week with one to three books keeps the Rack at every width (Beni's ruling of 10
+  December 2026; row 165 of [`docs/v0.2.6-ideas.md`](docs/v0.2.6-ideas.md)). A week with no
+  matches is A Quiet Week, with neither.
+- **A tablet layout.** From 600 to 1279 px, a phone turned sideways included, the Rack
+  stays. The boards draw a wall for a desktop and for a phone and none between (row 166).
+- **A photograph for each Part's plate.** Below the wall every Part's plate still carries
+  the one shared photograph. Beni ruled Yes to a plate for each day on 12 December 2026;
+  they come in a later photograph pass (row 167).
+- **The wall before the page hydrates, on the Next.js reader.** The Next.js reader, which
+  is not the public site yet, paints the Rack first and hangs the wall once the page
+  hydrates. Beni accepted that on 10 December 2026 until the cutover.
+- **Smoke on two of the Rack's covers.** The Second Night's and The Night Between's
+  photographs have no certified safe fraction for moving smoke, so on the Rack those two
+  covers are still.
+- **Four small findings from the gallery's reviews, filed and not fixed** (Beni's ruling of
+  12 December 2026, "File"; rows 161 to 164):
+  - When a book's landscape fails to load, the wall keeps the photograph it shows, and the
+    crossing after that one changes photographs without a dissolve.
+  - With keyboard focus on the wall's centre book, widening the window across 1280 px can
+    scroll the page to bring that book out from under the band when it already showed
+    between the band's plates.
+  - A scroll by wheel made in the instant after such a resize can be undone when the page
+    then moves to show the focused book.
+  - On a phone, after a scroll by touch that began outside The Drift while one of its
+    settings held focus, widening the window to 600 px moves focus to Pause.
+- **Two faults in the full evidence run, filed and not fixed** (Beni's ruling of 13 December
+  2026, "File it"; rows 168 and 169). `web/scripts/evidence.mjs`, which is not one of the
+  release's required checks, stops at the Rack's gesture proof, which opens a full week on a
+  phone where the wall now hangs, and its quiet-week checks open a fixed week that the
+  snapshot no longer covers.
 
 ## [0.6.2] — 2026-12-09
 

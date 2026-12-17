@@ -24,7 +24,7 @@ const active = new Set(['laliga'] as const)
 const quiet = '2030-01-07'
 const matchWeek = '2030-01-14'
 const beyond = addDays(META.window.from, -7)
-const generated = /generated photographs?\b|photograph is generated/i
+const generated = /generated photographs?\b|photograph\b[^.]*\bis generated/i
 
 afterEach(() => {
   cleanup()
@@ -75,10 +75,16 @@ it('names the photographs on the Poster and gives only the resting cover priorit
   expect(root.querySelectorAll('[fetchpriority=high]')).toHaveLength(1)
   expect(root.querySelector('.rack-slide[data-position=center] img')?.getAttribute('fetchpriority')).toBe('high')
   expect(root.querySelector('img[fetchpriority=high]')?.getAttribute('loading')).toBe('eager')
-  expect(root.querySelector('.page-foot')?.textContent).toContain('The cover and plates are generated photographs. Titles and taglines are ILLUSTRATIVE.')
+  expect(root.querySelector('.page-foot')?.textContent).toContain('Every photograph on this page is generated. Titles and taglines are ILLUSTRATIVE.')
+  // The pattern the photograph-free pages are checked against has to know this sentence.
+  expect(root.querySelector('.page-foot')?.textContent).toMatch(generated)
   fireEvent.click(within(root).getByRole('button', { name: /^Open / }))
-  expect(root.querySelector('.opened-book .part-plate picture')?.getAttribute('data-photograph')).toBe('part')
-  expect(root.querySelector('.opened-book .part-plate .photograph-caption')?.textContent).toBe('ILLUSTRATIVE')
+  // The open book shows its own landscape (gallery PR 2): this week rests on Monday, and the
+  // plaque hangs Monday's landscape, not any wall photograph.
+  expect(root.querySelector('.opened-book')?.getAttribute('data-slot')).toBe('mon')
+  expect(root.querySelector('.opened-book .opened-photograph picture')?.getAttribute('data-photograph')).toBe('wall-mon')
+  expect(root.querySelector('.opened-book .opened-photograph .photograph-caption')?.textContent).toBe('ART · ILLUSTRATIVE')
+  expect(root.querySelector('.opened-book .part-plate')).toBeNull()
 })
 
 it('adds the quiet photograph only to a fully covered quiet week', () => {

@@ -13,6 +13,12 @@ export async function inspectArtColours() {
   for (const file of readdirSync(directory).filter(name => /\.(avif|webp)$/.test(name))) {
     const name = file.replace(/-\d+\.(avif|webp)$/, '')
     const fraction = safeFraction(name)
+    if (!fraction) {
+      // Art with no moving rows has no pixel to certify: read its height and leave it undecoded.
+      const {height} = await sharp(new URL(file,directory).pathname).metadata()
+      crops.push({file, movingRows:0, height, outside:0})
+      continue
+    }
     const {data,info} = await sharp(new URL(file,directory).pathname).toColourspace('srgb').raw().toBuffer({resolveWithObject:true})
     const rows = Math.ceil(info.height * fraction)
     let outside = 0

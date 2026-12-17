@@ -60,10 +60,8 @@ export function crossingArt(region: HTMLElement) {
       const ramp = (start: number, end: number) => Math.min(1,Math.max(0,(t-start)/(end-start)))
       outgoing.style.opacity = String(1-ramp(.25,1.75))
       incoming.style.opacity = String(ramp(.95,1.60))
-      // The middle 70 ms hold the same pose. All displacement settles by .67 s.
-      const pose = t >= .45 && t < .52 ? .45 : t
-      const shake = t < .17 || t >= .67 ? 0 : Math.sin(24*pose) * Math.sin(Math.PI*(pose-.17)/.5)
-      outgoing.style.transform = 'scale(1.05) translateX('+shake.toFixed(2)+'px)'
+      // No shake and no hit-stop (G7-1): the outgoing plate holds the push it rested at.
+      outgoing.style.transform = 'scale(1.05)'
     },
   }
 }

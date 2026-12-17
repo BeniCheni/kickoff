@@ -3,6 +3,7 @@ import { build } from 'vite'
 import { runInNewContext } from 'node:vm'
 import { buildThemeBootstrap } from '../scripts/themeBootstrap'
 import { parseLens } from '../src/lib/lens'
+import { driftStorageKey } from '../src/lib/drift'
 import { parseMotion, resolveMotion, motionStorageKey } from '../src/lib/motion'
 import { parseTheme, resolveTheme, themeStorageKey } from '../src/lib/theme'
 
@@ -18,6 +19,7 @@ function run(
   hostile = false,
   storedMotion: string | null = null,
   reduced = false,
+  storedDrift: string | null = null,
 ) {
   const dataset: Record<string, string> = {}
   const reads: string[] = []
@@ -31,13 +33,14 @@ function run(
       return {
         getItem: (key: string) => {
           reads.push(key)
-          return key === motionStorageKey() ? storedMotion : stored
+          return key === driftStorageKey() ? storedDrift : key === motionStorageKey() ? storedMotion : stored
         },
       }
     },
   }
   runInNewContext(code, environment)
-  expect(reads).toEqual(hostile ? [] : [themeStorageKey(), motionStorageKey()])
+  // Three keys since gallery PR 2: The Drift's pace is read before paint, like the theme.
+  expect(reads).toEqual(hostile ? [] : [themeStorageKey(), motionStorageKey(), driftStorageKey()])
   return dataset
 }
 
@@ -50,6 +53,7 @@ describe('the generated head script executes the production lens/theme decision'
             lens: parseLens(lens),
             theme: resolveTheme(parseTheme(stored), dark),
             motion: resolveMotion(null, false),
+            drift: 'roll',
           })
         }
       }
@@ -62,9 +66,19 @@ describe('the generated head script executes the production lens/theme decision'
           lens: parseLens(lens),
           theme: resolveTheme(null, dark),
           motion: resolveMotion(null, false),
+          drift: 'roll',
         })
       }
     }
+  })
+})
+
+describe('The Drift is its own key, and no saved value means Roll', () => {
+  it('a saved pace is on the root before paint, whatever the motion preference', () => {
+    expect(run('poster', null, false, false, null, false, 'rush').drift).toBe('rush')
+    expect(run('poster', null, false, false, 'off', true, 'creep')).toMatchObject({ motion: 'off', drift: 'creep' })
+    expect(run('poster', 'dark', true, false, 'on', false, 'junk').drift).toBe('roll')
+    expect(run('poster', 'dark', true, false, 'on', false, null).drift).toBe('roll')
   })
 })
 

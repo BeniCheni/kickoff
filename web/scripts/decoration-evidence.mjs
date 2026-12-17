@@ -9,7 +9,7 @@ const rackSource = readFileSync(new URL('../../src/lib/rackRotation.ts', import.
 const rackConstant = name => Number(rackSource.match(new RegExp(`export const ${name} = (\\d+)`))?.[1] ?? NaN)
 const FIRST_HOLD = rackConstant('FIRST_HOLD'), HOLD = rackConstant('HOLD')
 
-function stepClock() {
+export function stepClock() {
   let now=0, id=0
   const frames=new Map(), timers=new Map()
   Object.defineProperty(performance,'now',{value:()=>now})

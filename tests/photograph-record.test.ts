@@ -15,7 +15,7 @@ it('records every shipped photograph and checks every byte', () => {
   const listed = record.files.map(entry => entry.file)
   const files = readdirSync(dir).filter(file => !editorial.has(file)).sort()
   expect(listed.sort()).toEqual(files)
-  expect(Object.keys(record.sources)).toHaveLength(9)
+  expect(Object.keys(record.sources)).toHaveLength(20)
   expect([...new Set(record.files.map(entry => entry.source))].sort()).toEqual(Object.keys(record.sources).sort())
   for (const { file, source, bytes, sha256 } of record.files) {
     expect(file).toMatch(/^[a-z-]+-\d+\.(avif|webp)$/)
