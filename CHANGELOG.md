@@ -26,10 +26,13 @@ releases.
   the desktop and a seal on the phone, closes the book as Back does, in one press. It sits
   outside the part that scrolls, so it is always in view. Tab goes from the day's name to the
   list and then to the ticket.
-- **One box scrolls, still.** Where the window has room for the heading and two rows, the
-  list scrolls and the heading holds; where it does not, the whole leaf scrolls, picture
-  included on a phone, and the ticket stays put. A stale snapshot's warning sits under the
-  heading's rule, as the boards print it.
+- **One box scrolls, still, and it rests on a whole match.** Where the window has room for
+  the heading and two rows, the list scrolls and the heading holds; where it does not, the
+  whole leaf scrolls, picture included on a phone, and the ticket stays put. Whichever box
+  scrolls comes to rest only at a row's foot, so it never stops between two tall rows, or on
+  the picture and heading alone, down to a window 400 px tall. On a spread too short for its
+  register, the ticket hangs on the picture leaf beside the spine, so no row scrolls under
+  it. A stale snapshot's warning sits under the heading's rule, as the boards print it.
 
 ## [0.7.0] — 2026-12-16
 
