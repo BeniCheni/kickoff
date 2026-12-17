@@ -74,6 +74,8 @@ it('the ticket stands outside the box that scrolls, and the phone leaf keeps its
   expect(rule(drawn, ".opened-book[data-layout='phone']")).toContain('flex-direction: column')
   expect(rule(drawn, '.book-pass')).toContain('flex: none')
   expect(rule(drawn, ".opened-book:is([data-layout='page'], [data-layout='spread']) .book-ticket")).toContain('position: absolute')
+  // On the spread, where the register itself scrolls, the ticket hangs on the picture leaf.
+  expect(rule(drawn, `.opened-book[data-layout='spread']:has([${SCROLLER}='plaque']) .book-ticket`)).toContain('right: calc(50% + 16px)')
   // The picture neither grows nor gives way while the list scrolls.
   expect(rule(drawn, ".opened-book[data-layout='phone'] .book-front")).toContain('flex: none')
   expect(rule(drawn, ".opened-book[data-layout='page'] .book-front")).toContain('flex: none')

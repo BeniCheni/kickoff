@@ -2117,6 +2117,8 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book[data-layout] .book-leaf { color: var(--fb-pulp-ink); }
 .opened-book[data-layout] .book-front { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; color: var(--fb-cover-ink); }
 .opened-book[data-layout] .opened-photograph { position: absolute; inset: 0; height: auto; }
+/* The disclosure is never covered: in a short window the title may rise over the picture's top, under it. */
+.opened-book[data-layout] .photograph-caption { z-index: 2; }
 .opened-book[data-layout] .front-title { position: relative; isolation: isolate; }
 .opened-book[data-layout] .front-title::before { content: ''; position: absolute; z-index: -1; inset: -40px 0 0;
   background: linear-gradient(rgb(10 10 12 / 0), var(--fb-scrim) 55%); }
@@ -2233,6 +2235,10 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book[data-layout='spread'] .plaque-head::before { content: ''; float: right; width: 205px; height: 72px; }
 .opened-book[data-layout='spread'] .this-volume::after { content: ''; float: right; clear: right; width: 80px; height: 34px; }
 .opened-book[data-layout='spread'] .book-ticket { top: calc(var(--book-top) + 8px); right: calc(50% - var(--book-width) / 2 + 16px + var(--book-outer)); }
+/* Where the register itself has to scroll (a short window), the ticket hangs on the picture leaf
+   beside the spine instead, clear of the caption, so no row ever scrolls under it. The register
+   is laid out the same either way, so where the ticket hangs never decides what scrolls. */
+.opened-book[data-layout='spread']:has([data-scroller='plaque']) .book-ticket { right: calc(50% + 16px); }
 
 /* Where the opening cover lands: the page's picture, or the spread's left leaf. */
 .book-landing[data-layout='page'] { inset: var(--book-top) auto auto calc(50% - var(--page-width) / 2); width: var(--page-width); height: var(--page-picture); }
