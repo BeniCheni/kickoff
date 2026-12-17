@@ -2146,6 +2146,13 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 :root[data-theme='dark'] .opened-book[data-layout] :is(.book-plaque, .book-leaf) { background-color: var(--fb-cover-black); }
 .opened-book[data-layout]:not(:has([data-scroller='plaque'])) .plaque-scroll:has([data-fixture-id] ~ [data-fixture-id] ~ [data-fixture-id]) { flex-shrink: 1; min-height: 160px; }
 .opened-book[data-layout] [data-scroller='plaque'] .plaque-scroll { overflow-y: visible; }
+/* Wherever the book scrolls, it comes to rest with a whole match in view (the slice 1 brief's
+   Check 3, down to a window 400 px tall). The foot of each row, and of the counterfoil after
+   them, is the only place the box that scrolls stops, so it never rests between two tall rows,
+   nor, in a short window, on the picture and the heading alone. The list's top is the first
+   row's resting place, so a book opens where it always has. */
+.opened-book[data-layout] :is(.plaque-scroll, [data-scroller='plaque']) { scroll-snap-type: y mandatory; }
+.opened-book[data-layout] .plaque-scroll [data-fixture-id], .opened-book[data-layout] [data-scroller='plaque'] .book-counterfoil { scroll-snap-align: end; }
 .book-counterfoil { flex: none; display: flex; align-items: center; gap: 14px; min-height: 48px; margin: 0; border-top: 1px dashed var(--fb-rule-strong);
   font: 500 14px/1.2 var(--fb-mono); white-space: nowrap; }
 .counterfoil-index { flex: 1; min-width: 0; display: flex; justify-content: center; gap: 4px; overflow: hidden; }
