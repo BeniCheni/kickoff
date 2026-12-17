@@ -1044,6 +1044,60 @@ lines below are kept as planned and marked where they changed.
   - **Sprint 3's items 7 and 12 (not filed).** They stay in a later elenchus sprint by Beni's ruling,
     recorded under "Rulings received"; Pass 2.5's "Deliberately not done" names them
     ([comment 7642203746](https://github.com/BeniCheni/kickoff/pull/460#issuecomment-7642203746)).
+- *Landed since Sprint 5, elenchus PRs 14, 15, 17 and 18 (Beni, Fri 11 to Wed 16 Dec 2026):* four pull
+  requests landed in `elenchus` after PR 12. elenchus holds no records file, and Beni ruled on Wed 16
+  Dec, on a card, that they are recorded here: "Kickoff docs (Recommended)". Push CI's `test` passed
+  on attempt 1 for each squash. `package.json` still says `0.0.0`, and elenchus has no tag or release.
+  Kickoff's `tools/elenchus` pin stays at `7291b4d`; moving it is Beni's word.
+  - **PR 14,** "Docs: record the Planner model default", landed as squash `2a41b01` at 3:13:38 PM EST
+    on Fri 11 Dec (one parent, `7291b4d`; tree `db8f928`). Three commits, one file (`AGENTS.md`). Its
+    squash message carries a Codex co-author trailer and no Claude one.
+  - **PR 15,** "Optional passes: a pass the review can go without (planner record)", landed as squash
+    `084c78d` at 9:07:24 PM EST on Sat 12 Dec (one parent, `2a41b01`; its tree, `5ba502e`, is the
+    reviewed head `0be00cd`'s). Twenty-one commits, sixteen files. The sensitive tier: Pass 0 to Pass
+    2.5, a second round of Pass 2 with its Pass 2.5 re-read, and Pass 3; no exec pass, as in PR 12.
+    Both trailers are in the squash message. Pass 3 is
+    [comment 7664111875](https://github.com/BeniCheni/elenchus/pull/15#issuecomment-7664111875):
+    Beni's ruling Mergeable, with findings 12 and 13 carried and filed as elenchus issue 16.
+  - **PR 17,** "Pin GPT-6.3 Astra for the sensitive cold review, and say when execution is skipped",
+    landed as squash `220257d` at 9:54:55 PM EST on Sat 12 Dec (one parent, `084c78d`; its tree,
+    `b37689b`, is the reviewed head `f886e70`'s). Two commits, two files (`AGENTS.md` and
+    `examples/kickoff.elenchus.json`); both trailers are in the squash message. It is the elenchus
+    third of the three Astra 6.3 pin PRs: Kickoff's is #466 (`f3ef767`, 10:42 AM EST on Sat 12 Dec)
+    and keel's is #94 (`87136a2`, 10:45 AM EST the same morning). Its body records Beni's four
+    rulings (under "Rulings received") and a departure for this PR only from the sensitive route in
+    `AGENTS.md`: one cold read, no pre-read and no seat records. The cold read is
+    [comment 7664727110](https://github.com/BeniCheni/elenchus/pull/17#issuecomment-7664727110), a
+    fresh Codex `gpt-6.2-sol` at `high`: Mergeable now, two notes, no fix round. Its author is
+    BeniCheni, and its text says the reader's seat had no non-Keychain credential for `gh api`.
+  - **PR 18,** "authorize refuses tree paths no root entry can have; check holds an optional pass to
+    the first record before it (issues 13 and 16)", landed as squash `d492bcc` at 3:59:08 PM EST on
+    Wed 16 Dec (one parent, `220257d`; its tree, `ad79452`, is the reviewed head `4d69f82`'s). Ten
+    commits, six files (`GLOSSARY.md`, `README.md`, `src/authorize.ts`, `src/report.ts`,
+    `test/authorize.test.ts` and `test/optional-pass.test.ts`). It closes elenchus issues 13 and 16.
+    The sensitive tier, all six passes and one fix round of the two allowed: Pass 0
+    ([comment 7780455343](https://github.com/BeniCheni/elenchus/pull/18#issuecomment-7780455343)),
+    Pass 1 on `gpt-6.3-astra`
+    ([comment 7780984802](https://github.com/BeniCheni/elenchus/pull/18#issuecomment-7780984802)),
+    Pass 1.5
+    ([comment 7781743627](https://github.com/BeniCheni/elenchus/pull/18#issuecomment-7781743627)),
+    Pass 2, which accepts all six findings
+    ([comment 7783761845](https://github.com/BeniCheni/elenchus/pull/18#issuecomment-7783761845)),
+    Pass 2.5, Mergeable at `4d69f82`
+    ([comment 7784610937](https://github.com/BeniCheni/elenchus/pull/18#issuecomment-7784610937)),
+    and Pass 3, Beni's ruling Mergeable
+    ([comment 7785104862](https://github.com/BeniCheni/elenchus/pull/18#issuecomment-7785104862)).
+    No exec pass: elenchus's `AGENTS.md` says none is due when the ruling leaves nothing to change.
+  - **The gap in PR 18's squash message.** `d492bcc` has no Co-authored-by trailer for Codex,
+    although Codex held Passes 0, 1, 1.5 and 2.5; PRs 15 and 17 carry both. Main is not rewritten.
+    Beni ruled "Note it" (see "Rulings received"), and this records PR states the gap here.
+- *elenchus follow-ups from PRs 15 and 18:* one is open, and this records PR files none.
+  - **Issues 13 and 16 (closed).** PR 18 closed them when it landed: 13 was PR 12's finding 12, and
+    16 holds PR 15's findings 12 and 13.
+  - **Issue 19 (open; filed before this PR).** A recursive tree that does not say it is whole reads as
+    whole: the manifest and the gate review take a response with no `truncated` field as a complete
+    tree. PR 18's Pass 1 raised it as finding 4; Beni ruled "File (Recommended)" on Wed 16 Dec
+    ([comment 7783761845](https://github.com/BeniCheni/elenchus/pull/18#issuecomment-7783761845)).
 
 **Sprint 6 onward — headless dispatch, one vendor per sprint.**
 - Claude Code first: it has the best observability (S2), and S1 proves it can start the skill.
@@ -2245,6 +2299,41 @@ for Cursor (S7).
   - **Landing.** Beni squash-merged #460 as `21be24c` at 10:53 PM EST on Fri 11 Dec. Its tree is the
     reviewed head `269765a` merged onto its parent `627320d`, and push CI passed on attempt 1. No
     version, tag or release came with it.
+- **elenchus PRs 14, 15, 17 and 18, after Sprint 5 (Beni, Fri 11 to Wed 16 Dec 2026, on cards and in
+  chat).** Each label is Beni's, word for word, and "(Recommended)" marks the recommendation of the
+  seat that asked, as the PR body or comment gives it. The first six are from
+  [PR 17's body](https://github.com/BeniCheni/elenchus/pull/17) and PR 15's and PR 18's records; the
+  next two are not on a pull request, so they are not checked against one.
+  - **Fri 11 Dec, about 11:06 PM EST, card.** On whether `gpt-6.3-astra` is a one-off for that review
+    or the new Pass 1 pin: "New pin" (PR 17's body, ruling 1).
+  - **Fri 11 Dec, about 11:11 PM EST, card.** On whether the three pin PRs get "One" cold read each or
+    the "Full" review: "One" (PR 17's body, ruling 2).
+  - **Sat 12 Dec, about 9:04 PM EST, the Planner's session, PR 15's Pass 3.** On findings 12 and 13,
+    carried to one issue or another fix round: "carry findings 12 and 13", filed as issue 16
+    ([comment 7664111875](https://github.com/BeniCheni/elenchus/pull/15#issuecomment-7664111875)).
+  - **Sat 12 Dec, about 9:19 PM EST, card.** On which model builds PR 17: "Sonnet (Recommended)", a
+    one-time exception. On whether the same PR adds a rule for when execution is skipped: "Add
+    (Recommended)" (PR 17's body, rulings 3 and 4). A dated sentence in `AGENTS.md`'s "Where this
+    comes from" gives the rule as his ruling of 12 Dec.
+  - **Wed 16 Dec, about 2:47 PM EST, card, PR 18's Pass 2.** On finding 1: "Include (Recommended)".
+    On finding 4: "File (Recommended)", which is issue 19
+    ([comment 7783761845](https://github.com/BeniCheni/elenchus/pull/18#issuecomment-7783761845)).
+  - **Wed 16 Dec, about 3:40 PM EST, the Planner's session, PR 18's Pass 3.** Ruling Mergeable; the
+    comment gives the Planner's recommendation as "Mergeable, post it", with finding 4 open as issue
+    19 ([comment 7785104862](https://github.com/BeniCheni/elenchus/pull/18#issuecomment-7785104862)).
+  - **Wed 16 Dec, card (no time given).** On where elenchus's landings are recorded: "Kickoff docs
+    (Recommended)". Not on a pull request, so not checked against one.
+  - **Wed 16 Dec, 9:13 PM EST, card.** On PR 18's squash message, which has no Codex trailer: "Note
+    it". Not on a pull request, so not checked against one.
+  - **Landing, PR 14.** Beni squash-merged PR 14 as `2a41b01` at 3:13:38 PM EST on Fri 11 Dec. Its
+    tree is the head `0831ddd`'s, and push CI passed on attempt 1.
+  - **Landing, PR 15.** Beni squash-merged PR 15 as `084c78d` at 9:07:24 PM EST on Sat 12 Dec. Its
+    tree is the reviewed head `0be00cd`'s, and push CI passed on attempt 1.
+  - **Landing, PR 17.** Beni squash-merged PR 17 as `220257d` at 9:54:55 PM EST on Sat 12 Dec. Its
+    tree is the reviewed head `f886e70`'s, and push CI passed on attempt 1.
+  - **Landing, PR 18.** Beni squash-merged PR 18 as `d492bcc` at 3:59:08 PM EST on Wed 16 Dec. Its
+    tree is the reviewed head `4d69f82`'s, and push CI (run 49903392123) passed on attempt 1. No
+    version, tag or release came with any of the four.
 
 D4 is withdrawn, and D12 is Pilot (17 Nov).
 
