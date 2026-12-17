@@ -2039,16 +2039,11 @@ body:has(.poster-rack) { container-type: inline-size; }
 .poster-rack[data-wall] .rack-hint { order: 1; flex-basis: 100%; max-width: none; margin-top: 6px; text-align: center; }
 
 /*
- * The open book (boards G4a to G4d), at every width. It is fixed to the window under the
- * band, which stays in reach; the page behind it is locked (FixturesPage). From 840 px the
- * book's landscape fills the window and the plaque sits on the cover scrim, 560 px wide,
- * 40 px from the right edge and 10 px under the band (840, 164 at 1440). It grows with the
- * day to 20 px above the window's foot; a longer day scrolls inside it and the heading
- * holds. Where the window is too short for the heading and two rows under it, the list is
- * laid out whole and the plaque scrolls instead, back line and all, so a day is never left
- * a strip of its list with no row to read. Under 840 px it is a sheet below the band: a grab bar,
- * the photograph as a strip 128 px tall, and the same parts in one scrolling column, the
- * back line pinned to its head.
+ * The open book (boards G4a to G4d). It is fixed to the window under the band, which stays in
+ * reach; the page behind it is locked (FixturesPage). Where B3 draws no open book, under 360 px
+ * and from 600 to 819, it is the sheet it shipped as: a sheet below the band with a grab bar,
+ * the photograph as a strip 128 px tall, and the same parts in one scrolling column, the back
+ * line pinned to its head. B3's three layouts follow below.
  */
 html[data-book-open] { overflow: hidden; }
 .opened-book { position: fixed; inset: var(--band-height) 0 0; z-index: 15; overflow-y: auto; overscroll-behavior: contain;
@@ -2083,35 +2078,159 @@ html[data-book-open] { overflow: hidden; }
 .book-plaque .book-imprint { align-items: center; margin: 0; padding: 7px 16px; font: 600 12px/1.3 var(--fb-label); letter-spacing: .14em; }
 .book-plaque .book-imprint span { font: 400 12px/1.3 var(--fb-mono); letter-spacing: 0; }
 .opened-book .staleness, html[data-band='wall'] .opened-book .staleness { margin: 0 0 12px; background: none; }
-/* Where the opening cover lands: the head of the sheet, or of the plaque. */
+/* Where the opening cover lands: the head of the sheet. */
 .book-landing { position: fixed; inset: var(--band-height) 0 auto; height: 0; pointer-events: none; }
-@media (min-width: 840px) {
-  .opened-book { inset: 0; overflow: hidden; box-shadow: none; }
-  .sheet-grab { display: none; }
-  .opened-photograph { position: absolute; inset: 0; height: auto; }
-  .opened-photograph .photograph-caption { inset: auto auto 22px 24px; }
-  .book-plaque, .book-landing { inset: calc(var(--band-height) + 10px) 40px auto auto; width: 560px; }
-  .book-plaque { position: absolute; box-sizing: border-box; min-height: 0; max-height: calc(100% - var(--band-height) - 30px); padding-top: 8px;
-    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgb(242 235 221 / .5) transparent;
-    background: var(--fb-scrim); box-shadow: 0 0 0 1px rgb(242 235 221 / .22); }
-  .book-back { position: static; padding: 0 24px; background: none; }
-  .plaque-head { padding: 0 24px; }
-  .book-plaque .book-title { margin-bottom: 10px; font-size: 40px; }
-  .book-plaque .book-date { font-size: 14px; }
-  .book-plaque .book-tagline { margin-top: 8px; font-size: 16px; }
-  .this-volume h2 { font-size: 28px; }
-  /* One box scrolls. While the heading and two rows of the list fit, the heading is held
-     and the list gives way to it, as far as those two rows, measured, and never past
-     160 px; a shorter day is never cut.
-     Where they do not fit, the page says so on the plaque (src/lib/usePlaqueScroller.ts): the
-     list is laid out whole and the plaque scrolls, so a wheel or a finger that starts on
-     the list moves the one box there is. */
-  .plaque-scroll { flex: 0 0 auto; min-height: 0; overflow-y: auto; padding: 0 24px;
-    scrollbar-width: thin; scrollbar-color: rgb(242 235 221 / .5) transparent; }
-  .book-plaque:not([data-scroller='plaque']) .plaque-scroll:has([data-fixture-id] ~ [data-fixture-id] ~ [data-fixture-id]) { flex-shrink: 1; min-height: 160px; }
-  .book-plaque[data-scroller='plaque'] .plaque-scroll { overflow-y: visible; }
-  .book-plaque .book-imprint { padding: 7px 24px; }
+/*
+ * B3's open book (Living Editions slice 1), drawn where the page names a layout on it
+ * (src/lib/bookLayout.ts): the phone leaf from 360 to 599 px (FnhFt, YysYa, F6BMp P4 and P5),
+ * one page from 820 to 1119 (F6BMp's single pages) and the two-page spread from 1120 (vw4Qx,
+ * and F6BMp's frames from 1120 to 2560). Under 360 and from 600 to 819 the book names no
+ * layout and the sheet above is drawn as it shipped.
+ *
+ * The leaf is paper stock: cream with dark ink on a light page, and on a dark page the black
+ * stock and the ink the book has always had (Beni ruled "Theme", 17 Dec 2026). The rows keep
+ * every rule the week gives them; only their ink follows the leaf. The ticket that closes the
+ * book is printed stock, the same in both themes, and sits outside the box that scrolls.
+ *
+ * One box scrolls (src/lib/usePlaqueScroller.ts). While the heading and two rows fit, the
+ * heading holds and the list gives way to it, as far as those two rows and never past 160 px;
+ * where they do not, the list is laid out whole and the box scrolls instead. The box is the
+ * register on the spread, and the whole leaf, picture included, on the phone and the page.
+ */
+.opened-book[data-layout], .book-landing[data-layout] {
+  --book-top: calc(var(--band-height) + 15px);
+  --book-foot: max(24px, 3.5vh);
+  /* The spread: B3's width for the window (1212 at 1440, 1508 at 1920, 1120 at 1280), never
+     under 1072 and never past the window less its margins. B3 narrows it in a short window
+     (1092 at 1440 × 780), but the week's rows wrap at that measure and the window loses rows
+     it has room for, so a short window keeps the width and loses height only. */
+  --book-width: min(100vw - 48px, max(1072px, 60vw + 350px));
+  --book-inner: clamp(38px, 3vw, 90px);
+  --book-outer: clamp(30px, 2.4vw, 72px);
+  --page-width: min(100vw - 56px, 820px);
+  --page-picture: clamp(180px, 27vh, 320px);
 }
+/* Over the wall's band the book starts 4 px under it, as B3 hangs it at 158 under a band of 154. */
+html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]) { --book-top: calc(var(--band-height) + 4px); }
+.opened-book:is([data-layout='page'], [data-layout='spread']) { inset: 0; overflow: hidden; box-shadow: none;
+  background: radial-gradient(120vh 90vh at 50% 108%, rgb(86 192 131 / .08), transparent 70%), var(--fb-cover-black); }
+.opened-book[data-layout] .book-leaf { color: var(--fb-pulp-ink); }
+.opened-book[data-layout] .book-front { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; color: var(--fb-cover-ink); }
+.opened-book[data-layout] .opened-photograph { position: absolute; inset: 0; height: auto; }
+.opened-book[data-layout] .front-title { position: relative; isolation: isolate; }
+.opened-book[data-layout] .front-title::before { content: ''; position: absolute; z-index: -1; inset: -40px 0 0;
+  background: linear-gradient(rgb(10 10 12 / 0), var(--fb-scrim) 55%); }
+.opened-book[data-layout] .front-title .book-title { margin: 0; color: var(--fb-cover-ink); }
+.opened-book[data-layout] .front-title .book-tagline { margin: 8px 0 0; font-size: 15.5px; }
+/* The register: heading, list, counterfoil. */
+.opened-book[data-layout] .plaque-head { flex: none; padding: 0; border-bottom: 2px solid var(--fb-pulp-ink); }
+.opened-book[data-layout] .this-volume { display: block; margin: 0; padding: 0; box-shadow: none; }
+/* The heading takes focus when the book opens; its ring is drawn round the day's name. */
+.opened-book[data-layout] .this-volume:has(h2:focus-visible) { outline: none; }
+.opened-book[data-layout] .this-volume h2 { display: inline-block; }
+.opened-book[data-layout] .this-volume h2:focus-visible { outline: 2px solid var(--accent-lead-strong); outline-offset: 3px; }
+.opened-book[data-layout] .this-volume span { margin-bottom: 2px; font-weight: 600; color: var(--fb-pulp-muted); }
+.opened-book[data-layout] .this-volume h2 { font-size: 43px; line-height: 1; letter-spacing: .03em; color: var(--fb-pulp-ink); }
+.opened-book[data-layout] .plaque-head .book-date { margin: 6px 0 0; font: 400 12px/1.4 var(--fb-mono); letter-spacing: .03em; }
+.opened-book[data-layout] .plaque-head .week-hidden { margin: 2px 0 0; color: var(--fb-pulp-muted); }
+.opened-book[data-layout] .plaque-head .matchday-line { margin: 4px 0 0; }
+.opened-book[data-layout] .plaque-head > :last-child { margin-bottom: 10px; }
+/* The warning keeps its words, colours and rules; on the leaf it is set at B3's 13 px. */
+.opened-book[data-layout] .staleness { flex: none; margin: 8px 0 0; padding: 8px 12px; font-size: 13px; }
+.opened-book[data-layout] .plaque-scroll { flex: 0 0 auto; min-height: 0; padding: 0; border: 0; overflow-y: auto;
+  scrollbar-width: thin; scrollbar-color: var(--fb-rule-strong) transparent; }
+.opened-book[data-layout] .fixture-poster { padding: 12px 0 11px; background: none; color: var(--fb-pulp-ink); }
+.opened-book[data-layout] .fixture-row:last-child { border-bottom: 0; }
+/* On a dark page the rows keep the ink the book has always printed them in. */
+:root[data-theme='dark'] .opened-book[data-layout] .fixture-poster { color: var(--fb-cover-ink); }
+:root[data-theme='dark'] .opened-book[data-layout] :is(.book-plaque, .book-leaf) { background-color: var(--fb-cover-black); }
+.opened-book[data-layout]:not(:has([data-scroller='plaque'])) .plaque-scroll:has([data-fixture-id] ~ [data-fixture-id] ~ [data-fixture-id]) { flex-shrink: 1; min-height: 160px; }
+.opened-book[data-layout] [data-scroller='plaque'] .plaque-scroll { overflow-y: visible; }
+.book-counterfoil { flex: none; display: flex; align-items: center; gap: 14px; min-height: 48px; margin: 0; border-top: 1px dashed var(--fb-rule-strong);
+  font: 500 14px/1.2 var(--fb-mono); white-space: nowrap; }
+.counterfoil-index { flex: 1; min-width: 0; display: flex; justify-content: center; gap: 4px; overflow: hidden; }
+.counterfoil-index i { flex: 0 1 7px; min-width: 3px; height: 7px; border-radius: 50%; background: var(--fb-rule-strong); }
+.counterfoil-index i[data-seen] { background: var(--fb-blood); }
+.counterfoil-range { text-transform: uppercase; }
+/* The ticket: printed stock in both themes, one control with its ribbon or seal. */
+.book-ticket { box-sizing: border-box; margin: 0; padding: 0; border: 0; cursor: pointer; background: none; color: var(--fb-cover-black); text-align: left; }
+.book-ticket:focus-visible { outline: 2px solid var(--fb-cover-black); outline-offset: 0; box-shadow: 0 0 0 4px var(--fb-rift); }
+.ticket-stock { display: flex; flex-direction: column; justify-content: center; background: var(--fb-cover-ink); }
+.ticket-back { font: 600 15.5px/1.25 var(--fb-label); color: var(--fb-blood); }
+.ticket-week { margin-top: 3px; font: 500 12px/1.3 var(--fb-mono); letter-spacing: .04em; text-transform: uppercase; }
+.ticket-close i { position: relative; display: block; width: 26px; height: 26px; }
+.ticket-close i::before, .ticket-close i::after { content: ''; position: absolute; inset: 12px -2px; height: 2px; background: currentColor; rotate: 45deg; }
+.ticket-close i::after { rotate: -45deg; }
+.opened-book:is([data-layout='page'], [data-layout='spread']) .book-ticket { position: absolute; z-index: 2; width: 197px; height: 112px; }
+.opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-stock { position: absolute; inset: 12px 57px 34px 0; padding: 0 20px;
+  box-shadow: inset 0 0 0 5px var(--fb-cover-ink), inset 0 0 0 6px var(--fb-blood), 0 6px 14px rgb(0 0 0 / .35); }
+.opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-close { position: absolute; inset: 0 0 0 125px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding-top: 18px; background: var(--fb-blood); color: var(--fb-cover-ink); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%);
+  font: 600 12px/1 var(--fb-label); letter-spacing: .14em; text-transform: uppercase; }
+
+/* The phone leaf: the picture under the band, the day's heading, the list, and the pass-out
+   check fixed at the foot of the window, above the home bar and never beneath a toolbar. */
+.opened-book[data-layout='phone'] { overflow: hidden; display: flex; flex-direction: column; }
+.opened-book[data-layout='phone'] .book-leaf { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; background: var(--fb-pulp); }
+/* The picture is 130 px at 360 (YysYa) and 148 at 390 (FnhFt), and keeps that step to 160. */
+.opened-book[data-layout='phone'] .book-front { flex: none; box-sizing: border-box; height: clamp(130px, 60vw - 86px, 160px); border-bottom: 4px solid var(--fb-blood); }
+.opened-book[data-layout='phone'] .front-title { padding: 0 16px 8px; text-align: center; }
+.opened-book[data-layout='phone'] .front-title .book-title { font-size: clamp(28px, 8vw, 34px); }
+.opened-book:is([data-layout='phone'], [data-layout='page']) .book-plaque { display: contents; }
+.opened-book[data-layout='phone'] :is(.plaque-head, .staleness, .plaque-scroll) { margin-inline: 16px; }
+.opened-book[data-layout='phone'] .plaque-head { padding-top: 11px; }
+.opened-book[data-layout='phone'] .this-volume h2 { font-size: 34px; }
+.book-pass { flex: none; display: flex; padding: 10px 16px calc(10px + var(--safe-bottom)); background: var(--fb-cover-black); }
+.pass-stub { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; margin: 0; padding: 0 14px;
+  background: var(--fb-blood); color: var(--fb-cover-ink); font: 600 12px/1.2 var(--fb-label); letter-spacing: .14em; }
+.pass-stub span { font: 400 12px/1.2 var(--fb-mono); letter-spacing: .04em; text-transform: uppercase; }
+.opened-book[data-layout='phone'] .book-ticket { flex: 0 0 172px; min-height: 60px; display: flex; align-items: center; gap: 8px; padding: 0 9px 0 16px;
+  background: var(--fb-cover-ink); border-left: 2px dashed var(--fb-cover-black); }
+.opened-book[data-layout='phone'] .ticket-stock { flex: 1; }
+.opened-book[data-layout='phone'] .ticket-back { font-size: 17px; }
+.opened-book[data-layout='phone'] .ticket-week { font-size: 13px; }
+.opened-book[data-layout='phone'] .ticket-close { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--fb-cover-black); color: var(--fb-cover-ink); }
+.opened-book[data-layout='phone'] .ticket-close i { width: 14px; height: 14px; }
+.opened-book[data-layout='phone'] .ticket-close i::before, .opened-book[data-layout='phone'] .ticket-close i::after { inset: 6px -1px; }
+
+/* One page: a picture header with the title and the ticket, then the register. */
+.opened-book[data-layout='page'] .book-leaf { position: absolute; top: var(--book-top); bottom: 24px; left: calc(50% - var(--page-width) / 2); width: var(--page-width);
+  display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  background: var(--fb-pulp); box-shadow: 0 0 0 1px rgb(242 235 221 / .14), 0 24px 60px rgb(0 0 0 / .6); }
+.opened-book[data-layout='page'] .book-front { flex: none; height: var(--page-picture); border-bottom: 4px solid var(--fb-blood); }
+.opened-book[data-layout='page'] .front-title { padding: 0 42px 18px; }
+.opened-book[data-layout='page'] .book-front { box-sizing: border-box; }
+.opened-book[data-layout='page'] .front-title .book-title { font-size: 48px; }
+.opened-book[data-layout='page'] :is(.plaque-head, .staleness, .plaque-scroll, .book-counterfoil) { margin-inline: 42px; }
+.opened-book[data-layout='page'] .plaque-head { padding-top: 22px; }
+.opened-book[data-layout='page'] .book-ticket { top: var(--book-top); right: calc(50% - var(--page-width) / 2 + 42px); }
+
+/* The spread: boards, the picture leaf on the left, the register on the right. */
+.opened-book[data-layout='spread'] .book-leaf { position: absolute; top: var(--book-top); bottom: var(--book-foot); left: calc(50% - var(--book-width) / 2); width: var(--book-width);
+  box-sizing: border-box; display: grid; grid-template: minmax(0, 1fr) / 1fr 1fr; padding: 0 16px 18px; border-radius: 3px 3px 6px 6px;
+  background: color-mix(in srgb, var(--fb-blood) 50%, var(--fb-cover-black)); box-shadow: 0 30px 80px rgb(0 0 0 / .6); }
+.opened-book[data-layout='spread'] :is(.book-front, .book-plaque) { box-shadow: 0 3px 0 -1px rgb(242 235 221 / .55), 0 6px 0 -2px rgb(242 235 221 / .35); }
+.opened-book[data-layout='spread'] .opened-photograph img { object-position: 50% 40%; }
+.opened-book[data-layout='spread'] .photograph-caption { inset: 29px auto auto 24px; }
+.opened-book[data-layout='spread'] .front-title { padding: 0 18px 28px; text-align: center; }
+.opened-book[data-layout='spread'] .front-title .book-title { font-size: clamp(44px, 4.15vw, 80px); }
+.opened-book[data-layout='spread'] .book-front .book-imprint { position: relative; min-height: 59px; margin: 0; padding: 0 30px; align-items: center;
+  font: 600 12px/1.3 var(--fb-label); letter-spacing: .14em; }
+.opened-book[data-layout='spread'] .book-front .book-imprint span { font: 400 12px/1.3 var(--fb-mono); letter-spacing: 0; }
+.opened-book[data-layout='spread'] .book-plaque { position: relative; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain;
+  padding: 0 var(--book-outer) 0 var(--book-inner); scrollbar-width: thin; scrollbar-color: var(--fb-rule-strong) transparent;
+  background: linear-gradient(90deg, rgb(10 10 12 / .16), rgb(10 10 12 / 0) 28px) var(--fb-pulp); }
+.opened-book[data-layout='spread'] .plaque-head { padding-top: 14px; }
+/* The ticket hangs over the heading's right-hand end, 197 px wide to 86 px down the leaf, and
+   its ribbon 72 px wide to 120: the heading's lines keep clear of both. */
+.opened-book[data-layout='spread'] .plaque-head::before { content: ''; float: right; width: 205px; height: 72px; }
+.opened-book[data-layout='spread'] .this-volume::after { content: ''; float: right; clear: right; width: 80px; height: 34px; }
+.opened-book[data-layout='spread'] .book-ticket { top: calc(var(--book-top) + 8px); right: calc(50% - var(--book-width) / 2 + 16px + var(--book-outer)); }
+
+/* Where the opening cover lands: the page's picture, or the spread's left leaf. */
+.book-landing[data-layout='page'] { inset: var(--book-top) auto auto calc(50% - var(--page-width) / 2); width: var(--page-width); height: var(--page-picture); }
+.book-landing[data-layout='spread'] { inset: var(--book-top) auto auto calc(50% - var(--book-width) / 2 + 16px); width: calc(var(--book-width) / 2 - 16px);
+  height: calc(100vh - var(--book-top) - var(--book-foot) - 18px); }
 /* An open book has the wall's band over its photograph, wherever the page was scrolled to. */
 html[data-book-open][data-band='wall'] .imprint-band { background: none; }
 html[data-book-open][data-band='wall'] .imprint-band::before, html[data-book-open][data-band='wall'] .imprint-tools,

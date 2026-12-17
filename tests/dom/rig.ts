@@ -21,15 +21,23 @@ export function edt(local: string): Date {
  * `prefers-color-scheme: dark` (theme.ts) and `prefers-reduced-motion: reduce`
  * (the lens cross-fade and the motion control) — and, when a test asks for a wide window,
  * `min-width: 1280px` (the gallery wall), or for a phone, `max-width: 599.98px` (the phone
- * wall). Nothing else matches. The returned controls dispatch changes to the
+ * wall). Nothing else matches. Given a `width`, as `wideWindow` gives one, every width query
+ * is answered for that width instead, so the open book's layouts (src/lib/bookLayout.ts) are
+ * chosen as a window of that width chooses them. The returned controls dispatch changes to the
  * same MediaQueryLists the app subscribed to; listenerCount checks cleanup.
  */
-export function installMatchMedia({ dark = false, reducedMotion = false, wide = false, phone = false } = {}) {
+export function installMatchMedia({ dark = false, reducedMotion = false, wide = false, phone = false, width }: {
+  dark?: boolean; reducedMotion?: boolean; wide?: boolean; phone?: boolean; width?: number
+} = {}) {
+  // Every `(min-width: N px)` and `(max-width: N px)` in the query, for the window's width.
+  const sized = (query: string) => [...query.matchAll(/\((min|max)-width:\s*([\d.]+)px\)/g)]
+    .every(([, side, px]) => side === 'min' ? width! >= Number(px) : width! <= Number(px))
   const queries = new Map<string, MediaQueryList>()
   const listeners = new Map<string, Set<EventListenerOrEventListenerObject>>()
   // `wide` is a window of 1280 px or more, where the Poster hangs the gallery wall.
   const matches = (query: string) => query.includes('prefers-color-scheme: dark')
-    ? dark : query.includes('prefers-reduced-motion') ? reducedMotion : query.includes('min-width: 1280px') ? wide
+    ? dark : query.includes('prefers-reduced-motion') ? reducedMotion : width !== undefined && /-width:/.test(query) ? sized(query)
+      : query.includes('min-width: 1280px') ? wide
       : query.includes('max-width: 599.98px') ? phone : false
   const stub = (query: string): MediaQueryList => {
     const existing = queries.get(query)
@@ -226,7 +234,7 @@ export function wideWindow(width: number, height: number): () => void {
   const tall = window.innerHeight
   Object.defineProperty(document.documentElement, 'clientWidth', { value: width, configurable: true })
   Object.defineProperty(window, 'innerHeight', { value: height, configurable: true, writable: true })
-  installMatchMedia({ wide: width >= 1280, phone: width < 600 })
+  installMatchMedia({ wide: width >= 1280, phone: width < 600, width })
   return () => {
     if (page) Object.defineProperty(document.documentElement, 'clientWidth', page)
     else delete (document.documentElement as { clientWidth?: number }).clientWidth

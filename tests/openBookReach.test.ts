@@ -11,28 +11,30 @@ function rule(scope: string, selector: string): string {
   return scope.slice(at, scope.indexOf('}', at))
 }
 
-const wide = css.slice(css.indexOf('@media (min-width: 840px) {\n  .opened-book'))
-const plaque = wide.slice(0, wide.indexOf('\n}\n'))
+// B3's open book (Living Editions slice 1): the rules for the phone leaf, the page and the spread.
+const drawn = css.slice(css.indexOf("/*\n * B3's open book (Living Editions slice 1)"), css.indexOf("/* An open book has the wall's band over its photograph"))
 
 // jsdom lays nothing out, so these hold the rules the browser check measured (#474 review,
-// findings 11 and 12): a window 844 × 390 left the list 0 px tall, and the fade left the
-// caption at 2.74:1.
-it('a plaque too short for its heading and its list scrolls as a whole, and keeps two rows', () => {
-  const box = rule(plaque, '  .book-plaque')
-  expect(box).toContain('max-height: calc(100% - var(--band-height) - 30px)')
-  expect(box).toContain('overflow-y: auto')
-  // The plaque is the last scroller before the locked page.
-  expect(box).toContain('overscroll-behavior: contain')
+// findings 11 and 12, and the slice 1 receipts): a window 844 × 390 left the list 0 px tall.
+it('a box too short for its heading and its list scrolls as a whole, and keeps two rows', () => {
+  // The box: the register on the spread, the whole leaf on the phone and the page. Each is the
+  // last scroller before the locked page.
+  for (const box of [".opened-book[data-layout='spread'] .book-plaque", ".opened-book[data-layout='phone'] .book-leaf", ".opened-book[data-layout='page'] .book-leaf"]) {
+    expect(rule(drawn, box)).toContain('overflow-y: auto')
+    expect(rule(drawn, box)).toContain('overscroll-behavior: contain')
+  }
+  // On the phone and the page the list lies in the leaf's own column, with no box between.
+  expect(rule(drawn, ".opened-book:is([data-layout='phone'], [data-layout='page']) .book-plaque")).toContain('display: contents')
 
-  const list = rule(plaque, '  .plaque-scroll')
+  const list = rule(drawn, '.opened-book[data-layout] .plaque-scroll')
   expect(list).toContain('overflow-y: auto')
   // A short day is never cut: by default the list does not shrink at all.
   expect(list).toContain('flex: 0 0 auto')
-  // The list hands its leftover scrolling to the plaque, so it does not contain it.
+  // The list hands its leftover scrolling to the box, so it does not contain it.
   expect(list).not.toContain('overscroll-behavior')
 
   // Three rows or more may give way, and never past 160 px: two rows of 68 to 73 px.
-  const long = rule(plaque, `  .book-plaque:not([${SCROLLER}='plaque']) .plaque-scroll:has([data-fixture-id] ~ [data-fixture-id] ~ [data-fixture-id])`)
+  const long = rule(drawn, `.opened-book[data-layout]:not(:has([${SCROLLER}='plaque'])) .plaque-scroll:has([data-fixture-id] ~ [data-fixture-id] ~ [data-fixture-id])`)
   expect(long).toContain('flex-shrink: 1')
   expect(Number(long.match(/min-height: (\d+)px/)![1])).toBeGreaterThanOrEqual(2 * 73)
   // The page's measure and the stylesheet's floor are one figure.
@@ -42,21 +44,30 @@ it('a plaque too short for its heading and its list scrolls as a whole, and keep
 // #474 review, finding 27. At 1440 x 500 the list was a 56 px strip in a plaque that scrolled
 // as well, and eight turns of a wheel on the strip showed no whole row. The browser check
 // measures it; these hold the rule the page and the stylesheet share.
-it('the plaque and the list never both scroll: a plaque too short for two rows lays the list out whole', () => {
-  // The list shrinks, and so scrolls, only where the page has not named the plaque.
-  const giving = [...plaque.matchAll(/\n {2}([^\n{}]*\.plaque-scroll[^\n{}]*) \{([^}]*)\}/g)]
+it('the box and the list never both scroll: a box too short for two rows lays the list out whole', () => {
+  // The list shrinks, and so scrolls, only where the page has not named the box.
+  const giving = [...drawn.matchAll(/\n([^\n{}]*\.plaque-scroll[^\n{}]*) \{([^}]*)\}/g)]
     .filter(([, , body]) => /flex-shrink: 1|min-height: [1-9]/.test(body!))
   expect(giving.map(([, selector]) => selector)).toEqual([
-    `.book-plaque:not([${SCROLLER}='plaque']) .plaque-scroll:has([data-fixture-id] ~ [data-fixture-id] ~ [data-fixture-id])`,
+    `.opened-book[data-layout]:not(:has([${SCROLLER}='plaque'])) .plaque-scroll:has([data-fixture-id] ~ [data-fixture-id] ~ [data-fixture-id])`,
   ])
-  // Where it has, the list clips nothing, so it has nowhere to scroll and the plaque takes the gesture.
-  const whole = rule(plaque, `  .book-plaque[${SCROLLER}='plaque'] .plaque-scroll`)
+  // Where it has, the list clips nothing, so it has nowhere to scroll and the box takes the gesture.
+  const whole = rule(drawn, `.opened-book[data-layout] [${SCROLLER}='plaque'] .plaque-scroll`)
   expect(whole).toContain('overflow-y: visible')
   expect(whole).not.toMatch(/height|flex/)
-  // The plaque is still the scroller it was, and the last before the locked page.
-  expect(rule(plaque, '  .book-plaque')).toContain('overflow-y: auto')
   // No window height decides it: the band and the heading change the room.
-  expect(plaque).not.toMatch(/max-height: \d|min-height: \d+px\)|@media[^{]*height/)
+  expect(drawn).not.toMatch(/max-height: \d|min-height: \d+px\)|@media[^{]*height/)
+})
+
+it('the ticket stands outside the box that scrolls, and the phone leaf keeps its picture still', () => {
+  // On the phone the pass-out check is the column's foot, after the leaf; elsewhere the ticket
+  // is placed on the window, over the book, never inside the box.
+  expect(rule(drawn, ".opened-book[data-layout='phone']")).toContain('flex-direction: column')
+  expect(rule(drawn, '.book-pass')).toContain('flex: none')
+  expect(rule(drawn, ".opened-book:is([data-layout='page'], [data-layout='spread']) .book-ticket")).toContain('position: absolute')
+  // The picture neither grows nor gives way while the list scrolls.
+  expect(rule(drawn, ".opened-book[data-layout='phone'] .book-front")).toContain('flex: none')
+  expect(rule(drawn, ".opened-book[data-layout='page'] .book-front")).toContain('flex: none')
 })
 
 it('the page names the plaque exactly when the heading and two rows do not fit', () => {
@@ -82,11 +93,13 @@ it('the page names the plaque exactly when the heading and two rows do not fit',
   expect(plaqueScroller(289 + 74, 289, 74)).toBe('list')
 })
 
-it('the sheet under 840 px still scrolls as one column', () => {
-  const sheet = css.slice(css.indexOf('\n.opened-book {'), css.indexOf('@media (min-width: 840px) {\n  .opened-book'))
+it('the sheet, where B3 draws no book, still scrolls as one column', () => {
+  const sheet = css.slice(css.indexOf('\n.opened-book {'), css.indexOf("/*\n * B3's open book (Living Editions slice 1)"))
   expect(rule(sheet, '.opened-book')).toContain('overflow-y: auto')
   expect(rule(sheet, '.plaque-scroll')).toContain('flex: 1 0 auto')
   expect(rule(sheet, '.plaque-scroll')).not.toContain('overflow')
+  // No width in the stylesheet chooses the layout: the page names it (src/lib/bookLayout.ts).
+  expect(sheet + drawn).not.toContain('@media')
 })
 
 it('the wall cover paints its caption over the title fade', () => {

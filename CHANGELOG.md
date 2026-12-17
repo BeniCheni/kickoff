@@ -8,6 +8,29 @@ releases.
 
 ## [Unreleased]
 
+### Changed
+
+- **The open book, as Living Editions draws it (slice 1, no editions).** At the widths the
+  B3 boards draw, an open book is now a book. From 1120 px it is a two-page spread: the
+  book's photograph on the left leaf with its title, tagline, the "ART · ILLUSTRATIVE"
+  caption and the Fergie Time imprint, and the day's register on the right. From 820 to
+  1119 px it is one page, the photograph as a header over the register. From 360 to 599 px
+  it is a phone leaf: the photograph and title stay put under the band and only the list
+  scrolls. The register is the day's name, its date line and the day's rows, with a
+  counterfoil that counts the matches in view. The leaf follows the theme, cream paper on a
+  light page and the black stock on a dark one (Beni, "Theme", Thu 17 Dec 2026); the rows
+  are the week's own, in the same order, words, clocks and dots, and only their ink follows
+  the leaf. Under 360 px and from 600 to 819, where the boards draw no book, the sheet ships
+  as before.
+- **A dated ticket closes the book.** "Back to week" with the book's week on it, a ribbon on
+  the desktop and a seal on the phone, closes the book as Back does, in one press. It sits
+  outside the part that scrolls, so it is always in view. Tab goes from the day's name to the
+  list and then to the ticket.
+- **One box scrolls, still.** Where the window has room for the heading and two rows, the
+  list scrolls and the heading holds; where it does not, the whole leaf scrolls, picture
+  included on a phone, and the ticket stays put. A stale snapshot's warning sits under the
+  heading's rule, as the boards print it.
+
 ## [0.7.0] — 2026-12-16
 
 The gallery wall: on a desktop and on a phone the Poster's week now hangs as books on a wall over the resting book's photograph, a book opens as a lightbox that Back closes, and a new control, The Drift, sets how fast the smoke moves.
