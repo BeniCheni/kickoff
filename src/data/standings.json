@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-18T21:17:14.044Z",
+  "fetchedAt": "2026-12-18T22:52:27.356Z",
   "provider": "espn",
   "season": 2026,
   "leagues": {
@@ -1172,13 +1172,13 @@
         "abbrev": "INT",
         "rank": 2,
         "rankChange": 0,
-        "played": 15,
-        "w": 10,
+        "played": 16,
+        "w": 11,
         "d": 4,
         "l": 1,
-        "gf": 43,
-        "ga": 24,
-        "pts": 34
+        "gf": 48,
+        "ga": 25,
+        "pts": 37
       },
       {
         "teamId": "103",
@@ -1367,12 +1367,12 @@
         "abbrev": "LEC",
         "rank": 15,
         "rankChange": 0,
-        "played": 15,
+        "played": 16,
         "w": 4,
         "d": 1,
-        "l": 10,
-        "gf": 14,
-        "ga": 28,
+        "l": 11,
+        "gf": 15,
+        "ga": 33,
         "pts": 13
       },
       {
@@ -1740,11 +1740,26 @@
         "pts": 30
       },
       {
+        "teamId": "132",
+        "name": "Bayern Munich",
+        "shortName": "Bayern",
+        "abbrev": "MUN",
+        "rank": 2,
+        "rankChange": 0,
+        "played": 14,
+        "w": 8,
+        "d": 5,
+        "l": 1,
+        "gf": 34,
+        "ga": 13,
+        "pts": 29
+      },
+      {
         "teamId": "131",
         "name": "Bayer Leverkusen",
         "shortName": "Leverkusen",
         "abbrev": "B04",
-        "rank": 2,
+        "rank": 3,
         "rankChange": 0,
         "played": 13,
         "w": 9,
@@ -1759,7 +1774,7 @@
         "name": "SC Freiburg",
         "shortName": "Freiburg",
         "abbrev": "SCF",
-        "rank": 3,
+        "rank": 4,
         "rankChange": 0,
         "played": 13,
         "w": 8,
@@ -1768,21 +1783,6 @@
         "gf": 28,
         "ga": 14,
         "pts": 27
-      },
-      {
-        "teamId": "132",
-        "name": "Bayern Munich",
-        "shortName": "Bayern",
-        "abbrev": "MUN",
-        "rank": 4,
-        "rankChange": 0,
-        "played": 13,
-        "w": 7,
-        "d": 5,
-        "l": 1,
-        "gf": 32,
-        "ga": 13,
-        "pts": 26
       },
       {
         "teamId": "11420",
@@ -1821,12 +1821,12 @@
         "abbrev": "SVW",
         "rank": 7,
         "rankChange": 0,
-        "played": 13,
+        "played": 14,
         "w": 5,
         "d": 4,
-        "l": 4,
+        "l": 5,
         "gf": 25,
-        "ga": 23,
+        "ga": 25,
         "pts": 19
       },
       {
