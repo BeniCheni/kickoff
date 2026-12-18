@@ -6,10 +6,10 @@ export const LIST_FLOOR = 160
 export const SCROLLER = 'data-scroller'
 
 /**
- * Which box scrolls in the open book where B3 draws it: the register on the spread, the whole
- * leaf on the phone and the page. `room` is the height the box has, `rest` is everything in it
- * but the list (the picture, the heading, the counterfoil),
- * `list` is the list laid out whole, and `pair` is as far as the foot of its second row.
+ * Which box scrolls in the open book where B3 draws it: the list, or the register around it.
+ * The picture is in neither. `room` is the height the register has, `rest` is everything in it
+ * but the list (the heading, a warning, the counterfoil), `list` is the list laid out whole,
+ * and `pair` is as far as the foot of its second row.
  * While the heading and the first two rows fit, and never less than the floor, or all of a
  * shorter list, the heading is held and the list scrolls. When they do not, the
  * list would be left a strip inside a plaque that scrolls as well, and a wheel or a finger

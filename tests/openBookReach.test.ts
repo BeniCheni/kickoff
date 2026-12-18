@@ -13,18 +13,17 @@ function rule(scope: string, selector: string): string {
 
 // B3's open book (Living Editions slice 1): the rules for the phone leaf, the page and the spread.
 const drawn = css.slice(css.indexOf("/*\n * B3's open book (Living Editions slice 1)"), css.indexOf("/* An open book has the wall's band over its photograph"))
+// Its rules for a window 640 px tall or less, the only media query in it.
+const short = drawn.slice(drawn.indexOf('@media'), drawn.indexOf('\n}\n', drawn.indexOf('@media')))
 
 // jsdom lays nothing out, so these hold the rules the browser check measured (#474 review,
 // findings 11 and 12, and the slice 1 receipts): a window 844 × 390 left the list 0 px tall.
 it('a box too short for its heading and its list scrolls as a whole, and keeps two rows', () => {
-  // The box: the register on the spread, the whole leaf on the phone and the page. Each is the
-  // last scroller before the locked page.
-  for (const box of [".opened-book[data-layout='spread'] .book-plaque", ".opened-book[data-layout='phone'] .book-leaf", ".opened-book[data-layout='page'] .book-leaf"]) {
+  // The box is the register in every layout, the last scroller before the locked page.
+  for (const box of [".opened-book[data-layout='spread'] .book-plaque", ".opened-book:is([data-layout='phone'], [data-layout='page']) .book-plaque"]) {
     expect(rule(drawn, box)).toContain('overflow-y: auto')
     expect(rule(drawn, box)).toContain('overscroll-behavior: contain')
   }
-  // On the phone and the page the list lies in the leaf's own column, with no box between.
-  expect(rule(drawn, ".opened-book:is([data-layout='phone'], [data-layout='page']) .book-plaque")).toContain('display: contents')
 
   const list = rule(drawn, '.opened-book[data-layout] .plaque-scroll')
   expect(list).toContain('overflow-y: auto')
@@ -55,8 +54,24 @@ it('the box and the list never both scroll: a box too short for two rows lays th
   const whole = rule(drawn, `.opened-book[data-layout] [${SCROLLER}='plaque'] .plaque-scroll`)
   expect(whole).toContain('overflow-y: visible')
   expect(whole).not.toMatch(/height|flex/)
-  // No window height decides it: the band and the heading change the room.
-  expect(drawn).not.toMatch(/max-height: \d|min-height: \d+px\)|@media[^{]*height/)
+  // No window height decides it: the band and the heading change the room. A short window's own
+  // rules size the picture, the ticket and the type, and touch neither the list nor a scroller.
+  expect(drawn.slice(0, drawn.indexOf('@media'))).not.toMatch(/max-height: \d+px|min-height: \d+px\)/)
+  expect(short).not.toMatch(/overflow|\.plaque-scroll|data-scroller|\.book-leaf|\.book-plaque \{/)
+})
+
+// #484 review, finding 3: on a short phone the picture and its disclosure scrolled away with the
+// rows, and opened above the leaf.
+it('the picture and its disclosure are outside the box that scrolls, in every window', () => {
+  // No rule gives the leaf that holds them a scroll, and none lays the register out of its own box.
+  for (const [, selector, body] of drawn.matchAll(/\n *([^\n{}]*\.book-leaf[^\n{}]*) \{([^}]*)\}/g)) expect(body, selector).not.toContain('overflow')
+  expect(drawn).not.toMatch(/\.book-plaque \{ display: contents/)
+  // The picture gives way to the heading and two rows before either of them has to scroll.
+  expect(rule(drawn, ".opened-book[data-layout='phone'] .book-front")).toContain('height: clamp(84px, 100% - 346px, clamp(130px, 60vw - 86px, 160px))')
+  expect(rule(drawn, '.opened-book[data-layout], .book-landing[data-layout]')).toContain('--page-picture: clamp(156px, min(27vh, 100vh - var(--book-top) - 412px), 320px)')
+  // In a short window it is a strip, and its disclosure stands beside the title, never under it.
+  expect(rule(short, "  .opened-book:is([data-layout='phone'], [data-layout='page']) .book-front")).toContain('flex-flow: row wrap')
+  expect(rule(short, "  .opened-book:is([data-layout='phone'], [data-layout='page']) .photograph-caption")).toContain('position: relative')
 })
 
 it('whichever box scrolls comes to rest with a whole match in view', () => {
@@ -68,7 +83,7 @@ it('whichever box scrolls comes to rest with a whole match in view', () => {
   expect(css.replace(drawn, '')).not.toContain('scroll-snap')
 })
 
-it('the ticket stands outside the box that scrolls, and the phone leaf keeps its picture still', () => {
+it('the ticket stands outside the box that scrolls', () => {
   // On the phone the pass-out check is the column's foot, after the leaf; elsewhere the ticket
   // is placed on the window, over the book, never inside the box.
   expect(rule(drawn, ".opened-book[data-layout='phone']")).toContain('flex-direction: column')
@@ -76,7 +91,7 @@ it('the ticket stands outside the box that scrolls, and the phone leaf keeps its
   expect(rule(drawn, ".opened-book:is([data-layout='page'], [data-layout='spread']) .book-ticket")).toContain('position: absolute')
   // On the spread, where the register itself scrolls, the ticket hangs on the picture leaf.
   expect(rule(drawn, `.opened-book[data-layout='spread']:has([${SCROLLER}='plaque']) .book-ticket`)).toContain('right: calc(50% + 16px)')
-  // The picture neither grows nor gives way while the list scrolls.
+  // The picture above the register neither grows nor gives way to it.
   expect(rule(drawn, ".opened-book[data-layout='phone'] .book-front")).toContain('flex: none')
   expect(rule(drawn, ".opened-book[data-layout='page'] .book-front")).toContain('flex: none')
 })
@@ -125,7 +140,8 @@ it('the sheet, where B3 draws no book, still scrolls as one column', () => {
   expect(rule(sheet, '.plaque-scroll')).toContain('flex: 1 0 auto')
   expect(rule(sheet, '.plaque-scroll')).not.toContain('overflow')
   // No width in the stylesheet chooses the layout: the page names it (src/lib/bookLayout.ts).
-  expect(sheet + drawn).not.toContain('@media')
+  expect(sheet).not.toContain('@media')
+  expect(drawn.match(/@media[^{]*/g)).toEqual(['@media (max-height: 640px) '])
 })
 
 it('the wall cover paints its caption over the title fade', () => {

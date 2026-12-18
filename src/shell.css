@@ -2095,7 +2095,8 @@ html[data-book-open] { overflow: hidden; }
  * One box scrolls (src/lib/usePlaqueScroller.ts). While the heading and two rows fit, the
  * heading holds and the list gives way to it, as far as those two rows and never past 160 px;
  * where they do not, the list is laid out whole and the box scrolls instead. The box is the
- * register on the spread, and the whole leaf, picture included, on the phone and the page.
+ * register, the part of the leaf under or beside the picture: the picture, its title and its
+ * disclosure hold still in every window. A short window makes the picture smaller first.
  */
 .opened-book[data-layout], .book-landing[data-layout] {
   --book-top: calc(var(--band-height) + 15px);
@@ -2108,7 +2109,9 @@ html[data-book-open] { overflow: hidden; }
   --book-inner: clamp(38px, 3vw, 90px);
   --book-outer: clamp(30px, 2.4vw, 72px);
   --page-width: min(100vw - 56px, 820px);
-  --page-picture: clamp(180px, 27vh, 320px);
+  /* 27vh, less what the register asks for first: the heading with a warning, two rows and the
+     counterfoil are 388 px of the leaf, which ends 24 px above the window's foot. */
+  --page-picture: clamp(156px, min(27vh, 100vh - var(--book-top) - 412px), 320px);
   /* The ticket as it prints at 100%; the page sets the first two to the size its text gives it
      (src/lib/useTicketRoom.ts). The tail is how far the ribbon hangs below the paper. */
   --ticket-width: 197px;
@@ -2189,12 +2192,14 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 /* The phone leaf: the picture under the band, the day's heading, the list, and the pass-out
    check fixed at the foot of the window, above the home bar and never beneath a toolbar. */
 .opened-book[data-layout='phone'] { overflow: hidden; display: flex; flex-direction: column; }
-.opened-book[data-layout='phone'] .book-leaf { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; background: var(--fb-pulp); }
-/* The picture is 130 px at 360 (YysYa) and 148 at 390 (FnhFt), and keeps that step to 160. */
-.opened-book[data-layout='phone'] .book-front { flex: none; box-sizing: border-box; height: clamp(130px, 60vw - 86px, 160px); border-bottom: 4px solid var(--fb-blood); }
+.opened-book[data-layout='phone'] .book-leaf { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; background: var(--fb-pulp); }
+/* The picture is 130 px at 360 (YysYa) and 148 at 390 (FnhFt), and keeps that step to 160. It
+   gives way, down to 84 px, while the heading, a warning and two rows need their 346. */
+.opened-book[data-layout='phone'] .book-front { flex: none; box-sizing: border-box; height: clamp(84px, 100% - 346px, clamp(130px, 60vw - 86px, 160px)); border-bottom: 4px solid var(--fb-blood); }
 .opened-book[data-layout='phone'] .front-title { padding: 0 16px 8px; text-align: center; }
 .opened-book[data-layout='phone'] .front-title .book-title { font-size: clamp(28px, 8vw, 34px); }
-.opened-book:is([data-layout='phone'], [data-layout='page']) .book-plaque { display: contents; }
+/* Under the picture, the register: the box that scrolls where the list alone cannot. */
+.opened-book:is([data-layout='phone'], [data-layout='page']) .book-plaque { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--fb-rule-strong) transparent; }
 .opened-book[data-layout='phone'] :is(.plaque-head, .staleness, .plaque-scroll) { margin-inline: 16px; }
 .opened-book[data-layout='phone'] .plaque-head { padding-top: 11px; }
 .opened-book[data-layout='phone'] .this-volume h2 { font-size: 34px; }
@@ -2213,9 +2218,9 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 
 /* One page: a picture header with the title and the ticket, then the register. */
 .opened-book[data-layout='page'] .book-leaf { position: absolute; top: var(--book-top); bottom: 24px; left: calc(50% - var(--page-width) / 2); width: var(--page-width);
-  display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  display: flex; flex-direction: column;
   background: var(--fb-pulp); box-shadow: 0 0 0 1px rgb(242 235 221 / .14), 0 24px 60px rgb(0 0 0 / .6); }
-.opened-book[data-layout='page'] .book-front { flex: none; height: max(var(--page-picture), var(--ticket-height) + 4px); min-height: max-content; border-bottom: 4px solid var(--fb-blood); }
+.opened-book[data-layout='page'] .book-front { flex: none; height: max(var(--page-picture), var(--ticket-height) + 4px); min-height: max-content; max-height: 60%; border-bottom: 4px solid var(--fb-blood); }
 .opened-book[data-layout='page'] .front-title { padding: min(60px, var(--ticket-beside)) calc(42px + var(--ticket-beside)) 18px 42px; }
 .opened-book[data-layout='page'] .book-front { box-sizing: border-box; }
 .opened-book[data-layout='page'] .front-title .book-title { font-size: 48px; }
@@ -2249,6 +2254,28 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
    beside the spine instead, clear of the caption, so no row ever scrolls under it. The register
    is laid out the same either way, so where the ticket hangs never decides what scrolls. */
 .opened-book[data-layout='spread']:has([data-scroller='plaque']) .book-ticket { right: calc(50% + 16px); }
+
+/* A window 640 px tall or less. It is no taller than the picture, the heading, a warning and two
+   rows ask for, so on the phone and the page the picture is a strip, its disclosure and title
+   side by side, and the rest is the register's: at 400 px tall it holds the whole warning and a
+   match under it. Which box scrolls is still measured, not set here. */
+@media (max-height: 640px) {
+  .opened-book[data-layout], .book-landing[data-layout] { --page-picture: 64px; }
+  .opened-book[data-layout='phone'] .book-front { height: 60px; }
+  .opened-book[data-layout='phone'] .book-pass { padding-top: 4px; }
+  .opened-book[data-layout='phone'] .book-ticket { min-height: 52px; }
+  .opened-book[data-layout='phone'] .book-plaque .staleness { margin-bottom: 6px; padding-block: 4px; }
+  .opened-book:is([data-layout='phone'], [data-layout='page']) .book-front { flex-flow: row wrap; align-items: center; align-content: center; justify-content: flex-start; gap: 2px 12px; min-height: max-content; max-height: 60%; }
+  .opened-book:is([data-layout='phone'], [data-layout='page']) .opened-photograph { display: contents; }
+  .opened-book:is([data-layout='phone'], [data-layout='page']) .photograph-caption { position: relative; inset: auto; margin-left: 12px; }
+  .opened-book:is([data-layout='phone'], [data-layout='page']) .front-title { flex: 1 1 140px; padding: 0 16px 0 0; }
+  .opened-book[data-layout='phone'] .front-title { text-align: right; }
+  .opened-book[data-layout='page'] .front-title { padding-right: calc(58px + var(--ticket-width)); }
+  .opened-book:is([data-layout='phone'], [data-layout='page']) .front-title::before { inset: -64px -100vw -64px -64px; background: linear-gradient(90deg, rgb(10 10 12 / 0), var(--fb-scrim) 64px); }
+  .opened-book:is([data-layout='phone'], [data-layout='page']) .front-title .book-title { font-size: 22px; text-wrap: balance; }
+  .opened-book[data-layout='page'] .front-title .book-title { font-size: 30px; }
+  .opened-book[data-layout='page'] .front-title .book-tagline { display: none; }
+}
 
 /* Where the opening cover lands: the page's picture, or the spread's left leaf. */
 .book-landing[data-layout='page'] { inset: var(--book-top) auto auto calc(50% - var(--page-width) / 2); width: var(--page-width); height: var(--page-picture); }

@@ -106,9 +106,9 @@ function Counterfoil({ catalogue, total, box, list }: {
  * the title, the day's heading, the list, and the dated ticket that closes the book.
  *
  * In each of them one box scrolls (src/lib/usePlaqueScroller.ts): the list, under a heading
- * that holds, or, where the heading and two rows do not fit, the whole leaf, picture and all.
- * The spread's left leaf never scrolls, so there the box is the register on the right. The
- * ticket is outside the box in every layout, so it is always in view and nothing covers it.
+ * that holds, or, where the heading and two rows do not fit, the register that holds them
+ * both. The picture, with its title and its disclosure, is outside the register, so it stays
+ * in view at any scroll, and so does the ticket, which nothing covers.
  * Every line is the cover's or the day's own: the date line, the hidden count, the matchday
  * line and the rows are the components the week prints, fed the same book.
  */
@@ -117,15 +117,11 @@ export function OpenedBook({ book, back, now, today, layout = 'sheet', close }: 
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
   const plaque = useRef<HTMLElement>(null), list = useRef<HTMLDivElement>(null)
-  const leaf = useRef<HTMLElement>(null)
   const root = useRef<HTMLDivElement>(null), exit = useRef<HTMLButtonElement>(null)
   const title = useId()
-  // The phone leaf and the page scroll as one box, picture included, when they must; the spread
-  // keeps its picture leaf still and the register on the right is the box; the sheet is as it was.
-  const box = layout === 'phone' || layout === 'page' ? leaf : plaque
   // The ticket's size first: the heading keeps clear of it, so it is part of what is measured.
   useTicketRoom(root, exit, layout)
-  usePlaqueScroller(box, list, book.date + ' ' + layout)
+  usePlaqueScroller(plaque, list, book.date + ' ' + layout)
   useLayoutEffect(() => { heading.current?.focus() }, [book.date])
   // A window that crosses a width B3 draws redraws the book, and the heading it held focus on
   // goes with it. Focus that fell to the page's body comes back to the new heading.
@@ -177,7 +173,7 @@ export function OpenedBook({ book, back, now, today, layout = 'sheet', close }: 
     <span className="ticket-close"><i aria-hidden="true" />{layout === 'phone' ? null : 'Close'}</span>
   </button>
   return <div ref={root} className="opened-book" data-stock="black" data-slot={slot} data-layout={layout}>
-    <section ref={leaf} className="book-leaf" data-stock="paper" data-week-date={book.date} aria-labelledby={title}>
+    <section className="book-leaf" data-stock="paper" data-week-date={book.date} aria-labelledby={title}>
       <div className="book-front">
         {photograph && <div className="opened-photograph"><Photograph files={photograph} caption="ART · ILLUSTRATIVE" priority /></div>}
         <div className="front-title">
@@ -199,7 +195,7 @@ export function OpenedBook({ book, back, now, today, layout = 'sheet', close }: 
         {/* B3 prints a stale snapshot's warning under the heading's rule, over the first row. */}
         <StalenessBanner />
         {rows}
-        {layout !== 'phone' && <Counterfoil catalogue={catalogue} total={book.shown.length} box={box} list={list} />}
+        {layout !== 'phone' && <Counterfoil catalogue={catalogue} total={book.shown.length} box={plaque} list={list} />}
       </div>
     </section>
     {layout === 'phone'

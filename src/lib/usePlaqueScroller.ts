@@ -3,11 +3,10 @@ import { plaqueScroller, SCROLLER } from './plaqueScroller'
 
 /**
  * Measures the box the open book scrolls in and says which box scrolls. The box is the plaque
- * on the sheet and the register on the spread; on the phone leaf and the page it is the whole
- * leaf, picture included (src/components/OpenedBook.tsx). The room is not a window height: the
- * band above grows when it wraps, the heading grows by a staleness notice or a
- * tagline on two lines, a day has one match or thirty, and a row is 68 px or 98. The figures read the
- * same in either state, so the answer does not move when it is applied.
+ * on the sheet and the register in the layouts B3 draws, never the picture above or beside it
+ * (src/components/OpenedBook.tsx). The room is not a window height: the band above grows when it
+ * wraps, the heading grows by a staleness notice or a tagline on two lines, a day has one match
+ * or thirty, and a row is 68 px or 98. The figures read the same in either state, so the answer does not move when it is applied.
  * `day` is the book's date and its layout: another volume opens in the same plaque, and a
  * window that crosses a width B3 draws lays the book out again, and either is measured again.
  *
@@ -49,9 +48,7 @@ export function usePlaqueScroller(plaque: RefObject<HTMLElement | null>, list: R
       // the two states, and at the limit the answer would then depend on the state it made.
       const px = (length: number) => Math.round(length * 64) / 64
       const own = rows.getBoundingClientRect()
-      // Everything above the list in the box, and what follows the list in its own column: the
-      // imprint or the counterfoil. On the phone leaf the list is last, and that part is nothing.
-      const rest = px(own.top - head(box) + box.scrollTop + rows.parentElement!.lastElementChild!.getBoundingClientRect().bottom - own.bottom)
+      const rest = px(own.top - head(box) + box.scrollTop + box.lastElementChild!.getBoundingClientRect().bottom - own.bottom)
       const whole = rows.scrollHeight + rows.offsetHeight - rows.clientHeight
       const second = rows.querySelectorAll('[data-fixture-id]')[1]
       const pair = second ? Math.ceil(px(second.getBoundingClientRect().bottom - own.top + rows.scrollTop)) : 0
@@ -68,11 +65,9 @@ export function usePlaqueScroller(plaque: RefObject<HTMLElement | null>, list: R
     // window pulls a box back from its end and that scrolls too, before the resize is settled here.
     const scrolled = () => { if (size() === sized) note() }
     for (const part of [box, rows]) part.addEventListener('scroll', scrolled, { passive: true })
-    // The window, the band, the notice and the day's rows all change one of these boxes. The
-    // list's own column is watched too: on the phone leaf and the page it lies in the box
-    // without a box of its own.
+    // The window, the band, the notice and the day's rows all change one of these boxes.
     const observer = new ResizeObserver(settle)
-    for (const part of new Set([box, ...box.children, ...rows.parentElement!.children])) observer.observe(part)
+    for (const part of [box, ...box.children]) observer.observe(part)
     return () => {
       observer.disconnect()
       for (const part of [box, rows]) part.removeEventListener('scroll', scrolled)
