@@ -19,3 +19,17 @@ export const SCROLLER = 'data-scroller'
 export function plaqueScroller(room: number, rest: number, list: number, pair = 0): 'list' | 'plaque' {
   return room >= rest + Math.min(Math.max(LIST_FLOOR, pair), list) ? 'list' : 'plaque'
 }
+
+/**
+ * Where a box that scrolls by whole matches comes to rest, for a gesture that set out from
+ * `from` and would end at `aim`: the resting place nearest to it, or, where that is the one it
+ * left, the next one the way it was going. A short push is then never swallowed.
+ */
+export function restNear(rests: readonly number[], from: number, aim: number): number {
+  if (!rests.length) return aim
+  const near = rests.reduce((best, rest) => Math.abs(rest - aim) < Math.abs(best - aim) ? rest : best)
+  const way = Math.sign(aim - from)
+  if (!way || (near - from) * way > 1) return near
+  const ahead = rests.filter(rest => (rest - from) * way > 1)
+  return ahead.length ? way > 0 ? Math.min(...ahead) : Math.max(...ahead) : near
+}

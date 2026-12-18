@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { LIST_FLOOR, plaqueScroller, SCROLLER } from '../src/lib/plaqueScroller'
+import { LIST_FLOOR, plaqueScroller, restNear, SCROLLER } from '../src/lib/plaqueScroller'
 
 const css = readFileSync(new URL('../src/shell.css', import.meta.url), 'utf8')
 
@@ -153,6 +153,28 @@ it('the page names the plaque exactly when the heading and two rows do not fit',
   expect(plaqueScroller(289 + 147, 289, 147)).toBe('list')
   expect(plaqueScroller(289 + 146, 289, 147)).toBe('plaque')
   expect(plaqueScroller(289 + 74, 289, 74)).toBe('list')
+})
+
+// #484 review, finding 2. The figures are the first resting places at 390 x 844 on 20 December.
+it('a gesture ends at the nearest match, and always past the one it left', () => {
+  const rests = [0, 0, 0, 8, 97, 187, 276, 365, 433]
+  expect(restNear(rests, 0, 400)).toBe(433)
+  expect(restNear(rests, 0, 270)).toBe(276)
+  // A push shorter than half a row would fall back to where it began, so it goes on to the next.
+  expect(restNear(rests, 97, 127)).toBe(187)
+  expect(restNear(rests, 97, 67)).toBe(8)
+  // No push at all stays, the ends hold, and a box with no matches goes where it was sent.
+  expect(restNear(rests, 97, 97)).toBe(97)
+  expect(restNear(rests, 433, 900)).toBe(433)
+  expect(restNear(rests, 0, -40)).toBe(0)
+  expect(restNear([], 0, 40)).toBe(40)
+})
+
+it('the parts that do not scroll leave a finger\'s up and down to the book, and keep a pinch', () => {
+  const parts = drawn.match(/\n\.opened-book\[data-layout\], \.opened-book\[data-layout\] :is\(\.book-front, \.book-ticket, \.book-pass\),\n([^{]*)\{ touch-action: pan-x pinch-zoom; \}/)
+  // The heading, the warning and the counterfoil only while they hold: in a register that scrolls they scroll with it.
+  expect(parts?.[1]).toBe(`.opened-book[data-layout]:not(:has([${SCROLLER}='plaque'])) :is(.plaque-head, .staleness, .book-counterfoil) `)
+  expect(css.match(/\.(?:plaque-scroll|book-plaque)[^{}]*\{[^}]*touch-action/)).toBeNull()
 })
 
 it('the sheet, where B3 draws no book, still scrolls as one column', () => {

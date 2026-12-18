@@ -2166,6 +2166,10 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
    row's resting place, so a book opens where it always has. */
 .opened-book[data-layout] :is(.plaque-scroll, [data-scroller='plaque']) { scroll-snap-type: y mandatory; }
 .opened-book[data-layout] .plaque-scroll [data-fixture-id], .opened-book[data-layout] [data-scroller='plaque'] .book-counterfoil { scroll-snap-align: end; }
+/* A finger on a part that does not scroll is handed to the box that does (src/lib/useBookGestures.ts),
+   so the browser leaves its up and down alone there. A pinch, and a swipe from the edge, are still its own. */
+.opened-book[data-layout], .opened-book[data-layout] :is(.book-front, .book-ticket, .book-pass),
+.opened-book[data-layout]:not(:has([data-scroller='plaque'])) :is(.plaque-head, .staleness, .book-counterfoil) { touch-action: pan-x pinch-zoom; }
 .book-counterfoil { flex: none; display: flex; align-items: center; gap: 14px; min-height: 48px; margin: 0; border-top: 1px dashed var(--fb-rule-strong);
   font: 500 14px/1.2 var(--fb-mono); white-space: nowrap; }
 .counterfoil-index { flex: 1; min-width: 0; display: flex; justify-content: center; gap: 4px; overflow: hidden; }
