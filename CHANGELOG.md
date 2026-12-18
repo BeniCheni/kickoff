@@ -24,15 +24,20 @@ releases.
   as before.
 - **A dated ticket closes the book.** "Back to week" with the book's week on it, a ribbon on
   the desktop and a seal on the phone, closes the book as Back does, in one press. It sits
-  outside the part that scrolls, so it is always in view. Tab goes from the day's name to the
-  list and then to the ticket.
+  outside the part that scrolls, so it is always in view. Its paper grows with the reader's
+  type, and the leaf keeps clear of it. Tab goes from the day's name to the list and then to
+  the ticket.
 - **One box scrolls, still, and it rests on a whole match.** Where the window has room for
   the heading and two rows, the list scrolls and the heading holds; where it does not, the
-  whole leaf scrolls, picture included on a phone, and the ticket stays put. Whichever box
-  scrolls comes to rest only at a row's foot, so it never stops between two tall rows, or on
-  the picture and heading alone, down to a window 400 px tall. On a spread too short for its
-  register, the ticket hangs on the picture leaf beside the spine, so no row scrolls under
-  it. A stale snapshot's warning sits under the heading's rule, as the boards print it.
+  register scrolls, heading and all. The photograph, its title, the "ART · ILLUSTRATIVE"
+  caption and the ticket stay put either way. Whichever box scrolls comes to rest only at a
+  row's foot, so it never stops between two tall rows, or on the heading alone, down to a
+  window 400 px tall. A wheel, a finger or a scrolling key moves the matches from anywhere on
+  the book, the photograph and the ticket included. In a window 640 px tall or less the
+  photograph over a phone leaf or a page is a strip, and the ticket is cut short, so neither
+  covers a match, the title or a warning. On a spread too short for its register, the ticket
+  hangs on the picture leaf beside the spine. A stale snapshot's warning sits under the
+  heading's rule, as the boards print it, in the ink of the paper it is printed on.
 
 ## [0.7.0] — 2026-12-16
 
