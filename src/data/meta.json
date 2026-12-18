@@ -1,5 +1,5 @@
 {
-  "lastSyncAt": "2026-12-18T16:52:51.244Z",
+  "lastSyncAt": "2026-12-18T21:17:14.324Z",
   "provider": "espn",
   "window": {
     "from": "2026-11-18",
@@ -15,8 +15,8 @@
     "pl": 260,
     "seriea": 250,
     "ligue1": 198,
-    "bundesliga": 211
+    "bundesliga": 216
   },
-  "total": 1361,
+  "total": 1366,
   "standingsDegraded": []
 }
