@@ -122,6 +122,16 @@ it('the page\'s ticket hangs inside the picture, so nothing that scrolls passes 
   expect(rule(drawn, ".opened-book[data-layout='page'] .book-ticket")).toContain('top: var(--book-top)')
 })
 
+// #484 review, finding 5: at 1440 x 400 the ticket covered the end of the picture's title.
+it('on a short spread the title gives up its slack and stands below the ticket', () => {
+  const title = "  .opened-book[data-layout='spread'] .front-title"
+  expect(rule(short, title)).toContain('padding-bottom: 10px')
+  // A tenth of the window, so a shorter window has a smaller title; the full size is unchanged.
+  expect(rule(short, title + ' .book-title')).toContain('font-size: clamp(36px, min(4.15vw, 10vh), 80px)')
+  expect(rule(drawn, ".opened-book[data-layout='spread'] .front-title .book-title")).toContain('font-size: clamp(44px, 4.15vw, 80px)')
+  expect(rule(short, "  .opened-book[data-layout='spread'] .book-front .book-imprint")).toContain('min-height: 36px')
+})
+
 it('the page names the plaque exactly when the heading and two rows do not fit', () => {
   // Saturday 12 December at 1440 wide, as measured: 289 px of back line, heading and imprint,
   // a 1,562 px list. The plaque has 476 px at 660 tall, 436 at 620.

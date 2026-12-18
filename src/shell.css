@@ -2281,6 +2281,12 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
   .opened-book[data-layout='spread'] { --ticket-height: 72px; --ticket-tail: 8px; }
   .opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-stock { min-height: 52px; padding-block: 5px; }
   .opened-book[data-layout='page'] .ticket-stock { margin-top: 0; }
+  /* The spread's picture leaf has no strip. Its title and its imprint give up their slack, so the
+     title stands below the ticket and the disclosure and never under either. */
+  .opened-book[data-layout='spread'] .front-title { padding-bottom: 10px; }
+  .opened-book[data-layout='spread'] .front-title .book-title { font-size: clamp(36px, min(4.15vw, 10vh), 80px); }
+  .opened-book[data-layout='spread'] .front-title .book-tagline { margin-top: 4px; font-size: 14px; }
+  .opened-book[data-layout='spread'] .book-front .book-imprint { min-height: 36px; }
   .opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-close { gap: 3px; padding-top: 7px; }
   .opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-close i { width: 18px; height: 18px; }
   .opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-close i::before, .opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-close i::after { inset: 8px -1px; }
