@@ -1,9 +1,9 @@
 {
-  "lastSyncAt": "2026-12-17T22:54:06.228Z",
+  "lastSyncAt": "2026-12-18T16:52:51.244Z",
   "provider": "espn",
   "window": {
-    "from": "2026-11-17",
-    "to": "2027-05-16"
+    "from": "2026-11-18",
+    "to": "2027-05-17"
   },
   "counts": {
     "supercoppa": 1,
@@ -15,8 +15,8 @@
     "pl": 260,
     "seriea": 250,
     "ligue1": 198,
-    "bundesliga": 216
+    "bundesliga": 211
   },
-  "total": 1366,
+  "total": 1361,
   "standingsDegraded": []
 }
