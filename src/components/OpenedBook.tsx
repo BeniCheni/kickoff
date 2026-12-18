@@ -122,7 +122,7 @@ export function OpenedBook({ book, back, now, today, layout = 'sheet', close }: 
   const root = useRef<HTMLDivElement>(null), exit = useRef<HTMLButtonElement>(null)
   const title = useId()
   // The ticket's size first: the heading keeps clear of it, so it is part of what is measured.
-  useTicketRoom(root, exit, layout)
+  useTicketRoom(root, exit, book.date + ' ' + layout)
   usePlaqueScroller(plaque, list, book.date + ' ' + layout)
   useBookGestures(root, plaque, list, layout)
   useLayoutEffect(() => { heading.current?.focus() }, [book.date])

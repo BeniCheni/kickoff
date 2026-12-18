@@ -2136,6 +2136,12 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
   background: linear-gradient(rgb(10 10 12 / 0), var(--fb-scrim) 55%); }
 .opened-book[data-layout] .front-title .book-title { margin: 0; color: var(--fb-cover-ink); }
 .opened-book[data-layout] .front-title .book-tagline { margin: 8px 0 0; font-size: 15.5px; }
+/* Larger type can leave the title no room beside the ticket and the disclosure. The page then says
+   how much of its size it keeps (src/lib/useTicketRoom.ts), and, where half is still too much,
+   leaves the tagline out. At 100% type, from a window 400 px tall up, the book is not marked. */
+.opened-book[data-title] .front-title .book-title { zoom: var(--title-cut); }
+.opened-book[data-title='alone'] .front-title .book-tagline { display: none; }
+.opened-book[data-layout='spread'][data-title] .photograph-caption { left: 12px; max-width: calc(100% - var(--ticket-width) - 36px); box-sizing: border-box; white-space: normal; }
 /* The register: heading, list, counterfoil. */
 .opened-book[data-layout] .plaque-head { flex: none; padding: 0; border-bottom: 2px solid var(--fb-pulp-ink); }
 .opened-book[data-layout] .this-volume { display: block; margin: 0; padding: 0; box-shadow: none; }
@@ -2232,6 +2238,8 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book[data-layout='page'] .front-title { padding: min(60px, var(--ticket-beside)) calc(42px + var(--ticket-beside)) 18px 42px; }
 .opened-book[data-layout='page'] .book-front { box-sizing: border-box; }
 .opened-book[data-layout='page'] .front-title .book-title { font-size: 48px; }
+/* No wider than their words, so the page can tell whether they reach the ticket beside them. */
+.opened-book[data-layout='page'] .front-title > * { width: fit-content; }
 .opened-book[data-layout='page'] :is(.plaque-head, .staleness, .plaque-scroll, .book-counterfoil) { margin-inline: 42px; }
 .opened-book[data-layout='page'] .plaque-head { padding-top: 22px; }
 .opened-book[data-layout='page'] .book-ticket { top: var(--book-top); right: calc(50% - var(--page-width) / 2 + 42px); }
@@ -2279,6 +2287,7 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
   .opened-book:is([data-layout='phone'], [data-layout='page']) .front-title { flex: 1 1 140px; padding: 0 16px 0 0; }
   .opened-book[data-layout='phone'] .front-title { text-align: right; }
   .opened-book[data-layout='page'] .front-title { padding-right: calc(58px + var(--ticket-width)); }
+  .opened-book[data-layout='page'][data-title] .front-title { padding-left: 19px; }
   .opened-book:is([data-layout='phone'], [data-layout='page']) .front-title::before { inset: -64px -100vw -64px -64px; background: linear-gradient(90deg, rgb(10 10 12 / 0), var(--fb-scrim) 64px); }
   .opened-book:is([data-layout='phone'], [data-layout='page']) .front-title .book-title { font-size: 22px; text-wrap: balance; }
   .opened-book[data-layout='page'] .front-title .book-title { font-size: 30px; }
@@ -2289,8 +2298,8 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
   .opened-book[data-layout='spread'] { --ticket-height: 72px; --ticket-tail: 8px; }
   .opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-stock { min-height: 52px; padding-block: 5px; }
   .opened-book[data-layout='page'] .ticket-stock { margin-top: 0; }
-  /* Larger type widens it here before it makes it taller: a strip has the width to give. */
-  .opened-book[data-layout='page'] .book-ticket { grid-template-columns: minmax(125px, max-content) minmax(72px, min-content); }
+  /* Larger type widens it here before it makes it taller: a short leaf has the width to give. */
+  .opened-book:is([data-layout='page'], [data-layout='spread']) .book-ticket { grid-template-columns: minmax(125px, max-content) minmax(72px, min-content); }
   /* The spread's picture leaf has no strip. Its title and its imprint give up their slack, so the
      title stands below the ticket and the disclosure and never under either. */
   .opened-book[data-layout='spread'] .front-title { padding-bottom: 10px; }

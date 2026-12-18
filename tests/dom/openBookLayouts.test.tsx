@@ -143,3 +143,37 @@ it('tells the leaf the size its type has given the ticket', () => {
   act(() => { for (const { notify, nodes } of [...observers]) if (nodes.some(node => node.matches('.book-ticket'))) notify() })
   expect(told()).toEqual(['210px', '213px'])
 })
+
+// #484 re-read, finding 12: at 200% type on a short spread the title ran under the band and the
+// ticket. jsdom lays nothing out, so the picture is given the boxes a browser gives it at 1440 x 400:
+// 200 px of it, the ticket and the disclosure from its top, the title and its tagline from its foot.
+it('an enlarged title keeps to the room the ticket and the disclosure leave it', () => {
+  let type = 1, notify = () => {}
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(private readonly told: () => void) {}
+    observe(node: Element) { if (node.matches('.book-ticket')) notify = this.told }
+    unobserve() {}
+    disconnect() {}
+  })
+  const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const book = this.closest<HTMLElement>('.opened-book'), state = book?.dataset.title
+    const cut = state ? Number(book!.style.getPropertyValue('--title-cut')) : 1
+    const tagline = state === 'alone' ? 0 : 24 * type, foot = 160 - tagline, size = 40 * type * cut
+    if (this.matches('.book-front')) return new DOMRect(0, 0, 590, 200)
+    if (this.matches('.book-ticket')) return new DOMRect(574 - 137 * type, 8, 137 * type, 50 * type)
+    if (this.matches('.photograph-caption')) return new DOMRect(12, 12, 100 * type, 24 * type)
+    if (this.matches('.front-title .book-title')) return new DOMRect(18, foot - size, 555, size)
+    if (this.matches('.front-title .book-tagline')) return tagline ? new DOMRect(18, foot, 555, tagline) : new DOMRect()
+    return new DOMRect()
+  })
+  undo.push(() => { vi.unstubAllGlobals(); rect.mockRestore() })
+  const { book } = open(1440)
+  const printed = (at: number) => { type = at; act(() => notify()); return [book.dataset.title, book.style.getPropertyValue('--title-cut')] }
+  // At 100% the book is not marked, and prints as its stylesheet says.
+  expect([book.dataset.title, book.style.getPropertyValue('--title-cut')]).toEqual([undefined, ''])
+  // The title gives way first, and only as far as it has to; the tagline goes when that is not enough.
+  // At 140% there are 40.4 px between the ticket and the tagline, less the gap, for a title of 56.
+  expect(printed(1.4)).toEqual(['cut', '0.7'])
+  expect(printed(2)).toEqual(['alone', '0.5'])
+  expect(printed(1)).toEqual([undefined, ''])
+})
