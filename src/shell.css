@@ -2109,7 +2109,15 @@ html[data-book-open] { overflow: hidden; }
   --book-outer: clamp(30px, 2.4vw, 72px);
   --page-width: min(100vw - 56px, 820px);
   --page-picture: clamp(180px, 27vh, 320px);
+  /* The ticket as it prints at 100%; the page sets the first two to the size its text gives it
+     (src/lib/useTicketRoom.ts). The tail is how far the ribbon hangs below the paper. */
+  --ticket-width: 197px;
+  --ticket-height: 112px;
+  --ticket-tail: 34px;
 }
+/* On the page the ticket hangs over the picture. Once larger type has made it taller than at
+   100%, the picture grows to hold it and the title keeps to the column beside it. */
+.opened-book[data-layout='page'] { --ticket-beside: clamp(0px, (var(--ticket-height) - 112px) * 99, var(--ticket-width) + 16px); }
 /* Over the wall's band the book starts 4 px under it, as B3 hangs it at 158 under a band of 154. */
 html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]) { --book-top: calc(var(--band-height) + 4px); }
 .opened-book:is([data-layout='page'], [data-layout='spread']) { inset: 0; overflow: hidden; box-shadow: none;
@@ -2170,11 +2178,12 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .ticket-close i { position: relative; display: block; width: 26px; height: 26px; }
 .ticket-close i::before, .ticket-close i::after { content: ''; position: absolute; inset: 12px -2px; height: 2px; background: currentColor; rotate: 45deg; }
 .ticket-close i::after { rotate: -45deg; }
-.opened-book:is([data-layout='page'], [data-layout='spread']) .book-ticket { position: absolute; z-index: 2; width: 197px; height: 112px; }
-.opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-stock { position: absolute; inset: 12px 57px 34px 0; padding: 0 20px;
+.opened-book:is([data-layout='page'], [data-layout='spread']) .book-ticket { position: absolute; z-index: 2; display: grid; grid-template-columns: 125px minmax(72px, min-content); }
+/* The paper is as tall as its text, and tucks 15 px under the ribbon. */
+.opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-stock { box-sizing: border-box; min-height: 66px; margin: 12px -15px var(--ticket-tail) 0; padding: 12px 20px;
   box-shadow: inset 0 0 0 5px var(--fb-cover-ink), inset 0 0 0 6px var(--fb-blood), 0 6px 14px rgb(0 0 0 / .35); }
-.opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-close { position: absolute; inset: 0 0 0 125px; display: flex; flex-direction: column; align-items: center; gap: 6px;
-  padding-top: 18px; background: var(--fb-blood); color: var(--fb-cover-ink); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%);
+.opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-close { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 18px 4px 0; background: var(--fb-blood); color: var(--fb-cover-ink); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%);
   font: 600 12px/1 var(--fb-label); letter-spacing: .14em; text-transform: uppercase; }
 
 /* The phone leaf: the picture under the band, the day's heading, the list, and the pass-out
@@ -2206,8 +2215,8 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book[data-layout='page'] .book-leaf { position: absolute; top: var(--book-top); bottom: 24px; left: calc(50% - var(--page-width) / 2); width: var(--page-width);
   display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
   background: var(--fb-pulp); box-shadow: 0 0 0 1px rgb(242 235 221 / .14), 0 24px 60px rgb(0 0 0 / .6); }
-.opened-book[data-layout='page'] .book-front { flex: none; height: var(--page-picture); border-bottom: 4px solid var(--fb-blood); }
-.opened-book[data-layout='page'] .front-title { padding: 0 42px 18px; }
+.opened-book[data-layout='page'] .book-front { flex: none; height: max(var(--page-picture), var(--ticket-height) + 4px); min-height: max-content; border-bottom: 4px solid var(--fb-blood); }
+.opened-book[data-layout='page'] .front-title { padding: min(60px, var(--ticket-beside)) calc(42px + var(--ticket-beside)) 18px 42px; }
 .opened-book[data-layout='page'] .book-front { box-sizing: border-box; }
 .opened-book[data-layout='page'] .front-title .book-title { font-size: 48px; }
 .opened-book[data-layout='page'] :is(.plaque-head, .staleness, .plaque-scroll, .book-counterfoil) { margin-inline: 42px; }
@@ -2230,10 +2239,11 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
   padding: 0 var(--book-outer) 0 var(--book-inner); scrollbar-width: thin; scrollbar-color: var(--fb-rule-strong) transparent;
   background: linear-gradient(90deg, rgb(10 10 12 / .16), rgb(10 10 12 / 0) 28px) var(--fb-pulp); }
 .opened-book[data-layout='spread'] .plaque-head { padding-top: 14px; }
-/* The ticket hangs over the heading's right-hand end, 197 px wide to 86 px down the leaf, and
-   its ribbon 72 px wide to 120: the heading's lines keep clear of both. */
-.opened-book[data-layout='spread'] .plaque-head::before { content: ''; float: right; width: 205px; height: 72px; }
-.opened-book[data-layout='spread'] .this-volume::after { content: ''; float: right; clear: right; width: 80px; height: 34px; }
+/* The ticket hangs over the heading's right-hand end: its paper, 197 px wide with the ribbon and
+   86 px down the leaf at 100%, then the ribbon's tail, 72 px wide to 120. The heading's lines keep
+   8 px clear of both, whatever size the reader's type has made them. */
+.opened-book[data-layout='spread'] .plaque-head::before { content: ''; float: right; width: calc(var(--ticket-width) + 8px); height: calc(var(--ticket-height) - var(--ticket-tail) - 6px); }
+.opened-book[data-layout='spread'] .this-volume::after { content: ''; float: right; clear: right; width: calc(var(--ticket-width) - 117px); height: var(--ticket-tail); }
 .opened-book[data-layout='spread'] .book-ticket { top: calc(var(--book-top) + 8px); right: calc(50% - var(--book-width) / 2 + 16px + var(--book-outer)); }
 /* Where the register itself has to scroll (a short window), the ticket hangs on the picture leaf
    beside the spine instead, clear of the caption, so no row ever scrolls under it. The register

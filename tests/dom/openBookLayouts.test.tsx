@@ -119,3 +119,26 @@ it('Escape closes the drawn book as it closes the sheet', () => {
   expect(back).toHaveBeenCalledTimes(1)
   expect(document.activeElement).toBe(spine)
 })
+
+// #484 review, finding 1: the ticket's paper grows with the reader's type.
+it('tells the leaf the size its type has given the ticket', () => {
+  const observers: { notify: () => void; nodes: Element[] }[] = []
+  vi.stubGlobal('ResizeObserver', class {
+    private readonly own: { notify: () => void; nodes: Element[] }
+    constructor(notify: () => void) { this.own = { notify, nodes: [] }; observers.push(this.own) }
+    observe(node: Element) { this.own.nodes.push(node) }
+    unobserve() {}
+    disconnect() { observers.splice(observers.indexOf(this.own), 1) }
+  })
+  let size = [197, 112]
+  const of = (at: 0 | 1) => function (this: HTMLElement) { return this.matches('.book-ticket') ? size[at]! : 0 }
+  const spies = [vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(of(0)),
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(of(1))]
+  undo.push(() => { vi.unstubAllGlobals(); for (const spy of spies) spy.mockRestore() })
+  const { book } = open(1440)
+  const told = () => ['--ticket-width', '--ticket-height'].map(name => book.style.getPropertyValue(name))
+  expect(told()).toEqual(['197px', '112px'])
+  size = [210, 213]
+  act(() => { for (const { notify, nodes } of [...observers]) if (nodes.some(node => node.matches('.book-ticket'))) notify() })
+  expect(told()).toEqual(['210px', '213px'])
+})

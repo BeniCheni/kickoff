@@ -81,6 +81,21 @@ it('the ticket stands outside the box that scrolls, and the phone leaf keeps its
   expect(rule(drawn, ".opened-book[data-layout='page'] .book-front")).toContain('flex: none')
 })
 
+// #484 review, finding 1: at 200% text the week's dates ran off a paper of one fixed size, onto
+// the photograph, at 2.25:1.
+it('the ticket\'s paper grows with its text, and the leaf keeps clear of the size it takes', () => {
+  const drawnTicket = ".opened-book:is([data-layout='page'], [data-layout='spread'])"
+  // In the ticket's own flow, with a floor and no height.
+  expect(rule(drawn, drawnTicket + ' .ticket-stock')).toContain('min-height: 66px')
+  for (const part of [' .book-ticket', ' .ticket-stock', ' .ticket-close']) {
+    expect(rule(drawn, drawnTicket + part)).not.toMatch(/[ ;]height:|inset:|[ ;]width:/)
+  }
+  // The heading and the page's picture read the measured size, never the figures at 100%.
+  expect(rule(drawn, ".opened-book[data-layout='spread'] .plaque-head::before")).toMatch(/width: calc\(var\(--ticket-width\).*height: calc\(var\(--ticket-height\)/)
+  expect(rule(drawn, ".opened-book[data-layout='spread'] .this-volume::after")).toContain('width: calc(var(--ticket-width) - 117px)')
+  expect(rule(drawn, ".opened-book[data-layout='page'] .book-front")).toContain('var(--ticket-height) + 4px')
+})
+
 it('the page names the plaque exactly when the heading and two rows do not fit', () => {
   // Saturday 12 December at 1440 wide, as measured: 289 px of back line, heading and imprint,
   // a 1,562 px list. The plaque has 476 px at 660 tall, 436 at 620.

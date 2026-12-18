@@ -5,6 +5,7 @@ import { catalogueNumber, COVER_LIBRARY, matchCount, nextKickoffId, staleLiveIds
 import { FIXTURES, totalOn } from '../lib/fixtures'
 import { getOpenedPhotograph } from '../lib/photographs'
 import { usePlaqueScroller } from '../lib/usePlaqueScroller'
+import { useTicketRoom } from '../lib/useTicketRoom'
 import { BookCover } from './BookCover'
 import { BookDateLine } from './BookDateLine'
 import { FixtureRows } from './FixtureRow'
@@ -117,10 +118,13 @@ export function OpenedBook({ book, back, now, today, layout = 'sheet', close }: 
   const heading = useRef<HTMLHeadingElement>(null)
   const plaque = useRef<HTMLElement>(null), list = useRef<HTMLDivElement>(null)
   const leaf = useRef<HTMLElement>(null)
+  const root = useRef<HTMLDivElement>(null), exit = useRef<HTMLButtonElement>(null)
   const title = useId()
   // The phone leaf and the page scroll as one box, picture included, when they must; the spread
   // keeps its picture leaf still and the register on the right is the box; the sheet is as it was.
   const box = layout === 'phone' || layout === 'page' ? leaf : plaque
+  // The ticket's size first: the heading keeps clear of it, so it is part of what is measured.
+  useTicketRoom(root, exit, layout)
   usePlaqueScroller(box, list, book.date + ' ' + layout)
   useLayoutEffect(() => { heading.current?.focus() }, [book.date])
   // A window that crosses a width B3 draws redraws the book, and the heading it held focus on
@@ -165,14 +169,14 @@ export function OpenedBook({ book, back, now, today, layout = 'sheet', close }: 
   // The week Back returns to is the book's own: the page behind always shows the week it is in.
   const week = weekRange(startOfWeek(book.date), today)
   // One control, the ribbon included. It follows the list, so Tab reaches the exit after the day.
-  const ticket = <button type="button" className="book-ticket" onClick={close}>
+  const ticket = <button ref={exit} type="button" className="book-ticket" onClick={close}>
     <span className="ticket-stock">
       <span className="ticket-back">Back to week</span>
       <span className="ticket-week">{week}</span>
     </span>
     <span className="ticket-close"><i aria-hidden="true" />{layout === 'phone' ? null : 'Close'}</span>
   </button>
-  return <div className="opened-book" data-stock="black" data-slot={slot} data-layout={layout}>
+  return <div ref={root} className="opened-book" data-stock="black" data-slot={slot} data-layout={layout}>
     <section ref={leaf} className="book-leaf" data-stock="paper" data-week-date={book.date} aria-labelledby={title}>
       <div className="book-front">
         {photograph && <div className="opened-photograph"><Photograph files={photograph} caption="ART · ILLUSTRATIVE" priority /></div>}
