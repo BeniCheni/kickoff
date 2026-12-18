@@ -80,6 +80,11 @@ commit.
   nor the lockfile's integrity value for a git dependency, and says so as it installs. The
   packages elenchus runs on are in this folder's lockfile with their integrity values; the ones
   npm installs to build it are not.
+- **An install made before a bump still runs the old CLI.** `node_modules` here is not
+  tracked. After this folder's pin changes on `main`, run its `npm ci` again before the next
+  `status`, `check` or `authorize`. An older CLI that reads a newer `.elenchus.json` prints
+  `NOTICE config unknown key`: the one at `7291b4d` takes the optional `plan` pass for a
+  required one, names it as the next step and fails every recorded pass for skipping it.
 - **No CI job installs this folder.** No workflow runs elenchus, and `verify` does not need
   it. The two workflows that post `kickoff/360` run
   [`scripts/gate-post.ts`](../../scripts/gate-post.ts), which reads `gate.context` from

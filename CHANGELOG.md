@@ -8,6 +8,15 @@ releases.
 
 ## [Unreleased]
 
+### Added
+
+- **Tier 3 gains an optional planner record.** `.elenchus.json` lists one more pass, first:
+  `plan`, marked optional. The PM seat that wrote a Tier 3 build brief may post one record
+  on the fresh draft, before Pass 0, saying which runtime, model and effort planned the PR.
+  No pass waits for it and a PR without one is complete: `check` reports a fault in one,
+  and neither `authorize` nor `handoff` stops for it. The 360 stays six passes
+  ([review skill](.claude/skills/kickoff-pr-review/SKILL.md), §10).
+
 ### Changed
 
 - **The elenchus pin moves to `d492bcc`.** Four elenchus pull requests have landed since
