@@ -21,8 +21,7 @@ folder pinned before it, `7291b4d`, is no longer that parent. It is four commits
 `git rev-parse d492bcc~4` prints `7291b4d9ea4a8cedebd26704b9658e5b335a7ba6`. The four are the
 squashes of elenchus PRs 14 (the Planner's model, docs only), 15 (optional passes), 17 (the
 GPT-6.3 Astra pin in elenchus's own rules and example) and 18. The pin names a full commit,
-never a tag or a branch. The README and glossary the review skill links are the ones at
-`d492bcc`.
+never a tag or a branch. The README the review skill links is the one at `d492bcc`.
 
 ## The two commands seats run
 
@@ -82,9 +81,11 @@ commit.
   npm installs to build it are not.
 - **An install made before a bump still runs the old CLI.** `node_modules` here is not
   tracked. After this folder's pin changes on `main`, run its `npm ci` again before the next
-  `status`, `check` or `authorize`. An older CLI that reads a newer `.elenchus.json` prints
-  `NOTICE config unknown key`: the one at `7291b4d` takes the optional `plan` pass for a
-  required one, names it as the next step and fails every recorded pass for skipping it.
+  elenchus command. The CLI at `7291b4d` does not know the `optional` key that
+  `.elenchus.json` now carries. It prints `NOTICE config unknown key config.passes[0].optional`,
+  takes the `plan` pass for a required one, names it as the next step and fails every recorded
+  pass for skipping it. Its `prep`, the command Beni runs first on a Tier 3 PR, refuses Pass 0
+  with `no valid record for pass plan`.
 - **No CI job installs this folder.** No workflow runs elenchus, and `verify` does not need
   it. The two workflows that post `kickoff/360` run
   [`scripts/gate-post.ts`](../../scripts/gate-post.ts), which reads `gate.context` from

@@ -23,7 +23,7 @@ releases.
   `7291b4d`: the Planner's model in its docs (14), optional passes (15), the GPT-6.3 Astra pin
   in its own rules and example (17), and `authorize` refusing a tree path that no root entry
   can have, with an order rule for an optional pass's record (18). `status` and `check` print
-  the same for Kickoff's five Tier 3 pull requests with seat records at both pins.
+  the same for Kickoff's six Tier 3 pull requests with seat records at both pins.
 
 ## [0.7.0] — 2026-12-16
 
