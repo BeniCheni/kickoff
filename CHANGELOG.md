@@ -8,6 +8,23 @@ releases.
 
 ## [Unreleased]
 
+### Added
+
+- **Tier 3 gains an optional planner record.** `.elenchus.json` lists one more pass, first:
+  `plan`, marked optional. The PM seat that wrote a Tier 3 build brief may post one record
+  on the fresh draft, before Pass 0, saying which runtime, model and effort planned the PR.
+  No pass waits for it and a PR without one is complete: `check` reports a fault in one,
+  and neither `authorize` nor `handoff` stops for it. The 360 stays six passes
+  ([review skill](.claude/skills/kickoff-pr-review/SKILL.md), §10).
+
+### Changed
+
+- **The elenchus pin moves to `d492bcc`.** Four elenchus pull requests have landed since
+  `7291b4d`: the Planner's model in its docs (14), optional passes (15), the GPT-6.3 Astra pin
+  in its own rules and example (17), and `authorize` refusing a tree path that no root entry
+  can have, with an order rule for an optional pass's record (18). `status` and `check` print
+  the same for Kickoff's six Tier 3 pull requests with seat records at both pins.
+
 ## [0.7.0] — 2026-12-16
 
 The gallery wall: on a desktop and on a phone the Poster's week now hangs as books on a wall over the resting book's photograph, a book opens as a lightbox that Back closes, and a new control, The Drift, sets how fast the smoke moves.
