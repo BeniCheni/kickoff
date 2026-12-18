@@ -71,6 +71,8 @@ it('the picture and its disclosure are outside the box that scrolls, in every wi
   expect(rule(drawn, '.opened-book[data-layout], .book-landing[data-layout]')).toContain('--page-picture: clamp(156px, min(27vh, 100vh - var(--book-top) - 412px), 320px)')
   // In a short window it is a strip, and its disclosure stands beside the title, never under it.
   expect(rule(short, "  .opened-book:is([data-layout='phone'], [data-layout='page']) .book-front")).toContain('flex-flow: row wrap')
+  // However large the reader's type, it leaves the register the larger part of a short leaf.
+  expect(rule(short, "  .opened-book:is([data-layout='phone'], [data-layout='page']) .book-front")).toContain('max-height: 45%')
   expect(rule(short, "  .opened-book:is([data-layout='phone'], [data-layout='page']) .photograph-caption")).toContain('position: relative')
 })
 
@@ -118,7 +120,7 @@ it('the page\'s ticket hangs inside the picture, so nothing that scrolls passes 
   const ticket = px(rule(short, "  .opened-book[data-layout='page']"), '--ticket-height')
   expect(px(rule(short, '  .opened-book[data-layout], .book-landing[data-layout]'), '--page-picture')).toBeGreaterThanOrEqual(ticket + 4)
   // In any other, the picture is never shorter than the ticket is measured to be.
-  expect(rule(drawn, ".opened-book[data-layout='page'] .book-front")).toContain('height: max(var(--page-picture), var(--ticket-height) + 4px)')
+  expect(rule(drawn, ".opened-book[data-layout='page'] .book-front")).toContain('min-height: max(var(--page-picture), var(--ticket-height) + 4px)')
   expect(rule(drawn, ".opened-book[data-layout='page'] .book-ticket")).toContain('top: var(--book-top)')
 })
 

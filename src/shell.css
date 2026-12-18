@@ -2119,7 +2119,8 @@ html[data-book-open] { overflow: hidden; }
   --ticket-tail: 34px;
 }
 /* On the page the ticket hangs over the picture. Once larger type has made it taller than at
-   100%, the picture grows to hold it and the title keeps to the column beside it. */
+   100%, the picture grows to hold it and the title keeps to the column beside it. The picture
+   never takes so much of the leaf that the register has no room for a match. */
 .opened-book[data-layout='page'] { --ticket-beside: clamp(0px, (var(--ticket-height) - 112px) * 99, var(--ticket-width) + 16px); }
 /* Over the wall's band the book starts 4 px under it, as B3 hangs it at 158 under a band of 154. */
 html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]) { --book-top: calc(var(--band-height) + 4px); }
@@ -2225,7 +2226,7 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book[data-layout='page'] .book-leaf { position: absolute; top: var(--book-top); bottom: 24px; left: calc(50% - var(--page-width) / 2); width: var(--page-width);
   display: flex; flex-direction: column;
   background: var(--fb-pulp); box-shadow: 0 0 0 1px rgb(242 235 221 / .14), 0 24px 60px rgb(0 0 0 / .6); }
-.opened-book[data-layout='page'] .book-front { flex: none; height: max(var(--page-picture), var(--ticket-height) + 4px); min-height: max-content; max-height: 60%; border-bottom: 4px solid var(--fb-blood); }
+.opened-book[data-layout='page'] .book-front { flex: none; min-height: max(var(--page-picture), var(--ticket-height) + 4px); max-height: 55%; border-bottom: 4px solid var(--fb-blood); }
 .opened-book[data-layout='page'] .front-title { padding: min(60px, var(--ticket-beside)) calc(42px + var(--ticket-beside)) 18px 42px; }
 .opened-book[data-layout='page'] .book-front { box-sizing: border-box; }
 .opened-book[data-layout='page'] .front-title .book-title { font-size: 48px; }
@@ -2266,11 +2267,11 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
    match under it. Which box scrolls is still measured, not set here. */
 @media (max-height: 640px) {
   .opened-book[data-layout], .book-landing[data-layout] { --page-picture: 64px; }
-  .opened-book[data-layout='phone'] .book-front { height: 60px; }
+  .opened-book[data-layout='phone'] .book-front { height: auto; min-height: 60px; }
   .opened-book[data-layout='phone'] .book-pass { padding-top: 4px; }
   .opened-book[data-layout='phone'] .book-ticket { min-height: 52px; }
   .opened-book[data-layout='phone'] .book-plaque .staleness { margin-bottom: 6px; padding-block: 4px; }
-  .opened-book:is([data-layout='phone'], [data-layout='page']) .book-front { flex-flow: row wrap; align-items: center; align-content: center; justify-content: flex-start; gap: 2px 12px; min-height: max-content; max-height: 60%; }
+  .opened-book:is([data-layout='phone'], [data-layout='page']) .book-front { flex-flow: row wrap; align-items: center; align-content: center; justify-content: flex-start; gap: 2px 12px; max-height: 45%; }
   .opened-book:is([data-layout='phone'], [data-layout='page']) .opened-photograph { display: contents; }
   .opened-book:is([data-layout='phone'], [data-layout='page']) .photograph-caption { position: relative; inset: auto; margin-left: 12px; }
   .opened-book:is([data-layout='phone'], [data-layout='page']) .front-title { flex: 1 1 140px; padding: 0 16px 0 0; }
@@ -2286,6 +2287,8 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
   .opened-book[data-layout='spread'] { --ticket-height: 72px; --ticket-tail: 8px; }
   .opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-stock { min-height: 52px; padding-block: 5px; }
   .opened-book[data-layout='page'] .ticket-stock { margin-top: 0; }
+  /* Larger type widens it here before it makes it taller: a strip has the width to give. */
+  .opened-book[data-layout='page'] .book-ticket { grid-template-columns: minmax(125px, max-content) minmax(72px, min-content); }
   /* The spread's picture leaf has no strip. Its title and its imprint give up their slack, so the
      title stands below the ticket and the disclosure and never under either. */
   .opened-book[data-layout='spread'] .front-title { padding-bottom: 10px; }
