@@ -2148,7 +2148,8 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book[data-layout] .plaque-head .week-hidden { margin: 2px 0 0; color: var(--fb-pulp-muted); }
 .opened-book[data-layout] .plaque-head .matchday-line { margin: 4px 0 0; }
 .opened-book[data-layout] .plaque-head > :last-child { margin-bottom: 10px; }
-/* The warning keeps its words, colours and rules; on the leaf it is set at B3's 13 px. */
+/* The warning keeps its words and the hours it waits for. Its ink and its border are the stock's,
+   as the rows' are: the bright amber or alarm on black, the dark one on paper. It is set at B3's 13 px. */
 .opened-book[data-layout] .staleness { flex: none; margin: 8px 0 0; padding: 8px 12px; font-size: 13px; }
 .opened-book[data-layout] .plaque-scroll { flex: 0 0 auto; min-height: 0; padding: 0; border: 0; overflow-y: auto;
   scrollbar-width: thin; scrollbar-color: var(--fb-rule-strong) transparent; }
