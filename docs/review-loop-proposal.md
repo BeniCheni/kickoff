@@ -1055,8 +1055,10 @@ lines below are kept as planned and marked where they changed.
   - **PR 15,** "Optional passes: a pass the review can go without (planner record)", landed as squash
     `084c78d` at 9:07:24 PM EST on Sat 12 Dec (one parent, `2a41b01`; its tree, `5ba502e`, is the
     reviewed head `0be00cd`'s). Twenty-one commits, sixteen files. The sensitive tier: Pass 0 to Pass
-    2.5, a second round of Pass 2 with its Pass 2.5 re-read, and Pass 3; no exec pass, as in PR 12.
-    Both trailers are in the squash message. Pass 3 is
+    2.5, a second round of Pass 2 with its Pass 2.5 re-read, and Pass 3; no exec pass is recorded,
+    as for PR 12. elenchus PR 17's body states that PR 12 and PR 15 merged without an execution pass, each
+    with records for passes 0, 1, 1.5, 2, 2.5, 2, 2.5 and 3 and none for `exec`. Both trailers are in
+    the squash message. Pass 3 is
     [comment 7664111875](https://github.com/BeniCheni/elenchus/pull/15#issuecomment-7664111875):
     Beni's ruling Mergeable, with findings 12 and 13 carried and filed as elenchus issue 16.
   - **PR 17,** "Pin GPT-6.3 Astra for the sensitive cold review, and say when execution is skipped",
@@ -1065,7 +1067,7 @@ lines below are kept as planned and marked where they changed.
     `examples/kickoff.elenchus.json`); both trailers are in the squash message. It is the elenchus
     third of the three Astra 6.3 pin PRs: Kickoff's is #466 (`f3ef767`, 10:42 AM EST on Sat 12 Dec)
     and keel's is #94 (`87136a2`, 10:45 AM EST the same morning). Its body records Beni's four
-    rulings (under "Rulings received") and a departure for this PR only from the sensitive route in
+    rulings (its section "Beni's rulings") and a departure for this PR only from the sensitive route in
     `AGENTS.md`: one cold read, no pre-read and no seat records. The cold read is
     [comment 7664727110](https://github.com/BeniCheni/elenchus/pull/17#issuecomment-7664727110), a
     fresh Codex `gpt-6.2-sol` at `high`: Mergeable now, two notes, no fix round. Its author is
@@ -1087,7 +1089,8 @@ lines below are kept as planned and marked where they changed.
     ([comment 7784610937](https://github.com/BeniCheni/elenchus/pull/18#issuecomment-7784610937)),
     and Pass 3, Beni's ruling Mergeable
     ([comment 7785104862](https://github.com/BeniCheni/elenchus/pull/18#issuecomment-7785104862)).
-    No exec pass: elenchus's `AGENTS.md` says none is due when the ruling leaves nothing to change.
+    No exec pass is recorded, and elenchus's `AGENTS.md` at `d492bcc` says none is due when the
+    ruling leaves nothing to change.
   - **The gap in PR 18's squash message.** `d492bcc` has no Co-authored-by trailer for Codex,
     although Codex held Passes 0, 1, 1.5 and 2.5; PRs 15 and 17 carry both. Main is not rewritten.
     Beni ruled "Note it" (see "Rulings received"), and this records PR states the gap here.
