@@ -2275,6 +2275,15 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
   .opened-book:is([data-layout='phone'], [data-layout='page']) .front-title .book-title { font-size: 22px; text-wrap: balance; }
   .opened-book[data-layout='page'] .front-title .book-title { font-size: 30px; }
   .opened-book[data-layout='page'] .front-title .book-tagline { display: none; }
+  /* The ticket is cut short to hang inside the strip, so on the page it is never over the
+     register, where a warning or a row could come to rest beneath it. */
+  .opened-book[data-layout='page'] { --ticket-height: 60px; --ticket-tail: 8px; }
+  .opened-book[data-layout='spread'] { --ticket-height: 72px; --ticket-tail: 8px; }
+  .opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-stock { min-height: 52px; padding-block: 5px; }
+  .opened-book[data-layout='page'] .ticket-stock { margin-top: 0; }
+  .opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-close { gap: 3px; padding-top: 7px; }
+  .opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-close i { width: 18px; height: 18px; }
+  .opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-close i::before, .opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-close i::after { inset: 8px -1px; }
 }
 
 /* Where the opening cover lands: the page's picture, or the spread's left leaf. */

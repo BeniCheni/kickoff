@@ -111,6 +111,17 @@ it('the ticket\'s paper grows with its text, and the leaf keeps clear of the siz
   expect(rule(drawn, ".opened-book[data-layout='page'] .book-front")).toContain('var(--ticket-height) + 4px')
 })
 
+// #484 review, finding 4: at 1000 x 400 the page's ticket painted over the staleness warning.
+it('the page\'s ticket hangs inside the picture, so nothing that scrolls passes under it', () => {
+  const px = (scope: string, name: string) => Number(scope.match(new RegExp(name + ': (\\d+)px'))![1])
+  // In a short window both are set: the ticket, then the picture's 4 px rule, then the register.
+  const ticket = px(rule(short, "  .opened-book[data-layout='page']"), '--ticket-height')
+  expect(px(rule(short, '  .opened-book[data-layout], .book-landing[data-layout]'), '--page-picture')).toBeGreaterThanOrEqual(ticket + 4)
+  // In any other, the picture is never shorter than the ticket is measured to be.
+  expect(rule(drawn, ".opened-book[data-layout='page'] .book-front")).toContain('height: max(var(--page-picture), var(--ticket-height) + 4px)')
+  expect(rule(drawn, ".opened-book[data-layout='page'] .book-ticket")).toContain('top: var(--book-top)')
+})
+
 it('the page names the plaque exactly when the heading and two rows do not fit', () => {
   // Saturday 12 December at 1440 wide, as measured: 289 px of back line, heading and imprint,
   // a 1,562 px list. The plaque has 476 px at 660 tall, 436 at 620.
