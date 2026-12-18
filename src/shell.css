@@ -2096,7 +2096,8 @@ html[data-book-open] { overflow: hidden; }
  * heading holds and the list gives way to it, as far as those two rows and never past 160 px;
  * where they do not, the list is laid out whole and the box scrolls instead. The box is the
  * register, the part of the leaf under or beside the picture: the picture, its title and its
- * disclosure hold still in every window. A short window makes the picture smaller first.
+ * disclosure hold still. A short window makes the picture smaller first. One case is different:
+ * a phone whose register has no room for a single match, where the leaf itself scrolls (below).
  */
 .opened-book[data-layout], .book-landing[data-layout] {
   --book-top: calc(var(--band-height) + 15px);
@@ -2229,6 +2230,26 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book[data-layout='phone'] .ticket-close { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--fb-cover-black); color: var(--fb-cover-ink); }
 .opened-book[data-layout='phone'] .ticket-close i { width: 14px; height: 14px; }
 .opened-book[data-layout='phone'] .ticket-close i::before, .opened-book[data-layout='phone'] .ticket-close i::after { inset: 6px -1px; }
+/* Where larger type leaves the register no room for a single match, the leaf scrolls with the
+   picture in it and only the ticket holds, on one line without its stub or its seal (Beni ruled
+   "Scroll", 18 Dec 2026). The picture is then as tall as its disclosure and its title need, one
+   over the other. It, the heading and the warning are resting places too, or a reader could
+   never stop on them. */
+.opened-book[data-layout='phone'] .book-leaf[data-scroller='leaf'] { overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; overflow-anchor: none; scrollbar-width: thin; scrollbar-color: var(--fb-rule-strong) transparent; }
+.opened-book[data-layout='phone'] [data-scroller='leaf'] .book-plaque { flex: none; overflow: visible; }
+.opened-book[data-layout='phone'] [data-scroller='leaf'] .book-front { height: auto; min-height: 84px; max-height: none; flex-flow: column; align-items: stretch; justify-content: space-between; gap: 4px; padding: 8px 0; touch-action: auto; }
+.opened-book[data-layout='phone'] [data-scroller='leaf'] .opened-photograph { display: contents; }
+.opened-book[data-layout='phone'] [data-scroller='leaf'] .photograph-caption { position: relative; inset: auto; align-self: flex-start; margin: 0 16px; }
+.opened-book[data-layout='phone'] [data-scroller='leaf'] .front-title { flex: none; padding: 0 16px; text-align: center; }
+.opened-book[data-layout='phone'] [data-scroller='leaf'] .front-title::before { inset: -40px 0 -8px; background: linear-gradient(rgb(10 10 12 / 0), var(--fb-scrim) 40px); }
+.opened-book[data-layout='phone'] [data-scroller='leaf'] :is(.book-front, .plaque-head, .staleness) { scroll-snap-align: end; }
+/* The check keeps its foot, which clears the home bar, and the ticket takes 6 of its 10 px. */
+.opened-book[data-layout='phone']:has([data-scroller='leaf']) .book-pass { padding-inline: 4px; padding-top: 4px; }
+.opened-book[data-layout='phone']:has([data-scroller='leaf']) :is(.pass-stub, .ticket-close) { display: none; }
+.opened-book[data-layout='phone']:has([data-scroller='leaf']) .book-ticket { flex: 1; min-width: 0; min-height: 44px; margin-bottom: -6px; padding: 0 8px; border: 0; }
+.opened-book[data-layout='phone']:has([data-scroller='leaf']) .ticket-stock { min-width: 0; flex-direction: row; align-items: center; gap: 8px; }
+.opened-book[data-layout='phone']:has([data-scroller='leaf']) .ticket-back { flex: none; white-space: nowrap; }
+.opened-book[data-layout='phone']:has([data-scroller='leaf']) .ticket-week { flex: 1; min-width: 0; margin: 0; text-align: right; zoom: var(--week-cut, 1); }
 
 /* One page: a picture header with the title and the ticket, then the register. */
 .opened-book[data-layout='page'] .book-leaf { position: absolute; top: var(--book-top); bottom: 24px; left: calc(50% - var(--page-width) / 2); width: var(--page-width);

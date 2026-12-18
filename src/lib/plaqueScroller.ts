@@ -2,7 +2,8 @@
  *  rows of 68 to 73 px. A European night's rows run to 98 px, so a day can ask for more. */
 export const LIST_FLOOR = 160
 
-/** The attribute the stylesheet reads on the plaque. Absent, the list scrolls. */
+/** The attribute the stylesheet reads: on the plaque, `plaque`, and on the phone's leaf, `leaf`,
+ *  while the leaf scrolls with the plaque laid out whole inside it. Absent, the list scrolls. */
 export const SCROLLER = 'data-scroller'
 
 /**

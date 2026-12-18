@@ -1,5 +1,6 @@
 import { useEffect, type RefObject } from 'react'
-import { restNear, SCROLLER } from './plaqueScroller'
+import { restNear } from './plaqueScroller'
+import { scrollingBox } from './usePlaqueScroller'
 
 /** A wheel that has been still this long has stopped; a trackpad's last pushes are closer together. */
 const STILL = 120
@@ -22,7 +23,8 @@ export function useBookGestures(book: RefObject<HTMLElement | null>, box: RefObj
   useEffect(() => {
     const root = book.current, outer = box.current, rows = list.current
     if (layout === 'sheet' || !root || !outer || !rows) return
-    const active = () => outer.hasAttribute(SCROLLER) ? outer : rows
+    const leaf = outer.closest<HTMLElement>('.book-leaf')
+    const active = () => scrollingBox(outer, rows)
     const beside = (target: EventTarget | null) => target instanceof Node && root.contains(target) && !active().contains(target)
 
     let held: HTMLElement | undefined, from = 0, goal: number | undefined
@@ -40,12 +42,15 @@ export function useBookGestures(book: RefObject<HTMLElement | null>, box: RefObj
       window.clearTimeout(timer)
       return to
     }
-    /** The stylesheet's resting places: each match's foot, and the counterfoil's where the register scrolls. */
+    /** The stylesheet's resting places: each match's foot, and the counterfoil's where the register scrolls.
+     *  Where the leaf does, also what it carries over the matches, and the top of any part taller than it is. */
     const rests = (to: HTMLElement) => {
-      const foot = to.getBoundingClientRect().top + to.clientTop + to.clientHeight - to.scrollTop
-      const end = to.scrollHeight - to.clientHeight
-      return [...to.querySelectorAll(to === outer ? '[data-fixture-id], .book-counterfoil' : '[data-fixture-id]')]
-        .map(part => Math.min(end, Math.max(0, part.getBoundingClientRect().bottom - foot)))
+      const top = to.getBoundingClientRect().top + to.clientTop - to.scrollTop, room = to.clientHeight
+      const more = to === leaf ? ', .book-front, .plaque-head, .staleness' : to === outer ? ', .book-counterfoil' : ''
+      return [...to.querySelectorAll('[data-fixture-id]' + more)].flatMap(part => {
+        const own = part.getBoundingClientRect()
+        return to === leaf && own.height > room ? [own.top - top, own.bottom - top - room] : [own.bottom - top - room]
+      }).map(rest => Math.min(to.scrollHeight - room, Math.max(0, rest)))
     }
     const settle = (aim: number) => {
       const to = hold()
@@ -126,7 +131,7 @@ export function useBookGestures(book: RefObject<HTMLElement | null>, box: RefObj
       dragged = false
     }
 
-    const boxes = [outer, rows]
+    const boxes = leaf ? [leaf, outer, rows] : [outer, rows]
     for (const part of boxes) part.addEventListener('scrollend', arrived)
     root.addEventListener('wheel', onWheel, { passive: false })
     document.addEventListener('keydown', onKey)

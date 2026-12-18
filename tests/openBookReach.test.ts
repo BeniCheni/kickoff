@@ -16,6 +16,9 @@ const drawn = css.slice(css.indexOf("/*\n * B3's open book (Living Editions slic
 // Its rules for a window 640 px tall or less, the only media query in it.
 const short = drawn.slice(drawn.indexOf('@media'), drawn.indexOf('\n}\n', drawn.indexOf('@media')))
 
+// The phone's leaf, where it is what scrolls.
+const leafScrolls = `.opened-book[data-layout='phone'] .book-leaf[${SCROLLER}='leaf']`
+
 // jsdom lays nothing out, so these hold the rules the browser check measured (#474 review,
 // findings 11 and 12, and the slice 1 receipts): a window 844 × 390 left the list 0 px tall.
 it('a box too short for its heading and its list scrolls as a whole, and keeps two rows', () => {
@@ -62,9 +65,11 @@ it('the box and the list never both scroll: a box too short for two rows lays th
 
 // #484 review, finding 3: on a short phone the picture and its disclosure scrolled away with the
 // rows, and opened above the leaf.
-it('the picture and its disclosure are outside the box that scrolls, in every window', () => {
-  // No rule gives the leaf that holds them a scroll, and none lays the register out of its own box.
-  for (const [, selector, body] of drawn.matchAll(/\n *([^\n{}]*\.book-leaf[^\n{}]*) \{([^}]*)\}/g)) expect(body, selector).not.toContain('overflow')
+it('the picture and its disclosure are outside the box that scrolls, but for the one case the page names', () => {
+  // One rule gives the leaf that holds them a scroll, on the phone alone and only where the page has
+  // found no room for a match (Beni, "Scroll", 18 Dec 2026). None lays the register out of its own box.
+  const scrolls = [...drawn.matchAll(/\n *([^\n{}]*\.book-leaf[^\n{}]*) \{([^}]*)\}/g)].filter(([, , body]) => body!.includes('overflow'))
+  expect(scrolls.map(([, selector]) => selector)).toEqual([leafScrolls])
   expect(drawn).not.toMatch(/\.book-plaque \{ display: contents/)
   // The picture gives way to the heading and two rows before either of them has to scroll.
   expect(rule(drawn, ".opened-book[data-layout='phone'] .book-front")).toContain('height: clamp(84px, 100% - 346px, clamp(130px, 60vw - 86px, 160px))')
@@ -85,6 +90,23 @@ it('whichever box scrolls comes to rest with a whole match in view', () => {
   expect(rule(drawn, `.opened-book[data-layout] .plaque-scroll [data-fixture-id], .opened-book[data-layout] [${SCROLLER}='plaque'] .book-counterfoil`)).toContain('scroll-snap-align: end')
   // Only the drawn book snaps: the sheet scrolls as it shipped.
   expect(css.replace(drawn, '')).not.toContain('scroll-snap')
+})
+
+// #484 re-read, finding 11: at 200% text a phone 400 px tall had 24 px for matches 230 px tall.
+it('where the leaf scrolls, the ticket is all that holds, and the reader can stop on all the rest', () => {
+  const leaf = rule(drawn, leafScrolls)
+  for (const held of ['overflow-y: auto', 'overscroll-behavior: contain', 'scroll-snap-type: y mandatory', 'overflow-anchor: none']) expect(leaf).toContain(held)
+  const inside = ".opened-book[data-layout='phone'] [data-scroller='leaf']", around = ".opened-book[data-layout='phone']:has([data-scroller='leaf'])"
+  // The register is laid out whole inside it, so there is still one box that scrolls.
+  expect(rule(drawn, inside + ' .book-plaque')).toMatch(/flex: none; overflow: visible/)
+  // Without their own resting places a reader could never stop on the disclosure or the warning.
+  expect(rule(drawn, inside + ' :is(.book-front, .plaque-head, .staleness)')).toContain('scroll-snap-align: end')
+  expect(rule(drawn, inside + ' .photograph-caption')).toContain('position: relative')
+  // A finger on the picture is the browser's there, and the ticket is one line, still 44 px to press.
+  expect(rule(drawn, inside + ' .book-front')).toContain('touch-action: auto')
+  expect(rule(drawn, around + ' .book-ticket')).toContain('min-height: 44px')
+  expect(rule(drawn, around + ' :is(.pass-stub, .ticket-close)')).toContain('display: none')
+  expect(rule(drawn, around + ' .ticket-week')).toContain('zoom: var(--week-cut, 1)')
 })
 
 it('the ticket stands outside the box that scrolls', () => {

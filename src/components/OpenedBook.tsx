@@ -4,6 +4,7 @@ import { bookCalendar, startOfWeek, weekdayShort, weekRange } from '../lib/time'
 import { catalogueNumber, COVER_LIBRARY, matchCount, nextKickoffId, staleLiveIds, type MatchdayBook } from '../lib/lensSelectors'
 import { FIXTURES, totalOn } from '../lib/fixtures'
 import { getOpenedPhotograph } from '../lib/photographs'
+import { SCROLLER } from '../lib/plaqueScroller'
 import { useBookGestures } from '../lib/useBookGestures'
 import { usePlaqueScroller } from '../lib/usePlaqueScroller'
 import { useTicketRoom } from '../lib/useTicketRoom'
@@ -110,7 +111,9 @@ function Counterfoil({ catalogue, total, box, list }: {
  * that holds, or, where the heading and two rows do not fit, the register that holds them
  * both. The picture, with its title and its disclosure, is outside the register, so it stays
  * in view at any scroll, and so does the ticket, which nothing covers. A wheel, a finger or a
- * scrolling key on any of them moves that box (src/lib/useBookGestures.ts).
+ * scrolling key on any of them moves that box (src/lib/useBookGestures.ts). One case gives the
+ * picture up: where larger type leaves a phone's register no room for a single match, the whole
+ * leaf scrolls and only the ticket holds, on one line.
  * Every line is the cover's or the day's own: the date line, the hidden count, the matchday
  * line and the rows are the components the week prints, fed the same book.
  */
@@ -125,7 +128,8 @@ export function OpenedBook({ book, back, now, today, layout = 'sheet', close }: 
   useTicketRoom(root, exit, book.date + ' ' + layout)
   usePlaqueScroller(plaque, list, book.date + ' ' + layout)
   useBookGestures(root, plaque, list, layout)
-  useLayoutEffect(() => { heading.current?.focus() }, [book.date])
+  // Where the phone's leaf is what scrolls it has opened on the first match, and stays there.
+  useLayoutEffect(() => { heading.current?.focus({ preventScroll: !!heading.current.closest(`[${SCROLLER}='leaf']`) }) }, [book.date])
   // A window that crosses a width B3 draws redraws the book, and the heading it held focus on
   // goes with it. Focus that fell to the page's body comes back to the new heading.
   useLayoutEffect(() => {

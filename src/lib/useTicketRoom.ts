@@ -1,8 +1,8 @@
 import { useLayoutEffect, type RefObject } from 'react'
 import { SCROLLER } from './plaqueScroller'
 
-/** What an enlarged title may be cut to, largest first. Half is as far as it goes: at 200% type,
- *  that is the size it prints at 100%. */
+/** What an enlarged title, or the ticket's week, may be cut to, largest first. Half is as far as
+ *  it goes: at 200% type, that is the size it prints at 100%. */
 const CUTS = [1, .9, .8, .7, .6, .5]
 /** Kept between the ticket and the title under it, whose letters stand a little above their box. */
 const GAP = 8
@@ -22,6 +22,10 @@ const GAP = 8
  * that is clear. The tagline goes only if half is still too big (`data-title="alone"`), as it
  * does on the phone. At 100% the title is clear from a window 400 px tall up, so the book is
  * not marked. `day` is the book's date and its layout: each has its own title and ticket.
+ *
+ * Where the phone's leaf scrolls (src/lib/usePlaqueScroller.ts) the ticket is one line, so that a
+ * match has the rest. A week with a year or two months in it can be too long for that beside
+ * "Back to week", and prints at `--week-cut` of its size, the largest that keeps to the line.
  */
 export function useTicketRoom(book: RefObject<HTMLElement | null>, ticket: RefObject<HTMLElement | null>, day: string): void {
   useLayoutEffect(() => {
@@ -50,11 +54,22 @@ export function useTicketRoom(book: RefObject<HTMLElement | null>, ticket: RefOb
         if (clear()) return
       }
     }
+    const week = button.querySelector('.ticket-week'), back = button.querySelector('.ticket-back')
+    const fitWeek = () => {
+      root.style.removeProperty('--week-cut')
+      if (!week || !back || !root.querySelector(`[${SCROLLER}='leaf']`)) return
+      const tall = (part: Element) => part.getBoundingClientRect().height
+      for (const cut of CUTS) {
+        root.style.setProperty('--week-cut', String(cut))
+        if (tall(week) <= tall(back) && week.scrollWidth <= week.clientWidth) return
+      }
+    }
     const measure = () => {
       for (const [name, length] of [['--ticket-width', button.offsetWidth], ['--ticket-height', button.offsetHeight]] as const) {
         if (length) root.style.setProperty(name, length + 'px')
       }
       fit()
+      fitWeek()
     }
     measure()
     // The ticket grows with the type and the leaf with the window. The spread's ticket moves to the
@@ -69,7 +84,7 @@ export function useTicketRoom(book: RefObject<HTMLElement | null>, ticket: RefOb
       moves.disconnect()
       document.fonts?.removeEventListener('loadingdone', fit)
       delete root.dataset.title
-      for (const name of ['--ticket-width', '--ticket-height', '--title-cut']) root.style.removeProperty(name)
+      for (const name of ['--ticket-width', '--ticket-height', '--title-cut', '--week-cut']) root.style.removeProperty(name)
     }
   }, [book, ticket, day])
 }
