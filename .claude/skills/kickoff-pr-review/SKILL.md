@@ -479,7 +479,7 @@ The PM seat carries changes to the cycle into the owning instructions.
 
 On a Tier 3 PR every pass ends the one PR comment it posts with one **seat record**: the
 comment's last fenced `json` block, with nothing after it and no other `json` fence in the
-comment. [elenchus](https://github.com/BeniCheni/elenchus/blob/7291b4d9ea4a8cedebd26704b9658e5b335a7ba6/README.md)
+comment. [elenchus](https://github.com/BeniCheni/elenchus/blob/d492bccc7c986a357252ed7908bb981432585d9b/README.md)
 reads the records back from the PR. Its README says what each field means and what each rule of
 `check` holds a record to; this section says only what Kickoff's seats do.
 [`tools/elenchus/`](../../../tools/elenchus/README.md) pins the tool,

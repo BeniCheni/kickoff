@@ -8,6 +8,14 @@ releases.
 
 ## [Unreleased]
 
+### Changed
+
+- **The elenchus pin moves to `d492bcc`.** Four elenchus pull requests have landed since
+  `7291b4d`: the Planner's model in its docs (14), optional passes (15), the GPT-6.3 Astra pin
+  in its own rules and example (17), and `authorize` refusing a tree path that no root entry
+  can have, with an order rule for an optional pass's record (18). `status` and `check` print
+  the same for Kickoff's five Tier 3 pull requests with seat records at both pins.
+
 ## [0.7.0] — 2026-12-16
 
 The gallery wall: on a desktop and on a phone the Poster's week now hangs as books on a wall over the resting book's photograph, a book opens as a lightbox that Back closes, and a new control, The Drift, sets how fast the smoke moves.
