@@ -38,8 +38,9 @@ it('draws B3 where B3 draws the book, and the sheet where it does not', () => {
     'sheet', 'phone', 'phone', 'phone', 'sheet', 'sheet', 'sheet', 'page', 'page', 'page', 'spread', 'spread', 'spread'])
 })
 
-it('keeps the sheet exactly as it shipped at the widths B3 does not draw', () => {
-  // A window with no media queries at all draws the book as it always has.
+// Both sides are this build's, so this says nothing of the sheet main ships: the browser receipts
+// compare the two builds' markup and measured styles (#484 review, finding 7).
+it('draws one sheet at every width B3 does not draw, the one a window with no media queries falls back to', () => {
   const markup = (width?: number) => {
     if (width) undo.push(wideWindow(width, 900))
     window.history.replaceState(null, '', URL)
@@ -49,10 +50,10 @@ it('keeps the sheet exactly as it shipped at the widths B3 does not draw', () =>
     cleanup(); for (const step of undo.reverse()) step(); undo = []
     return html
   }
-  const shipped = markup()
-  expect(shipped).toContain('class="book-back"')
-  expect(shipped).not.toContain('data-layout')
-  for (const width of [320, 359, 600, 819]) expect(markup(width)).toBe(shipped)
+  const fallback = markup()
+  expect(fallback).toContain('class="book-back"')
+  expect(fallback).not.toContain('data-layout')
+  for (const width of [320, 359, 600, 819]) expect(markup(width)).toBe(fallback)
 })
 
 for (const [width, layout] of [[390, 'phone'], [1000, 'page'], [1440, 'spread']] as const) {
@@ -106,9 +107,9 @@ it('prints the same rows, in the same order and markup, in every layout', () => 
     cleanup(); for (const step of undo.reverse()) step(); undo = []
     return html
   }
-  const shipped = rows()
-  expect(shipped).toContain('data-fixture-id')
-  for (const width of [360, 390, 820, 1119, 1120, 1440]) expect(rows(width)).toBe(shipped)
+  const sheet = rows()
+  expect(sheet).toContain('data-fixture-id')
+  for (const width of [360, 390, 820, 1119, 1120, 1440]) expect(rows(width)).toBe(sheet)
 })
 
 it('Escape closes the drawn book as it closes the sheet', () => {
