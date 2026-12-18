@@ -80,6 +80,8 @@ it('whichever box scrolls comes to rest with a whole match in view', () => {
   // The list, or the box when the list is laid out whole: each row's foot is a resting place,
   // and the counterfoil's, so the box can still reach its end.
   expect(rule(drawn, `.opened-book[data-layout] :is(.plaque-scroll, [${SCROLLER}='plaque'])`)).toContain('scroll-snap-type: y mandatory')
+  // Anchoring moves the box again when the fonts arrive late, and leaves it between two matches.
+  expect(rule(drawn, `.opened-book[data-layout] :is(.plaque-scroll, [${SCROLLER}='plaque'])`)).toContain('overflow-anchor: none')
   expect(rule(drawn, `.opened-book[data-layout] .plaque-scroll [data-fixture-id], .opened-book[data-layout] [${SCROLLER}='plaque'] .book-counterfoil`)).toContain('scroll-snap-align: end')
   // Only the drawn book snaps: the sheet scrolls as it shipped.
   expect(css.replace(drawn, '')).not.toContain('scroll-snap')
