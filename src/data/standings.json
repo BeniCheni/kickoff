@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-18T16:52:51.120Z",
+  "fetchedAt": "2026-12-18T21:17:14.044Z",
   "provider": "espn",
   "season": 2026,
   "leagues": {
@@ -1157,13 +1157,13 @@
         "abbrev": "LAZ",
         "rank": 1,
         "rankChange": 0,
-        "played": 15,
-        "w": 12,
+        "played": 16,
+        "w": 13,
         "d": 3,
         "l": 0,
-        "gf": 34,
-        "ga": 13,
-        "pts": 39
+        "gf": 40,
+        "ga": 15,
+        "pts": 42
       },
       {
         "teamId": "110",
@@ -1232,12 +1232,12 @@
         "abbrev": "FRO",
         "rank": 6,
         "rankChange": 0,
-        "played": 15,
+        "played": 16,
         "w": 8,
         "d": 3,
-        "l": 4,
-        "gf": 35,
-        "ga": 26,
+        "l": 5,
+        "gf": 37,
+        "ga": 32,
         "pts": 27
       },
       {
