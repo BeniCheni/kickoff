@@ -134,6 +134,41 @@ it('a finger on the ticket moves the list without pressing it, and a tap still c
   expect(document.querySelector('.opened-book')).toBeNull()
 })
 
+// #484 re-read, finding 10: a second finger took the drag over, the first one's lift was then nobody's,
+// and the box was left where it stood with its snap let go.
+for (const [box, second, order] of [
+  ['list', '.book-front', 'first'], ['list', '.book-front', 'second'], ['list', '[data-fixture-id]', 'first'],
+  ['list', '.book-ticket', 'cancel'], ['register', '.book-front', 'first'],
+] as const) {
+  it(`a second finger on ${second} mid-drag leaves the ${box} on a whole match, its snap its own (${order === 'cancel' ? 'both cancelled' : order + ' finger up first'})`, () => {
+    const { part, list, register } = open(390, box)
+    const scroller = box === 'list' ? list : register
+    const finger = (pointerId: number, clientY: number) => ({ pointerId, pointerType: 'touch', isPrimary: pointerId === 1, clientY })
+    const front = part('.book-front'), other = part(second)
+    fireEvent.pointerDown(front, finger(1, 200))
+    fireEvent.pointerMove(front, finger(1, 186))
+    fireEvent.pointerMove(front, finger(1, 155))
+    expect([scroller.scrollTop, scroller.style.scrollSnapType]).toEqual([31, 'none'])
+    fireEvent.pointerDown(other, finger(2, 175))
+    // Pinching now: neither finger moves the matches.
+    fireEvent.pointerMove(front, finger(1, 100))
+    fireEvent.pointerMove(other, finger(2, 260))
+    const lifts = [() => fireEvent.pointerUp(front, finger(1, 100)), () => fireEvent.pointerUp(other, finger(2, 260))]
+    if (order === 'cancel') for (const [on, id] of [[front, 1], [other, 2]] as const) fireEvent.pointerCancel(on, finger(id, 100))
+    else for (const lift of order === 'first' ? lifts : lifts.reverse()) lift()
+    rest()
+    expect([scroller.scrollTop, scroller.style.scrollSnapType]).toEqual([50, ''])
+    // And the next finger alone drags as ever.
+    fireEvent.pointerDown(front, finger(1, 200))
+    fireEvent.pointerMove(front, finger(1, 190))
+    fireEvent.pointerMove(front, finger(1, 120))
+    expect(scroller.scrollTop).toBe(120)
+    fireEvent.pointerCancel(front, finger(1, 120))
+    rest()
+    expect([scroller.scrollTop, scroller.style.scrollSnapType]).toEqual([120, ''])
+  })
+}
+
 it('leaves the sheet, which scrolls as one column, alone', () => {
   const { book, part } = open(700)
   expect(book.dataset.layout).toBeUndefined()

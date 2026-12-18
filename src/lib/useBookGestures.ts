@@ -92,10 +92,13 @@ export function useBookGestures(book: RefObject<HTMLElement | null>, box: RefObj
     const onDown = (event: PointerEvent) => {
       dragged = false
       if (event.pointerType === 'mouse') return
-      const second = !!finger
+      const first = finger
       finger = undefined
-      if (!beside(event.target)) release()
-      else if (!second && event.isPrimary) finger = { id: event.pointerId, y: event.clientY, trail: [] }
+      // A second finger, wherever it lands, makes this the browser's pinch. The drag ends here, on a
+      // match: the first finger is no longer followed, so nothing later would let its box go.
+      if (first?.top !== undefined) settle(hold().scrollTop)
+      else if (!beside(event.target)) release()
+      else if (!first && event.isPrimary) finger = { id: event.pointerId, y: event.clientY, trail: [] }
     }
     const onMove = (event: PointerEvent) => {
       if (finger?.id !== event.pointerId) return
