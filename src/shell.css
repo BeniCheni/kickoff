@@ -2234,10 +2234,13 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
    picture in it and only the ticket holds, on one line without its stub or its seal (Beni ruled
    "Scroll", 18 Dec 2026). The picture is then as tall as its disclosure and its title need, one
    over the other. It, the heading and the warning are resting places too, or a reader could
-   never stop on them. */
+   never stop on them. At 200% a long stadium's name is wider than the phone, and a swipe sideways
+   brings the rest of it in. The picture holds still under that, as it does over a register, so its
+   title and its disclosure stay on the page. Wrapping the name instead would make the first match
+   taller than the leaf. */
 .opened-book[data-layout='phone'] .book-leaf[data-scroller='leaf'] { overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; overflow-anchor: none; scrollbar-width: thin; scrollbar-color: var(--fb-rule-strong) transparent; }
 .opened-book[data-layout='phone'] [data-scroller='leaf'] .book-plaque { flex: none; overflow: visible; }
-.opened-book[data-layout='phone'] [data-scroller='leaf'] .book-front { height: auto; min-height: 84px; max-height: none; flex-flow: column; align-items: stretch; justify-content: space-between; gap: 4px; padding: 8px 0; touch-action: auto; }
+.opened-book[data-layout='phone'] [data-scroller='leaf'] .book-front { height: auto; min-height: 84px; max-height: none; flex-flow: column; align-items: stretch; justify-content: space-between; gap: 4px; padding: 8px 0; touch-action: auto; position: sticky; left: 0; }
 .opened-book[data-layout='phone'] [data-scroller='leaf'] .opened-photograph { display: contents; }
 .opened-book[data-layout='phone'] [data-scroller='leaf'] .photograph-caption { position: relative; inset: auto; align-self: flex-start; margin: 0 16px; }
 .opened-book[data-layout='phone'] [data-scroller='leaf'] .front-title { flex: none; padding: 0 16px; text-align: center; }

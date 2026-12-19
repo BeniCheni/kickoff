@@ -102,6 +102,10 @@ it('where the leaf scrolls, the ticket is all that holds, and the reader can sto
   // Without their own resting places a reader could never stop on the disclosure or the warning.
   expect(rule(drawn, inside + ' :is(.book-front, .plaque-head, .staleness)')).toContain('scroll-snap-align: end')
   expect(rule(drawn, inside + ' .photograph-caption')).toContain('position: relative')
+  // #484 third read, finding 16: a swipe sideways along an overlong stadium took the disclosure with it.
+  // Held at the left alone, the picture still scrolls up and away with the matches.
+  expect(rule(drawn, inside + ' .book-front')).toMatch(/position: sticky; left: 0;/)
+  expect(rule(drawn, inside + ' .book-front')).not.toMatch(/[ ;](top|bottom|inset):/)
   // A finger on the picture is the browser's there, and the ticket is one line, still 44 px to press.
   expect(rule(drawn, inside + ' .book-front')).toContain('touch-action: auto')
   expect(rule(drawn, around + ' .book-ticket')).toContain('min-height: 44px')
