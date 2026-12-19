@@ -1,9 +1,12 @@
 import { useLayoutEffect, type RefObject } from 'react'
 import { SCROLLER } from './plaqueScroller'
 
-/** What an enlarged title, or the ticket's week, may be cut to, largest first. Half is as far as
- *  it goes: at 200% type, that is the size it prints at 100%. */
+/** What an enlarged title may be cut to, largest first. Half is as far as it goes: at 200% type,
+ *  that is the size it prints at 100%. */
 const CUTS = [1, .9, .8, .7, .6, .5]
+/** And the ticket's one line. The longest week fits a 360 px phone at 110% of the line's own size,
+ *  so at any enlargement the cut that fits leaves it no smaller than it prints at 100%. */
+const LINE_CUTS = Array.from({ length: 14 }, (_, step) => (20 - step) / 20)
 /** Kept between the ticket and the title under it, whose letters stand a little above their box. */
 const GAP = 8
 
@@ -25,7 +28,8 @@ const GAP = 8
  *
  * Where the phone's leaf scrolls (src/lib/usePlaqueScroller.ts) the ticket is one line, so that a
  * match has the rest. A week with a year or two months in it can be too long for that beside
- * "Back to week", and prints at `--week-cut` of its size, the largest that keeps to the line.
+ * "Back to week", and then the whole line prints at `--line-cut` of its size, the largest that fits.
+ * Its words never wrap, so it is their width that is measured, not a height two small lines share.
  */
 export function useTicketRoom(book: RefObject<HTMLElement | null>, ticket: RefObject<HTMLElement | null>, day: string): void {
   useLayoutEffect(() => {
@@ -54,14 +58,13 @@ export function useTicketRoom(book: RefObject<HTMLElement | null>, ticket: RefOb
         if (clear()) return
       }
     }
-    const week = button.querySelector('.ticket-week'), back = button.querySelector('.ticket-back')
-    const fitWeek = () => {
-      root.style.removeProperty('--week-cut')
-      if (!week || !back || !root.querySelector(`[${SCROLLER}='leaf']`)) return
-      const tall = (part: Element) => part.getBoundingClientRect().height
-      for (const cut of CUTS) {
-        root.style.setProperty('--week-cut', String(cut))
-        if (tall(week) <= tall(back) && week.scrollWidth <= week.clientWidth) return
+    const line = button.querySelector('.ticket-stock')
+    const fitLine = () => {
+      root.style.removeProperty('--line-cut')
+      if (!line || !root.querySelector(`[${SCROLLER}='leaf']`)) return
+      for (const cut of LINE_CUTS) {
+        root.style.setProperty('--line-cut', String(cut))
+        if (line.scrollWidth <= line.clientWidth) return
       }
     }
     const measure = () => {
@@ -69,22 +72,23 @@ export function useTicketRoom(book: RefObject<HTMLElement | null>, ticket: RefOb
         if (length) root.style.setProperty(name, length + 'px')
       }
       fit()
-      fitWeek()
+      fitLine()
     }
     measure()
-    // The ticket grows with the type and the leaf with the window. The spread's ticket moves to the
-    // picture when the register is what scrolls, and a title set in its own face is another width.
+    // The ticket grows with the type and the leaf with the window; a ticket of one line stays 44 px
+    // tall, and only its words say the type has grown. The spread's ticket moves to the picture when
+    // the register is what scrolls, and words set in their own face are another width.
     const sizes = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
-    for (const part of [button, root.querySelector('.book-leaf')]) if (part) sizes?.observe(part)
+    for (const part of [button, button.querySelector('.ticket-back'), root.querySelector('.book-leaf')]) if (part) sizes?.observe(part)
     const moves = new MutationObserver(fit), plaque = root.querySelector('.book-plaque')
     if (plaque) moves.observe(plaque, { attributeFilter: [SCROLLER] })
-    document.fonts?.addEventListener('loadingdone', fit)
+    document.fonts?.addEventListener('loadingdone', measure)
     return () => {
       sizes?.disconnect()
       moves.disconnect()
-      document.fonts?.removeEventListener('loadingdone', fit)
+      document.fonts?.removeEventListener('loadingdone', measure)
       delete root.dataset.title
-      for (const name of ['--ticket-width', '--ticket-height', '--title-cut', '--week-cut']) root.style.removeProperty(name)
+      for (const name of ['--ticket-width', '--ticket-height', '--title-cut', '--line-cut']) root.style.removeProperty(name)
     }
   }, [book, ticket, day])
 }

@@ -106,7 +106,8 @@ it('where the leaf scrolls, the ticket is all that holds, and the reader can sto
   expect(rule(drawn, inside + ' .book-front')).toContain('touch-action: auto')
   expect(rule(drawn, around + ' .book-ticket')).toContain('min-height: 44px')
   expect(rule(drawn, around + ' :is(.pass-stub, .ticket-close)')).toContain('display: none')
-  expect(rule(drawn, around + ' .ticket-week')).toContain('zoom: var(--week-cut, 1)')
+  // Its words never wrap: the page measures how wide they are, and prints the line at the size that fits.
+  expect(rule(drawn, around + ' .ticket-stock')).toMatch(/flex-direction: row;.*white-space: nowrap; zoom: var\(--line-cut, 1\)/)
 })
 
 it('the ticket stands outside the box that scrolls', () => {

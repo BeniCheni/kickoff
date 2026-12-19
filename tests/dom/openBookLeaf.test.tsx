@@ -16,7 +16,7 @@ vi.mock('../../src/data/meta.json', async () => ({ default: (await import('./spe
  * px tall, and a ticket of 198 px that is 52 on one line. Each box's scroll is clamped to what it has.
  */
 const TOP = 104
-const LARGE = { under: 296, picture: 74, whole: 154, head: 166, rows: [230, 300, 230], pass: 198, strip: 52, letter: 16 }
+const LARGE = { under: 296, picture: 74, whole: 154, head: 166, rows: [230, 300, 230], pass: 198, strip: 52, letter: 16, label: 180 }
 const sunday = addDays(SPECIMEN_MONDAY, 6), saturday = addDays(SPECIMEN_MONDAY, 5)
 
 let size = { ...LARGE }, at = { leaf: 0, register: 0, list: 0 }
@@ -54,6 +54,10 @@ beforeEach(() => {
   const scroll = (own: keyof typeof at) => Math.min(at[own], full[own]() - room[own]())
   const front = () => TOP - scroll('leaf'), register = () => front() + picture(), head = () => register() - scroll('register')
   const rowTop = (node: Element) => head() + size.head - scroll('list') + rows().slice(0, rows().indexOf(node)).reduce((sum, _, index) => sum + tall(index), 0)
+  // The ticket's line: "Back to week", 8 px, and the week, whose words do not wrap, in 358 px.
+  const printed = () => Number(one('').style.getPropertyValue('--line-cut') || 1) * (size.label + 8 + size.letter * one('.ticket-week').textContent!.length)
+  for (const [name, of] of [['clientWidth', () => 358], ['scrollWidth', () => Math.max(358, Math.ceil(printed()))]] as const)
+    vi.spyOn(Element.prototype, name, 'get').mockImplementation(function (this: Element) { return this.matches('.ticket-stock') ? of() : 0 })
   for (const [name, of] of [['clientHeight', room], ['offsetHeight', room], ['scrollHeight', full]] as const)
     vi.spyOn(name === 'offsetHeight' ? HTMLElement.prototype : Element.prototype, name as 'clientHeight', 'get')
       .mockImplementation(function (this: Element) { const own = part(this); return own ? of[own]() : 0 })
@@ -65,9 +69,6 @@ beforeEach(() => {
     if (this.matches('.opened-book [data-fixture-id]')) return box(rowTop(this), tall(rows().indexOf(this)))
     if (this.matches('.opened-book .book-front')) return box(front(), picture())
     if (this.matches('.opened-book .plaque-head')) return box(head(), size.head)
-    // The ticket's line is 42 px; its week wraps in what "Back to week" leaves it, 160 px.
-    if (this.matches('.ticket-back')) return box(0, 42)
-    if (this.matches('.ticket-week')) { const cut = Number(this.closest<HTMLElement>('.opened-book')!.style.getPropertyValue('--week-cut') || 1); return box(0, Math.ceil(this.textContent.length * size.letter * cut / 160) * 34 * cut) }
     return new DOMRect()
   })
 })
@@ -172,15 +173,26 @@ it('a wheel or a key on the ticket moves the leaf, and stops on the picture, the
   expect([leaf.scrollTop, leaf.style.scrollSnapType]).toEqual([first + 300, ''])
 })
 
-it('prints a week too long for the ticket\'s one line smaller, and only there', () => {
-  const { part, resize } = open(), cut = () => part('').style.getPropertyValue('--week-cut')
-  // Eight letters of 16 px in 160, then of 25: 200 px, so eight tenths.
+// #484 third read, finding 14: the week was let pass once it was no taller than "Back to week", and
+// two small lines of it are no taller than one large one.
+it('prints the ticket\'s line at the largest size its words fit without wrapping, and only there', () => {
+  const { part, resize } = open(), cut = () => part('').style.getPropertyValue('--line-cut')
+  // Eight letters of 16 px beside a label of 180: 316 px of 358.
   expect(part('.ticket-week').textContent).toHaveLength(8)
   // A browser reports every size it is asked to watch once, before the first paint.
   resize({})
   expect(cut()).toBe('1')
   resize({ letter: 25 })
-  expect(cut()).toBe('0.8')
+  expect(cut()).toBe('0.9')
+  // As wide as "Dec 28, 2026–Jan 3, 2027" is at 200%, and then at 300%: 579 px, and 865.
+  resize({ letter: 391 / 8 })
+  expect(cut()).toBe('0.6')
+  resize({ letter: 587 / 8, label: 270 })
+  expect(cut()).toBe('0.4')
+  // The exit says where it goes and which week, whatever size it is printed at.
+  expect(part('.book-ticket').textContent).toBe('Back to week' + part('.ticket-week').textContent)
+  resize({ letter: 16, label: 180 })
+  expect(cut()).toBe('1')
   resize({ under: 900 })
   resize({})
   expect(cut()).toBe('')
