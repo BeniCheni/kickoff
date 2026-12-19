@@ -498,8 +498,9 @@ efforts it accepts, and [`pr-comment.md`](pr-comment.md) shows a record.
   too. `pass` is `"plan"`, `input_sha` and `output_sha` are both the PR's head when it posts,
   `commits` and `findings` are empty, it has no `not_verified`, and the verdict is one line,
   such as `"build brief delivered"`. The seat validates it, posts it and reads it back as any
-  record (below), with `plan` as the assigned pass. No one owes it ("The planner record",
-  below).
+  record (below), with `plan` as the assigned pass. Before it posts, the seat itself checks
+  that `findings` is empty: that is Kickoff's rule alone, and the validation command accepts
+  a planner record that lists findings. No one owes it ("The planner record", below).
 - **Pass 0 and Pass 1.5.** The seat that writes the brief posts a short comment that carries
   only its record, never the brief, the lines it quotes or the sealed appendix. The record
   keeps them out of its free text too: it has `"findings": []`, no `not_verified` and the
@@ -546,12 +547,14 @@ efforts it accepts, and [`pr-comment.md`](pr-comment.md) shows a record.
 - Finding ids are numbers, as strings, in the numbering `pr-comment.md` already uses. Pass 1's
   come first. A later pass that adds a finding gives it the next number no record on the PR has
   used, so one number never names two findings. Every Pass 2, Pass 2.5 and Pass 3 record
-  repeats every id in every record posted before it, the records of earlier rounds included:
-  Pass 1's ids, and each id a Pass 2 or a Pass 2.5 has added since. Only a record that a
-  correction replaced is left out. `check` holds each of those records to that (below), but
+  repeats every id in every record of the six passes posted before it, the records of earlier
+  rounds included: Pass 1's ids, and each id a Pass 2 or a Pass 2.5 has added since. Only a
+  record that a correction replaced is left out. A planner record is not one of them: its
+  `findings` are empty, and `check` carries no id from it. `check` holds each of those
+  records to that (below), but
   it reads a record only after it is posted, and not every `FAIL` can be corrected. So before
-  it posts, the seat reads the earlier records in the PR's comments, lists their ids and
-  compares the list with its own record.
+  it posts, the seat reads the earlier records of the six passes in the PR's comments, lists
+  their ids and compares the list with its own record.
   `severity` is `blocking` for high, `should-fix` for medium and `note` for low, as the
   [glossary](../../../docs/GLOSSARY.md) maps them. Pass 2's `disposition` is `accept`,
   `contest`, or `accept-observation-contest-severity` for "accept but contest the
@@ -625,20 +628,22 @@ the README's seats table. Pass 2.5 does that for the records posted when it runs
 included: it compares each record's runtime, model and effort with the README's column for
 the build, and says what it found in its comment.
 
-`check` follows every finding id. `.elenchus.json` sets `finding_flow.carry_every_id`, so every
-Pass 2, Pass 2.5 and Pass 3 record, the records of earlier rounds included, must repeat every
-id in every record posted before it, whichever pass first gave it. A record that a correction
-replaced is left out. What `check` cannot do is tell two findings under one number apart: that
+`check` follows every finding id in the records of the six passes. `.elenchus.json` sets
+`finding_flow.carry_every_id`, so every Pass 2, Pass 2.5 and Pass 3 record, the records of
+earlier rounds included, must repeat every id in every such record posted before it, whichever
+of the six first gave it. A record that a correction replaced is left out. `check` follows no
+id that only a planner record gives, and a correction of that record must still keep it. What
+`check` cannot do is tell two findings under one number apart: that
 prints `ok`. So Pass 2.5 reads the earlier records' findings beside their ids, and its comment
 names any number that two findings share.
 
 Pass 3's record comes after that, and no pass follows it. `check` holds it to no commits and
-to every id in the records before it. It holds it to neither Beni's ruling on the PM seat nor
-the status he ruled for each id: `.elenchus.json` gives no pass a route or a poster of its
-own. So the PM seat checks its own record before posting it: Claude Code on Opus 5.5,
-`"commits": []`, and every id in every earlier record, each round's Pass 2 and Pass 2.5
-records included, each with the status Beni ruled. It gives Beni that comparison with the
-readback.
+to every id in the records of the six passes before it. It holds it to neither Beni's ruling
+on the PM seat nor the status he ruled for each id: `.elenchus.json` gives no pass a route or
+a poster of its own. So the PM seat checks its own record before posting it: Claude Code on
+Opus 5.5, `"commits": []`, and every id in every earlier record of the six passes, each
+round's Pass 2 and Pass 2.5 records included, each with the status Beni ruled. It gives Beni
+that comparison with the readback.
 
 **Validate, post, read back.** Run these from the repository root, with Node 24 or later.
 Install the pin. Immediately before posting, fetch the PR's head
