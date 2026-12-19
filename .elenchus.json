@@ -1,5 +1,6 @@
 {
   "passes": [
+    { "id": "plan", "role": "planning", "seat": "PM", "seat_kind": "read-only", "optional": true },
     { "id": "0", "role": "brief the cold review", "seat": "briefing", "seat_kind": "read-only" },
     { "id": "1", "role": "cold review", "seat": "reviewer", "seat_kind": "read-only", "coverage": "required" },
     { "id": "1.5", "role": "rebuttal brief", "seat": "briefing", "seat_kind": "read-only" },

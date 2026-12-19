@@ -2,7 +2,7 @@
 
 This folder pins [elenchus](https://github.com/BeniCheni/elenchus), the CLI that reads seat
 records back from a pull request, at one commit:
-`7291b4d9ea4a8cedebd26704b9658e5b335a7ba6`. Kickoff's Tier 3 seats run its `status` and `check`
+`d492bccc7c986a357252ed7908bb981432585d9b`. Kickoff's Tier 3 seats run its `status` and `check`
 by hand, as [the review skill](../../.claude/skills/kickoff-pr-review/SKILL.md) says in §10.
 [`.elenchus.json`](../../.elenchus.json) at the repository root describes Kickoff's review to
 it.
@@ -13,11 +13,15 @@ not use it.
 
 ## Why that commit
 
-`7291b4d` was elenchus's `main` on 10 Dec 2026. It is the squash of elenchus PR 12, "Sprint 5:
-what the gate must hold before an adopter's main trusts it", and its one parent is `9daa76e`,
-the commit this folder pinned before it: in a clone of elenchus, `git rev-parse 7291b4d^`
-prints `9daa76e8742c0daccce878e5438fd0abb031186c`. The pin names a full commit, never a tag or
-a branch. The README and glossary the review skill links are the ones at `7291b4d`.
+`d492bcc` was elenchus's `main` on 17 Dec 2026. It is the squash of elenchus PR 18, "authorize
+refuses tree paths no root entry can have; check holds an optional pass to the first record
+before it (issues 13 and 16)", and its one parent is `220257d`: in a clone of elenchus,
+`git rev-parse d492bcc^` prints `220257dd1c3cca1ca44e3ed4dc2053b5927ef3db`. The commit this
+folder pinned before it, `7291b4d`, is no longer that parent. It is four commits back:
+`git rev-parse d492bcc~4` prints `7291b4d9ea4a8cedebd26704b9658e5b335a7ba6`. The four are the
+squashes of elenchus PRs 14 (the Planner's model, docs only), 15 (optional passes), 17 (the
+GPT-6.3 Astra pin in elenchus's own rules and example) and 18. The pin names a full commit,
+never a tag or a branch. The README the review skill links is the one at `d492bcc`.
 
 ## The two commands seats run
 
@@ -42,7 +46,7 @@ needs it while it is open and after it merges, since its first parent has no con
 
 `npm ci` needs no SSH key and no git login. The lockfile records a `git+ssh` URL, and npm
 fetches the commit over HTTPS. It then installs elenchus's build dependencies and runs its
-`prepare` script, which compiles the CLI. Checked on 10 Dec 2026 with Node 24.15.0 and npm
+`prepare` script, which compiles the CLI. Checked on 17 Dec 2026 with Node 24.15.0 and npm
 11.12.1 on macOS, in an empty copy of this folder with an empty npm cache:
 
 ```bash
@@ -75,6 +79,13 @@ commit.
   nor the lockfile's integrity value for a git dependency, and says so as it installs. The
   packages elenchus runs on are in this folder's lockfile with their integrity values; the ones
   npm installs to build it are not.
+- **An install made before a bump still runs the old CLI.** `node_modules` here is not
+  tracked. After this folder's pin changes on `main`, run its `npm ci` again before the next
+  elenchus command. The CLI at `7291b4d` does not know the `optional` key that
+  `.elenchus.json` now carries. It prints `NOTICE config unknown key config.passes[0].optional`,
+  takes the `plan` pass for a required one, names it as the next step and fails every recorded
+  pass for skipping it. Its `prep`, the command Beni runs first on a Tier 3 PR, refuses Pass 0
+  with `no valid record for pass plan`.
 - **No CI job installs this folder.** No workflow runs elenchus, and `verify` does not need
   it. The two workflows that post `kickoff/360` run
   [`scripts/gate-post.ts`](../../scripts/gate-post.ts), which reads `gate.context` from
