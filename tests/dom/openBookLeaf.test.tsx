@@ -173,6 +173,67 @@ it('a wheel or a key on the ticket moves the leaf, and stops on the picture, the
   expect([leaf.scrollTop, leaf.style.scrollSnapType]).toEqual([first + 300, ''])
 })
 
+// #484 third read, finding 15: the drag kept how far it had moved the register, and on lifting set the leaf
+// to that, one match back from where the resize had put it.
+for (const [how, steps, lift] of [
+  ['lifts at once', [], 'pointerUp'], ['moves a little more', [650, 645, 640, 635], 'pointerUp'], ['is cancelled', [650, 635], 'pointerCancel'],
+  ['is joined by a second', [650, 645, 640, 635], 'pointerDown'],
+] as const) {
+  it(`a window that hands the scroll over under a finger on the ticket keeps its new place when the finger ${how}`, () => {
+    const { part, scrolls, resize, match } = open()
+    const ticket = part('.book-ticket'), leaf = part('.book-leaf'), register = part('.book-plaque')
+    const finger = (clientY: number, pointerId = 1) => ({ pointerId, pointerType: 'touch', isPrimary: pointerId === 1, clientY })
+    const rest = () => act(() => { vi.advanceTimersByTime(1000) })
+    resize({ under: 740 })
+    // The second match's foot, so the third is the first whole one once the leaf scrolls.
+    register.scrollTop = LARGE.head + 530 - register.clientHeight
+    fireEvent.scroll(register)
+    fireEvent.pointerDown(ticket, finger(700))
+    fireEvent.pointerMove(ticket, finger(686))
+    fireEvent.pointerMove(ticket, finger(655))
+    expect([scrolls(), register.style.scrollSnapType]).toEqual(['plaque', 'none'])
+    resize({ under: 296 })
+    expect(scrolls()).toBe('leaf')
+    // The browser's own snap puts the leaf on a match once it is what scrolls; jsdom has none.
+    leaf.scrollTop += 0 - match(2)[1]!
+    const placed = leaf.scrollTop
+    for (const y of steps) fireEvent.pointerMove(ticket, finger(y))
+    // It follows the finger from there, by as much as the finger has moved since.
+    expect(leaf.scrollTop).toBe(placed + (steps.length ? steps[0] - steps.at(-1)! : 0))
+    if (lift === 'pointerDown') fireEvent.pointerDown(part('.book-front'), finger(300, 2))
+    else fireEvent[lift](ticket, finger(steps.at(-1) ?? 655))
+    rest()
+    expect([leaf.scrollTop, match(2)[1]]).toEqual([placed, 0])
+    for (const box of [leaf, register]) expect(box.style.scrollSnapType).toBe('')
+    expect(document.querySelector('.opened-book')).not.toBeNull()
+    // The next drag is a drag like any other: a short push turns to what comes next.
+    fireEvent.pointerCancel(ticket, finger(635)); fireEvent.pointerCancel(part('.book-front'), finger(300, 2))
+    fireEvent.pointerDown(ticket, finger(700))
+    fireEvent.pointerMove(ticket, finger(686))
+    fireEvent.pointerMove(ticket, finger(666))
+    fireEvent.pointerCancel(ticket, finger(666))
+    rest()
+    expect(match(3)[1]).toBe(0)
+  })
+}
+
+it('a drag that goes on after the window changed still moves the matches', () => {
+  const { part, resize, match } = open()
+  const ticket = part('.book-ticket'), leaf = part('.book-leaf')
+  const finger = (clientY: number) => ({ pointerId: 1, pointerType: 'touch', isPrimary: true, clientY })
+  resize({ under: 740 })
+  fireEvent.pointerDown(ticket, finger(700))
+  fireEvent.pointerMove(ticket, finger(686))
+  fireEvent.pointerMove(ticket, finger(655))
+  resize({ under: 296 })
+  leaf.scrollTop += 0 - match(1)[1]!
+  for (const y of [650, 500, 360]) fireEvent.pointerMove(ticket, finger(y))
+  fireEvent.pointerUp(ticket, finger(360))
+  act(() => { vi.advanceTimersByTime(1000) })
+  // 290 px on from the first match's foot: the second, 300 px tall, at its own.
+  expect(match(2)[1]).toBe(0)
+})
+
 // #484 third read, finding 14: the week was let pass once it was no taller than "Back to week", and
 // two small lines of it are no taller than one large one.
 it('prints the ticket\'s line at the largest size its words fit without wrapping, and only there', () => {
