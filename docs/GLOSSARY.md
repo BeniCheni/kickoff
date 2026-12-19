@@ -335,8 +335,10 @@ sheet](design-overhaul-pr8-phone-sitting.md); [plan](design-overhaul-plan.md), s
 ## Building kickoff
 
 kickoff runs a pinned elenchus by hand on **Tier** 3 pull requests: each pass of **the 360**
-posts a **seat record**, and the seat reads it back with `status` and `check`. kickoff has no
-elenchus workflow and no elenchus gate on `main`. This section only translates words: each entry
+posts a **seat record**, and the seat reads it back with `status` and `check`. No workflow
+runs elenchus, but #460 (11 Dec 2026) put a gate on `main`: it requires `verify` and the
+status `kickoff/360`, which Beni posts with elenchus's `authorize` on a **Tier** 3 pull request
+([README](../README.md), "The gate on `main`"). This section only translates words: each entry
 gives a word's meaning in kickoff, then the term the [elenchus glossary][elenchus] uses for it,
 or says that none fits.
 [`CLAUDE.md`](../CLAUDE.md), [`AGENTS.md`](../AGENTS.md#review-tiers) and the
