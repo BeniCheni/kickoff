@@ -589,14 +589,17 @@ and effort planned a Tier 3 PR. The 360 stays six passes.
   draws `UNVERIFIED route`, and `authorize` does not hold it to `gate.blocking_unverified`.
   `authorize` still prints the planner record among its `record:` lines, and the `NOTICE`
   for a correction of one.
-- **A record that misnames `plan` is not excused.** A record that gives any other id the
-  configuration lacks, a mistyped `plan` included, draws a `FAIL pass` line under that id.
-  No later comment clears that line, a good planner record included, and `authorize` counts
-  it, so it goes to Beni. A planner comment whose record has no readable `pass` counts
-  against the next of the six passes without a record, Pass 0 on a fresh draft, and clears
-  only when that pass records; after Pass 3 it is a `FAIL schema` line that names no pass,
-  which `authorize` counts too. The validation command refuses each of these before it is
-  posted.
+- **A record that misnames `plan` is not excused.** A record that passes the schema and
+  gives an id the configuration lacks, a mistyped `plan` included, draws a `FAIL pass` line
+  under that id. No later comment clears that line, a good planner record and Pass 0's
+  record included, and `authorize` counts it, so it goes to Beni. A planner comment whose
+  record `check` cannot place is no attempt at `plan`: one with no readable `pass`, or one
+  that misnames the pass and fails the schema as well. One login posts every Kickoff
+  record, so `check` counts it as a failed attempt of the next of the six passes without a
+  record, Pass 0 on a fresh draft. It spends one of that seat's tries, three such comments
+  send that pass to Beni, and it clears only when that pass records; after Pass 3 it is a
+  `FAIL schema` line that names no pass, which `authorize` counts too. The validation
+  command refuses each of these before it is posted.
 - **A fault in it is corrected as any record is, until Pass 0 records or the head moves.**
   Until Pass 0 has a record, and while the head is still the record's `output_sha`, the PM
   seat corrects a planner record as any record is corrected (below). After either, only a
