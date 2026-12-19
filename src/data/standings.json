@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-19T19:55:22.632Z",
+  "fetchedAt": "2026-12-19T22:16:09.341Z",
   "provider": "espn",
   "season": 2026,
   "leagues": {
@@ -553,13 +553,13 @@
         "abbrev": "BAR",
         "rank": 1,
         "rankChange": 0,
-        "played": 17,
-        "w": 16,
+        "played": 18,
+        "w": 17,
         "d": 0,
         "l": 1,
-        "gf": 68,
+        "gf": 71,
         "ga": 18,
-        "pts": 48
+        "pts": 51
       },
       {
         "teamId": "86",
@@ -643,12 +643,12 @@
         "abbrev": "RSO",
         "rank": 7,
         "rankChange": 0,
-        "played": 17,
+        "played": 18,
         "w": 8,
         "d": 1,
-        "l": 8,
+        "l": 9,
         "gf": 28,
-        "ga": 34,
+        "ga": 37,
         "pts": 25
       },
       {
@@ -1202,12 +1202,12 @@
         "abbrev": "ROMA",
         "rank": 4,
         "rankChange": 0,
-        "played": 15,
+        "played": 16,
         "w": 10,
         "d": 3,
-        "l": 2,
+        "l": 3,
         "gf": 41,
-        "ga": 14,
+        "ga": 17,
         "pts": 33
       },
       {
@@ -1226,11 +1226,26 @@
         "pts": 33
       },
       {
+        "teamId": "111",
+        "name": "Juventus",
+        "shortName": "Juventus",
+        "abbrev": "JUV",
+        "rank": 6,
+        "rankChange": 0,
+        "played": 16,
+        "w": 8,
+        "d": 3,
+        "l": 5,
+        "gf": 27,
+        "ga": 17,
+        "pts": 27
+      },
+      {
         "teamId": "4057",
         "name": "Frosinone",
         "shortName": "Frosinone",
         "abbrev": "FRO",
-        "rank": 6,
+        "rank": 7,
         "rankChange": 0,
         "played": 16,
         "w": 8,
@@ -1239,21 +1254,6 @@
         "gf": 37,
         "ga": 32,
         "pts": 27
-      },
-      {
-        "teamId": "111",
-        "name": "Juventus",
-        "shortName": "Juventus",
-        "abbrev": "JUV",
-        "rank": 7,
-        "rankChange": 0,
-        "played": 15,
-        "w": 7,
-        "d": 3,
-        "l": 5,
-        "gf": 24,
-        "ga": 17,
-        "pts": 24
       },
       {
         "teamId": "107",
