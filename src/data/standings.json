@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-19T17:43:29.381Z",
+  "fetchedAt": "2026-12-19T19:55:22.632Z",
   "provider": "espn",
   "season": 2026,
   "leagues": {
@@ -622,11 +622,26 @@
         "pts": 29
       },
       {
+        "teamId": "102",
+        "name": "Villarreal",
+        "shortName": "Villarreal",
+        "abbrev": "VIL",
+        "rank": 6,
+        "rankChange": 0,
+        "played": 17,
+        "w": 8,
+        "d": 3,
+        "l": 6,
+        "gf": 29,
+        "ga": 21,
+        "pts": 27
+      },
+      {
         "teamId": "89",
         "name": "Real Sociedad",
         "shortName": "Real Sociedad",
         "abbrev": "RSO",
-        "rank": 6,
+        "rank": 7,
         "rankChange": 0,
         "played": 17,
         "w": 8,
@@ -641,7 +656,7 @@
         "name": "Athletic Club",
         "shortName": "Athletic",
         "abbrev": "ATH",
-        "rank": 7,
+        "rank": 8,
         "rankChange": 0,
         "played": 16,
         "w": 6,
@@ -649,21 +664,6 @@
         "l": 4,
         "gf": 26,
         "ga": 17,
-        "pts": 24
-      },
-      {
-        "teamId": "102",
-        "name": "Villarreal",
-        "shortName": "Villarreal",
-        "abbrev": "VIL",
-        "rank": 8,
-        "rankChange": 0,
-        "played": 16,
-        "w": 7,
-        "d": 3,
-        "l": 6,
-        "gf": 26,
-        "ga": 20,
         "pts": 24
       },
       {
@@ -733,12 +733,12 @@
         "abbrev": "OSA",
         "rank": 13,
         "rankChange": 0,
-        "played": 16,
+        "played": 17,
         "w": 5,
         "d": 4,
-        "l": 7,
-        "gf": 16,
-        "ga": 29,
+        "l": 8,
+        "gf": 17,
+        "ga": 32,
         "pts": 19
       },
       {
@@ -879,11 +879,26 @@
         "pts": 31
       },
       {
+        "teamId": "364",
+        "name": "Liverpool",
+        "shortName": "Liverpool",
+        "abbrev": "LIV",
+        "rank": 3,
+        "rankChange": 0,
+        "played": 16,
+        "w": 8,
+        "d": 5,
+        "l": 3,
+        "gf": 23,
+        "ga": 16,
+        "pts": 29
+      },
+      {
         "teamId": "331",
         "name": "Brighton & Hove Albion",
         "shortName": "Brighton",
         "abbrev": "BHA",
-        "rank": 3,
+        "rank": 4,
         "rankChange": 0,
         "played": 15,
         "w": 8,
@@ -898,7 +913,7 @@
         "name": "Leeds United",
         "shortName": "Leeds",
         "abbrev": "LEE",
-        "rank": 4,
+        "rank": 5,
         "rankChange": 0,
         "played": 16,
         "w": 7,
@@ -907,21 +922,6 @@
         "gf": 22,
         "ga": 12,
         "pts": 27
-      },
-      {
-        "teamId": "364",
-        "name": "Liverpool",
-        "shortName": "Liverpool",
-        "abbrev": "LIV",
-        "rank": 5,
-        "rankChange": 0,
-        "played": 15,
-        "w": 7,
-        "d": 5,
-        "l": 3,
-        "gf": 21,
-        "ga": 15,
-        "pts": 26
       },
       {
         "teamId": "337",
@@ -1020,12 +1020,12 @@
         "abbrev": "TOT",
         "rank": 12,
         "rankChange": 0,
-        "played": 15,
+        "played": 16,
         "w": 5,
         "d": 5,
-        "l": 5,
-        "gf": 16,
-        "ga": 15,
+        "l": 6,
+        "gf": 17,
+        "ga": 17,
         "pts": 20
       },
       {
@@ -1187,13 +1187,13 @@
         "abbrev": "MIL",
         "rank": 3,
         "rankChange": 0,
-        "played": 15,
+        "played": 16,
         "w": 10,
-        "d": 4,
+        "d": 5,
         "l": 1,
-        "gf": 31,
-        "ga": 15,
-        "pts": 34
+        "gf": 32,
+        "ga": 16,
+        "pts": 35
       },
       {
         "teamId": "104",
@@ -1217,13 +1217,13 @@
         "abbrev": "COMO",
         "rank": 5,
         "rankChange": 0,
-        "played": 15,
+        "played": 16,
         "w": 10,
-        "d": 2,
+        "d": 3,
         "l": 3,
-        "gf": 25,
-        "ga": 13,
-        "pts": 32
+        "gf": 26,
+        "ga": 14,
+        "pts": 33
       },
       {
         "teamId": "4057",
@@ -1746,12 +1746,12 @@
         "abbrev": "DOR",
         "rank": 2,
         "rankChange": 0,
-        "played": 13,
+        "played": 14,
         "w": 9,
         "d": 3,
-        "l": 1,
+        "l": 2,
         "gf": 23,
-        "ga": 11,
+        "ga": 13,
         "pts": 30
       },
       {
@@ -1791,13 +1791,13 @@
         "abbrev": "RBL",
         "rank": 5,
         "rankChange": 0,
-        "played": 13,
-        "w": 7,
+        "played": 14,
+        "w": 8,
         "d": 1,
         "l": 5,
-        "gf": 36,
+        "gf": 38,
         "ga": 23,
-        "pts": 22
+        "pts": 25
       },
       {
         "teamId": "3841",
