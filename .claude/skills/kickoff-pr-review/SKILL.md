@@ -622,10 +622,14 @@ and effort planned a Tier 3 PR. The 360 stays six passes.
 - **It joins no chain.** No pass starts from its `output_sha`, and no later record carries
   anything from it.
 - **Posted late, it is held strictly.** A first planner record, posted after any of the six
-  passes has a record, must give, as its `input_sha`, the `output_sha`
-  of the last such record posted before it (Beni, 11 Dec 2026: "Strict"). A marked re-read
-  is not held to that, and neither is the correction of one, which keeps the re-read's
-  place. A first planner record lists no commits
+  passes has a record, must give, as its `input_sha`, the last `output_sha` of the six in
+  force when it is posted (Beni, 11 Dec 2026: "Strict"). That is the `output_sha` of the
+  latest record of the six posted before it, corrections not counted: a correction keeps
+  the place and the SHAs of the record it corrects, so one that corrects an earlier record
+  after a re-read does not bring the earlier `output_sha` back. A record of the six posted
+  after the planner record changes nothing for it. A marked re-read is not held to that,
+  and neither is the correction of one, which keeps the re-read's place. A first planner
+  record lists no commits
   and ends at the head, so it can be posted only while the head is still that `output_sha`.
   Once the head has moved past it, the PM seat posts no first planner record: one at the
   head fails `sha-chain`, one from that `output_sha` to the head fails `commits`, and the
