@@ -600,22 +600,32 @@ and effort planned a Tier 3 PR. The 360 stays six passes.
   send that pass to Beni, and it clears only when that pass records; after Pass 3 it is a
   `FAIL schema` line that names no pass, which `authorize` counts too. The validation
   command refuses each of these before it is posted.
-- **A fault in it is corrected as any record is, until Pass 0 records or the head moves.**
-  Until Pass 0 has a record, and while the head is still the record's `output_sha`, the PM
-  seat corrects a planner record as any record is corrected (below). After either, only a
-  re-read replaces it: a planner record with `"reread": true` and a later `output_sha`, both
-  SHAs the head when it posts (Beni, 11 Dec 2026: "Exception", a marked re-read of the plan
-  keeps the rules of any re-read). Where there is no later `output_sha`, because the head
-  has not moved since the record, the record stands as posted, and another attempt adds a
-  `FAIL` of its own. A correction or a re-read still names the session that really planned,
+- **A fault in it is corrected as any record is, while none of the six has recorded since.**
+  A correction is a new planner record at the same two SHAs, without `reread` (below). It
+  replaces a first planner record until any of the six passes has a record: on a fresh
+  draft, until Pass 0 records. It replaces a marked re-read until one of the six records
+  after that re-read, whatever they recorded before it. It replaces only a record that
+  stands: where `check` rejected the only attempt there was, a valid record posted next is
+  a first planner record, not a repeat, and with `reread` it is rejected for want of an
+  earlier record. Once the head has moved past the record, the PM seat posts no correction:
+  `check` would take one at the old SHAs, but Kickoff's validation command refuses a record
+  that does not end at the head, and an unmarked one at the new head is a repeat that
+  `check` rejects. Where a correction cannot replace it, only a re-read does: a planner
+  record with `"reread": true` and a later `output_sha`, both SHAs the head when it posts
+  (Beni, 11 Dec 2026: "Exception", a marked re-read of the plan keeps the rules of any
+  re-read). Where there is no later `output_sha`, because the head has not moved since the
+  record, the record stands as posted, and another attempt adds a `FAIL` of its own. A
+  correction or a re-read still names the session that really planned,
   so a true record of a Sonnet plan keeps its `route` `FAIL` until a listed model plans the
   PR again. A seat whose `check` prints a `FAIL` that names `plan` says so in its chat
   report and goes on: the line is not that seat's to fix, and no pass stops for it.
 - **It joins no chain.** No pass starts from its `output_sha`, and no later record carries
   anything from it.
-- **Posted late, it is held strictly.** A planner record that is not a marked re-read, posted
-  after any of the six passes has a record, must give, as its `input_sha`, the `output_sha`
-  of the last such record posted before it (Beni, 11 Dec 2026: "Strict"). It lists no commits
+- **Posted late, it is held strictly.** A first planner record, posted after any of the six
+  passes has a record, must give, as its `input_sha`, the `output_sha`
+  of the last such record posted before it (Beni, 11 Dec 2026: "Strict"). A marked re-read
+  is not held to that, and neither is the correction of one, which keeps the re-read's
+  place. A first planner record lists no commits
   and ends at the head, so it can be posted only while the head is still that `output_sha`.
   Once the head has moved past it, the PM seat posts no first planner record: one at the
   head fails `sha-chain`, one from that `output_sha` to the head fails `commits`, and the
@@ -716,16 +726,18 @@ tip while it is open, and `git show <its last reviewed head>:.elenchus.json` aft
 Where the PR changes the file, run `check` both ways and report both.
 
 `check` exits 1 when it prints a `FAIL`. A new comment replaces your record only when it gives
-the same `input_sha` and `output_sha`, carries no `reread`, and no later pass has a standing
-record, one from an earlier round included. So fix a `FAIL` before the next pass starts, with a
+the same `input_sha` and `output_sha`, carries no `reread`, and no later pass has recorded
+since. For a first record, that is while no later pass has a record. For a re-read, it is
+while none has posted one after that re-read: what the later passes recorded in earlier
+rounds does not count. So fix a `FAIL` before the next pass starts, with a
 new, short comment that names the comment it corrects and carries the whole corrected record
 without `reread`, even where the record it corrects is a re-read: with the flag, `check` rejects
 the correction for want of a later `output_sha` and keeps the first `FAIL`. Two cases cannot be
-corrected that way: a `FAIL` that needs another SHA, and a record with a later pass standing,
-which is every second-round Pass 2 record, since the first round's Pass 2.5 stands. For either,
-stop and ask Beni. Never edit a posted comment. `check` counts from the comments the records it
-rejected as invalid, and a pass with three of them and no valid record goes to Beni. Name any
-`UNVERIFIED` line in the chat report.
+corrected that way: a `FAIL` that needs another SHA, and a record that a later pass has
+recorded after, as a second-round Pass 2 record is once Pass 2.5 has re-read that round. For
+either, stop and ask Beni. Never edit a posted comment. `check` counts from the comments the
+records it rejected as invalid, and a pass with three of them and no valid record goes to
+Beni. Name any `UNVERIFIED` line in the chat report.
 
 **The gate on `main`.** `main` holds a PR's head to two checks: `verify`, and the status
 `kickoff/360` from the GitHub App whose id is `gate.app_id` in `.elenchus.json`. A ruleset
