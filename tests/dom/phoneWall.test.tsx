@@ -156,10 +156,13 @@ it('stands the controls\' foot on the bottom safe area, once', () => {
   expect(view.container.querySelector(".poster-rack[data-wall='phone'] .rack-controls[data-markers] .provenance")).not.toBeNull()
   const css = readFileSync('src/shell.css', 'utf8')
   expect(css).toContain(".poster-rack[data-wall='phone'] .rack-controls[data-markers] { height: auto; justify-content: flex-start; align-items: center; column-gap: 10px; padding: 10px 12px var(--safe-bottom); }")
-  // Once: no other box adds the inset, so nothing is padded twice (the provenance keeps its own
-  // 10 px and 4 px, and the page sets no scroll padding at the bottom).
+  // Once: no other box on the page adds the inset, so nothing is padded twice (the provenance
+  // keeps its own 10 px and 4 px, and the page sets no scroll padding at the bottom). The open
+  // book's pass-out check is the one other foot that carries it, and it covers the page, controls
+  // and all, while it shows (Living Editions slice 1).
   expect(css.match(/safe-area-inset-bottom/g)).toHaveLength(1)
-  expect(css.match(/var\(--safe-bottom\)/g)).toHaveLength(1)
+  expect(css.match(/var\(--safe-bottom\)/g)).toHaveLength(2)
+  expect(css).toContain('.book-pass { flex: none; display: flex; padding: 10px 16px calc(10px + var(--safe-bottom)); background: var(--fb-cover-black); }')
   expect(css).not.toMatch(/scroll-padding-bottom|scroll-padding-block/)
 })
 

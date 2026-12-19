@@ -4,6 +4,7 @@ import { COMPETITION_KEYS, COMPETITIONS, type CompetitionKey } from '../lib/comp
 import { addDays, niceDate, startOfWeek } from '../lib/time'
 import { useUrlState } from '../lib/useUrlState'
 import { returnTargets, settledTarget, type Opener } from '../lib/bookFocus'
+import { useBookLayout } from '../lib/bookLayout'
 import { encodeDate, encodeOnly, parseDateParam, parseOnlyParam } from '../lib/urlCodecs'
 import type { Motion } from '../lib/motion'
 import type { Lens } from '../lib/lens'
@@ -239,6 +240,8 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister, ve
   }, [bandDrift])
   const book = books.find(item => item.date === reading?.date)
   const opened = book && !reading?.opening ? book : undefined
+  // The layout B3 draws at this width, or the sheet where it draws none (src/lib/bookLayout.ts).
+  const bookLayout = useBookLayout()
   useEffect(() => {
     if (reading && !book) {
       // The book left the week under the reader (a filter, a lens). Its entry is an
@@ -387,11 +390,11 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister, ve
 
       {!quiet && (lens === 'poster' ? <div ref={contents}>
         {reading?.opening && reading.bounds && book && <>
-          <div ref={landing} className="book-landing" aria-hidden="true" />
+          <div ref={landing} className="book-landing" data-layout={bookLayout === 'sheet' ? undefined : bookLayout} aria-hidden="true" />
           <OpeningShell key={book.date} book={book} now={nowUtcIso} bounds={reading.bounds}
             target={landing} finish={() => setReading({ ...reading, opening: false })} />
         </>}
-        {opened ? <OpenedBook book={opened} back={books.find(item => item.date === reading?.centre)} now={nowUtcIso} close={close} />
+        {opened ? <OpenedBook book={opened} back={books.find(item => item.date === reading?.centre)} now={nowUtcIso} today={today} layout={bookLayout} close={close} />
           : <WeekView weekStart={weekStart} active={active} today={today} lens={lens} />}
       </div> : <WeekView weekStart={weekStart} active={active} today={today} lens={lens} />)}
 

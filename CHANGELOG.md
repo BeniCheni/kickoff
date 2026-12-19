@@ -8,6 +8,48 @@ releases.
 
 ## [Unreleased]
 
+### Changed
+
+- **The open book, as Living Editions draws it (slice 1, no editions).** At the widths the
+  B3 boards draw, an open book is now a book. From 1120 px it is a two-page spread: the
+  book's photograph on the left leaf with its title, tagline, the "ART · ILLUSTRATIVE"
+  caption and the Fergie Time imprint, and the day's register on the right. From 820 to
+  1119 px it is one page, the photograph as a header over the register. From 360 to 599 px
+  it is a phone leaf: the photograph and title stay put under the band and only the list
+  scrolls. The register is the day's name, its date line and the day's rows, with a
+  counterfoil that counts the matches in view. The leaf follows the theme, cream paper on a
+  light page and the black stock on a dark one (Beni, "Theme", Thu 17 Dec 2026); the rows
+  are the week's own, in the same order, words, clocks and dots, and only their ink follows
+  the leaf. Under 360 px and from 600 to 819, where the boards draw no book, the sheet ships
+  as before.
+- **A dated ticket closes the book.** "Back to week" with the book's week on it, a ribbon on
+  the desktop and a seal on the phone, closes the book as Back does, in one press. It sits
+  outside the part that scrolls, so it is always in view. Its paper grows with the reader's
+  type, and the leaf keeps clear of it. Where larger type leaves the photograph's title no
+  room beside the ticket and the caption on a page or a spread, the title prints smaller, and
+  where that is not enough the tagline is left out. Tab goes from the day's name to the list
+  and then to the ticket.
+- **One box scrolls, still, and it rests on a whole match.** Where the window has room for
+  the heading and two rows, the list scrolls and the heading holds; where it does not, the
+  register scrolls, heading and all. The photograph, its title, the "ART · ILLUSTRATIVE"
+  caption and the ticket stay put either way, but for the one case below. Whichever box
+  scrolls comes to rest only at a row's foot, so at 100% type it never stops between two
+  tall rows, or on the heading alone, down to a window 400 px tall. A wheel, a finger or a
+  scrolling key moves the matches from anywhere on the book, the photograph and the ticket
+  included. In a window 640 px tall or less the photograph over a phone leaf or a page is a
+  strip, and the ticket is cut short, so neither covers a match, the title or a warning. On
+  a spread too short for its register, the ticket hangs on the picture leaf beside the
+  spine. A stale snapshot's warning sits under the heading's rule, as the boards print it,
+  in the ink of the paper it is printed on.
+- **On a short phone with large type, the whole leaf scrolls.** Where the register has no room
+  for a single match, as at 200% type on a phone up to about 640 px tall, the photograph, its
+  title and its caption scroll with the matches, and only the ticket stays, on one line (Beni,
+  "Scroll", Fri 18 Dec 2026). The book opens on its first match, with the photograph, the
+  day's name and the warning above it, and each of them is a place the leaf can rest. The
+  shortest matches show whole there; one taller than the window has room for is read by
+  scrolling through it. A week whose dates are too long for the line prints them smaller. At
+  100% type this starts only in a window under about 300 px tall.
+
 ## [0.7.0] — 2026-12-16
 
 The gallery wall: on a desktop and on a phone the Poster's week now hangs as books on a wall over the resting book's photograph, a book opens as a lightbox that Back closes, and a new control, The Drift, sets how fast the smoke moves.

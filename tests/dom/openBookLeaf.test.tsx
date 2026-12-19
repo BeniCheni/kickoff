@@ -1,0 +1,187 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render } from '@testing-library/react'
+import { FixturesPage } from '../../src/components/FixturesPage'
+import { SCROLLER } from '../../src/lib/plaqueScroller'
+import { addDays } from '../../src/lib/time'
+import { SPECIMEN_MONDAY } from './specimenSnapshot'
+import { wideWindow } from './rig'
+
+vi.mock('../../src/data/fixtures.json', async () => ({ default: (await import('./specimenSnapshot')).specimenSnapshot([0]).fixtures }))
+vi.mock('../../src/data/meta.json', async () => ({ default: (await import('./specimenSnapshot')).specimenSnapshot([0]).meta }))
+
+/**
+ * #484 re-read, finding 11, and Beni's "Scroll" (18 Dec 2026). jsdom lays nothing out, so this is the
+ * phone's leaf as arithmetic, with the sizes a browser gives it at 390 x 400 and 200% type: 296 px under
+ * the band, a picture of 74 px while it holds and 154 once it scrolls, a heading of 166, matches from 230
+ * px tall, and a ticket of 198 px that is 52 on one line. Each box's scroll is clamped to what it has.
+ */
+const TOP = 104
+const LARGE = { under: 296, picture: 74, whole: 154, head: 166, rows: [230, 300, 230], pass: 198, strip: 52, letter: 16 }
+const sunday = addDays(SPECIMEN_MONDAY, 6), saturday = addDays(SPECIMEN_MONDAY, 5)
+
+let size = { ...LARGE }, at = { leaf: 0, register: 0, list: 0 }
+let observers = new Set<() => void>(), undo: (() => void)[] = []
+const clip = document.createElement('style')
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  size = { ...LARGE }; at = { leaf: 0, register: 0, list: 0 }; observers = new Set()
+  clip.textContent = '.book-plaque { overflow-y: auto }'
+  document.head.append(clip)
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(private readonly notify: () => void) {}
+    observe() { observers.add(this.notify) }
+    disconnect() { observers.delete(this.notify) }
+    unobserve() {}
+  })
+  const one = (selector: string) => document.querySelector<HTMLElement>('.opened-book ' + selector)!
+  const rows = () => [...document.querySelectorAll('.opened-book [data-fixture-id]')]
+  const tall = (index: number) => size.rows[index % size.rows.length]!
+  const list = () => rows().reduce((sum, _, index) => sum + tall(index), 0)
+  const loose = () => one('.book-leaf')?.getAttribute(SCROLLER) === 'leaf', named = () => one('.book-plaque').hasAttribute(SCROLLER)
+  const picture = () => loose() ? size.whole : size.picture
+  const part = (node: Element) => node.matches('.opened-book .book-leaf') ? 'leaf' : node.matches('.opened-book .book-plaque') ? 'register' : node.matches('.opened-book .plaque-scroll') ? 'list' : undefined
+  const room = {
+    leaf: () => size.under - (loose() ? size.strip : size.pass),
+    register: (): number => loose() ? size.head + list() : Math.max(0, room.leaf() - size.picture),
+    list: () => named() ? list() : Math.max(Math.min(160, list()), Math.min(list(), room.register() - size.head)),
+  }
+  const full = {
+    leaf: () => loose() ? size.whole + room.register() : room.leaf(),
+    register: () => loose() ? room.register() : Math.max(room.register(), size.head + room.list()),
+    list,
+  }
+  const scroll = (own: keyof typeof at) => Math.min(at[own], full[own]() - room[own]())
+  const front = () => TOP - scroll('leaf'), register = () => front() + picture(), head = () => register() - scroll('register')
+  const rowTop = (node: Element) => head() + size.head - scroll('list') + rows().slice(0, rows().indexOf(node)).reduce((sum, _, index) => sum + tall(index), 0)
+  for (const [name, of] of [['clientHeight', room], ['offsetHeight', room], ['scrollHeight', full]] as const)
+    vi.spyOn(name === 'offsetHeight' ? HTMLElement.prototype : Element.prototype, name as 'clientHeight', 'get')
+      .mockImplementation(function (this: Element) { const own = part(this); return own ? of[own]() : 0 })
+  vi.spyOn(Element.prototype, 'scrollTop', 'get').mockImplementation(function (this: Element) { const own = part(this); return own ? scroll(own) : 0 })
+  vi.spyOn(Element.prototype, 'scrollTop', 'set').mockImplementation(function (this: Element, to: number) { const own = part(this); if (own) at[own] = Math.max(0, Math.min(to, full[own]() - room[own]())) })
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const box = (y: number, height: number) => new DOMRect(0, y, 390, height), own = part(this)
+    if (own) return box({ leaf: TOP, register: register(), list: head() + size.head }[own], room[own]())
+    if (this.matches('.opened-book [data-fixture-id]')) return box(rowTop(this), tall(rows().indexOf(this)))
+    if (this.matches('.opened-book .book-front')) return box(front(), picture())
+    if (this.matches('.opened-book .plaque-head')) return box(head(), size.head)
+    // The ticket's line is 42 px; its week wraps in what "Back to week" leaves it, 160 px.
+    if (this.matches('.ticket-back')) return box(0, 42)
+    if (this.matches('.ticket-week')) { const cut = Number(this.closest<HTMLElement>('.opened-book')!.style.getPropertyValue('--week-cut') || 1); return box(0, Math.ceil(this.textContent.length * size.letter * cut / 160) * 34 * cut) }
+    return new DOMRect()
+  })
+})
+afterEach(() => { cleanup(); clip.remove(); for (const step of undo.reverse()) step(); undo = []; vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
+
+function open(width = 390) {
+  undo.push(wideWindow(width, 400))
+  window.history.replaceState(null, '', '/?date=' + SPECIMEN_MONDAY)
+  const view = render(<FixturesPage today={SPECIMEN_MONDAY} lens="poster" motion="off" />)
+  const spine = (day: string) => fireEvent.click(view.container.querySelector(`.book-spine[data-date="${day}"]`)!)
+  spine(sunday)
+  const part = (selector: string) => document.querySelector<HTMLElement>('.opened-book ' + selector)!
+  return {
+    spine, part,
+    scrolls: () => part('.book-leaf').getAttribute(SCROLLER) ?? part('.book-plaque').getAttribute(SCROLLER) ?? 'list',
+    /** Where match `n` stands in the leaf: from its top, and up from its foot. */
+    match(n: number) { const own = part('.plaque-scroll').querySelectorAll('[data-fixture-id]')[n - 1]!.getBoundingClientRect(); return [own.top - TOP, TOP + part('.book-leaf').clientHeight - own.bottom] },
+    resize(next: Partial<typeof LARGE>) { Object.assign(size, next); act(() => { for (const notify of [...observers]) notify() }) },
+  }
+}
+
+it('opens on its first match, the picture above it, where the register has no room for any', () => {
+  const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+  const { scrolls, match, part } = open()
+  expect(scrolls()).toBe('leaf')
+  // 244 px of leaf for a match of 230, at its foot.
+  expect(match(1)).toEqual([14, 0])
+  expect([at.register, at.list]).toEqual([0, 0])
+  // The heading takes focus as ever, and does not pull the leaf back to it.
+  expect(document.activeElement).toBe(part('.this-volume h2'))
+  expect(focus.mock.calls.at(-1)).toEqual([{ preventScroll: true }])
+})
+
+it('shows a first match taller than the leaf from its top', () => {
+  size.rows = [300, 260]
+  expect(open().match(1)).toEqual([0, -56])
+})
+
+it('holds the picture wherever the register has room for one match, and in every other layout', () => {
+  // At 100% type the same window gives the register 136 px or more, for matches of 68.
+  size = { ...LARGE, picture: 60, pass: 66, head: 120, rows: [68, 98] }
+  expect(open().scrolls()).toBe('plaque')
+  cleanup()
+  size = { ...LARGE, pass: LARGE.under - LARGE.picture - 230 }
+  expect(open().scrolls()).toBe('plaque')
+  cleanup()
+  size.pass++
+  expect(open().scrolls()).toBe('leaf')
+  cleanup()
+  size = { ...LARGE }
+  for (const width of [1000, 1440]) { expect(open(width).scrolls()).toBe('plaque'); cleanup() }
+})
+
+it('keeps the reader\'s match as the window and the type change, and asks the same question each time', () => {
+  const { scrolls, match, resize, part } = open()
+  const leaf = part('.book-leaf')
+  leaf.scrollTop += match(4)[0]! - 10
+  fireEvent.scroll(leaf)
+  expect(match(4)).toEqual([10, 4])
+  // A change that leaves the leaf scrolling leaves it where it was.
+  resize({})
+  expect([scrolls(), match(4)]).toEqual(['leaf', [10, 4]])
+  // A taller window: the picture holds again, and the match is as far down the register.
+  resize({ under: 740 })
+  expect(scrolls()).toBe('plaque')
+  expect(match(4)[0]).toBe(LARGE.picture + 10)
+  resize({ under: 296 })
+  expect([scrolls(), match(4)]).toEqual(['leaf', [10, 4]])
+  // The answer is the window's, never the state it was asked in.
+  const limit = LARGE.pass + LARGE.picture + 230, asked = (from: number) => { resize({ under: from }); resize({ under: limit - 1 }); const below = scrolls(); resize({ under: limit }); return [below, scrolls()] }
+  expect([asked(296), asked(900)]).toEqual([['leaf', 'plaque'], ['leaf', 'plaque']])
+})
+
+it('opens another volume on its own first match, and leaves no mark when the window is the sheet\'s', () => {
+  const { spine, scrolls, match, part } = open()
+  part('.book-leaf').scrollTop = 900
+  spine(saturday)
+  expect(part('.book-leaf').dataset.weekDate).toBe(saturday)
+  expect([scrolls(), match(1)]).toEqual(['leaf', [14, 0]])
+  act(() => { undo.push(wideWindow(700, 400)); window.dispatchEvent(new Event('resize')) })
+  expect(document.querySelector(`.opened-book [${SCROLLER}='leaf']`)).toBeNull()
+})
+
+it('a wheel or a key on the ticket moves the leaf, and stops on the picture, the heading and the top of a tall match', () => {
+  const { part, match } = open()
+  const leaf = part('.book-leaf'), ticket = part('.book-ticket')
+  ticket.focus()
+  const press = (key: string) => { fireEvent.keyDown(ticket, { key }); act(() => { vi.advanceTimersByTime(1000) }); return leaf.scrollTop }
+  const first = LARGE.whole + LARGE.head + 230 - 244
+  expect(leaf.scrollTop).toBe(first)
+  // The second match is 300 px tall: its top, then its foot, then the third's.
+  expect([press('ArrowDown'), match(2)[0]]).toEqual([first + 244, 0])
+  expect([press('ArrowDown'), match(2)[1]]).toEqual([first + 300, 0])
+  expect([press('ArrowDown'), match(3)[1]]).toEqual([first + 530, 0])
+  expect(press('Home')).toBe(0)
+  expect(press('ArrowDown')).toBe(LARGE.whole + LARGE.head - 244)
+  expect(press('ArrowDown')).toBe(first)
+  // On the matches and on the picture the wheel is the browser's: both are in the box.
+  expect(fireEvent.wheel(part('.book-front'), { deltaY: 100 })).toBe(true)
+  expect(fireEvent.wheel(ticket, { deltaY: 300 })).toBe(false)
+  act(() => { vi.advanceTimersByTime(1000) })
+  expect([leaf.scrollTop, leaf.style.scrollSnapType]).toEqual([first + 300, ''])
+})
+
+it('prints a week too long for the ticket\'s one line smaller, and only there', () => {
+  const { part, resize } = open(), cut = () => part('').style.getPropertyValue('--week-cut')
+  // Eight letters of 16 px in 160, then of 25: 200 px, so eight tenths.
+  expect(part('.ticket-week').textContent).toHaveLength(8)
+  // A browser reports every size it is asked to watch once, before the first paint.
+  resize({})
+  expect(cut()).toBe('1')
+  resize({ letter: 25 })
+  expect(cut()).toBe('0.8')
+  resize({ under: 900 })
+  resize({})
+  expect(cut()).toBe('')
+})
