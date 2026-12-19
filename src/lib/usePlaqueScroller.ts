@@ -73,7 +73,7 @@ export function usePlaqueScroller(plaque: RefObject<HTMLElement | null>, list: R
       const next = plaqueScroller(box.clientHeight, rest, whole, pair)
       if (next === 'plaque') { if (box.getAttribute(SCROLLER) !== next) box.setAttribute(SCROLLER, next) }
       else if (box.hasAttribute(SCROLLER)) box.removeAttribute(SCROLLER)
-      const tall = matches().map(match => match.getBoundingClientRect().height)
+      const tall = leaf && next === 'plaque' ? matches().map(match => match.getBoundingClientRect().height) : []
       if (leaf && next === 'plaque' && tall.length && Math.min(...tall) > box.clientHeight) {
         leaf.setAttribute(SCROLLER, 'leaf')
         if (at !== undefined) leaf.scrollTop = at
