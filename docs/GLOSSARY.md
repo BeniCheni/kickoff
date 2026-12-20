@@ -547,4 +547,4 @@ should-fix, a value of [**Severity**][elenchus].
 The lowest **severity**: tidiness, wording or a comment that overclaims. Elenchus: note, a value
 of [**Severity**][elenchus].
 
-[elenchus]: https://github.com/BeniCheni/elenchus/blob/fcf7e74/GLOSSARY.md
+[elenchus]: https://github.com/BeniCheni/elenchus/blob/d492bcc/GLOSSARY.md
