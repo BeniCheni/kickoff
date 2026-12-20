@@ -1262,7 +1262,9 @@ lines below are kept as planned and marked where they changed.
     2026: "Jacket" and the Weather picture (relayed). Tue 15 Dec: the six-reader test waived
     (relayed), and "Yes, move it", about 11:02 AM EST, which moved the highlighted match to slice 3
     (the [cold read's prompt](living-editions-slice-1-cold-read-prompt.md)). Thu 17 Dec: "Theme",
-    "Yes, fresh" and "Fix all nine" (the PR body), and "Skill order" (relayed). Fri 18 Dec: "Accept the
+    "Yes, fresh" and "Fix all nine" (the PR body), and "Skill order", whose substance (the order the cold reader reads the PR in, after the first Codex
+    seat stopped on an earlier draft) the [cold read's prompt](living-editions-slice-1-cold-read-prompt.md)
+    gives, and whose exact words are relayed. Fri 18 Dec: "Accept the
     limit" on finding 3, "Fix all five", "Scroll" on finding 11, "Push it" and "Fix all three" (the PR
     body), "Push the repair" (the repair's prompt), and "Yes, exception" at 9:34 PM EST (the
     [re-read 2 prompt](living-editions-slice-1-reread-2-prompt.md)). Sat 19 Dec: "Yes, one more
