@@ -1209,26 +1209,29 @@ lines below are kept as planned and marked where they changed.
     parent, `d912a74`; the squash's tree equals `git merge-tree --write-tree d912a74 <PR head>`).
     Eleven files: this proposal (105 lines added, 4 removed), a `docs/README.md` row, one passage in
     `docs/GLOSSARY.md` and the eight prompts of #488's cycle
-    (`elenchus-pin-planner-pass-*-prompt.md`). Cold read of `363aa2d`, named in the PR body
-    ("Fix round 1 (after the Codex cold read of 363aa2d)"). Its report is not on the PR: `gh api
-    repos/BeniCheni/kickoff/issues/495/comments --paginate` lists the Vercel bot only and the PR has
-    no review, so the read's comment, verdict and finding counts are not on GitHub and are not given
-    here. Three commits answer it, `f16ec72` (the glossary's gate sentence), `6949dcb` (where each of
-    Beni's card answers is quoted) and `4ff03fe` (the index row says C11 ran on #474). The PR body
-    lists the glossary's elenchus link at `fcf7e74`, not at the pinned `d492bcc`, among what it found
-    and left; the PM seat relays that Beni carried it ("Carry").
+    (`elenchus-pin-planner-pass-*-prompt.md`). Cold read of `363aa2d`, in
+    [comment 7891817622](https://github.com/BeniCheni/kickoff/pull/495#issuecomment-7891817622),
+    posted by BeniCheni at 1:07:05 PM EST on Sun 20 Dec 2026, "Mergeable after fixes", five findings
+    (1 should-fix, 2 to 5 notes); the PR body names the same head ("Fix round 1 (after the Codex cold
+    read of 363aa2d)"). Three commits answer findings 1 to 3 in turn: `f16ec72` (the glossary's gate
+    sentence), `6949dcb` (where each of Beni's card answers is quoted) and `4ff03fe` (the index row
+    says C11 ran on #474). Finding 4 says the glossary's elenchus link still resolves to `fcf7e74`
+    and the smallest follow-up is to point it at `d492bcc`; the PR body lists that link among what it
+    found and left, and the PM seat relays that Beni carried it ("Carry"). Finding 5 concerns the PR
+    body's own lines 58 and 64.
   - **#500,** "docs: #484's review cycle, Living Editions slice 1, with its prompts filed", label
     `tier-1`, landed as squash `dccece3` at 12:09:32 PM EST on Sun 20 Dec (one parent, `b4418d2`; the
     squash's tree, `f5e27e3`, equals `git merge-tree --write-tree b4418d2 7bd1f26`). Ten files: this
     proposal (91 lines, the entry for #484), one `docs/README.md` row and the eight prompts of #484's
     cycle (`living-editions-slice-1-*-prompt.md`); 389 insertions, no deletions. The PR's head is
     `7bd1f26` (ten commits: the build, `c5c604c`, and nine fixes). Cold read of `c5c604c`, the head
-    before the fix round (`git rev-parse 48bd490^`), "Mergeable after fixes", five should-fix
-    findings and three notes, as the PR body's "Fix round 1" says; the body's table gives each
-    finding, its fix commit (`48bd490` to `7bd1f26`) and the command that shows it, and none is left
-    unfixed. The report itself is not on the PR: `gh api repos/BeniCheni/kickoff/issues/500/comments
-    --paginate` lists the Vercel bot only and the PR has no review, so the findings are not read
-    here beyond that table. The squash message lists the ten commit messages, each ending
+    before the fix round (`git rev-parse 48bd490^`), in
+    [comment 7891817840](https://github.com/BeniCheni/kickoff/pull/500#issuecomment-7891817840),
+    posted by BeniCheni at 1:07:06 PM EST on Sun 20 Dec 2026, "Mergeable after fixes", eight findings
+    (1 to 5 should-fix, 6 to 8 notes), which is the split the PR body's "Fix round 1" gives. The
+    nine fix commits `48bd490` to `7bd1f26` answer them: the body's table gives each finding, its
+    fix commit and the command that shows it, and none is left unfixed. The squash message lists
+    the ten commit messages, each ending
     `Co-Authored-By: Claude Sonnet 5.5`, then GitHub's `Co-authored-by: Claude`; no Codex trailer is
     among them, which is a gap against `SKILL.md` line 385 and nothing more. The PM seat relays that
     on Sun 20 Dec Beni ruled "Yes, keep" for rulings sourced only to the PM account staying in the
