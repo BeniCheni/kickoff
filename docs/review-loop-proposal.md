@@ -1153,11 +1153,14 @@ lines below are kept as planned and marked where they changed.
     Dec, about 7:10 AM EST, asked whether a planner record names the model that actually planned, even
     when that is Fable: "Yes, the actual model". Sat 19 Dec, about 11:50 AM EST: "Merge", which carried
     finding 6 and one wording point to Kickoff issue 485 and left finding 7 as it is
-    ([comment 7870901615](https://github.com/BeniCheni/kickoff/pull/488#issuecomment-7870901615)). The
-    card answers are in no repo file but the filed prompts
-    ([build brief](elenchus-pin-planner-pass-build-prompt.md),
-    [note to the builder](elenchus-pin-planner-pass-preread-fix-prompt.md)) and the Pass 3 record,
-    which quote them.
+    ([comment 7870901615](https://github.com/BeniCheni/kickoff/pull/488#issuecomment-7870901615)).
+    The Thu 17 Dec card and its time are quoted in the filed
+    [build brief](elenchus-pin-planner-pass-build-prompt.md) and the filed
+    [Pass 0 prompt](elenchus-pin-planner-pass-pass-0-prompt.md); the Fri 18 Dec answer and its time
+    are quoted in the filed [note to the builder](elenchus-pin-planner-pass-preread-fix-prompt.md)
+    and in the same Pass 0 prompt. The Pass 3 comment gives "Merge" and its time, about 11:50 AM EST,
+    and says Beni gave the earlier answers, with their dates and no times, in the session that posts
+    its record, when Pass 2.5 asked him to confirm the ones the Planner had relayed.
   - **No planner record on #488.** No comment on it carries `"pass": "plan"`; Pass 2.5 says none
     belongs on this PR (comment 7870620307).
 - *Follow-ups from #488:* two points are carried to Kickoff issue 485 (open, "Review skill: name the
