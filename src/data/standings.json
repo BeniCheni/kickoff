@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-20T20:14:42.047Z",
+  "fetchedAt": "2026-12-20T22:32:52.890Z",
   "provider": "espn",
   "season": 2026,
   "leagues": {
@@ -568,13 +568,13 @@
         "abbrev": "RMA",
         "rank": 2,
         "rankChange": 0,
-        "played": 17,
-        "w": 13,
+        "played": 18,
+        "w": 14,
         "d": 1,
         "l": 3,
-        "gf": 44,
+        "gf": 47,
         "ga": 14,
-        "pts": 40
+        "pts": 43
       },
       {
         "teamId": "1068",
@@ -733,12 +733,12 @@
         "abbrev": "DEP",
         "rank": 13,
         "rankChange": 0,
-        "played": 16,
+        "played": 17,
         "w": 4,
         "d": 7,
-        "l": 5,
+        "l": 6,
         "gf": 20,
-        "ga": 24,
+        "ga": 27,
         "pts": 19
       },
       {
@@ -1277,13 +1277,13 @@
         "abbrev": "ATA",
         "rank": 9,
         "rankChange": 0,
-        "played": 15,
+        "played": 16,
         "w": 6,
-        "d": 4,
+        "d": 5,
         "l": 5,
-        "gf": 28,
-        "ga": 27,
-        "pts": 22
+        "gf": 30,
+        "ga": 29,
+        "pts": 23
       },
       {
         "teamId": "114",
@@ -1292,13 +1292,13 @@
         "abbrev": "NAP",
         "rank": 10,
         "rankChange": 0,
-        "played": 15,
+        "played": 16,
         "w": 5,
-        "d": 5,
+        "d": 6,
         "l": 5,
-        "gf": 20,
-        "ga": 16,
-        "pts": 20
+        "gf": 22,
+        "ga": 18,
+        "pts": 21
       },
       {
         "teamId": "239",
@@ -1956,13 +1956,13 @@
         "abbrev": "S04",
         "rank": 16,
         "rankChange": 0,
-        "played": 13,
-        "w": 2,
+        "played": 14,
+        "w": 3,
         "d": 4,
         "l": 7,
-        "gf": 9,
-        "ga": 21,
-        "pts": 10
+        "gf": 11,
+        "ga": 22,
+        "pts": 13
       },
       {
         "teamId": "598",
@@ -1986,12 +1986,12 @@
         "abbrev": "BMG",
         "rank": 18,
         "rankChange": 0,
-        "played": 13,
+        "played": 14,
         "w": 1,
         "d": 3,
-        "l": 9,
-        "gf": 18,
-        "ga": 34,
+        "l": 10,
+        "gf": 19,
+        "ga": 36,
         "pts": 6
       }
     ]
