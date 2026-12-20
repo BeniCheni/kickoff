@@ -1,9 +1,13 @@
-import { useEffectEvent, useId, useLayoutEffect, useRef, type RefObject } from 'react'
-import { bookCalendar } from '../lib/time'
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import type { BookLayout } from '../lib/bookLayout'
+import { bookCalendar, startOfWeek, weekdayShort, weekRange } from '../lib/time'
 import { catalogueNumber, COVER_LIBRARY, matchCount, nextKickoffId, staleLiveIds, type MatchdayBook } from '../lib/lensSelectors'
 import { FIXTURES, totalOn } from '../lib/fixtures'
 import { getOpenedPhotograph } from '../lib/photographs'
+import { SCROLLER } from '../lib/plaqueScroller'
+import { useBookGestures } from '../lib/useBookGestures'
 import { usePlaqueScroller } from '../lib/usePlaqueScroller'
+import { useTicketRoom } from '../lib/useTicketRoom'
 import { BookCover } from './BookCover'
 import { BookDateLine } from './BookDateLine'
 import { FixtureRows } from './FixtureRow'
@@ -24,9 +28,12 @@ export function OpeningShell({ book, now, bounds, target, finish }: {
     const dy = dest.top - bounds.top
     const duration = 220
     const timing = { duration, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' as const }
+    // The sheet's landing is a line under the band, and the cover grows to 156 px there. The page
+    // and the spread land on their picture, so the cover grows to the picture's size.
+    const height = dest.height || 156
     const shell = stock.current?.animate?.([
       { transform: 'none' },
-      { transform: `translate(${dx}px, ${dy}px) scale(${dest.width / Math.max(1,bounds.width)}, ${156 / Math.max(1,bounds.height)})` },
+      { transform: `translate(${dx}px, ${dy}px) scale(${dest.width / Math.max(1,bounds.width)}, ${height / Math.max(1,bounds.height)})` },
     ], timing)
     const glyphs = ink.current?.animate?.([
       { transform: 'none', opacity: 1 }, { transform: `translate(${dx}px, ${dy}px)`, opacity: 0 },
@@ -53,28 +60,92 @@ function backLine(book?: MatchdayBook) {
 }
 
 /**
- * The open book (boards G4a to G4d). From 840 px the book's landscape fills the window and
- * the plaque sits beside it on the cover scrim; under that it is a sheet below the band.
- * One tree draws both, and the stylesheet chooses. Every line is the cover's or the day's
- * own: the date line, the hidden count, the matchday line and the rows are the components
- * the week prints, fed the same book. A stale snapshot says so here too, because the
- * banner on the page is behind the photograph.
+ * The counterfoil at the foot of the register (B3's `vw4Qx` and `F6BMp`): the catalogue
+ * number, one punch for each match the book shows, and which of them are in view. A match is
+ * in view when the whole of its row shows in the box that scrolls; where none does, any part
+ * of one counts. Nothing here is a control.
  */
-export function OpenedBook({ book, back, now, close }: {
-  book: MatchdayBook; back?: MatchdayBook; now: string; close: () => void
+function Counterfoil({ catalogue, total, box, list }: {
+  catalogue: string; total: number; box: RefObject<HTMLElement | null>; list: RefObject<HTMLElement | null>
+}) {
+  const [range, setRange] = useState<readonly [number, number]>([1, total])
+  useEffect(() => {
+    const outer = box.current, rows = list.current
+    if (!outer || !rows) return
+    const measure = () => {
+      const own = rows.getBoundingClientRect(), frame = outer.getBoundingClientRect()
+      const top = Math.max(own.top, frame.top), bottom = Math.min(own.bottom, frame.bottom)
+      const all = [...rows.querySelectorAll('[data-fixture-id]')].map(row => row.getBoundingClientRect())
+      let seen = all.flatMap((row, index) => row.top >= top - 1 && row.bottom <= bottom + 1 ? [index] : [])
+      if (!seen.length) seen = all.flatMap((row, index) => row.bottom > top && row.top < bottom ? [index] : [])
+      const next = seen.length ? [seen[0]! + 1, seen.at(-1)! + 1] as const : [1, total] as const
+      setRange(was => was[0] === next[0] && was[1] === next[1] ? was : next)
+    }
+    measure()
+    for (const part of [outer, rows]) part.addEventListener('scroll', measure, { passive: true })
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
+    for (const part of [outer, rows]) observer?.observe(part)
+    return () => {
+      observer?.disconnect()
+      for (const part of [outer, rows]) part.removeEventListener('scroll', measure)
+    }
+  }, [box, list, total])
+  const [first, last] = range
+  return <p className="book-counterfoil">
+    <span className="counterfoil-catalogue">{catalogue}</span>
+    <span className="counterfoil-index" aria-hidden="true">
+      {Array.from({ length: total }, (_, index) => <i key={index} data-seen={index + 1 >= first && index + 1 <= last ? '' : undefined} />)}
+    </span>
+    <span className="counterfoil-range">{first === last ? first : first + '–' + last} of {total}</span>
+  </p>
+}
+
+/**
+ * The open book (boards G4a to G4d, and B3 for the widths it draws). `layout` is the window's
+ * (src/lib/bookLayout.ts). The sheet is the book as it shipped before Living Editions: under
+ * 360 px and from 600 to 819, where B3 draws nothing, it is drawn as it always was. The phone
+ * leaf, the page and the spread are B3's Inside Jacket with no edition in it: the picture with
+ * the title, the day's heading, the list, and the dated ticket that closes the book.
+ *
+ * In each of them one box scrolls (src/lib/usePlaqueScroller.ts): the list, under a heading
+ * that holds, or, where the heading and two rows do not fit, the register that holds them
+ * both. The picture, with its title and its disclosure, is outside the register, so it stays
+ * in view at any scroll, and so does the ticket, which nothing covers. A wheel, a finger or a
+ * scrolling key on any of them moves that box (src/lib/useBookGestures.ts). One case gives the
+ * picture up: where larger type leaves a phone's register no room for a single match, the whole
+ * leaf scrolls and only the ticket holds, on one line.
+ * Every line is the cover's or the day's own: the date line, the hidden count, the matchday
+ * line and the rows are the components the week prints, fed the same book.
+ */
+export function OpenedBook({ book, back, now, today, layout = 'sheet', close }: {
+  book: MatchdayBook; back?: MatchdayBook; now: string; today: string; layout?: BookLayout; close: () => void
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
   const plaque = useRef<HTMLElement>(null), list = useRef<HTMLDivElement>(null)
+  const root = useRef<HTMLDivElement>(null), exit = useRef<HTMLButtonElement>(null)
   const title = useId()
-  usePlaqueScroller(plaque, list, book.date)
-  useLayoutEffect(() => { heading.current?.focus() }, [book.date])
+  // The ticket's size first: the heading keeps clear of it, so it is part of what is measured.
+  useTicketRoom(root, exit, book.date + ' ' + layout)
+  usePlaqueScroller(plaque, list, book.date + ' ' + layout)
+  useBookGestures(root, plaque, list, layout)
+  // Where the phone's leaf is what scrolls it has opened on the first match, and stays there.
+  useLayoutEffect(() => { heading.current?.focus({ preventScroll: !!heading.current.closest(`[${SCROLLER}='leaf']`) }) }, [book.date])
+  // A window that crosses a width B3 draws redraws the book, and the heading it held focus on
+  // goes with it. Focus that fell to the page's body comes back to the new heading.
+  useLayoutEffect(() => {
+    if (!document.activeElement || document.activeElement === document.body) heading.current?.focus({ preventScroll: true })
+  }, [layout])
   // Escape is the page's: it closes the book from the moment it starts to open.
   const slot = book.closed ? 'closed' : book.slot
   const [name, tagline] = COVER_LIBRARY[slot]
   const photograph = getOpenedPhotograph(slot)
   const hidden = totalOn(book.date) - book.shown.length
   const weekday = bookCalendar(book.date).weekday
-  return <div className="opened-book" data-stock="black" data-slot={slot}>
+  const rows = <div ref={list} className="plaque-scroll" tabIndex={0} role="group" aria-label={weekday + ', every match'}>
+    <FixtureRows fixtures={book.shown} lens="poster" nowUtcIso={now}
+      next={nextKickoffId(FIXTURES, now)} stale={staleLiveIds(FIXTURES, now)} />
+  </div>
+  if (layout === 'sheet') return <div className="opened-book" data-stock="black" data-slot={slot}>
     <div className="sheet-grab" aria-hidden="true"><i /></div>
     {photograph && <div className="opened-photograph"><Photograph files={photograph} caption="ART · ILLUSTRATIVE" priority /></div>}
     <section ref={plaque} className="book-plaque" data-week-date={book.date} aria-labelledby={title}>
@@ -93,11 +164,52 @@ export function OpenedBook({ book, back, now, close }: {
       </div>
       {/* A long day scrolls here, inside the window, so the keyboard has to reach it. In a
           plaque too short for that the plaque scrolls instead, and the keys reach it from here. */}
-      <div ref={list} className="plaque-scroll" tabIndex={0} role="group" aria-label={weekday + ', every match'}>
-        <FixtureRows fixtures={book.shown} lens="poster" nowUtcIso={now}
-          next={nextKickoffId(FIXTURES, now)} stale={staleLiveIds(FIXTURES, now)} />
-      </div>
+      {rows}
       <p className="book-imprint">FERGIE TIME BOOKS<span>{catalogueNumber(book.date)}</span></p>
     </section>
+  </div>
+  const catalogue = catalogueNumber(book.date)
+  // The week Back returns to is the book's own: the page behind always shows the week it is in.
+  const week = weekRange(startOfWeek(book.date), today)
+  // One control, the ribbon included. It follows the list, so Tab reaches the exit after the day.
+  const ticket = <button ref={exit} type="button" className="book-ticket" onClick={close}>
+    <span className="ticket-stock">
+      <span className="ticket-back">Back to week</span>
+      <span className="ticket-week">{week}</span>
+    </span>
+    <span className="ticket-close"><i aria-hidden="true" />{layout === 'phone' ? null : 'Close'}</span>
+  </button>
+  return <div ref={root} className="opened-book" data-stock="black" data-slot={slot} data-layout={layout}>
+    <section className="book-leaf" data-stock="paper" data-week-date={book.date} aria-labelledby={title}>
+      <div className="book-front">
+        {photograph && <div className="opened-photograph"><Photograph files={photograph} caption="ART · ILLUSTRATIVE" priority /></div>}
+        <div className="front-title">
+          <h3 id={title} className="book-title">{name}</h3>
+          {layout !== 'phone' && <p className="book-tagline">{tagline}</p>}
+        </div>
+        {layout === 'spread' && <p className="book-imprint">FERGIE TIME BOOKS<span>{catalogue}</span></p>}
+      </div>
+      <div ref={plaque as RefObject<HTMLDivElement | null>} className="book-plaque">
+        <div className="plaque-head">
+          <div className="this-volume">
+            {layout !== 'phone' && <span>— THIS VOLUME</span>}
+            <h2 ref={heading} tabIndex={-1}>{weekday}</h2>
+          </div>
+          <BookDateLine date={book.date} shown={book.shown} closed={book.closed} showMixedUnset />
+          {!!hidden && <p className="week-hidden">{hidden} hidden by filters</p>}
+          <MatchdayLines fixtures={book.shown.slice(0, 1)} />
+        </div>
+        {/* B3 prints a stale snapshot's warning under the heading's rule, over the first row. */}
+        <StalenessBanner />
+        {rows}
+        {layout !== 'phone' && <Counterfoil catalogue={catalogue} total={book.shown.length} box={plaque} list={list} />}
+      </div>
+    </section>
+    {layout === 'phone'
+      ? <div className="book-pass">
+        <p className="pass-stub">FERGIE TIME BOOKS<span>{catalogue} / {weekdayShort(book.date)}</span></p>
+        {ticket}
+      </div>
+      : ticket}
   </div>
 }
