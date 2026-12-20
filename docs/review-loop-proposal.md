@@ -1202,6 +1202,97 @@ lines below are kept as planned and marked where they changed.
     lines, the entry for those four PRs) and one `docs/README.md` row, which gained a summary sentence. Cold read
     [comment 7825178836](https://github.com/BeniCheni/kickoff/pull/482#issuecomment-7825178836) at
     `9de4561`, "Mergeable after fixes", two findings (1 should-fix, 2 note), both made in `2af7f5f`.
+- *Landed, #484: Living Editions slice 1, the open book (Beni, Sun 20 Dec 2026, 9:46:28 AM EST):*
+  #484, "Living Editions slice 1: the open book (draft)", label `tier-2`, built by Claude Code on
+  Opus 5.5 (each of the squash message's 26 commit messages carries `Co-Authored-By: Claude Opus 5.5`,
+  and GitHub adds `Co-authored-by: Claude`), landed as squash `d912a74` (one parent, `562f002`). The
+  squash subject keeps the word "(draft)" because the PR was titled that way, and history is not
+  rewritten. The final PR head is `b560748` (`b5607481f026d27ffad0ed35d6aea3a73bbf47cf`), and the last
+  head an independent reader read is `b9c5ebd`. The PR's own diff is 15 files, +1589 and −108 (`git
+  diff --shortstat 562f002 d912a74 -- . ':!src/data' ':!docs/sync-digest.md'`), and the squash's tree
+  equals the final head's apart from `main`'s newer data and digest files (`git diff b5607481 d912a74 -- . ':!src/data' ':!docs/sync-digest.md'` prints
+  nothing). `verify`, `build`, `deploy` and `smoke` are green on the squash
+  (`gh api repos/BeniCheni/kickoff/commits/d912a74/check-runs`). Not a release: no version and no tag
+  (`git tag --contains d912a74` prints nothing), and the `CHANGELOG.md` entry sits under
+  `[Unreleased]`. The cycle's prompts are filed under
+  [`living-editions-slice-1-*-prompt.md`](living-editions-slice-1-cold-read-prompt.md), eight files
+  indexed in `docs/README.md`.
+  - **What it built.** The open Sunday book, at B3's widths and with no editions: a two-page spread
+    from 1120 px, one page from 820 to 1119 px, a phone leaf from 360 to 599 px, and today's sheet
+    kept under 360 px and from 600 to 819 px; a dated "Back to week" ticket that stays in view; and a
+    Tab order that reaches every control. The PR body's table, "Every width, and what this PR does at
+    each", gives each width and what B3 draws there.
+  - **The cycle.** A cold read, then fix rounds and re-reads. Each report is posted by BeniCheni and
+    each says "Mergeable after fixes"; `gh api repos/BeniCheni/kickoff/issues/484/comments --paginate`
+    lists them. The four reports do not say which model or effort wrote them. The four filed openers
+    (the PM seat wrote the first three, and the builder seat wrote the last, at Beni's word) name
+    `gpt-6.2-sol` at `high`, report-only, and tell each seat to state its own model and effort first;
+    no comment on #484 shows that statement, so what ran is not on the PR.
+    - *Cold read* ([comment 7825569159](https://github.com/BeniCheni/kickoff/pull/484#issuecomment-7825569159),
+      Thu 17 Dec, 7:18:59 PM EST, at `fa4d210`): nine findings, 1 High, 2 to 5 Medium, 6 to 9 Low.
+      Beni ruled "Fix all nine". Round 1 landed as `8df45ae`, ten commits after `fa4d210`.
+    - *Re-read 1* ([comment 7845201376](https://github.com/BeniCheni/kickoff/pull/484#issuecomment-7845201376),
+      Fri 18 Dec, 10:36:53 AM EST, at `8df45ae`): findings 1, 2, 4 and 7 to 9 fixed, 3 and 5 fixed at
+      standard text, 6 partly fixed, four new (10 and 12 Medium, 11 High, 13 Low). Beni ruled "Fix all five" (6 and 10 to 13). Round
+      2 landed as `790c828`, three commits.
+    - *Round 3 had no prompt file.* Finding 11 was still open after round 2, and Beni's "Scroll" and
+      "Push it" drove the builder directly: `6736b6b` and `513d221`. `verify` went red on `513d221`
+      (`gh api repos/BeniCheni/kickoff/commits/513d221fec7682e4222d11d6a4844dfe805127be/check-runs`)
+      because one test timed out at its 20 second limit on the runner, and Beni's "Push the repair"
+      sent `33c3e19`, a one-line change after which `verify` is green
+      ([the repair's prompt](living-editions-slice-1-ci-repair-prompt.md)).
+    - *Re-read 2* ([comment 7860075133](https://github.com/BeniCheni/kickoff/pull/484#issuecomment-7860075133),
+      Fri 18 Dec, 10:28:39 PM EST, at `33c3e19`; the comment calls itself the "third re-read"):
+      findings 1 to 10, 12 and 13 fixed, 11 partly fixed, three new, 14 to 16, all Medium. Beni ruled
+      "Fix all three". Round 4 landed as `b9c5ebd`, four commits.
+    - *Re-read 3* ([comment 7872609711](https://github.com/BeniCheni/kickoff/pull/484#issuecomment-7872609711),
+      Sat 19 Dec, 1:38:33 PM EST, at `b9c5ebd`): findings 1 to 10, 12 to 14 and 16 fixed, 11 and 15
+      partly fixed, five new, 17 to 21, all Medium. Beni ruled "Carry".
+    - *After the last read.* Two commits came after `b9c5ebd`, the head re-read 3 read, and no reader
+      read the final head, `b560748`. `8e988c2` merged `main` into the branch (parents `b9c5ebd` and
+      `11ae268`) to clear a conflict in `CHANGELOG.md` with #488 (`git merge-tree --write-tree
+      b9c5ebd 11ae268` names that one file, and `git merge-base --is-ancestor 7e92ea0 11ae268`
+      succeeds); the merge also brought in what `main` had gained since `b89b819`, which `git diff
+      --name-status b9c5ebd b5607481` lists: #482's and #488's files and the sync's match data. `b560748` then dropped one clause from the PR's `CHANGELOG.md` entry, the claim that
+      a window changing height under the finger keeps its place, because finding 18 shows it does not
+      always. The book's code and tests are the ones re-read 3 read (`git diff b9c5ebd b5607481 --
+      src/components src/lib src/shell.css tests web` prints nothing).
+  - **Beni's rulings.** The words are Beni's. A date or time comes from the filed prompts, the PR body
+    or the comments; where only the PM seat's account holds it, it is marked "relayed". Mon 14 Dec
+    2026: "Jacket" and the Weather picture (relayed). Tue 15 Dec: the six-reader test waived
+    (relayed), and "Yes, move it", about 11:02 AM EST, which moved the highlighted match to slice 3
+    (the [cold read's prompt](living-editions-slice-1-cold-read-prompt.md)). Thu 17 Dec: "Theme",
+    "Yes, fresh" and "Fix all nine" (the PR body), and "Skill order", whose substance (the order the cold reader reads the PR in, after the first Codex
+    seat stopped on an earlier draft) the [cold read's prompt](living-editions-slice-1-cold-read-prompt.md)
+    gives, and whose exact words are relayed. Fri 18 Dec: "Accept the
+    limit" on finding 3, "Fix all five", "Scroll" on finding 11, "Push it" and "Fix all three" (the PR
+    body), "Push the repair" (the repair's prompt), and "Yes, exception" at 9:34 PM EST (the
+    [re-read 2 prompt](living-editions-slice-1-reread-2-prompt.md)). Sat 19 Dec: "Yes, one more
+    read", about 10:18 AM EST (the [re-read 3 prompt](living-editions-slice-1-reread-3-prompt.md)).
+    Sun 20 Dec: "Carry" on findings 17 to 21 (the PR body). The PM seat relayed that Beni passed
+    Check 14 on the Vercel preview of the final head, `b560748`, before the squash, in the words "I
+    pass the iPhone Check 14." (relayed; no time and no step-by-step result is public, and none is
+    written here).
+  - **Past the cap.** Tier 2 allows two fix rounds, each re-read, and after the second whatever is
+    open goes to Beni, who may order another round (`README.md`, "Rounds"). This cycle had four fix
+    rounds, a CI repair and four reads, the cold read and three re-reads. Each step past the cap rests
+    on a ruling above: "Scroll" and "Push it" for round 3, "Push the repair", "Yes, exception" for the
+    read of that round, "Fix all three" for round 4 and "Yes, one more read" for the last read.
+  - **Not checked by any independent seat.** The reads' own "not checked" lists leave out B3 frame
+    fidelity (picture crop, paper and ink, and the geometry against the boards), native Safari and
+    Firefox text zoom, and VoiceOver. The reads ran in Chromium and left real-iPhone coverage
+    outstanding, and the builder compared screenshots with the frames by eye in Chrome's emulation, as
+    its PR body says. Issue 498 says the step that moves Safari's toolbar mid-drag had not been tried
+    when it was filed. The PM seat relayed that Beni passed Check 14 on the preview of the final head;
+    no public comment carries a time or a result for it.
+  - **A gap in the squash message.** The squash has the Claude trailers and no `Co-authored-by` line
+    for Codex, although `.claude/skills/kickoff-pr-review/SKILL.md` line 385 says a cross-vendor squash includes
+    both. This is recorded as a gap and as nothing more.
+  - **Open at the merge.** [#498](https://github.com/BeniCheni/kickoff/issues/498), "Open book: a
+    height change during a drag or a wheel can lose the reader's place", was filed at 8:13:18 AM EST on
+    Sun 20 Dec 2026, before the 9:46:28 AM squash, and was open when it landed. It is open now,
+    labelled `bug`, and holds findings 17 to 21 (`gh issue view 498 --repo BeniCheni/kickoff --json
+    state,labels,createdAt,title`). This records PR files no issue.
 
 **Sprint 6 onward — headless dispatch, one vendor per sprint.**
 - Claude Code first: it has the best observability (S2), and S1 proves it can start the skill.
