@@ -1207,10 +1207,10 @@ lines below are kept as planned and marked where they changed.
   Opus 5.5 (each of the squash message's 26 commit messages carries `Co-Authored-By: Claude Opus 5.5`,
   and GitHub adds `Co-authored-by: Claude`), landed as squash `d912a74` (one parent, `562f002`). The
   squash subject keeps the word "(draft)" because the PR was titled that way, and history is not
-  rewritten. The reviewed head is `b560748` (`b5607481f026d27ffad0ed35d6aea3a73bbf47cf`). The PR's own
-  diff is 15 files, +1589 and −108 (`git diff --shortstat 562f002 d912a74 -- . ':!src/data'
-  ':!docs/sync-digest.md'`), and the squash's tree equals the head's apart from `main`'s newer data
-  and digest files (`git diff b5607481 d912a74 -- . ':!src/data' ':!docs/sync-digest.md'` prints
+  rewritten. The final PR head is `b560748` (`b5607481f026d27ffad0ed35d6aea3a73bbf47cf`), and the last
+  head an independent reader read is `b9c5ebd`. The PR's own diff is 15 files, +1589 and −108 (`git
+  diff --shortstat 562f002 d912a74 -- . ':!src/data' ':!docs/sync-digest.md'`), and the squash's tree
+  equals the final head's apart from `main`'s newer data and digest files (`git diff b5607481 d912a74 -- . ':!src/data' ':!docs/sync-digest.md'` prints
   nothing). `verify`, `build`, `deploy` and `smoke` are green on the squash
   (`gh api repos/BeniCheni/kickoff/commits/d912a74/check-runs`). Not a release: no version and no tag
   (`git tag --contains d912a74` prints nothing), and the `CHANGELOG.md` entry sits under
@@ -1247,10 +1247,12 @@ lines below are kept as planned and marked where they changed.
     - *Re-read 3* ([comment 7872609711](https://github.com/BeniCheni/kickoff/pull/484#issuecomment-7872609711),
       Sat 19 Dec, 1:38:33 PM EST, at `b9c5ebd`): 14 and 16 fixed, 15 partly fixed, 11 still partly
       fixed, five new, 17 to 21, all Medium. Beni ruled "Carry".
-    - *After the last read.* `8e988c2` merged `main` into the branch (parents `b9c5ebd` and
+    - *After the last read.* Two commits came after `b9c5ebd`, the head re-read 3 read, and no reader
+      read the final head, `b560748`. `8e988c2` merged `main` into the branch (parents `b9c5ebd` and
       `11ae268`) to clear a conflict in `CHANGELOG.md` with #488 (`git merge-tree --write-tree
       b9c5ebd 11ae268` names that one file, and `git merge-base --is-ancestor 7e92ea0 11ae268`
-      succeeds). `b560748` then dropped one clause from the PR's `CHANGELOG.md` entry, the claim that
+      succeeds); the merge also brought in what `main` had gained since, which `git diff --name-status
+      b9c5ebd b5607481` lists: #488's files and the match data. `b560748` then dropped one clause from the PR's `CHANGELOG.md` entry, the claim that
       a window changing height under the finger keeps its place, because finding 18 shows it does not
       always. The book's code and tests are the ones re-read 3 read (`git diff b9c5ebd b5607481 --
       src/components src/lib src/shell.css tests web` prints nothing).
