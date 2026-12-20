@@ -91,7 +91,9 @@ Rules the cycle runs on:
   and archive them under `docs/`. The PM seat archives the Executive Summary Brief with
   the cycle's record.
 - **Every pass posts a seat record.** Each of the six passes ends the PR comment it posts with
-  one seat record, and reads it back with the pinned elenchus (§10).
+  one seat record, and reads it back with the pinned elenchus (§10). Before Pass 0 the PM seat
+  may add a planner record. It is not a seventh pass: the 360 neither needs it nor waits for
+  it (§10, "The planner record").
 
 ### Score the merge gate
 
@@ -426,8 +428,9 @@ parentheses. Rows are renumbered, so cite the file with the row. See §9 for pro
    tools/elenchus/node_modules/.bin/elenchus handoff 'BeniCheni/kickoff#<N>' --subject '<subject>'
    ```
 
-   `handoff` needs a valid record for every pass, a clean `check`, the head at the last
-   recorded `output_sha` and a version that moved, so it cannot run before Pass 3. Its block
+   `handoff` needs a valid record for each of the six passes, a `check` with no `FAIL` but a
+   planner record's (§10), the head at the last `output_sha` those six recorded and a version
+   that moved, so it cannot run before Pass 3. Its block
    merges with the head pinned, creates the annotated tag `vX.Y.Z` with the message
    `vX.Y.Z — <subject>` on the merge commit, pulls `main` and runs every command of `ci.yml`'s
    `verify` job. Give `--subject`: without it the subject is the changelog section's first
@@ -439,8 +442,9 @@ parentheses. Rows are renumbered, so cite the file with the row. See §9 for pro
    ```bash
    git show <head>:CHANGELOG.md | grep -n '^## \[X\.Y\.Z\] — '
    ```
-   The squash body it writes is one line per pass, with the seat's runtime, model and effort,
-   and both trailers. It makes no tree check and knows nothing of the `/` menu. So for a
+   The squash body it writes is one line for each of the six passes, with the seat's runtime,
+   model and effort, and both trailers. A planner record adds no line and no trailer. `handoff`
+   makes no tree check and knows nothing of the `/` menu. So for a
    release the Pass 2.5 brief still ends with one block, which holds the `handoff` command
    with the subject filled in, the tree check from step 4 and any `/` menu checks, and leaves
    the merge, the tag and the green commands to the block `handoff` prints. A Tier 3 PR that
@@ -477,9 +481,9 @@ The PM seat carries changes to the cycle into the owning instructions.
 
 ## 10. Seat records — Tier 3 only
 
-On a Tier 3 PR every pass ends the one PR comment it posts with one **seat record**: the
-comment's last fenced `json` block, with nothing after it and no other `json` fence in the
-comment. [elenchus](https://github.com/BeniCheni/elenchus/blob/7291b4d9ea4a8cedebd26704b9658e5b335a7ba6/README.md)
+On a Tier 3 PR every pass of the 360 ends the one PR comment it posts with one **seat
+record**: the comment's last fenced `json` block, with nothing after it and no other `json`
+fence in the comment. [elenchus](https://github.com/BeniCheni/elenchus/blob/d492bccc7c986a357252ed7908bb981432585d9b/README.md)
 reads the records back from the PR. Its README says what each field means and what each rule of
 `check` holds a record to; this section says only what Kickoff's seats do.
 [`tools/elenchus/`](../../../tools/elenchus/README.md) pins the tool,
@@ -488,6 +492,15 @@ efforts it accepts, and [`pr-comment.md`](pr-comment.md) shows a record.
 
 **Who posts which.**
 
+- **The planner record, when there is one.** The PM seat that wrote the build brief may post
+  one on the fresh draft, before Pass 0, from the session that planned: a short comment that
+  carries only its record, never the brief. The record keeps the plan out of its free text
+  too. `pass` is `"plan"`, `input_sha` and `output_sha` are both the PR's head when it posts,
+  `commits` and `findings` are empty, it has no `not_verified`, and the verdict is one line,
+  such as `"build brief delivered"`. The seat validates it, posts it and reads it back as any
+  record (below), with `plan` as the assigned pass. Before it posts, the seat itself checks
+  that `findings` is empty: that is Kickoff's rule alone, and the validation command accepts
+  a planner record that lists findings. No one owes it ("The planner record", below).
 - **Pass 0 and Pass 1.5.** The seat that writes the brief posts a short comment that carries
   only its record, never the brief, the lines it quotes or the sealed appendix. The record
   keeps them out of its free text too: it has `"findings": []`, no `not_verified` and the
@@ -504,7 +517,9 @@ efforts it accepts, and [`pr-comment.md`](pr-comment.md) shows a record.
   builds. Beni's ruling names no effort. `.elenchus.json` accepts `high` and `xhigh` there,
   which is what `check` allows and not a request. The opener that starts the PM seat's session
   names the effort it asks for: the record's `requested` is that word, and `observed` is what
-  the session itself reports.
+  the session itself reports. That ruling does not cover a planner record, which the PM seat
+  does not owe. A planner record names the runtime, model and effort of the session that
+  really planned, Fable 5.2 included (Beni, 18 Dec 2026: "Yes, the actual model").
 - The build and the pre-read are not passes and post no record.
 
 **What Kickoff puts in it.**
@@ -514,7 +529,9 @@ efforts it accepts, and [`pr-comment.md`](pr-comment.md) shows a record.
   the same SHA twice and `"commits": []`. `check` requires each `input_sha` to be the previous
   pass's `output_sha`. So before a pass starts, run `status` (below). If the head is not the
   previous pass's `output_sha`, commits were pushed between the passes: stop and ask Beni, and
-  never copy the previous `output_sha` over a head the pass did not read. The head can also
+  never copy the previous `output_sha` over a head the pass did not read. A planner record is
+  no previous pass: no pass starts from its `output_sha`, so a head that moved after it, by
+  the pre-read's fixes for one, is no reason to stop. The head can also
   move while a pass runs, and `check` passes a record that was true when the pass started. So
   fetch the head again immediately before posting (below). If it is not the record's
   `output_sha`, do not post: stop and ask Beni, and keep the real SHAs.
@@ -530,12 +547,14 @@ efforts it accepts, and [`pr-comment.md`](pr-comment.md) shows a record.
 - Finding ids are numbers, as strings, in the numbering `pr-comment.md` already uses. Pass 1's
   come first. A later pass that adds a finding gives it the next number no record on the PR has
   used, so one number never names two findings. Every Pass 2, Pass 2.5 and Pass 3 record
-  repeats every id in every record posted before it, the records of earlier rounds included:
-  Pass 1's ids, and each id a Pass 2 or a Pass 2.5 has added since. Only a record that a
-  correction replaced is left out. `check` holds each of those records to that (below), but
+  repeats every id in every record of the six passes posted before it, the records of earlier
+  rounds included: Pass 1's ids, and each id a Pass 2 or a Pass 2.5 has added since. Only a
+  record that a correction replaced is left out. A planner record is not one of them: its
+  `findings` are empty, and `check` carries no id from it. `check` holds each of those
+  records to that (below), but
   it reads a record only after it is posted, and not every `FAIL` can be corrected. So before
-  it posts, the seat reads the earlier records in the PR's comments, lists their ids and
-  compares the list with its own record.
+  it posts, the seat reads the earlier records of the six passes in the PR's comments, lists
+  their ids and compares the list with its own record.
   `severity` is `blocking` for high, `should-fix` for medium and `note` for low, as the
   [glossary](../../../docs/GLOSSARY.md) maps them. Pass 2's `disposition` is `accept`,
   `contest`, or `accept-observation-contest-severity` for "accept but contest the
@@ -549,10 +568,74 @@ efforts it accepts, and [`pr-comment.md`](pr-comment.md) shows a record.
   `"required"`, so `check` fails a Pass 1 or Pass 2.5 record that gives none.
 - A re-read is a later record of the same pass with `"reread": true` and a later `output_sha`.
   Pass 2.5's re-read of a fix round is one, and so is the builder's record of a second round.
-  A standing Pass 2.5 record is stale once an earlier pass posts a record after it: `status`
-  then names Pass 2.5, not Pass 3. So after every fix round Pass 2.5 re-reads before anything
+  A standing Pass 2.5 record is stale once an earlier pass of the 360 posts a record after
+  it: `status` then names Pass 2.5, not Pass 3. A planner record posted after it leaves it
+  standing. So after every fix round Pass 2.5 re-reads before anything
   goes to Beni, and the builder confirms it by comparing its `output_sha` with the latest
   Pass 2.5's.
+
+**The planner record.** `.elenchus.json` lists one more pass, first: `plan`, with
+`"optional": true` (Beni, 11 Dec 2026: "Optional pass"). Its record says which runtime, model
+and effort planned a Tier 3 PR. The 360 stays six passes.
+
+- **No pass waits for it, and a PR without one is complete.** `status` never names `plan` as
+  the next step. It lists `plan` only once a record is posted for it, marked `(optional)`.
+- **`check` reports a fault in it, and the fault stops neither `authorize` nor `handoff`.**
+  `check` holds it as it holds any record, to the schema, the route, no commits and the
+  poster, and exits 1 on a `FAIL` in it. `.elenchus.json` lists no `claude-sonnet-5-5`, so a
+  planner record from a session on that model fails `route`: the README gives a Tier 3 plan
+  to Opus 5.5 or Fable 5.2. Neither of Beni's two commands refuses for a `check` line about
+  `plan`, a `FAIL` or an `UNVERIFIED` one: a planner record that leaves its model unreported
+  draws `UNVERIFIED route`, and `authorize` does not hold it to `gate.blocking_unverified`.
+  `authorize` still prints the planner record among its `record:` lines, and the `NOTICE`
+  for a correction of one.
+- **A record that misnames `plan` is not excused.** A record that passes the schema and
+  gives an id the configuration lacks, a mistyped `plan` included, draws a `FAIL pass` line
+  under that id. No later comment clears that line, a good planner record and Pass 0's
+  record included, and `authorize` counts it, so it goes to Beni. A planner comment whose
+  record `check` cannot place is no attempt at `plan`: one with no readable `pass`, or one
+  that misnames the pass and fails the schema as well. One login posts every Kickoff
+  record, so `check` counts it as a failed attempt of the next of the six passes without a
+  record, Pass 0 on a fresh draft. It spends one of that seat's tries, three such comments
+  send that pass to Beni, and it clears only when that pass records; after Pass 3 it is a
+  `FAIL schema` line that names no pass, which `authorize` counts too. The validation
+  command refuses each of these before it is posted.
+- **A fault in it is corrected as any record is, while none of the six has recorded since.**
+  A correction is a new planner record at the same two SHAs, without `reread` (below). It
+  replaces a first planner record until any of the six passes has a record: on a fresh
+  draft, until Pass 0 records. It replaces a marked re-read until one of the six records
+  after that re-read, whatever they recorded before it. It replaces only a record that
+  stands: where `check` rejected the only attempt there was, a valid record posted next is
+  a first planner record, not a repeat, and with `reread` it is rejected for want of an
+  earlier record. Once the head has moved past the record, the PM seat posts no correction:
+  `check` would take one at the old SHAs, but Kickoff's validation command refuses a record
+  that does not end at the head, and an unmarked one at the new head is a repeat that
+  `check` rejects. Where a correction cannot replace it, only a re-read does: a planner
+  record with `"reread": true` and a later `output_sha`, both SHAs the head when it posts
+  (Beni, 11 Dec 2026: "Exception", a marked re-read of the plan keeps the rules of any
+  re-read). Where there is no later `output_sha`, because the head has not moved since the
+  record, the record stands as posted, and another attempt adds a `FAIL` of its own. A
+  correction or a re-read still names the session that really planned,
+  so a true record of a Sonnet plan keeps its `route` `FAIL` until a listed model plans the
+  PR again. A seat whose `check` prints a `FAIL` that names `plan` says so in its chat
+  report and goes on: the line is not that seat's to fix, and no pass stops for it.
+- **It joins no chain.** No pass starts from its `output_sha`, and no later record carries
+  anything from it.
+- **Posted late, it is held strictly.** A first planner record, posted after any of the six
+  passes has a record, must give, as its `input_sha`, the last `output_sha` of the six in
+  force when it is posted (Beni, 11 Dec 2026: "Strict"). That is the `output_sha` of the
+  latest record of the six posted before it, corrections not counted: a correction keeps
+  the place and the SHAs of the record it corrects, so one that corrects an earlier record
+  after a re-read does not bring the earlier `output_sha` back. A record of the six posted
+  after the planner record changes nothing for it. A marked re-read is not held to that,
+  and neither is the correction of one, which keeps the re-read's place. A first planner
+  record lists no commits
+  and ends at the head, so it can be posted only while the head is still that `output_sha`.
+  Once the head has moved past it, the PM seat posts no first planner record: one at the
+  head fails `sha-chain`, one from that `output_sha` to the head fails `commits`, and the
+  validation command refuses one that ends anywhere else. Posted before Pass 0, as above, it
+  has none to follow.
+- **It has no prepared seat.** Beni runs no `prep` for it ("The gate on `main`", below).
 
 **What `check` does not hold a record to.** `check` compares what a record observed with what
 it requested and with `.elenchus.json`, which accepts either vendor and any listed model and
@@ -562,20 +645,22 @@ the README's seats table. Pass 2.5 does that for the records posted when it runs
 included: it compares each record's runtime, model and effort with the README's column for
 the build, and says what it found in its comment.
 
-`check` follows every finding id. `.elenchus.json` sets `finding_flow.carry_every_id`, so every
-Pass 2, Pass 2.5 and Pass 3 record, the records of earlier rounds included, must repeat every
-id in every record posted before it, whichever pass first gave it. A record that a correction
-replaced is left out. What `check` cannot do is tell two findings under one number apart: that
+`check` follows every finding id in the records of the six passes. `.elenchus.json` sets
+`finding_flow.carry_every_id`, so every Pass 2, Pass 2.5 and Pass 3 record, the records of
+earlier rounds included, must repeat every id in every such record posted before it, whichever
+of the six first gave it. A record that a correction replaced is left out. `check` follows no
+id that only a planner record gives, and a correction of that record must still keep it. What
+`check` cannot do is tell two findings under one number apart: that
 prints `ok`. So Pass 2.5 reads the earlier records' findings beside their ids, and its comment
 names any number that two findings share.
 
 Pass 3's record comes after that, and no pass follows it. `check` holds it to no commits and
-to every id in the records before it. It holds it to neither Beni's ruling on the PM seat nor
-the status he ruled for each id: `.elenchus.json` gives no pass a route or a poster of its
-own. So the PM seat checks its own record before posting it: Claude Code on Opus 5.5,
-`"commits": []`, and every id in every earlier record, each round's Pass 2 and Pass 2.5
-records included, each with the status Beni ruled. It gives Beni that comparison with the
-readback.
+to every id in the records of the six passes before it. It holds it to neither Beni's ruling
+on the PM seat nor the status he ruled for each id: `.elenchus.json` gives no pass a route or
+a poster of its own. So the PM seat checks its own record before posting it: Claude Code on
+Opus 5.5, `"commits": []`, and every id in every earlier record of the six passes, each
+round's Pass 2 and Pass 2.5 records included, each with the status Beni ruled. It gives Beni
+that comparison with the readback.
 
 **Validate, post, read back.** Run these from the repository root, with Node 24 or later.
 Install the pin. Immediately before posting, fetch the PR's head
@@ -645,16 +730,18 @@ tip while it is open, and `git show <its last reviewed head>:.elenchus.json` aft
 Where the PR changes the file, run `check` both ways and report both.
 
 `check` exits 1 when it prints a `FAIL`. A new comment replaces your record only when it gives
-the same `input_sha` and `output_sha`, carries no `reread`, and no later pass has a standing
-record, one from an earlier round included. So fix a `FAIL` before the next pass starts, with a
+the same `input_sha` and `output_sha`, carries no `reread`, and no later pass has recorded
+since. For a first record, that is while no later pass has a record. For a re-read, it is
+while none has posted one after that re-read: what the later passes recorded in earlier
+rounds does not count. So fix a `FAIL` before the next pass starts, with a
 new, short comment that names the comment it corrects and carries the whole corrected record
 without `reread`, even where the record it corrects is a re-read: with the flag, `check` rejects
 the correction for want of a later `output_sha` and keeps the first `FAIL`. Two cases cannot be
-corrected that way: a `FAIL` that needs another SHA, and a record with a later pass standing,
-which is every second-round Pass 2 record, since the first round's Pass 2.5 stands. For either,
-stop and ask Beni. Never edit a posted comment. `check` counts from the comments the records it
-rejected as invalid, and a pass with three of them and no valid record goes to Beni. Name any
-`UNVERIFIED` line in the chat report.
+corrected that way: a `FAIL` that needs another SHA, and a record that a later pass has
+recorded after, as a second-round Pass 2 record is once Pass 2.5 has re-read that round. For
+either, stop and ask Beni. Never edit a posted comment. `check` counts from the comments the
+records it rejected as invalid, and a pass with three of them and no valid record goes to
+Beni. Name any `UNVERIFIED` line in the chat report.
 
 **The gate on `main`.** `main` holds a PR's head to two checks: `verify`, and the status
 `kickoff/360` from the GitHub App whose id is `gate.app_id` in `.elenchus.json`. A ruleset
@@ -665,7 +752,8 @@ alone. A seat that reports what `main` requires reads it
 (`gh api repos/BeniCheni/kickoff/rules/branches/main`) and does not assume it.
 
 - **Tier 3: Beni runs `authorize`, never a seat.** Pass 3 ends with it. Once the PM seat has
-  posted Beni's record and `status` and `check` are clean, Beni runs the dry run, reads its
+  posted Beni's record and `status` and `check` are clean, a planner record's `FAIL` or
+  `UNVERIFIED` line aside, Beni runs the dry run, reads its
   `record:` lines, one for each standing record with the login that posted it, and then runs
   it for real:
 
@@ -677,7 +765,8 @@ alone. A seat that reports what `main` requires reads it
   The dry run prints the decision and reads no key. The real run reads the App's key from
   Beni's Keychain, which asks him each time, and posts on the head it evaluated.
   `authorize` reads `.elenchus.json` from `main`'s tip, never from the PR. It refuses while
-  any pass lacks a valid record or `check` fails, while a record leaves its model unreported
+  any of the six passes lacks a valid record or `check` fails on anything but a planner
+  record, while a record of the six leaves its model unreported
   (`gate.blocking_unverified`), while `verify` is not green from GitHub Actions' own App at
   that head, and when the head moved after the last record in a way `gate.allowed_changes`
   does not admit. That list admits, without a re-read: a commit that changes only
@@ -694,7 +783,8 @@ alone. A seat that reports what `main` requires reads it
   ```
 
   with the route the README's seats table gives for that pass, and starts the seat with the
-  line it prints. `prep` refuses when an earlier pass has no record, when the head is not the
+  line it prints. `prep` refuses when an earlier pass of the 360 has no record, when the head
+  is not the
   one the pass should read, for a fork, and for Pass 3. It prepares the seat's clone at that
   commit with the four installs `.elenchus.json` lists, a stamp of the route and a coverage
   manifest.
@@ -708,6 +798,10 @@ alone. A seat that reports what `main` requires reads it
   session it already runs in, through Beni's own `gh` login and not the seat token. That
   login may write a commit status, and the ruleset counts none but the App's, so the record
   is all the PM seat can post there that counts.
+- **The planner record has no prepared seat either.** The plan is written before the PR
+  exists, in the PM seat's own session, so there is no seat to prepare and Beni runs no
+  `prep` for `plan`. The PM seat posts the record as it posts Pass 3's: from the session it
+  already runs in, through Beni's own `gh` login.
 - **Tier 1 and Tier 2: the `tier` workflow posts it.** For a same-repo PR into `main` that it
   computes as Tier 1 or Tier 2, the workflow's `gate` job posts `kickoff/360` on the head it
   classified. The tier comes from the comparison of `main` with that head commit, not from
@@ -729,5 +823,6 @@ a `tier` run in flight can post under the old list in the moment between its las
 `main` and its write.
 
 **Tier 1 and Tier 2 reads post no record.** `.elenchus.json` describes the six passes of the
-360, so `check` would fail a lone cold-read record for the passes it skipped. The `tier`
+360 and the planner record before them, so `check` would fail a lone cold-read record for the
+passes it skipped. The `tier`
 workflow posts their gate from the computed tier alone, and they still post no record.

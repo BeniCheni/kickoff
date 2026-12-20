@@ -8,8 +8,22 @@ releases.
 
 ## [Unreleased]
 
+### Added
+
+- **Tier 3 gains an optional planner record.** `.elenchus.json` lists one more pass, first:
+  `plan`, marked optional. The PM seat that wrote a Tier 3 build brief may post one record
+  on the fresh draft, before Pass 0, saying which runtime, model and effort planned the PR.
+  No pass waits for it and a PR without one is complete: `check` reports a fault in one,
+  and neither `authorize` nor `handoff` stops for it. The 360 stays six passes
+  ([review skill](.claude/skills/kickoff-pr-review/SKILL.md), §10).
+
 ### Changed
 
+- **The elenchus pin moves to `d492bcc`.** Four elenchus pull requests have landed since
+  `7291b4d`: the Planner's model in its docs (14), optional passes (15), the GPT-6.3 Astra pin
+  in its own rules and example (17), and `authorize` refusing a tree path that no root entry
+  can have, with an order rule for an optional pass's record (18). `status` and `check` print
+  the same for Kickoff's six Tier 3 pull requests with seat records at both pins.
 - **The open book, as Living Editions draws it (slice 1, no editions).** At the widths the
   B3 boards draw, an open book is now a book. From 1120 px it is a two-page spread: the
   book's photograph on the left leaf with its title, tagline, the "ART · ILLUSTRATIVE"
