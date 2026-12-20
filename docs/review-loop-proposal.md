@@ -1179,9 +1179,11 @@ lines below are kept as planned and marked where they changed.
   - **Issue 485 and elenchus issue 20, the two items #481's record hands on** (`v0.7.0-pass-3-and-c11-record.md`,
     "Handed on"). Kickoff issue 485 is open, as above. elenchus issue 20, titled `status says "next:
     authorize" after the gate status is already posted`, is open; it was filed Thu 17 Dec 2026.
-- *Records PRs landed since #460:* three Tier 1 docs-only pull requests, each with one Codex cold
-  read, both trailers in each squash message, and no `CHANGELOG.md` line, version or tag
-  (`git show --stat` on each squash).
+- *Records PRs landed since #460:* five Tier 1 docs-only pull requests, each with one Codex cold
+  read, and no `CHANGELOG.md` line, version or tag (`git show --stat` on each squash). Four squash
+  messages carry both a Codex trailer and a Claude trailer; #500's carries the Claude one only
+  (`git log -1 --format=%B <squash> | git interpret-trailers --parse`, run on each of the five).
+  `.claude/skills/kickoff-pr-review/SKILL.md` line 385 asks a cross-vendor squash for both.
   - **#476,** "docs: #460's review cycle and canary, Sprint 5's Kickoff half", landed as squash
     `9845df5` at 5:01:27 PM EST on Mon 14 Dec 2026 (one parent, `f4089e0`). Six files: this proposal
     (69 lines), a `docs/README.md` row, three prompt files
@@ -1202,6 +1204,35 @@ lines below are kept as planned and marked where they changed.
     lines, the entry for those four PRs) and one `docs/README.md` row, which gained a summary sentence. Cold read
     [comment 7825178836](https://github.com/BeniCheni/kickoff/pull/482#issuecomment-7825178836) at
     `9de4561`, "Mergeable after fixes", two findings (1 should-fix, 2 note), both made in `2af7f5f`.
+  - **#495,** "docs: #488's review cycle, the records PRs landed since #460, and three stale
+    passages", label `tier-1`, landed as squash `44f6493` at 10:05:58 AM EST on Sun 20 Dec 2026 (one
+    parent, `d912a74`; the squash's tree equals `git merge-tree --write-tree d912a74 <PR head>`).
+    Eleven files: this proposal (105 lines added, 4 removed), a `docs/README.md` row, one passage in
+    `docs/GLOSSARY.md` and the eight prompts of #488's cycle
+    (`elenchus-pin-planner-pass-*-prompt.md`). Cold read of `363aa2d`, named in the PR body
+    ("Fix round 1 (after the Codex cold read of 363aa2d)"). Its report is not on the PR: `gh api
+    repos/BeniCheni/kickoff/issues/495/comments --paginate` lists the Vercel bot only and the PR has
+    no review, so the read's comment, verdict and finding counts are not on GitHub and are not given
+    here. Three commits answer it, `f16ec72` (the glossary's gate sentence), `6949dcb` (where each of
+    Beni's card answers is quoted) and `4ff03fe` (the index row says C11 ran on #474). The PR body
+    lists the glossary's elenchus link at `fcf7e74`, not at the pinned `d492bcc`, among what it found
+    and left; the PM seat relays that Beni carried it ("Carry").
+  - **#500,** "docs: #484's review cycle, Living Editions slice 1, with its prompts filed", label
+    `tier-1`, landed as squash `dccece3` at 12:09:32 PM EST on Sun 20 Dec (one parent, `b4418d2`; the
+    squash's tree, `f5e27e3`, equals `git merge-tree --write-tree b4418d2 7bd1f26`). Ten files: this
+    proposal (91 lines, the entry for #484), one `docs/README.md` row and the eight prompts of #484's
+    cycle (`living-editions-slice-1-*-prompt.md`); 389 insertions, no deletions. The PR's head is
+    `7bd1f26` (ten commits: the build, `c5c604c`, and nine fixes). Cold read of `c5c604c`, the head
+    before the fix round (`git rev-parse 48bd490^`), "Mergeable after fixes", five should-fix
+    findings and three notes, as the PR body's "Fix round 1" says; the body's table gives each
+    finding, its fix commit (`48bd490` to `7bd1f26`) and the command that shows it, and none is left
+    unfixed. The report itself is not on the PR: `gh api repos/BeniCheni/kickoff/issues/500/comments
+    --paginate` lists the Vercel bot only and the PR has no review, so the findings are not read
+    here beyond that table. The squash message lists the ten commit messages, each ending
+    `Co-Authored-By: Claude Sonnet 5.5`, then GitHub's `Co-authored-by: Claude`; no Codex trailer is
+    among them, which is a gap against `SKILL.md` line 385 and nothing more. The PM seat relays that
+    on Sun 20 Dec Beni ruled "Yes, keep" for rulings sourced only to the PM account staying in the
+    public record, marked "relayed", as the #484 entry below does.
 - *Landed, #484: Living Editions slice 1, the open book (Beni, Sun 20 Dec 2026, 9:46:28 AM EST):*
   #484, "Living Editions slice 1: the open book (draft)", label `tier-2`, built by Claude Code on
   Opus 5.5 (each of the squash message's 26 commit messages carries `Co-Authored-By: Claude Opus 5.5`,
