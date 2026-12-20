@@ -1021,8 +1021,12 @@ lines below are kept as planned and marked where they changed.
   read active on Sun 13 Dec; it was off for four seconds on Sat 12 Dec, for #466. Of the canary's
   rows, C1 to C7, C9 and C10 pass, C10 with one hand-run sync counted by Beni's ruling. C8 passed its
   gate check (`gate` skipped, no `kickoff/360`) but not its written criterion that both status lists
-  be empty: Vercel and `vercel-smoke` statuses were on its head. C11 (T6) is open: it waits for the
-  next Tier 3 PR. The cycle's prompts, rulings and canary record are in
+  be empty: Vercel and `vercel-smoke` statuses were on its head. C11 (T6) was open at this landing; it
+  ran on #474 on Wed 16 Dec 2026, from 9:14 to 9:32 PM EST: a push after `authorize` left
+  `kickoff/360` success (status 61834148755) on the old head `953de6d` and none on the new head
+  `42c02c4`, which read `BLOCKED` even after `verify` passed, until a second `authorize` posted
+  success on it (status 61834556303, 9:32:14 PM) and the PR read `CLEAN` at 9:32:46 PM; the reads are
+  in [`v0.7.0-pass-3-and-c11-record.md`](v0.7.0-pass-3-and-c11-record.md). The cycle's prompts, rulings and canary record are in
   [`review-loop-sprint-5-kickoff-build-prompt.md`](review-loop-sprint-5-kickoff-build-prompt.md),
   [`review-loop-sprint-5-kickoff-review-prompt.md`](review-loop-sprint-5-kickoff-review-prompt.md) and
   [`review-loop-sprint-5-kickoff-rebuttal-prompt.md`](review-loop-sprint-5-kickoff-rebuttal-prompt.md);
@@ -1035,7 +1039,10 @@ lines below are kept as planned and marked where they changed.
   - **Finding 24 (Medium; open in part, accepted as a cost; not filed).** If the App cannot post,
     disabling the ruleset does not restore unattended sync landing. The PR body's Part F says so; the line the finding asks for
     in `.claude/rules/sync.md` was not added ([comment 7643624172](https://github.com/BeniCheni/kickoff/pull/460#issuecomment-7643624172)).
-  - **C11 (open; not filed).** T6, on the first real Tier 3 PR whose review can carry it.
+  - **C11 (run on #474, Wed 16 Dec 2026; not filed).** T6, on the first real Tier 3 PR whose review
+    could carry it; its reads and figures are in
+    [`v0.7.0-pass-3-and-c11-record.md`](v0.7.0-pass-3-and-c11-record.md) ("C11: a push after
+    `authorize`").
   - **The App id bound to the status actor (not filed).** An elenchus follow-up the plan already
     lists above; Pass 2.5 ranks it first among what it carries forward
     ([comment 7642203746](https://github.com/BeniCheni/kickoff/pull/460#issuecomment-7642203746)).
@@ -1048,7 +1055,8 @@ lines below are kept as planned and marked where they changed.
   requests landed in `elenchus` after PR 12. elenchus holds no records file, and Beni ruled on Wed 16
   Dec, on a card, that they are recorded here: "Kickoff docs (Recommended)". Push CI's `test` passed
   on attempt 1 for each squash. `package.json` still says `0.0.0`, and elenchus has no tag or release.
-  Kickoff's `tools/elenchus` pin stays at `7291b4d`; moving it is Beni's word.
+  Kickoff's `tools/elenchus` pin stayed at `7291b4d` through these four landings, and moving it was
+  Beni's word: #488 moved it to `d492bcc` (PR 18's squash) on Sat 19 Dec 2026, recorded below.
   - **PR 14,** "Docs: record the Planner model default", landed as squash `2a41b01` at 3:13:38 PM EST
     on Fri 11 Dec (one parent, `7291b4d`; tree `db8f928`). Three commits, one file (`AGENTS.md`). Its
     squash message carries a Codex co-author trailer and no Claude one.
@@ -1101,6 +1109,99 @@ lines below are kept as planned and marked where they changed.
     whole: the manifest and the gate review take a response with no `truncated` field as a complete
     tree. PR 18's Pass 1 raised it as finding 4; Beni ruled "File (Recommended)" on Wed 16 Dec
     ([comment 7783761845](https://github.com/BeniCheni/elenchus/pull/18#issuecomment-7783761845)).
+- *Landed, #488: the elenchus pin moves, and Tier 3 gains an optional planner record (Beni, Sat 19 Dec
+  2026, 11:52:44 AM EST):* #488, "The elenchus pin moves to d492bcc, and Tier 3 gains an optional
+  planner record", label `tier-3`, built by Claude Code on `claude-fable-5-2` at `high`, landed as
+  squash `7e92ea0` (one parent, `0c9feab`; its tree, `fd2eb8e`, is what `git merge-tree --write-tree
+  0c9feab bbea02f` prints, so it equals the reviewed head `bbea02f` merged onto that parent). Eight
+  commits, six files, +173 and −49 (`git diff --shortstat ee8aaaf...bbea02f`): the review skill,
+  `.elenchus.json`, `CHANGELOG.md`, `tools/elenchus/README.md` and the folder's `package.json` and
+  lockfile. Both Co-authored-by trailers are in the squash message. `kickoff/360` is success from
+  `elenchus-gate[bot]` at 11:52:40 AM EST (status 62072091449), and `verify`, `build`, `deploy` and
+  `smoke` are green on the squash. Not a release: no version and no tag. The pin moves from `7291b4d`
+  to `d492bcc`, which `tools/elenchus/README.md` says is four commits on (`gh api
+  repos/BeniCheni/elenchus/commits/d492bcc~4 --jq .sha` prints `7291b4d9ea4a…`). Tier 3 gains one
+  optional pass, `plan`, first in `.elenchus.json`: the PM seat that wrote a build brief may post one
+  record on the fresh draft naming the runtime, model and effort that planned the PR; no pass waits
+  for it, a PR without one is complete and the 360 stays six passes (`CHANGELOG.md`, `[Unreleased]`;
+  the review skill, §10). The cycle's prompts are filed under
+  [`elenchus-pin-planner-pass-*-prompt.md`](elenchus-pin-planner-pass-build-prompt.md), eight files
+  indexed in `docs/README.md`.
+  - **The cycle.** A pre-read first: a fresh Claude Code session on Opus 5.5 at `xhigh`, before Pass 0.
+    It is part of the build and posts nothing; the filed note to the builder says it found nothing
+    high, 4 medium and 8 low, and that the Planner reproduced or confirmed all twelve
+    ([`elenchus-pin-planner-pass-preread-fix-prompt.md`](elenchus-pin-planner-pass-preread-fix-prompt.md)).
+    Then all six passes and one fix round of the two allowed. Each record is posted by BeniCheni, and
+    `gh api repos/BeniCheni/kickoff/issues/488/comments --paginate` lists them:
+    Pass 0 ([comment 7847400650](https://github.com/BeniCheni/kickoff/pull/488#issuecomment-7847400650),
+    Fri 18 Dec, Codex `gpt-6.2-sol` at `high`); Pass 1
+    ([comment 7854723750](https://github.com/BeniCheni/kickoff/pull/488#issuecomment-7854723750),
+    Codex `gpt-6.3-astra` at `xhigh`, "Mergeable after fixes", five findings: 1, 2 and 3 Medium, 4 and 5
+    Low); Pass 1.5
+    ([comment 7867250127](https://github.com/BeniCheni/kickoff/pull/488#issuecomment-7867250127),
+    Sat 19 Dec, Codex `gpt-6.2-sol` at `high`); Pass 2
+    ([comment 7868757076](https://github.com/BeniCheni/kickoff/pull/488#issuecomment-7868757076),
+    Claude Code `claude-fable-5-2` at `high`: all five accepted and fixed, in four commits `38baad5`,
+    `216f330`, `8321d7f` and `bbea02f`, with finding 5 fixed in the PR body); Pass 2.5
+    ([comment 7870620307](https://github.com/BeniCheni/kickoff/pull/488#issuecomment-7870620307),
+    Codex `gpt-6.2-sol` at `high`, "Mergeable now", two new Low notes, 6 and 7, and all eight merge-gate
+    clauses met); Pass 3
+    ([comment 7870901615](https://github.com/BeniCheni/kickoff/pull/488#issuecomment-7870901615),
+    Beni's ruling Merge, posted by the PM seat from Claude Code on `claude-opus-5-5` at `xhigh`).
+  - **Beni's rulings.** Thu 17 Dec 2026, about 7:50 PM EST, three answers on one card: "Pin + planner
+    pass (Recommended)", "Fable, none waiting (Recommended)" and "Full six passes (Recommended)". Fri 18
+    Dec, about 7:10 AM EST, asked whether a planner record names the model that actually planned, even
+    when that is Fable: "Yes, the actual model". Sat 19 Dec, about 11:50 AM EST: "Merge", which carried
+    finding 6 and one wording point to Kickoff issue 485 and left finding 7 as it is
+    ([comment 7870901615](https://github.com/BeniCheni/kickoff/pull/488#issuecomment-7870901615)).
+    The Thu 17 Dec card and its time are quoted in the filed
+    [build brief](elenchus-pin-planner-pass-build-prompt.md) and the filed
+    [Pass 0 prompt](elenchus-pin-planner-pass-pass-0-prompt.md); the Fri 18 Dec answer and its time
+    are quoted in the filed [note to the builder](elenchus-pin-planner-pass-preread-fix-prompt.md)
+    and in the same Pass 0 prompt. The Pass 3 comment gives "Merge" and its time, about 11:50 AM EST,
+    and says Beni gave the earlier answers, with their dates and no times, in the session that posts
+    its record, when Pass 2.5 asked him to confirm the ones the Planner had relayed.
+  - **No planner record on #488.** No comment on it carries `"pass": "plan"`; Pass 2.5 says none
+    belongs on this PR (comment 7870620307).
+- *Follow-ups from #488:* two points are carried to Kickoff issue 485 (open, "Review skill: name the
+  Keychain item that `authorize` reads", filed Thu 17 Dec 2026), as
+  [comment 7870903169](https://github.com/BeniCheni/kickoff/issues/485#issuecomment-7870903169); this
+  records PR files none.
+  - **Finding 6 (Low; open, carried to issue 485).** The review skill's text asks a correction to
+    repeat more finding ids than `check` does (`SKILL.md` lines 648 to 652 at `bbea02f`). Following
+    the text does no harm, because it asks for more.
+  - **A wording point in §10 (Low; no finding number, carried to issue 485).** The bold lead "while
+    none of the six has recorded since", near line 603 at `bbea02f`, reads as if a first planner
+    record posted after Pass 0 could be corrected; `check` refuses that, and the sentences after the
+    lead give the rule.
+  - **Finding 7 (Low; left as it is).** One sentence in the PR body about which revision each run
+    measured; the table beside it names each run's pin and configuration.
+  - **Issue 485 and elenchus issue 20, the two items #481's record hands on** (`v0.7.0-pass-3-and-c11-record.md`,
+    "Handed on"). Kickoff issue 485 is open, as above. elenchus issue 20, titled `status says "next:
+    authorize" after the gate status is already posted`, is open; it was filed Thu 17 Dec 2026.
+- *Records PRs landed since #460:* three Tier 1 docs-only pull requests, each with one Codex cold
+  read, both trailers in each squash message, and no `CHANGELOG.md` line, version or tag
+  (`git show --stat` on each squash).
+  - **#476,** "docs: #460's review cycle and canary, Sprint 5's Kickoff half", landed as squash
+    `9845df5` at 5:01:27 PM EST on Mon 14 Dec 2026 (one parent, `f4089e0`). Six files: this proposal
+    (69 lines), a `docs/README.md` row, three prompt files
+    (`review-loop-sprint-5-kickoff-{build,review,rebuttal}-prompt.md`) and `v0.2.6-ideas.md`
+    (row 160). Cold read
+    [comment 7707434944](https://github.com/BeniCheni/kickoff/pull/476#issuecomment-7707434944) at
+    `a226d40`, "Mergeable after fixes", five findings (1, 3, 4 and 5 Low; 2 Medium), answered in
+    `53e7ddd`.
+  - **#481,** "docs: v0.7.0's Pass 3, canary row C11 and the merge, with its prompts filed", landed as
+    squash `b89b819` at 9:54:27 AM EST on Thu 17 Dec (one parent, `8db6b44`). Seventeen files: the
+    record [`v0.7.0-pass-3-and-c11-record.md`](v0.7.0-pass-3-and-c11-record.md), thirteen v0.7.0
+    prompts, the gallery's two build briefs and three `docs/README.md` rows. Cold read
+    [comment 7793968220](https://github.com/BeniCheni/kickoff/pull/481#issuecomment-7793968220) at
+    `2bc1fb2`, "Mergeable after fixes", eight findings (3 Medium, 5 Low); the next commit, `8f9d3f5`,
+    is titled as the fix per that read, and the squash message lists what changed.
+  - **#482,** "docs: elenchus PRs 14, 15, 17 and 18, landed since Sprint 5", landed as squash
+    `ee8aaaf` at 7:13:02 PM EST on Thu 17 Dec (one parent, `06e271a`). Two files: this proposal (92
+    lines, the entry for those four PRs) and one `docs/README.md` row, which gained a summary sentence. Cold read
+    [comment 7825178836](https://github.com/BeniCheni/kickoff/pull/482#issuecomment-7825178836) at
+    `9de4561`, "Mergeable after fixes", two findings (1 should-fix, 2 note), both made in `2af7f5f`.
 
 **Sprint 6 onward — headless dispatch, one vendor per sprint.**
 - Claude Code first: it has the best observability (S2), and S1 proves it can start the skill.
