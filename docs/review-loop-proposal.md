@@ -1267,9 +1267,10 @@ lines below are kept as planned and marked where they changed.
     body), "Push the repair" (the repair's prompt), and "Yes, exception" at 9:34 PM EST (the
     [re-read 2 prompt](living-editions-slice-1-reread-2-prompt.md)). Sat 19 Dec: "Yes, one more
     read", about 10:18 AM EST (the [re-read 3 prompt](living-editions-slice-1-reread-3-prompt.md)).
-    Sun 20 Dec: "Carry" on findings 17 to 21 (the PR body), and "I pass the iPhone Check 14." on the
-    Vercel preview of `b560748`, before the squash (relayed; no time was given and none is written
-    here).
+    Sun 20 Dec: "Carry" on findings 17 to 21 (the PR body). The PM seat relayed that Beni passed
+    Check 14 on the Vercel preview of the final head, `b560748`, before the squash, in the words "I
+    pass the iPhone Check 14." (relayed; no time and no step-by-step result is public, and none is
+    written here).
   - **Past the cap.** Tier 2 allows two fix rounds, each re-read, and after the second whatever is
     open goes to Beni, who may order another round (`README.md`, "Rounds"). This cycle had four fix
     rounds, a CI repair and four reads, the cold read and three re-reads. Each step past the cap rests
@@ -1277,9 +1278,11 @@ lines below are kept as planned and marked where they changed.
     read of that round, "Fix all three" for round 4 and "Yes, one more read" for the last read.
   - **Not checked by any independent seat.** The reads' own "not checked" lists leave out B3 frame
     fidelity (picture crop, paper and ink, and the geometry against the boards), native Safari and
-    Firefox text zoom, and VoiceOver. The reads ran in Chromium and not on a real phone, and the
-    builder compared screenshots with the frames by eye, as its PR body says. Beni's iPhone Check 14
-    passed, and it is the only check on a real phone.
+    Firefox text zoom, and VoiceOver. The reads ran in Chromium and left real-iPhone coverage
+    outstanding, and the builder compared screenshots with the frames by eye in Chrome's emulation, as
+    its PR body says. Issue 498 says the step that moves Safari's toolbar mid-drag had not been tried
+    when it was filed. The PM seat relayed that Beni passed Check 14 on the preview of the final head;
+    no public comment carries a time or a result for it.
   - **A gap in the squash message.** The squash has the Claude trailers and no `Co-authored-by` line
     for Codex, although `.claude/skills/kickoff-pr-review/SKILL.md` lines 385 and 418 ask for both.
     This is recorded as a gap and as nothing more.
