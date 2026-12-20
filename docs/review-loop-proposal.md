@@ -1221,7 +1221,7 @@ lines below are kept as planned and marked where they changed.
     from 1120 px, one page from 820 to 1119 px, a phone leaf from 360 to 599 px, and today's sheet
     kept under 360 px and from 600 to 819 px; a dated "Back to week" ticket that stays in view; and a
     Tab order that reaches every control. The PR body's table, "Every width, and what this PR does at
-    each", gives each width and what B3 draws there; this record repeats none of its figures.
+    each", gives each width and what B3 draws there.
   - **The cycle.** A cold read, then fix rounds and re-reads. Each report is posted by BeniCheni and
     each says "Mergeable after fixes"; `gh api repos/BeniCheni/kickoff/issues/484/comments --paginate`
     lists them. The four reports do not say which model or effort wrote them. The four filed openers
