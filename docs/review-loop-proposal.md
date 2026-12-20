@@ -1252,8 +1252,8 @@ lines below are kept as planned and marked where they changed.
       read the final head, `b560748`. `8e988c2` merged `main` into the branch (parents `b9c5ebd` and
       `11ae268`) to clear a conflict in `CHANGELOG.md` with #488 (`git merge-tree --write-tree
       b9c5ebd 11ae268` names that one file, and `git merge-base --is-ancestor 7e92ea0 11ae268`
-      succeeds); the merge also brought in what `main` had gained since, which `git diff --name-status
-      b9c5ebd b5607481` lists: #488's files and the match data. `b560748` then dropped one clause from the PR's `CHANGELOG.md` entry, the claim that
+      succeeds); the merge also brought in what `main` had gained since `b89b819`, which `git diff
+      --name-status b9c5ebd b5607481` lists: #482's and #488's files and the sync's match data. `b560748` then dropped one clause from the PR's `CHANGELOG.md` entry, the claim that
       a window changing height under the finger keeps its place, because finding 18 shows it does not
       always. The book's code and tests are the ones re-read 3 read (`git diff b9c5ebd b5607481 --
       src/components src/lib src/shell.css tests web` prints nothing).
