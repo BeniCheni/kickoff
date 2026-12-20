@@ -1280,9 +1280,11 @@ lines below are kept as planned and marked where they changed.
   - **A gap in the squash message.** The squash has the Claude trailers and no `Co-authored-by` line
     for Codex, although `.claude/skills/kickoff-pr-review/SKILL.md` lines 385 and 418 ask for both.
     This is recorded as a gap and as nothing more.
-  - **Open after the merge.** [#498](https://github.com/BeniCheni/kickoff/issues/498), "Open book: a
-    height change during a drag or a wheel can lose the reader's place", is open, labelled `bug`, and
-    was filed on Sun 20 Dec 2026; it holds findings 17 to 21. This records PR files no issue.
+  - **Open at the merge.** [#498](https://github.com/BeniCheni/kickoff/issues/498), "Open book: a
+    height change during a drag or a wheel can lose the reader's place", was filed at 8:13:18 AM EST on
+    Sun 20 Dec 2026, before the 9:46:28 AM squash, and was open when it landed. It is open now,
+    labelled `bug`, and holds findings 17 to 21 (`gh issue view 498 --repo BeniCheni/kickoff --json
+    state,labels,createdAt,title`). This records PR files no issue.
 
 **Sprint 6 onward — headless dispatch, one vendor per sprint.**
 - Claude Code first: it has the best observability (S2), and S1 proves it can start the skill.
