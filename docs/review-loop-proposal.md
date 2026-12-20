@@ -1231,8 +1231,8 @@ lines below are kept as planned and marked where they changed.
       Thu 17 Dec, 7:18:59 PM EST, at `fa4d210`): nine findings, 1 High, 2 to 5 Medium, 6 to 9 Low.
       Beni ruled "Fix all nine". Round 1 landed as `8df45ae`, ten commits after `fa4d210`.
     - *Re-read 1* ([comment 7845201376](https://github.com/BeniCheni/kickoff/pull/484#issuecomment-7845201376),
-      Fri 18 Dec, 10:36:53 AM EST, at `8df45ae`): findings 1 to 5 and 7 to 9 fixed, 6 partly fixed,
-      four new (10 and 12 Medium, 11 High, 13 Low). Beni ruled "Fix all five" (6 and 10 to 13). Round
+      Fri 18 Dec, 10:36:53 AM EST, at `8df45ae`): findings 1, 2, 4 and 7 to 9 fixed, 3 and 5 fixed at
+      standard text, 6 partly fixed, four new (10 and 12 Medium, 11 High, 13 Low). Beni ruled "Fix all five" (6 and 10 to 13). Round
       2 landed as `790c828`, three commits.
     - *Round 3 had no prompt file.* Finding 11 was still open after round 2, and Beni's "Scroll" and
       "Push it" drove the builder directly: `6736b6b` and `513d221`. `verify` went red on `513d221`
@@ -1245,8 +1245,8 @@ lines below are kept as planned and marked where they changed.
       findings 1 to 10, 12 and 13 fixed, 11 partly fixed, three new, 14 to 16, all Medium. Beni ruled
       "Fix all three". Round 4 landed as `b9c5ebd`, four commits.
     - *Re-read 3* ([comment 7872609711](https://github.com/BeniCheni/kickoff/pull/484#issuecomment-7872609711),
-      Sat 19 Dec, 1:38:33 PM EST, at `b9c5ebd`): 14 and 16 fixed, 15 partly fixed, 11 still partly
-      fixed, five new, 17 to 21, all Medium. Beni ruled "Carry".
+      Sat 19 Dec, 1:38:33 PM EST, at `b9c5ebd`): findings 1 to 10, 12 to 14 and 16 fixed, 11 and 15
+      partly fixed, five new, 17 to 21, all Medium. Beni ruled "Carry".
     - *After the last read.* Two commits came after `b9c5ebd`, the head re-read 3 read, and no reader
       read the final head, `b560748`. `8e988c2` merged `main` into the branch (parents `b9c5ebd` and
       `11ae268`) to clear a conflict in `CHANGELOG.md` with #488 (`git merge-tree --write-tree
