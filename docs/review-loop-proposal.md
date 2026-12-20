@@ -1286,8 +1286,8 @@ lines below are kept as planned and marked where they changed.
     when it was filed. The PM seat relayed that Beni passed Check 14 on the preview of the final head;
     no public comment carries a time or a result for it.
   - **A gap in the squash message.** The squash has the Claude trailers and no `Co-authored-by` line
-    for Codex, although `.claude/skills/kickoff-pr-review/SKILL.md` lines 385 and 418 ask for both.
-    This is recorded as a gap and as nothing more.
+    for Codex, although `.claude/skills/kickoff-pr-review/SKILL.md` line 385 says a cross-vendor squash includes
+    both. This is recorded as a gap and as nothing more.
   - **Open at the merge.** [#498](https://github.com/BeniCheni/kickoff/issues/498), "Open book: a
     height change during a drag or a wheel can lose the reader's place", was filed at 8:13:18 AM EST on
     Sun 20 Dec 2026, before the 9:46:28 AM squash, and was open when it landed. It is open now,
