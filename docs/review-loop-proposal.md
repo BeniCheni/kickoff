@@ -1224,9 +1224,10 @@ lines below are kept as planned and marked where they changed.
     each", gives each width and what B3 draws there; this record repeats none of its figures.
   - **The cycle.** A cold read, then fix rounds and re-reads. Each report is posted by BeniCheni and
     each says "Mergeable after fixes"; `gh api repos/BeniCheni/kickoff/issues/484/comments --paginate`
-    lists them. The four reports do not say which model or effort wrote them. The filed openers
-    (PM → Codex) name `gpt-6.2-sol` at `high`, report-only, and tell each seat to state its own model
-    and effort first; no comment on #484 shows that statement, so what ran is not on the PR.
+    lists them. The four reports do not say which model or effort wrote them. The four filed openers
+    (the PM seat wrote the first three, and the builder seat wrote the last, at Beni's word) name
+    `gpt-6.2-sol` at `high`, report-only, and tell each seat to state its own model and effort first;
+    no comment on #484 shows that statement, so what ran is not on the PR.
     - *Cold read* ([comment 7825569159](https://github.com/BeniCheni/kickoff/pull/484#issuecomment-7825569159),
       Thu 17 Dec, 7:18:59 PM EST, at `fa4d210`): nine findings, 1 High, 2 to 5 Medium, 6 to 9 Low.
       Beni ruled "Fix all nine". Round 1 landed as `8df45ae`, ten commits after `fa4d210`.
