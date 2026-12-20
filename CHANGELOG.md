@@ -50,12 +50,11 @@ releases.
   scrolls comes to rest only at a row's foot, so at 100% type it never stops between two
   tall rows, or on the heading alone, down to a window 400 px tall. A wheel, a finger or a
   scrolling key moves the matches from anywhere on the book, the photograph and the ticket
-  included, and a window that changes height under the finger keeps its place. In a window
-  640 px tall or less the photograph over a phone leaf or a page is a strip, and the ticket
-  is cut short, so neither covers a match, the title or a warning. On a spread too short for
-  its register, the ticket hangs on the picture leaf beside the spine. A stale snapshot's
-  warning sits under the heading's rule, as the boards print it, in the ink of the paper it
-  is printed on.
+  included. In a window 640 px tall or less the photograph over a phone leaf or a page is a
+  strip, and the ticket is cut short, so neither covers a match, the title or a warning. On a
+  spread too short for its register, the ticket hangs on the picture leaf beside the spine. A
+  stale snapshot's warning sits under the heading's rule, as the boards print it, in the ink
+  of the paper it is printed on.
 - **On a short phone with large type, the whole leaf scrolls.** Where the register has no room
   for a single match, as at 200% type on a phone up to about 640 px tall, the photograph, its
   title and its caption scroll with the matches, and only the ticket stays, on one line (Beni,
