@@ -1206,19 +1206,21 @@ lines below are kept as planned and marked where they changed.
     `9de4561`, "Mergeable after fixes", two findings (1 should-fix, 2 note), both made in `2af7f5f`.
   - **#495,** "docs: #488's review cycle, the records PRs landed since #460, and three stale
     passages", label `tier-1`, landed as squash `44f6493` at 10:05:58 AM EST on Sun 20 Dec 2026 (one
-    parent, `d912a74`; the squash's tree equals `git merge-tree --write-tree d912a74 <PR head>`).
-    Eleven files: this proposal (105 lines added, 4 removed), a `docs/README.md` row, one passage in
-    `docs/GLOSSARY.md` and the eight prompts of #488's cycle
-    (`elenchus-pin-planner-pass-*-prompt.md`). Cold read of `363aa2d`, in
+    parent, `d912a74`; its tree, `ed8d780`, equals `git merge-tree --write-tree d912a74 4ff03fe`,
+    and `4ff03fe` is the PR's final head). Eleven files: this proposal (105 lines added, 4
+    removed), a `docs/README.md` row, one passage in `docs/GLOSSARY.md` and the eight prompts of
+    #488's cycle (`elenchus-pin-planner-pass-*-prompt.md`). Cold read of `363aa2d`, in
     [comment 7891817622](https://github.com/BeniCheni/kickoff/pull/495#issuecomment-7891817622),
     posted by BeniCheni at 1:07:05 PM EST on Sun 20 Dec 2026, "Mergeable after fixes", five findings
     (1 should-fix, 2 to 5 notes); the PR body names the same head ("Fix round 1 (after the Codex cold
     read of 363aa2d)"). Three commits answer findings 1 to 3 in turn: `f16ec72` (the glossary's gate
     sentence), `6949dcb` (where each of Beni's card answers is quoted) and `4ff03fe` (the index row
     says C11 ran on #474). Finding 4 says the glossary's elenchus link still resolves to `fcf7e74`
-    and the smallest follow-up is to point it at `d492bcc`; the PR body lists that link among what it
-    found and left, and the PM seat relays that Beni carried it ("Carry"). Finding 5 concerns the PR
-    body's own lines 58 and 64.
+    and the smallest follow-up is to point it at `d492bcc`; the PR body lists that link among what
+    it found and left, and the PM seat relays that Beni carried it ("Carry"). Finding 5, on the PR
+    body, asked it to say that the four restricted-topic scan hits are variants of the standing
+    prohibition and that the index row contains the C11 clause; the body's "Verification" scan
+    bullet and its C11-clause row now say both.
   - **#500,** "docs: #484's review cycle, Living Editions slice 1, with its prompts filed", label
     `tier-1`, landed as squash `dccece3` at 12:09:32 PM EST on Sun 20 Dec (one parent, `b4418d2`; the
     squash's tree, `f5e27e3`, equals `git merge-tree --write-tree b4418d2 7bd1f26`). Ten files: this
