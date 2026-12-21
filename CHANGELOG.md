@@ -74,7 +74,7 @@ releases.
   stale snapshot's warning sits under the heading's rule, as the boards print it, in the ink
   of the paper it is printed on.
 - **On a short phone with large type, the whole leaf scrolls.** Where the register has no room
-  for a single match, as at 200% type on a phone up to about 640 px tall, the photograph
+  for a single match, as at 200% type on a phone up to 631 px tall, the photograph
   scrolls with the matches, and only the ticket stays, on one line (Beni,
   "Scroll", Fri 18 Dec 2026). The book opens on its first match, with the photograph, the
   day's name and the warning above it, and each of them is a place the leaf can rest. The
