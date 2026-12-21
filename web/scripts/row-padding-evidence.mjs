@@ -91,5 +91,9 @@ if (isMain) {
     assert.ok(results.every((row) => row.rows && row.names), 'a week drew no rows')
     assert.ok(results.some((row) => row.more), 'no "More stories" row was read')
     if (results.some((row) => row.faults.length || !row.fits)) process.exitCode = 1
-  } finally { await browser.close() }
+  } finally {
+    // A browser that lingers after its last page must not hold the run: its receipt is written.
+    await Promise.race([browser.close(), new Promise((done) => setTimeout(done, 5000))])
+    process.exit()
+  }
 }

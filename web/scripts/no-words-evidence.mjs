@@ -151,5 +151,9 @@ if (isMain) {
     if (out) writeFileSync(out, JSON.stringify({ origin, summary, rows }, null, 1))
     console.log(JSON.stringify(summary, null, 1))
     if (summary.failures.length) process.exitCode = 1
-  } finally { await browser.close() }
+  } finally {
+    // A browser that lingers after its last page must not hold the run: its receipt is written.
+    await Promise.race([browser.close(), new Promise((done) => setTimeout(done, 5000))])
+    process.exit()
+  }
 }
