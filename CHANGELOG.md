@@ -29,6 +29,10 @@ releases.
   page's foot, which says the photographs are generated and that book titles and taglines, where
   shown, are ILLUSTRATIVE. Where there is no photograph, as in the offline builds or when one
   fails to load, the cover's plain stock still prints its words.
+- **The Poster week's rows have room at the sides.** Each row's strip of paper is 12 px wider on
+  both sides, so names and clocks no longer touch its edge. The text keeps its width, so no row
+  wraps further than it did. Rows under "More stories" no longer lose the edge of their first
+  letters on a phone. The open book's rows and the Ledger's are unchanged.
 - **The elenchus pin moves to `d492bcc`.** Four elenchus pull requests have landed since
   `7291b4d`: the Planner's model in its docs (14), optional passes (15), the GPT-6.3 Astra pin
   in its own rules and example (17), and `authorize` refusing a tree path that no root entry

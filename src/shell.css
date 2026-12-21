@@ -1669,6 +1669,18 @@ button.register-row {
   width: min(calc(100% + 8px), var(--fb-measure));
   margin-inline: max(-4px, calc((100% - var(--fb-measure)) / 2));
 }
+/* The Poster week's rows sit on a strip of paper, and their text keeps 12 px off its edges. The
+   paper takes the 12 from the gutter, not from the text: at 360 px, 12 px inside the old strip wrapped
+   363 of the snapshot's 1,366 rows further. The strip ends 4 px from a phone's edge, as the shelf does. */
+.poster-week .fixture-poster {
+  --row-pad: 12px;
+  width: calc(min(100% + 8px, var(--fb-measure)) + 2 * var(--row-pad));
+  margin-inline: calc(max(-4px, (100% - var(--fb-measure)) / 2) - var(--row-pad));
+  padding-inline: var(--row-pad);
+}
+/* "More stories" cuts its rows in height while it opens, and never at the sides, where the strip is
+   wider than its Part: it cut 4 px off the first letters on a phone. */
+.poster-week .more-rows > div { overflow: visible clip; }
 .week-prev .glyph, .week-next .glyph { width: 16px; height: 16px; }
 .week-filters { gap: 3px; }
 
@@ -2556,7 +2568,7 @@ html { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-i
     display: grid; align-items: center; column-gap: 0;
     grid-template-columns: auto auto 0fr 16px auto auto minmax(0, 1fr) 16px minmax(max-content, calc(230px - 11ch)) 10px 11ch;
     grid-template-rows: 47px;
-    padding: 0;
+    padding-block: 0;
     font: 400 15px/1.4 var(--fb-mono);
   }
   .poster-week .fixture-poster:has(.stadium-clock[data-voice='amber']) {
