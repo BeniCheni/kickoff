@@ -28,10 +28,11 @@ releases.
   plate, the wall's placards, the Register's title and the quiet week's. The disclosure is in the
   page's foot, which says the photographs are generated and that book titles and taglines, where
   shown, are ILLUSTRATIVE. An open book covers the page's foot, so it prints the disclosure on a
-  line of its own paper at the foot of its picture (Beni, "Add a line", Mon 21 Dec 2026): "The
-  photograph is generated." while the photograph is there, and in its place "The title is
-  ILLUSTRATIVE.", or "The title and tagline are ILLUSTRATIVE." where a tagline is printed. The
-  picture gives the line its room, so the matches keep theirs. Where there is no photograph, as in the offline builds or when one
+  line of its own paper (Beni, "Add a line", Mon 21 Dec 2026): at the foot of its picture, or
+  at the foot of the sheet where the book is drawn as one. It says "The photograph is
+  generated." while the photograph is there, and "The title is ILLUSTRATIVE." or "The title and
+  tagline are ILLUSTRATIVE." for whichever of them is printed. The picture gives the line its
+  room, so at 100% and 150% type the matches keep theirs. Where there is no photograph, as in the offline builds or when one
   fails to load, the cover's plain stock still prints its words.
 - **The Poster week's rows have room at the sides.** Each row's strip of paper is 12 px wider on
   both sides, so names and clocks no longer touch its edge. The text keeps its width, so no row

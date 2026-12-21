@@ -167,7 +167,6 @@ export function OpenedBook({ book, back, now, today, layout = 'sheet', close }: 
   if (layout === 'sheet') return <div className="opened-book" data-stock="black" data-slot={slot}>
     <div className="sheet-grab" aria-hidden="true"><i /></div>
     {photograph && <div className="opened-photograph"><Photograph files={photograph} priority /></div>}
-    <Disclosure />
     <section ref={plaque} className="book-plaque" data-week-date={book.date} aria-labelledby={title}>
       <button type="button" className="book-back" onClick={close}>{backLine(back)}</button>
       <div className="plaque-head">
@@ -185,6 +184,9 @@ export function OpenedBook({ book, back, now, today, layout = 'sheet', close }: 
       {/* A long day scrolls here, inside the window, so the keyboard has to reach it. In a
           plaque too short for that the plaque scrolls instead, and the keys reach it from here. */}
       {rows}
+      {/* At the foot of the sheet, which scrolls as one column: under the picture it pushed the
+          heading the book focuses on opening off a short window, and the sheet scrolled to it. */}
+      <Disclosure />
       <p className="book-imprint">FERGIE TIME BOOKS<span>{catalogueNumber(book.date)}</span></p>
     </section>
   </div>

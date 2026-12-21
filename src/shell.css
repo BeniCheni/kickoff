@@ -2291,6 +2291,33 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
    is laid out the same either way, so where the ticket hangs never decides what scrolls. */
 .opened-book[data-layout='spread']:has([data-scroller='plaque']) .book-ticket { right: calc(50% + 16px); }
 
+/* The open book's disclosure (Beni, "Add a line", 21 Dec 2026): a line of the book's own paper,
+   never on the picture. In the sheet it is the foot of the column, over the imprint. In B3's layouts it is the foot of
+   the picture's box, and the photograph takes the rest of that box: the box keeps its size, so the
+   register keeps all its room and the line holds still wherever the picture does. Where the box
+   is as tall as what it holds (a short window), the line is what it holds. The stylesheet prints
+   only the sentences true of what the book shows (OpenedBook.tsx). */
+.book-disclosure { margin: 0; padding: 5px 16px 6px; font: 400 13px/1.35 var(--fb-book); color: var(--fb-cover-muted); }
+.book-disclosure > span { display: none; }
+.opened-book:has(.photograph-picture) .disclose-photo,
+.opened-book:not([data-layout]) .disclose-tagline,
+.opened-book[data-layout='phone']:not(:has(.photograph-picture)) .disclose-title,
+.opened-book[data-layout][data-title='alone']:not(:has(.photograph-picture)) .disclose-title,
+.opened-book:is([data-layout='page'], [data-layout='spread']):not([data-title='alone']):not(:has(.photograph-picture)) .disclose-tagline { display: inline; }
+.opened-book[data-layout] .book-leaf .book-front:has(.photograph-picture) { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 0; padding: 0; }
+/* Both ends are named: an absolutely placed box's unnamed end is the grid's edge, under the line. */
+/* Both ends are named: an absolutely placed box's unnamed end is the grid's edge, under the line. In a
+   short window the picture's own box is placed, its wrapper being drawn as if it were not there. */
+.opened-book[data-layout] .book-front:has(.photograph-picture) > .opened-photograph { grid-area: 1 / 1 / 2 / 2; }
+.opened-book[data-layout] .book-front:has(.photograph-picture) > .opened-photograph > .photograph-picture { grid-area: 1 / 1 / 2 / 2; }
+.opened-book[data-layout] .book-front:has(.photograph-picture) > .book-disclosure { grid-area: 2 / 1; }
+.opened-book[data-layout] .book-front > .book-disclosure { position: relative; flex: none; background: var(--fb-pulp); color: var(--fb-pulp-muted); text-align: left; }
+:root[data-theme='dark'] .opened-book[data-layout] .book-front > .book-disclosure { background: var(--fb-cover-black); color: var(--fb-cover-muted); }
+/* The ticket hangs over the top of the page's picture, and on a spread whose register scrolls, over
+   the picture leaf beside the spine: the line keeps to the side of it, as the title does. */
+.opened-book[data-layout='page'] .book-disclosure { padding-inline: 42px calc(58px + var(--ticket-width)); }
+.opened-book[data-layout='spread'] .book-disclosure { padding-inline: 18px calc(32px + var(--ticket-width)); }
+
 /* A window 640 px tall or less. It is no taller than the picture, the heading, a warning and two
    rows ask for, so on the phone and the page the picture is a strip
    and the rest is the register's: at 400 px tall it holds the whole warning and a
@@ -2328,38 +2355,10 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
   .opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-close { gap: 3px; padding-top: 7px; }
   .opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-close i { width: 18px; height: 18px; }
   .opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-close i::before, .opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-close i::after { inset: 8px -1px; }
-}
-
-/* The open book's disclosure (Beni, "Add a line", 21 Dec 2026): a line of the book's own paper,
-   never on the picture. In the sheet it follows the picture strip. In B3's layouts it is the foot of
-   the picture's box, and the photograph takes the rest of that box: the box keeps its size, so the
-   register keeps all its room and the line holds still wherever the picture does. Where the box
-   is as tall as what it holds (a short window), the line is what it holds. The stylesheet prints
-   only the sentences true of what the book shows (OpenedBook.tsx). */
-.book-disclosure { margin: 0; padding: 5px 16px 6px; font: 400 13px/1.35 var(--fb-book); color: var(--fb-cover-muted); }
-.book-disclosure > span { display: none; }
-.opened-book:has(.photograph-picture) .disclose-photo,
-.opened-book:not([data-layout]) .disclose-tagline,
-.opened-book[data-layout='phone']:not(:has(.photograph-picture)) .disclose-title,
-.opened-book[data-layout][data-title='alone']:not(:has(.photograph-picture)) .disclose-title,
-.opened-book:is([data-layout='page'], [data-layout='spread']):not([data-title='alone']):not(:has(.photograph-picture)) .disclose-tagline { display: inline; }
-.opened-book[data-layout] .book-leaf .book-front:has(.photograph-picture) { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 0; padding: 0; }
-/* Both ends are named: an absolutely placed box's unnamed end is the grid's edge, under the line. */
-/* Both ends are named: an absolutely placed box's unnamed end is the grid's edge, under the line. In a
-   short window the picture's own box is placed, its wrapper being drawn as if it were not there. */
-.opened-book[data-layout] .book-front:has(.photograph-picture) > .opened-photograph { grid-area: 1 / 1 / 2 / 2; }
-.opened-book[data-layout] .book-front:has(.photograph-picture) > .opened-photograph > .photograph-picture { grid-area: 1 / 1 / 2 / 2; }
-.opened-book[data-layout] .book-front:has(.photograph-picture) > .book-disclosure { grid-area: 2 / 1; }
-.opened-book[data-layout] .book-front > .book-disclosure { position: relative; flex: none; background: var(--fb-pulp); color: var(--fb-pulp-muted); text-align: left; }
-:root[data-theme='dark'] .opened-book[data-layout] .book-front > .book-disclosure { background: var(--fb-cover-black); color: var(--fb-cover-muted); }
-/* The ticket hangs over the top of the page's picture, and on a spread whose register scrolls, over
-   the picture leaf beside the spine: the line keeps to the side of it, as the title does. */
-.opened-book[data-layout='page'] .book-disclosure { padding-inline: 42px calc(58px + var(--ticket-width)); }
-.opened-book[data-layout='spread'] .book-disclosure { padding-inline: 18px calc(32px + var(--ticket-width)); }
-@media (max-height: 640px) {
+  /* The page's strip has no room for a tagline, so the disclosure speaks of the title alone there. */
   .opened-book[data-layout='page']:not([data-title='alone']):not(:has(.photograph-picture)) .disclose-tagline { display: none; }
   .opened-book[data-layout='page']:not(:has(.photograph-picture)) .disclose-title { display: inline; }
-  /* The strip lays its picture and its words in a row; the line is its own row at the foot. */
+  /* The strip lays its picture and its words in a row; the disclosure is its own row at the foot. */
   .opened-book:is([data-layout='phone'], [data-layout='page']) .book-front > .book-disclosure { flex: 1 0 100%; }
 }
 
