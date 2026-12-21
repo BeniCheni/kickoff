@@ -60,7 +60,11 @@ type RackProps = {
 /**
  * A phone cover with no photograph keeps its first fixtures at 13 px, two lines a row, and the
  * tagline gives way first (G5-1): where the title block would be taller than the cover, the
- * tagline is left out. The title's box is watched, so a face that loads late measures again.
+ * tagline is left out. The title's box is watched, so a face that loads late measures again. While
+ * the cover has a photograph the block is drawn in none of its own room (no words on a photograph,
+ * Beni, 20 Dec 2026) and is never taller than the cover, so the photograph's leaving is watched too:
+ * one that fails to load after the cover is drawn hands the cover to its words, measured there and
+ * then (the cold read of PR 505, finding 8).
  */
 function useTaglineGivesWay(root: RefObject<HTMLDivElement | null>, centre: string | undefined) {
   useLayoutEffect(() => {
@@ -75,7 +79,9 @@ function useTaglineGivesWay(root: RefObject<HTMLDivElement | null>, centre: stri
     const title = cover.querySelector('.book-title')
     const watch = typeof ResizeObserver === 'undefined' || !title ? null : new ResizeObserver(fit)
     if (title) watch?.observe(title)
-    return () => watch?.disconnect()
+    const leaves = new MutationObserver(fit)
+    leaves.observe(cover, { childList: true })
+    return () => { watch?.disconnect(); leaves.disconnect() }
   }, [root, centre])
 }
 
