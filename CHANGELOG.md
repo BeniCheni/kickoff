@@ -27,7 +27,11 @@ releases.
   button's name. What sits beside or under a picture is unchanged: the date line under a Part's
   plate, the wall's placards, the Register's title and the quiet week's. The disclosure is in the
   page's foot, which says the photographs are generated and that book titles and taglines, where
-  shown, are ILLUSTRATIVE. Where there is no photograph, as in the offline builds or when one
+  shown, are ILLUSTRATIVE. An open book covers the page's foot, so it prints the disclosure on a
+  line of its own paper at the foot of its picture (Beni, "Add a line", Mon 21 Dec 2026): "The
+  photograph is generated." while the photograph is there, and in its place "The title is
+  ILLUSTRATIVE.", or "The title and tagline are ILLUSTRATIVE." where a tagline is printed. The
+  picture gives the line its room, so the matches keep theirs. Where there is no photograph, as in the offline builds or when one
   fails to load, the cover's plain stock still prints its words.
 - **The Poster week's rows have room at the sides.** Each row's strip of paper is 12 px wider on
   both sides, so names and clocks no longer touch its edge. The text keeps its width, so no row

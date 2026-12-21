@@ -49,6 +49,22 @@ export function OpeningShell({ book, now, bounds, target, finish }: {
   </div>
 }
 
+/**
+ * What in the open book is made up, printed on its own paper and never on the picture (Beni,
+ * "Add a line", 21 Dec 2026): the page's foot says it too, but the page is locked while a book is
+ * open. All three sentences are in the document, and the stylesheet shows only those true of what
+ * the book shows at that moment: the photograph's while it is there (it leaves when it fails to
+ * load), and the title's, or the title's and the tagline's, while they are printed in its place.
+ * What is not shown is not drawn, so a screen reader is not told about it either.
+ */
+function Disclosure() {
+  return <p className="book-disclosure">
+    <span className="disclose-photo">The photograph is generated. </span>
+    <span className="disclose-title">The title is ILLUSTRATIVE.</span>
+    <span className="disclose-tagline">The title and tagline are ILLUSTRATIVE.</span>
+  </p>
+}
+
 /** The back line names the book Back returns the page to, the one on the wall or Rack when
  *  this one was opened; where that cannot be known it says only where the reader goes. */
 function backLine(book?: MatchdayBook) {
@@ -108,7 +124,7 @@ function Counterfoil({ catalogue, total, box, list }: {
  * day's heading, the list, and the dated ticket that closes the book. B3 prints the title, the
  * tagline, the disclosure and the imprint on the picture; Beni ruled no words on any photograph
  * (20 Dec 2026), so they are drawn only where the book has no photograph, and the title names
- * the book either way.
+ * the book either way. The disclosure is a line of the leaf's paper under the picture.
  *
  * In each of them one box scrolls (src/lib/usePlaqueScroller.ts): the list, under a heading
  * that holds, or, where the heading and two rows do not fit, the register that holds them
@@ -151,6 +167,7 @@ export function OpenedBook({ book, back, now, today, layout = 'sheet', close }: 
   if (layout === 'sheet') return <div className="opened-book" data-stock="black" data-slot={slot}>
     <div className="sheet-grab" aria-hidden="true"><i /></div>
     {photograph && <div className="opened-photograph"><Photograph files={photograph} priority /></div>}
+    <Disclosure />
     <section ref={plaque} className="book-plaque" data-week-date={book.date} aria-labelledby={title}>
       <button type="button" className="book-back" onClick={close}>{backLine(back)}</button>
       <div className="plaque-head">
@@ -191,6 +208,7 @@ export function OpenedBook({ book, back, now, today, layout = 'sheet', close }: 
           {layout !== 'phone' && <p className="book-tagline">{tagline}</p>}
         </div>
         {layout === 'spread' && <p className="book-imprint">FERGIE TIME BOOKS<span>{catalogue}</span></p>}
+        <Disclosure />
       </div>
       <div ref={plaque as RefObject<HTMLDivElement | null>} className="book-plaque">
         <div className="plaque-head">

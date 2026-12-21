@@ -42,6 +42,10 @@ function drawnOver(box: Element) {
       const style = getComputedStyle(at)
       hidden ||= style.clipPath === 'inset(50%)' || style.display === 'none' || at.classList.contains('sr-only')
     }
+    // The open book's disclosure is a line of its paper at the foot of the picture leaf, in a row of
+    // its own that the photograph does not reach (Beni, "Add a line", 21 Dec 2026). jsdom cannot
+    // place it, so the browser test (tests/browser/noWordsOnPhotographs.mjs) proves it is clear.
+    if (walk.currentNode.parentElement!.closest('.book-front > .book-disclosure')) continue
     if (!hidden) words.push(walk.currentNode.textContent!.trim())
   }
   return words
