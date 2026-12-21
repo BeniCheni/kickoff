@@ -125,25 +125,19 @@ function paintRegion(region: HTMLElement, kind: Exclude<Kind, 'wall'>, canvas: H
         title.style.setProperty('--foil-at',(phase*200-50)+'%')
       }
       if (effect === 'glitch' && phase !== undefined && title) title.dataset.glitch = phase < .5 ? 'left' : 'right'
-      // Stop above the scrim. Caption and all data remain in their original paint order.
-      let height = target.clientHeight, skyHeight = height, bleedTop = height
-      if (kind === 'rack') {
-        const block = target.querySelector<HTMLElement>('.book-title-block')
-        if (block) {
-          skyHeight = Math.max(1,block.offsetTop-20)
-          if (title) bleedTop = block.offsetTop+title.offsetHeight
-        }
-      } else if (kind === 'shelf') height = 8
+      // No words are drawn on a photograph, so the sky is the whole of it, and the ink that ran
+      // under the title, which starts below the sky, has nothing to run from.
+      const height = kind === 'shelf' ? 8 : target.clientHeight
       const image = photo?.querySelector('img')
       if (image) {
         const protectedHeight = height - safeArtHeight(image,target.clientWidth,height)
         canvas.style.clipPath = protectedHeight > 0 ? 'inset(0 0 ' + protectedHeight + 'px)' : ''
       }
-      if (auto) art?.paint(target,skyHeight,progress)
+      if (auto) art?.paint(target,height,progress)
       else if (region.hasAttribute('data-art-crossing')) art?.clear()
       canvas.style.height = height+'px'
       pipeline.draw(target.clientWidth,height,{ rack:0, part:1, quiet:2, shelf:3 }[kind], ms,sky,
-        effect === 'burst' ? phase ?? -1 : -1, auto ? progress : effect === 'swipe' || effect === 'opening' ? phase ?? -1 : -1,skyHeight,bleedTop)
+        effect === 'burst' ? phase ?? -1 : -1, auto ? progress : effect === 'swipe' || effect === 'opening' ? phase ?? -1 : -1,height,height)
     },
   }
 }

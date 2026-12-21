@@ -1717,21 +1717,17 @@ body:has(.poster-rack) { container-type: inline-size; }
 :is(.book-cover, .register-cover-art, .quiet-art):has(> .photograph-picture) { position: relative; }
 .photograph-picture { position: absolute; inset: 0; display: block; overflow: hidden; pointer-events: none; }
 .photograph-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.photograph-caption {
-  position: absolute; inset: 12px auto auto 12px; padding: 4px 7px; pointer-events: none;
-  background: var(--fb-scrim); color: var(--fb-cover-muted);
-  font: 600 12px/1.4 var(--fb-mono); letter-spacing: .1em;
+/* No words on a photograph (Beni, 20 Dec 2026). A cover, a Part's plate and an open book's picture
+   leaf keep their words in the document, so each has its heading and a screen reader has the lot,
+   and draw none of them, nor the dark panels they stood on, while the photograph is there. The
+   words take the picture's own box, so they hold no room beside it. With no photograph (an offline
+   build, or one that failed to load) there is nothing to cover, and the plain stock prints them. */
+.book-cover:has(> .photograph-picture) > .book-scrim,
+.part-plate:has(> .photograph-picture) > .part-plate-text,
+.book-front:has(.photograph-picture) > :is(.front-title, .book-imprint) {
+  display: block !important; position: absolute !important; inset: 0 !important; overflow: hidden !important; clip-path: inset(50%) !important;
 }
-.book-cover:has(> .photograph-picture) .book-scrim { position: relative; background: none; }
-.book-cover:has(> .photograph-picture) .book-title-block,
-.part-plate:has(> .photograph-picture) .part-plate-text { position: relative; isolation: isolate; }
 .part-plate-text { display: contents; }
-.part-plate:has(> .photograph-picture) .part-plate-text { display: flex; flex-direction: column; }
-.book-cover:has(> .photograph-picture) .book-title-block::before,
-.part-plate:has(> .photograph-picture) .part-plate-text::before {
-  content: ''; position: absolute; z-index: -1; inset: -7px -16px -12px;
-  background: var(--fb-scrim); box-shadow: 0 -8px 14px var(--fb-scrim);
-}
 .book-scrim { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; padding: 16px; background: var(--fb-scrim); }
 .book-title { font: 400 36px/1.02 var(--fb-display); margin: 0 0 5px; }
 .book-tagline { font: italic 400 13.5px/1.3 var(--fb-book); margin: 7px 0; }
@@ -1845,7 +1841,6 @@ body:has(.poster-rack) { container-type: inline-size; }
 @media (max-width: 360px) { .book-title { font-size: 33px; } }
 @container poster-rack (width < 900px) {
   .rack-slide:not([data-position='center']) .book-scrim { clip-path: inset(50%); }
-  .rack-slide:not([data-position='center']) .photograph-caption { visibility: hidden; }
 }
 @container poster-rack (min-width: 900px) {
   /* Leave room for half of the projected 270px neighbour at the desktop threshold. */
@@ -1992,7 +1987,6 @@ body:has(.poster-rack) { container-type: inline-size; }
   box-shadow: 0 0 0 1px rgb(242 235 221 / .28), 0 18px 40px rgb(0 0 0 / .6); }
 .book-frame .photograph-picture { position: relative; inset: auto; width: 100%; height: 100%; }
 .book-frame .photograph-picture::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px rgb(242 235 221 / .18); }
-.book-frame .photograph-caption { inset: 14px auto auto 14px; padding: 3px 4px; letter-spacing: 0; white-space: nowrap; }
 .wall-placard { position: absolute; inset: calc(100% + 12px) 0 auto; padding: 9px 11px 10px; background: var(--fb-scrim); color: var(--fb-cover-ink); }
 .wall-placard h3 { margin: 0 0 3px; font: 400 24px/1.1 var(--fb-display); }
 .wall-placard[data-far] h3 { font-size: 19px; }
@@ -2008,17 +2002,13 @@ body:has(.poster-rack) { container-type: inline-size; }
 .wall-placard .matchday-line { margin-top: 5px; line-height: 1.35; }
 .wall-placard .matchday-line[data-voice='ink'] { color: var(--fb-cover-ink); }
 .wall-placard .book-tagline { margin: 6px 0 0; font-size: 14px; line-height: 1.3; }
-/* The centre cover at the wall's size: the title block sits on one scrim panel with a 36 px
-   fade above it, and the type steps up with the book (section 15.3). */
+/* The centre cover at the wall's size, where it has no photograph: the title block sits on one
+   scrim panel with a 36 px fade above it, and the type steps up with the book (section 15.3). */
 .wall-book .book-cover { position: absolute; inset: 0; height: auto; display: flex; flex-direction: column; justify-content: flex-end;
   box-shadow: 0 0 0 1px rgb(242 235 221 / .3), 0 24px 60px rgb(0 0 0 / .7); }
 .wall-book .book-cover .book-scrim { position: relative; display: block; height: auto; padding: 14px 20px 0; background: var(--fb-scrim); }
 .wall-book .book-scrim::before { content: ''; position: absolute; inset: auto 0 100%; height: 36px; pointer-events: none;
   background: linear-gradient(rgb(10 10 12 / 0), var(--fb-scrim)); }
-/* The fade is scenery and the caption is text. On the phone the caption ends 10 px above the
-   title block, inside the fade's 36 px, so it is painted over the fade and keeps its own plate. */
-.wall-book .book-cover .photograph-caption { z-index: 1; }
-.wall-book .book-cover .book-title-block::before { content: none; }
 .wall-book .book-title { margin: 0 0 8px; font-size: var(--wall-title, 64px); }
 .wall-book .book-cover .book-date { margin: 0; font-size: 14px; }
 .wall-book .book-cover .book-tagline { font-size: 16px; }
@@ -2095,8 +2085,7 @@ html[data-book-open] { overflow: hidden; }
  * One box scrolls (src/lib/usePlaqueScroller.ts). While the heading and two rows fit, the
  * heading holds and the list gives way to it, as far as those two rows and never past 160 px;
  * where they do not, the list is laid out whole and the box scrolls instead. The box is the
- * register, the part of the leaf under or beside the picture: the picture, its title and its
- * disclosure hold still. A short window makes the picture smaller first. One case is different:
+ * register, the part of the leaf under or beside the picture: the picture holds still. A short window makes the picture smaller first. One case is different:
  * a phone whose register has no room for a single match, where the leaf itself scrolls (below).
  */
 .opened-book[data-layout], .book-landing[data-layout] {
@@ -2120,7 +2109,7 @@ html[data-book-open] { overflow: hidden; }
   --ticket-tail: 34px;
 }
 /* On the page the ticket hangs over the picture. Once larger type has made it taller than at
-   100%, the picture grows to hold it and the title keeps to the column beside it. The picture
+   100%, the picture grows to hold it, and a title drawn there keeps to the column beside it. The picture
    never takes so much of the leaf that the register has no room for a match. */
 .opened-book[data-layout='page'] { --ticket-beside: clamp(0px, (var(--ticket-height) - 112px) * 99, var(--ticket-width) + 16px); }
 /* Over the wall's band the book starts 4 px under it, as B3 hangs it at 158 under a band of 154. */
@@ -2130,19 +2119,17 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book[data-layout] .book-leaf { color: var(--fb-pulp-ink); }
 .opened-book[data-layout] .book-front { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; color: var(--fb-cover-ink); }
 .opened-book[data-layout] .opened-photograph { position: absolute; inset: 0; height: auto; }
-/* The disclosure is never covered: in a short window the title may rise over the picture's top, under it. */
-.opened-book[data-layout] .photograph-caption { z-index: 2; }
+/* The title, the tagline and the spread's imprint are drawn here only where the leaf has no photograph. */
 .opened-book[data-layout] .front-title { position: relative; isolation: isolate; }
 .opened-book[data-layout] .front-title::before { content: ''; position: absolute; z-index: -1; inset: -40px 0 0;
   background: linear-gradient(rgb(10 10 12 / 0), var(--fb-scrim) 55%); }
 .opened-book[data-layout] .front-title .book-title { margin: 0; color: var(--fb-cover-ink); }
 .opened-book[data-layout] .front-title .book-tagline { margin: 8px 0 0; font-size: 15.5px; }
-/* Larger type can leave the title no room beside the ticket and the disclosure. The page then says
+/* Larger type can leave the title no room beside the ticket. The page then says
    how much of its size it keeps (src/lib/useTicketRoom.ts), and, where half is still too much,
    leaves the tagline out. At 100% type, from a window 400 px tall up, the book is not marked. */
 .opened-book[data-title] .front-title .book-title { zoom: var(--title-cut); }
 .opened-book[data-title='alone'] .front-title .book-tagline { display: none; }
-.opened-book[data-layout='spread'][data-title] .photograph-caption { left: 12px; max-width: calc(100% - var(--ticket-width) - 36px); box-sizing: border-box; white-space: normal; }
 /* The register: heading, list, counterfoil. */
 .opened-book[data-layout] .plaque-head { flex: none; padding: 0; border-bottom: 2px solid var(--fb-pulp-ink); }
 .opened-book[data-layout] .this-volume { display: block; margin: 0; padding: 0; box-shadow: none; }
@@ -2232,17 +2219,15 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book[data-layout='phone'] .ticket-close i::before, .opened-book[data-layout='phone'] .ticket-close i::after { inset: 6px -1px; }
 /* Where larger type leaves the register no room for a single match, the leaf scrolls with the
    picture in it and only the ticket holds, on one line without its stub or its seal (Beni ruled
-   "Scroll", 18 Dec 2026). The picture is then as tall as its disclosure and its title need, one
-   over the other. It, the heading and the warning are resting places too, or a reader could
+   "Scroll", 18 Dec 2026). The picture is then 84 px tall, or as tall as a title drawn in its place
+   needs. It, the heading and the warning are resting places too, or a reader could
    never stop on them. At 200% a long stadium's name is wider than the phone, and a swipe sideways
-   brings the rest of it in. The picture holds still under that, as it does over a register, so its
-   title and its disclosure stay on the page. Wrapping the name instead would make the first match
+   brings the rest of it in. The picture holds still under that, as it does over a register. Wrapping the name instead would make the first match
    taller than the leaf. */
 .opened-book[data-layout='phone'] .book-leaf[data-scroller='leaf'] { overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; overflow-anchor: none; scrollbar-width: thin; scrollbar-color: var(--fb-rule-strong) transparent; }
 .opened-book[data-layout='phone'] [data-scroller='leaf'] .book-plaque { flex: none; overflow: visible; }
 .opened-book[data-layout='phone'] [data-scroller='leaf'] .book-front { height: auto; min-height: 84px; max-height: none; flex-flow: column; align-items: stretch; justify-content: space-between; gap: 4px; padding: 8px 0; touch-action: auto; position: sticky; left: 0; }
 .opened-book[data-layout='phone'] [data-scroller='leaf'] .opened-photograph { display: contents; }
-.opened-book[data-layout='phone'] [data-scroller='leaf'] .photograph-caption { position: relative; inset: auto; align-self: flex-start; margin: 0 16px; }
 .opened-book[data-layout='phone'] [data-scroller='leaf'] .front-title { flex: none; padding: 0 16px; text-align: center; }
 .opened-book[data-layout='phone'] [data-scroller='leaf'] .front-title::before { inset: -40px 0 -8px; background: linear-gradient(rgb(10 10 12 / 0), var(--fb-scrim) 40px); }
 .opened-book[data-layout='phone'] [data-scroller='leaf'] :is(.book-front, .plaque-head, .staleness) { scroll-snap-align: end; }
@@ -2274,7 +2259,6 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
   background: color-mix(in srgb, var(--fb-blood) 50%, var(--fb-cover-black)); box-shadow: 0 30px 80px rgb(0 0 0 / .6); }
 .opened-book[data-layout='spread'] :is(.book-front, .book-plaque) { box-shadow: 0 3px 0 -1px rgb(242 235 221 / .55), 0 6px 0 -2px rgb(242 235 221 / .35); }
 .opened-book[data-layout='spread'] .opened-photograph img { object-position: 50% 40%; }
-.opened-book[data-layout='spread'] .photograph-caption { inset: 29px auto auto 24px; }
 .opened-book[data-layout='spread'] .front-title { padding: 0 18px 28px; text-align: center; }
 .opened-book[data-layout='spread'] .front-title .book-title { font-size: clamp(44px, 4.15vw, 80px); }
 .opened-book[data-layout='spread'] .book-front .book-imprint { position: relative; min-height: 59px; margin: 0; padding: 0 30px; align-items: center;
@@ -2291,13 +2275,13 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book[data-layout='spread'] .this-volume::after { content: ''; float: right; clear: right; width: calc(var(--ticket-width) - 117px); height: var(--ticket-tail); }
 .opened-book[data-layout='spread'] .book-ticket { top: calc(var(--book-top) + 8px); right: calc(50% - var(--book-width) / 2 + 16px + var(--book-outer)); }
 /* Where the register itself has to scroll (a short window), the ticket hangs on the picture leaf
-   beside the spine instead, clear of the caption, so no row ever scrolls under it. The register
+   beside the spine instead, so no row ever scrolls under it. The register
    is laid out the same either way, so where the ticket hangs never decides what scrolls. */
 .opened-book[data-layout='spread']:has([data-scroller='plaque']) .book-ticket { right: calc(50% + 16px); }
 
 /* A window 640 px tall or less. It is no taller than the picture, the heading, a warning and two
-   rows ask for, so on the phone and the page the picture is a strip, its disclosure and title
-   side by side, and the rest is the register's: at 400 px tall it holds the whole warning and a
+   rows ask for, so on the phone and the page the picture is a strip
+   and the rest is the register's: at 400 px tall it holds the whole warning and a
    match under it. Which box scrolls is still measured, not set here. */
 @media (max-height: 640px) {
   .opened-book[data-layout], .book-landing[data-layout] { --page-picture: 64px; }
@@ -2307,7 +2291,6 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
   .opened-book[data-layout='phone'] .book-plaque .staleness { margin-bottom: 6px; padding-block: 4px; }
   .opened-book:is([data-layout='phone'], [data-layout='page']) .book-front { flex-flow: row wrap; align-items: center; align-content: center; justify-content: flex-start; gap: 2px 12px; max-height: 45%; }
   .opened-book:is([data-layout='phone'], [data-layout='page']) .opened-photograph { display: contents; }
-  .opened-book:is([data-layout='phone'], [data-layout='page']) .photograph-caption { position: relative; inset: auto; margin-left: 12px; }
   .opened-book:is([data-layout='phone'], [data-layout='page']) .front-title { flex: 1 1 140px; padding: 0 16px 0 0; }
   .opened-book[data-layout='phone'] .front-title { text-align: right; }
   .opened-book[data-layout='page'] .front-title { padding-right: calc(58px + var(--ticket-width)); }
@@ -2324,8 +2307,8 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
   .opened-book[data-layout='page'] .ticket-stock { margin-top: 0; }
   /* Larger type widens it here before it makes it taller: a short leaf has the width to give. */
   .opened-book:is([data-layout='page'], [data-layout='spread']) .book-ticket { grid-template-columns: minmax(125px, max-content) minmax(72px, min-content); }
-  /* The spread's picture leaf has no strip. Its title and its imprint give up their slack, so the
-     title stands below the ticket and the disclosure and never under either. */
+  /* The spread's picture leaf has no strip. A title and an imprint drawn on it give up their slack,
+     so the title stands below the ticket and never under it. */
   .opened-book[data-layout='spread'] .front-title { padding-bottom: 10px; }
   .opened-book[data-layout='spread'] .front-title .book-title { font-size: clamp(36px, min(4.15vw, 10vh), 80px); }
   .opened-book[data-layout='spread'] .front-title .book-tagline { margin-top: 4px; font-size: 14px; }
@@ -2458,7 +2441,7 @@ html { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-i
    markers step the wall; the cover opens its book. */
 .gallery-wall[data-size='phone'] .wall-book:not([data-position='center']) > .rack-face-hit { display: none; }
 /* The cover keeps its first fixtures at 13 px, two lines a row: the names, then both clocks
-   (G5-1). Where the block would rise over the photograph's caption the tagline gives way
+   (G5-1). Where the block would be taller than the cover the tagline gives way
    first (PosterRack). A pair too long for the cover's 272 px keeps its one line and ends in an
    ellipsis; its text, and so its accessible name, stays whole, and the clocks keep theirs. */
 .gallery-wall[data-size='phone'] .wall-book .book-cover .book-scrim { padding: 10px 16px 0; }
@@ -2650,7 +2633,7 @@ html { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-i
 .crossing-art { position: absolute; inset: 0; background: var(--fb-cover-black); overflow: hidden; pointer-events: none; }
 .crossing-art img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
 .rack-faces[data-art-crossing] .rack-slide[data-position='center'] { opacity: 1 !important; }
-.rack-faces[data-art-crossing] .rack-slide[data-position='center'] :is(.book-scrim,.photograph-caption) { opacity: var(--ink-alpha); }
+.rack-faces[data-art-crossing] .rack-slide[data-position='center'] .book-scrim { opacity: var(--ink-alpha); }
 .rack-faces[data-art-crossing] .rack-slide[data-position='center'] .photograph-picture { visibility: hidden; }
 .crossing-neighbour { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .crossing-neighbour img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
@@ -2663,8 +2646,6 @@ html { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-i
 .rack-still-stock img { position:absolute; width:100%; height:100%; object-fit:cover; }
 .rack-faces[data-still-crossing] .photograph-picture { visibility:hidden; }
 .rack-faces[data-still-crossing] .book-cover { background:transparent; }
-/* The imprint is 13 px of line height and 5 px padding on each side. */
-.rack-still-stock { clip-path:inset(0 0 23px); }
 .rack-faces[data-still-crossing] .rack-slide:is([data-position='left'],[data-position='right']) { opacity:1 !important; }
 /* Online Poster decoration ends. */
 

@@ -33,7 +33,7 @@ import { effectWindows, harshControl, proveDecorationContrast, proveRegionStops,
 import { decodePng } from '../../scripts/decode-png.mjs'
 import { COMPETITIONS, COMPETITION_KEYS } from '../../src/lib/competitions.ts'
 import { addDays, brooklynDate, chooseWeeks, matrixAnchor, readSnapshot, startOfWeek, wholeWeeks } from '../../scripts/evidence-weeks.mjs'
-import { BITMAP_GLYPH, contrastRatio, createColdLoad, isLargeText, paintedColor, parseColor, sampleContrast, unexpectedHost, unreadColors } from '../../scripts/rendered-contrast.mjs'
+import { BITMAP_GLYPH, contrastRatio, createColdLoad, isLargeText, paintedColor, sampleContrast, unexpectedHost, unreadColors } from '../../scripts/rendered-contrast.mjs'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
 const chrome = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
@@ -2360,7 +2360,6 @@ export async function provePhotographFallback(browser, origins, anchor, quietDat
         await page.waitForNetworkIdle()
         const state = await page.evaluate(() => ({
           pictures: document.querySelectorAll('.photograph-picture').length,
-          captions: document.querySelectorAll('.photograph-caption').length,
           artHidden: document.querySelector('.quiet-art, .register-cover-art')?.getAttribute('aria-hidden'),
           disclosure: /generated photographs?|photograph\b[^.]*\bis generated/i.test(document.querySelector('.page-foot')?.textContent ?? ''),
           overflow: document.documentElement.scrollWidth !== innerWidth,
@@ -2370,7 +2369,7 @@ export async function provePhotographFallback(browser, origins, anchor, quietDat
     }
   }
   // The regular Poster's build-level disclosure is an open Pass 2 spec question.
-  assert.deepEqual(rows.filter(row => !row.requests || row.pictures || row.captions || row.overflow
+  assert.deepEqual(rows.filter(row => !row.requests || row.pictures || row.overflow
     || (row.view !== 'poster' && (row.artHidden !== 'true' || row.disclosure))), [], 'blocked photograph fallback')
 }
 
@@ -2388,34 +2387,16 @@ export async function capturePhotographs(browser, origins, out, window, result, 
         return Promise.all(photos.map(async (cell) => {
           const image = cell.querySelector('picture img')
           if (image) await image.decode()
-          const caption = cell.querySelector('.photograph-caption')
-          const scrims = [...cell.querySelectorAll('[data-photograph-scrim]')].map(el => getComputedStyle(el).backgroundColor)
-          for (const el of cell.querySelectorAll('.book-title-block, .part-plate-text')) {
-            scrims.push(getComputedStyle(el, '::before').backgroundColor)
-          }
-          return {
-            slot: cell.dataset.photographSpecimen, file: image?.currentSrc ?? null,
-            caption: caption?.textContent ?? null, scrims,
-          }
+          return { slot: cell.dataset.photographSpecimen, file: image?.currentSrc ?? null }
         }))
       })
       assert.deepEqual(cells.map(cell => cell.slot), [...PHOTOGRAPH_SLOTS, 'none'], id)
-      for (const { slot, file, caption, scrims } of cells) {
+      for (const { slot, file } of cells) {
         if (slot === 'none') {
           assert.equal(file, null, id)
-          assert.equal(caption, null, id)
           continue
         }
         assert.match(file, /\/photographs\/.+\.(avif|webp)$/, `${id} ${slot}`)
-        const wording = slot === 'part' ? 'ILLUSTRATIVE'
-          : slot === 'quiet' ? 'ART & TITLE · ILLUSTRATIVE' : 'ART · ILLUSTRATIVE'
-        assert.equal(caption, wording, `${id} ${slot}`)
-        assert.ok(scrims.length, `${id} ${slot} rendered without a scrim`)
-        for (const background of scrims) {
-          const color = parseColor(background)
-          assert.ok(color && color.r === 10 && color.g === 10 && color.b === 12 && color.a >= 0.9,
-            `${id} ${slot} scrim ${background} is below the 90% floor`)
-        }
       }
       const state = await inspect(page)
       assert.equal(state.scrollWidth, state.innerWidth, id)
@@ -2424,7 +2405,11 @@ export async function capturePhotographs(browser, origins, out, window, result, 
       const measurements = await measureContrastScopes(page, width, shown, PHOTOGRAPH_SLOTS.map(slot => ({
         id: `${id}-${slot}`, scope: `[data-photograph-specimen="${slot}"]`,
       })))
-      for (const measurement of measurements) assert.ok(measurement.minimums.length, measurement.id)
+      // A cover is its photograph alone, with no word drawn on it (Beni, 20 Dec 2026). The Table's
+      // cover, a quiet week and a Part have words too, on their own stock beside the photograph.
+      const worded = ['registerShort', 'quiet', 'part']
+      measurements.forEach(({ id: cell, minimums, unread }, i) =>
+        assert.equal(minimums.length + unread.length > 0, worded.includes(PHOTOGRAPH_SLOTS[i]), cell))
       contrastCells.push(...measurements)
       result.push({ id, cells })
     } finally { await context.close() }
@@ -2439,7 +2424,7 @@ export async function capturePhotographs(browser, origins, out, window, result, 
         assertCell(state, errors, { id, lens: 'poster', theme, tab: 'fixtures' })
         assert.match(state.text, /Beyond the Snapshot/i, id)
         assert.doesNotMatch(state.text, /generated photographs?|photograph\b[^.]*\bis generated/i, id)
-        assert.equal(await page.$('.photograph-picture, .photograph-caption'), null, id)
+        assert.equal(await page.$('.photograph-picture'), null, id)
         await shoot(page, path.join(out, id + '.png'), width)
         result.push(cellReceipt(id, state, errors))
       } finally { await context.close() }

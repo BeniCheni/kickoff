@@ -207,7 +207,9 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister, ve
   const coverage = quiet ? weekCoverage(week) : undefined
   let posterFoot = [FICTION_FOOT]
   if (!quiet && getPhotograph('register')) {
-    posterFoot = ['Every photograph on this page is generated. ' + FICTION_FOOT]
+    // No words are drawn on the photographs, so what titles and taglines the page shows depends on
+    // the window: the shelf's spines, the wall's placards and the open book.
+    posterFoot = ['Every photograph on this page is generated. Book titles and taglines, where shown, are ILLUSTRATIVE.']
   } else if (coverage === 'full' && getPhotograph('quiet') && !quietPhotographFailed) {
     posterFoot = ['The photograph is generated.', FICTION_FOOT]
   }

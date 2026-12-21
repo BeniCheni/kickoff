@@ -12,9 +12,7 @@ const rules = [...readFileSync(new URL('../src/shell.css', import.meta.url), 'ut
   .replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
 
 it.each([
-  ['.photograph-caption', 'var(--fb-scrim)'],
-  ['.book-cover:has(> .photograph-picture) .book-title-block::before', 'var(--fb-scrim)'],
-  ['.part-plate:has(> .photograph-picture) .part-plate-text::before', 'var(--fb-scrim)'],
+  ['.book-scrim', 'var(--fb-scrim)'],
   ['.book-imprint', 'var(--fb-blood)'],
 ])('keeps the painted background on %s', (selector, background) => {
   const values = rules.filter(([, selectors]) => selectors!.split(',').some(rule => rule.trim() === selector))

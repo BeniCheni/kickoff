@@ -380,9 +380,10 @@ author's typescript, and the league table is *The Register*. The titles and tagl
 </p>
 
 **The horror is allowed to touch everything except the facts.** Every date, score and clock is
-live text that nothing burns, drips or glitches on. Amber still means "check this number". Every
-cover you can open and every plate is captioned ILLUSTRATIVE, and the foot of Fixtures says every
-photograph there is generated. The design week is in
+live text that nothing burns, drips or glitches on. Amber still means "check this number". No
+words are printed on the photographs. The foot of Fixtures says every photograph there is
+generated and that book titles and taglines are ILLUSTRATIVE, and the foot of the Table says the
+same of its cover and its title. The design week is in
 **[docs/design/](docs/design/README.md)**, and the gallery wall's boards and rulings are in
 [docs/design/6-gallery/](docs/design/6-gallery/README.md).
 

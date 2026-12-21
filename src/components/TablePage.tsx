@@ -52,7 +52,7 @@ const DESKTOP_COLS =
  * set here as approved on 21 Nov 2026 (question 11 of that review), word for word.
  * tests/dom/tableFoot.test.tsx holds every dot the snapshot draws to it. The photograph's
  * sentence joins this list ahead of it when the cover has a photograph. */
-const PHOTOGRAPH_FOOT = 'The cover is a generated photograph. The title and tagline are ILLUSTRATIVE.'
+const PHOTOGRAPH_FOOT = 'The photograph on the cover is generated. The title is ILLUSTRATIVE.'
 const FOOT_MORE = [
   'Zones & key, opened, reads: form runs oldest to newest. A dot is an empty slot: the snapshot holds fewer than five finished results for that club in this competition.',
 ] as const

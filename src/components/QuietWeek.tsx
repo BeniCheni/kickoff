@@ -53,7 +53,7 @@ export function QuietWeek({ start, today, active, now, coverage = 'full', showPh
   const photograph = coverage === 'full' && showPhotograph ? getPhotograph('quiet') : undefined
   return <section className="quiet-week" data-stock="black">
     <div className="quiet-art" aria-hidden={!photograph || undefined}>
-      {photograph && <Photograph files={photograph} caption="ART & TITLE · ILLUSTRATIVE" onError={onPhotographError} />}
+      {photograph && <Photograph files={photograph} onError={onPhotographError} />}
     </div>
     <div className="quiet-block">
       <h2 className="book-title">{title}</h2>

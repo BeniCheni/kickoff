@@ -75,7 +75,9 @@ it('prints every placard from the snapshot through the cover selectors', () => {
       expect([...placard.querySelectorAll('.matchday-line')].map(el => el.textContent!.replace(/ /g, ' ')))
         .toEqual(far ? [] : matchdayLines(book.shown).map(item => item.text))
       expect(placard.querySelector('.book-tagline')?.textContent).toBe(far ? undefined : tagline)
-      expect(slide.querySelector('.photograph-caption')!.textContent).toBe('ART · ILLUSTRATIVE')
+      // The words are on the placard under the frame, and none are on the photograph in it.
+      expect(slide.querySelector('.book-frame')!.querySelector('picture')).not.toBeNull()
+      expect(slide.querySelector('.book-frame')!.textContent).toBe('')
     }
   } finally { restore() }
 })

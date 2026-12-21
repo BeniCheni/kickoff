@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { photographUrl, type PhotographFiles } from '../lib/photographs'
 
-/** `onReady` is told once the picture has loaded and decoded, so a caller can keep another
+/** The picture and nothing else: no words go on a photograph (Beni, 20 Dec 2026), so there is
+ *  no caption to pass. The page's foot says the photographs are generated.
+ *  `onReady` is told once the picture has loaded and decoded, so a caller can keep another
  *  photograph on screen until this one can be shown without a blank. */
-export function Photograph({ files, caption, priority = false, onError, onReady, className = 'photograph-picture' }: {
-  files: PhotographFiles; caption?: string; priority?: boolean; onError?: () => void; onReady?: () => void; className?: string
+export function Photograph({ files, priority = false, onError, onReady, className = 'photograph-picture' }: {
+  files: PhotographFiles; priority?: boolean; onError?: () => void; onReady?: () => void; className?: string
 }) {
   const [failed, setFailed] = useState<string>()
   const imageRef = useRef<HTMLImageElement>(null)
@@ -32,7 +34,7 @@ export function Photograph({ files, caption, priority = false, onError, onReady,
 
   if (failed === files.name) return null
   const fallback = files.sources[files.sources.length - 1]!
-  return <>
+  return (
     <picture key={files.name} className={className} data-photograph={files.name}>
       {files.sources.map(source => (['avif', 'webp'] as const).map(format => <source key={format + source.media}
         type={'image/' + format} media={source.media} sizes={source.sizes}
@@ -43,6 +45,5 @@ export function Photograph({ files, caption, priority = false, onError, onReady,
         fetchPriority={priority ? 'high' : undefined} loading={priority ? 'eager' : 'lazy'} decoding={priority ? undefined : 'async'}
         onError={fail} onLoad={ready} />
     </picture>
-    {caption && <small className="photograph-caption" data-photograph-scrim>{caption}</small>}
-  </>
+  )
 }
