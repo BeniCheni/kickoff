@@ -2344,7 +2344,11 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book[data-layout][data-title='alone']:not(:has(.photograph-picture)) .disclose-title,
 .opened-book:is([data-layout='page'], [data-layout='spread']):not([data-title='alone']):not(:has(.photograph-picture)) .disclose-tagline { display: inline; }
 .opened-book[data-layout] .book-leaf .book-front:has(.photograph-picture) { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 0; padding: 0; }
-.opened-book[data-layout] .book-front:has(.photograph-picture) > :is(.opened-photograph, .opened-photograph > .photograph-picture) { grid-area: 1 / 1; }
+/* Both ends are named: an absolutely placed box's unnamed end is the grid's edge, under the line. */
+/* Both ends are named: an absolutely placed box's unnamed end is the grid's edge, under the line. In a
+   short window the picture's own box is placed, its wrapper being drawn as if it were not there. */
+.opened-book[data-layout] .book-front:has(.photograph-picture) > .opened-photograph { grid-area: 1 / 1 / 2 / 2; }
+.opened-book[data-layout] .book-front:has(.photograph-picture) > .opened-photograph > .photograph-picture { grid-area: 1 / 1 / 2 / 2; }
 .opened-book[data-layout] .book-front:has(.photograph-picture) > .book-disclosure { grid-area: 2 / 1; }
 .opened-book[data-layout] .book-front > .book-disclosure { position: relative; flex: none; background: var(--fb-pulp); color: var(--fb-pulp-muted); text-align: left; }
 :root[data-theme='dark'] .opened-book[data-layout] .book-front > .book-disclosure { background: var(--fb-cover-black); color: var(--fb-cover-muted); }

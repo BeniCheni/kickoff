@@ -17,7 +17,8 @@ vi.mock('../../src/data/meta.json', async () => ({ default: (await import('./spe
 // "I don't want any words at all. Remove any words on all images so I can see them." (Beni, 20 Dec
 // 2026.) Every surface with a photograph is drawn here under the shipped stylesheet, and the box
 // each photograph fills may hold no text the reader can see. jsdom lays nothing out, so this reads
-// structure and the cascade; the browser receipts read the painted boxes.
+// structure and the cascade inside that box. What any other element paints over it, a positioned
+// tagline or scrim beside the picture, is read in the browser: web/scripts/no-words-evidence.mjs.
 
 /** The box each photograph fills. A photograph anywhere else is a surface this test does not know. */
 const BOXES = ['.book-cover', '.book-frame', '.part-plate', '.quiet-art', '.register-cover-art', '.wall-photograph', '.book-front', '.opened-photograph']
@@ -44,7 +45,7 @@ function drawnOver(box: Element) {
     }
     // The open book's disclosure is a line of its paper at the foot of the picture leaf, in a row of
     // its own that the photograph does not reach (Beni, "Add a line", 21 Dec 2026). jsdom cannot
-    // place it, so the browser test (tests/browser/noWordsOnPhotographs.mjs) proves it is clear.
+    // place it, so the browser check (web/scripts/no-words-evidence.mjs) proves it is clear.
     if (walk.currentNode.parentElement!.closest('.book-front > .book-disclosure')) continue
     if (!hidden) words.push(walk.currentNode.textContent!.trim())
   }
