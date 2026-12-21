@@ -119,6 +119,10 @@ it('pairs the short Register window with its foot and falls back to flat stock o
   fireEvent.error(container.querySelector('.register-cover-art img')!)
   assertNoPictures(container)
   expect(within(container).getByText('The Register', { exact: true })).toBeTruthy()
+  // Plain stock prints the title, and the foot still says it is made up (cold read, finding 2).
+  const foot = [...container.querySelectorAll('.page-foot p.page-foot-copy')].map(line => line.textContent)
+  expect(foot).toContain('The title is ILLUSTRATIVE.')
+  expect(foot.join(' ')).not.toMatch(/photograph/i)
 })
 
 it('falls back when an image has already failed at mount', () => {
