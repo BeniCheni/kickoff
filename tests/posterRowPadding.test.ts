@@ -9,6 +9,9 @@ const rule = (selector: string) => {
 }
 
 // Beni, 20 Dec 2026: the Poster week's names and clocks sat flush against their paper's edges.
+// This holds the rule's text. Whether a later rule overrides it, and where the rows and their names
+// land, is laid out in a browser: web/scripts/row-padding-evidence.mjs, at 360 to 1440 px with every
+// "More stories" open.
 it('gives the Poster week\'s rows side padding that the text does not pay for', () => {
   const row = rule('.poster-week .fixture-poster')
   expect(Number(row.match(/--row-pad: (\d+)px/)![1])).toBeGreaterThanOrEqual(12)
