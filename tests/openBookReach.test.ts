@@ -215,3 +215,18 @@ it('the sheet, where B3 draws no book, still scrolls as one column', () => {
   expect(sheet).not.toContain('@media')
   expect(drawn.match(/@media[^{]*/g)).toEqual(['@media (max-height: 640px) '])
 })
+
+// PR 505, fix round 2, finding 9: at 200% type the disclosure under the picture took the whole of
+// the picture's box, so the book said "The photograph is generated." over 0 px of photograph.
+// `web/scripts/no-words-evidence.mjs` and the round's picture probe measure it in a browser.
+it('larger type never takes the whole of the picture for the line under it', () => {
+  const front = '.opened-book[data-layout] .book-leaf .book-front:has(.photograph-picture)'
+  expect(rule(css, front)).toContain('grid-template: minmax(24px, 1fr) auto / minmax(0, 1fr)')
+  // The phone's box grows by what the line asks for, from the height it has without one.
+  const grows = rule(css, ".opened-book[data-layout='phone'] .book-leaf:not([data-scroller]) .book-front:has(.photograph-picture)")
+  expect(grows).toContain('height: auto')
+  expect(grows).toContain('min-height: var(--phone-front, clamp(84px, 100% - 346px, clamp(130px, 60vw - 86px, 160px)))')
+  expect(rule(short, "  .opened-book[data-layout='phone']")).toContain('--phone-front: 60px')
+  // Where the whole leaf scrolls, the picture keeps the 84 px the leaf gives it.
+  expect(rule(css, `${leafScrolls} .book-front:has(.photograph-picture)`)).toContain('grid-template-rows: minmax(84px, 1fr) auto')
+})

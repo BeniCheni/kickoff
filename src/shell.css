@@ -2296,7 +2296,11 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
    the picture's box, and the photograph takes the rest of that box: the box keeps its size, so the
    register keeps all its room and the line holds still wherever the picture does. Where the box
    is as tall as what it holds (a short window), the line is what it holds. The stylesheet prints
-   only the sentences true of what the book shows (OpenedBook.tsx). */
+   only the sentences true of what the book shows (OpenedBook.tsx).
+   Larger type makes the line taller, and the picture never gives it all its room: it keeps 24 px,
+   a little less than a short window's strip leaves it at normal type, so normal type lays out as
+   before. The phone's box grows by what the line then asks for. Where the whole leaf scrolls, the
+   picture keeps the 84 px the leaf gives it, as a picture under the line is a resting place too. */
 .book-disclosure { margin: 0; padding: 5px 16px 6px; font: 400 13px/1.35 var(--fb-book); color: var(--fb-cover-muted); }
 .book-disclosure > span { display: none; }
 .opened-book:has(.photograph-picture) .disclose-photo,
@@ -2304,7 +2308,9 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book[data-layout='phone']:not(:has(.photograph-picture)) .disclose-title,
 .opened-book[data-layout][data-title='alone']:not(:has(.photograph-picture)) .disclose-title,
 .opened-book:is([data-layout='page'], [data-layout='spread']):not([data-title='alone']):not(:has(.photograph-picture)) .disclose-tagline { display: inline; }
-.opened-book[data-layout] .book-leaf .book-front:has(.photograph-picture) { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 0; padding: 0; }
+.opened-book[data-layout] .book-leaf .book-front:has(.photograph-picture) { display: grid; grid-template: minmax(24px, 1fr) auto / minmax(0, 1fr); gap: 0; padding: 0; }
+.opened-book[data-layout='phone'] .book-leaf:not([data-scroller]) .book-front:has(.photograph-picture) { height: auto; min-height: var(--phone-front, clamp(84px, 100% - 346px, clamp(130px, 60vw - 86px, 160px))); }
+.opened-book[data-layout='phone'] .book-leaf[data-scroller='leaf'] .book-front:has(.photograph-picture) { grid-template-rows: minmax(84px, 1fr) auto; }
 /* Both ends are named: an absolutely placed box's unnamed end is the grid's edge, under the line. */
 /* Both ends are named: an absolutely placed box's unnamed end is the grid's edge, under the line. In a
    short window the picture's own box is placed, its wrapper being drawn as if it were not there. */
@@ -2360,6 +2366,7 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
   .opened-book[data-layout='page']:not(:has(.photograph-picture)) .disclose-title { display: inline; }
   /* The strip lays its picture and its words in a row; the disclosure is its own row at the foot. */
   .opened-book:is([data-layout='phone'], [data-layout='page']) .book-front > .book-disclosure { flex: 1 0 100%; }
+  .opened-book[data-layout='phone'] { --phone-front: 60px; }
 }
 
 /* Where the opening cover lands: the page's picture, or the spread's left leaf. */
