@@ -1179,10 +1179,10 @@ lines below are kept as planned and marked where they changed.
   - **Issue 485 and elenchus issue 20, the two items #481's record hands on** (`v0.7.0-pass-3-and-c11-record.md`,
     "Handed on"). Kickoff issue 485 is open, as above. elenchus issue 20, titled `status says "next:
     authorize" after the gate status is already posted`, is open; it was filed Thu 17 Dec 2026.
-- *Records PRs landed since #460:* five Tier 1 docs-only pull requests, each with one Codex cold
+- *Records PRs landed since #460:* six Tier 1 docs-only pull requests, each with one Codex cold
   read, and no `CHANGELOG.md` line, version or tag (`git show --stat` on each squash). Four squash
-  messages carry both a Codex trailer and a Claude trailer; #500's carries the Claude one only
-  (`git log -1 --format=%B <squash> | git interpret-trailers --parse`, run on each of the five).
+  messages carry both a Codex trailer and a Claude trailer; #500's and #502's carry the Claude one
+  only (`git log -1 --format=%B <squash> | git interpret-trailers --parse`, run on each of the six).
   `.claude/skills/kickoff-pr-review/SKILL.md` line 385 asks a cross-vendor squash for both.
   - **#476,** "docs: #460's review cycle and canary, Sprint 5's Kickoff half", landed as squash
     `9845df5` at 5:01:27 PM EST on Mon 14 Dec 2026 (one parent, `f4089e0`). Six files: this proposal
@@ -1238,6 +1238,17 @@ lines below are kept as planned and marked where they changed.
     among them, which is a gap against `SKILL.md` line 385 and nothing more. The PM seat relays that
     on Sun 20 Dec Beni ruled "Yes, keep" for rulings sourced only to the PM account staying in the
     public record, marked "relayed", as the #484 entry below does.
+  - **#502,** "docs: #495 and #500 landed, and the glossary's elenchus link", label `tier-1`, landed
+    as squash `03139b4` at 10:33:44 PM EST on Sun 20 Dec (one parent, `84ebe68`; its tree,
+    `f4eda61`, equals `git merge-tree --write-tree 84ebe68 f3505b2`, and `f3505b2` is the PR's final
+    head). Two files, +40 and −4: this proposal (the #495 and #500 sub-bullets above) and the
+    elenchus link in `docs/GLOSSARY.md`. Cold read of `00f9385`, in
+    [comment 7957317805](https://github.com/BeniCheni/kickoff/pull/502#issuecomment-7957317805),
+    posted by BeniCheni at 10:45:03 AM EST on Tue 22 Dec 2026, after the squash, "Mergeable after
+    fixes", four findings (1 and 2 should-fix, 3 and 4 notes). One fix commit, `f3505b2`, answers 1
+    and 2. The PR body says that 4 was fixed in the body and that 3, dropping "and nothing more"
+    from #500's sub-bullet, was not applied, so that it agrees with the same phrase in the #484
+    entry. The squash has the Claude trailer and no Codex one, the same gap as #500's.
 - *Landed, #484: Living Editions slice 1, the open book (Beni, Sun 20 Dec 2026, 9:46:28 AM EST):*
   #484, "Living Editions slice 1: the open book (draft)", label `tier-2`, built by Claude Code on
   Opus 5.5 (each of the squash message's 26 commit messages carries `Co-Authored-By: Claude Opus 5.5`,
@@ -1329,6 +1340,100 @@ lines below are kept as planned and marked where they changed.
     Sun 20 Dec 2026, before the 9:46:28 AM squash, and was open when it landed. It is open now,
     labelled `bug`, and holds findings 17 to 21 (`gh issue view 498 --repo BeniCheni/kickoff --json
     state,labels,createdAt,title`). This records PR files no issue.
+- *Landed, #505: no words on the photographs, and room at the sides of the week's rows (Beni, Tue 22
+  Dec 2026, 10:34:58 AM EST):* #505, label `tier-2`, built by Claude Code on Opus 5.5 (all fifteen
+  commits are authored by Claude with a `Co-Authored-By: Claude Opus 5.5` trailer; the effort,
+  `high`, is the PM seat's word, not the trailers'), landed as squash `2ee7812` (one parent,
+  `1abd810`; its tree, `5375f8e`, equals `git merge-tree --write-tree 1abd810 68ead86`). 28 files,
+  +815 and −178 (`git diff --shortstat 1abd810 2ee7812`). The reviewed head, `68ead86`
+  (`68ead868e5d875c1d5de83cd035d25a97937c5ca`), was also the final head; its merge base is
+  `03139b4`. The fifteen commits are the build (`8db3b48`, `ff50231`), fix round 1 (`1562eca` to
+  `c910389`, eight) and fix round 2 (`b6b724f` to `68ead86`, five).
+  `kickoff/360` is success on the reviewed head (`gh api
+  repos/BeniCheni/kickoff/commits/68ead86/status`), and `verify`, `build`, `deploy` and `smoke` are
+  green on the squash (`gh api repos/BeniCheni/kickoff/commits/2ee7812/check-runs`). Not a release:
+  no version and no tag (`git tag --contains 2ee7812` prints nothing), and the `CHANGELOG.md` lines
+  sit under `[Unreleased]`. Both Co-authored-by trailers are in the squash message. Its subject on
+  main keeps "(draft)", just before "(#505)", a word taken from the PR title because, the PM seat
+  says, its squash command set no subject. The cycle's prompts are filed under
+  [`no-words-on-photographs-*-prompt.md`](no-words-on-photographs-cold-read-prompt.md), six files
+  indexed in `docs/README.md`, their local paths replaced by placeholders on Beni's ruling of
+  Tue 22 Dec (relayed), given after the cold read; the unredacted originals are kept outside the
+  repository.
+  - **What it changed.** The words drawn on the photographs are gone: captions, cover titles, dates
+    and status, taglines, first fixtures, imprint strips, part labels and the dark panels behind
+    them. The Rack's and the wall's book covers keep their titles as headings and in their buttons'
+    names; the Table's Register cover prints its title in a paragraph and has no button. This
+    reverses the README's rule that every cover you can open, and every plate, carries an
+    ILLUSTRATIVE caption. The disclosure is now at the foot of each page that shows one and, in the
+    open book, on a line of the book's own paper. The Poster week's rows gain 12 px of room at each
+    side. Controls and labels that are no part of a picture still lie over one: the dated ticket and
+    its Close, the band, the desk wall's version and sync line, and the desktop wall's placards,
+    which Beni kept. A cover with no photograph still prints its words on plain stock.
+    `docs/design-cycle-brief.md` still says that anything invented is captioned ILLUSTRATIVE; it is
+    history and was left.
+  - **The cycle.** A cold read, then two fix rounds, each re-read, which is Tier 2's cap
+    (`README.md`, "Rounds"). The reader was Codex, report-only, and each of its three comments gives
+    `gpt-6.2-sol` at `high` as its own session record shows. BeniCheni posted all three at 10:33 AM
+    EST on Tue 22 Dec, before the squash (`gh api repos/BeniCheni/kickoff/issues/505/comments
+    --paginate`), and each says "Mergeable after fixes".
+    - *Cold read*
+      ([comment 7956919795](https://github.com/BeniCheni/kickoff/pull/505#issuecomment-7956919795),
+      of `ff50231`): eight findings, 1 to 3 should-fix and 4 to 8 notes. Round 1 answered all eight.
+    - *Re-read 1*
+      ([comment 7956924769](https://github.com/BeniCheni/kickoff/pull/505#issuecomment-7956924769),
+      of `c910389`): findings 2 and 5 to 7 fixed, 3 fixed for the original overlays, 1 and 4 fixed
+      differently, 8 fixed for the late remeasurement; eight new, 9 to 16, of which 9 and 12
+      should-fix and the rest notes.
+    - *Re-read 2*
+      ([comment 7956928222](https://github.com/BeniCheni/kickoff/pull/505#issuecomment-7956928222),
+      of `68ead86`, the head that landed): no regression of findings 1 to 8 reproduced; four new,
+      17 to 20, of which 18 should-fix and the rest notes.
+  - **Where findings 9 to 20 ended,** from the second re-read and the PR body.
+    - 9, the phone printing "The photograph is generated." over a picture of no height: fixed
+      (`b6b724f`, `68ead86`). Beni accepted its cost, the whole leaf scrolling in taller windows at
+      150% and 200% text.
+    - 10, the sheet's sticky Back covering the first line of the disclosure at 320 × 400 and 200%
+      text: carried. Beni kept the line where it is.
+    - 11, the PR body's foot table, wrong about the online page after its pictures fail: fixed in
+      the body.
+    - 12 to 14, gaps in the browser checks: fixed differently (`a4f0f8b`, `f198b91`, `d5530e4`),
+      with what was left becoming 18 to 20. Lettering drawn into pixels (an image, a canvas, a
+      background image or a video) is also unseen by the no-words check; PR 505's body lists it
+      under "What it can miss" as the one gap that is not in #508.
+    - 15, the stock cover's title crop at 150% text, the same on main: carried, and Beni deferred
+      it. The PR body now names the specimen behind its 150% figure.
+    - 16, one failed case in a full Next book-open flash run: the reader's repeat passed 24 of 24.
+      The cause of the earlier failure is unknown.
+    - 17, the body saying "every stop": corrected in the body to "every match stop".
+    - 18 to 20, what the two hand-run browser checks (`web/scripts/no-words-evidence.mjs` and
+      `row-padding-evidence.mjs`) can still miss: filed as
+      [#508](https://github.com/BeniCheni/kickoff/issues/508). The re-read recommended fixing them;
+      Beni chose the issue. CI runs neither check (`git grep -E
+      'no-words-evidence|row-padding-evidence' -- .github package.json web/package.json` finds
+      nothing).
+  - **Beni's rulings.** The words are Beni's. A ruling that the PR body or a comment quotes is cited
+    there, and the rest are marked "relayed" by the PM seat. Sun 20 Dec 2026: "I don't want any
+    words at all. Remove any words on all images so I can see them." (the PR body); "Yes, own PR",
+    for its own pull request, and "Opus 5.5", for the build seat (both relayed; the filed
+    [build prompt](no-words-on-photographs-build-prompt.md) quotes them). Mon 21 Dec: "Approve
+    wording" for the two foot sentences, "Keep them" for the desktop wall's placards, "Add a line"
+    on the cold read's finding 1, "Approve sentences" for the open book's line, and "Keep" on
+    finding 10 (all in the PR body). Tue 22 Dec: "Accept" on finding 9's scroll cost, "File one
+    issue" for 18 to 20, and "Defer" on finding 15 (all in the PR body).
+  - **Two errors of the PM seat's own.** The build brief called the PR Tier 3 because `README.md`
+    changes. `scripts/tier.ts` raises `README.md` only for the version badge, the "What it does
+    today" heading or a lineage line, so the PR is Tier 2 and had no six-pass cycle; the filed build
+    prompt keeps the sentence. And, the PM seat says, the first cold reader stopped before reading
+    the diff, because its prompt told it to stop on any conflict between the brief and `AGENTS.md`.
+    The PM seat also says the prompt was amended and the reader continued; the read's own comment
+    speaks of "both turns", which fits that without proving it. The archived cold-read prompt is the
+    amended one, and it says that the first reader stopped on the tier. The PM seat also says that
+    the build seat got short updates by message that were not saved as files.
+  - **Open after the merge.** [#498](https://github.com/BeniCheni/kickoff/issues/498) (the open book
+    can lose the reader's place; this PR does not touch it, though at larger text the window heights
+    that set it off move) and [#508](https://github.com/BeniCheni/kickoff/issues/508) (the two
+    browser checks). This records PR files no issue.
 
 **Sprint 6 onward — headless dispatch, one vendor per sprint.**
 - Claude Code first: it has the best observability (S2), and S1 proves it can start the skill.
