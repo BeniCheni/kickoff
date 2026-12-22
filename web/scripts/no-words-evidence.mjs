@@ -6,7 +6,9 @@
 //
 // Usage, from web/, against a server of this checkout (Vite or Next):
 //   node scripts/no-words-evidence.mjs http://127.0.0.1:5173 [receipt.json]
-// Env: CHROME_PATH. Exits 1 when any word is painted over a photograph and is not on the list below.
+// Env: CHROME_PATH; NO_WORDS_CLOCK, an instant to pin Date.now to (the band draws its next-match
+// line, and so stands over a picture, only some hours of the day). Exits 1 when any word is
+// painted over a photograph and is not on the list below.
 //
 // Every surface with a photograph, in both themes and ten windows: two weeks' Poster (the Rack, the
 // phone's wall and the desk's wall, with their Parts), the book opened from each in all four layouts
@@ -27,12 +29,17 @@
 // What this does not see: lettering drawn into pixels, by an image, a canvas, a background image
 // or a video. Reading that would take reading the pixels, which this does not do.
 //
-// What may be painted over a photograph, and nothing else:
-//   · the open book's dated ticket and its Close (`.book-ticket`), which hangs over the picture on
-//     the page and on a spread whose register scrolls, as B3 draws it;
-//   · the band (`.imprint-band`, and its next-match line), which an open book's picture runs under,
-//     and on the desk's wall the provenance line, which stands on the band's own panel there;
-//   · the desk wall's placards (`.wall-placard`), which Beni kept ("Keep them", 21 Dec 2026).
+// What may be painted over a photograph, each over the photographs of its own scene and no other
+// (the cold read of PR 505, round 1, finding 13: text anywhere under the band passed over any
+// photograph at all):
+//   · the open book's dated ticket and its Close (`.book-ticket`), over the open book's picture,
+//     which it hangs over on the page and on a spread whose register scrolls, as B3 draws it;
+//   · the band (`.imprint-band`, and its next-match line), over the open book's picture and the
+//     wall's landscape, which both run under it;
+//   · on the desk's wall the provenance line, which stands on the band's own panel there, over the
+//     wall's landscape;
+//   · the desk wall's placards (`.wall-placard`), over the wall's landscape behind them, which Beni
+//     kept ("Keep them", 21 Dec 2026).
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -40,7 +47,15 @@ import { fileURLToPath } from 'node:url'
 import { launchBrowser, openPage } from './evidence.mjs'
 import { chooseWeeks, matrixAnchor, readSnapshot } from '../../scripts/evidence-weeks.mjs'
 
-export const ALLOWED = ['.book-ticket', '.imprint-band', '.next-line', "html[data-band='wall'] .provenance", '.wall-placard']
+// Each pair: what may be painted, and the photographs it may be painted over.
+const BOOK = '.opened-book', WALL = '.wall-photographs'
+export const ALLOWED = [
+  ['.book-ticket', BOOK],
+  ['.imprint-band', `${BOOK}, ${WALL}`],
+  ['.next-line', `${BOOK}, ${WALL}`],
+  ["html[data-band='wall'] .provenance", WALL],
+  ['.wall-placard', WALL],
+]
 export const SIZES = [[360, 800], [390, 844], [390, 400], [700, 900], [1000, 900], [1000, 400], [1280, 800], [1440, 900], [1440, 560], [1920, 1080]]
 
 /** In the page: every word painted over a photograph, by the photograph's box and the word's host. */
@@ -86,7 +101,7 @@ function paintedOver(allowed) {
   const book = document.querySelector('.opened-book')
   const photographs = [...document.querySelectorAll('picture')]
     .filter((picture) => (!book || book.contains(picture)) && picture.querySelector('img')?.naturalWidth)
-    .map((picture) => ({ box: clipped(picture), at: picture.parentElement.className.split(' ')[0] || picture.parentElement.tagName }))
+    .map((picture) => ({ picture, box: clipped(picture), at: picture.parentElement.className.split(' ')[0] || picture.parentElement.tagName }))
     .filter((photograph) => photograph.box)
   const found = [], allowedSeen = new Set()
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
@@ -105,8 +120,8 @@ function paintedOver(allowed) {
         : { l: line.left, t: line.top, r: line.right, b: line.bottom }
       for (const photograph of photographs) {
         if (!meets(box, photograph.box)) continue
-        const kept = allowed.find((name) => host.closest(name))
-        if (kept) { allowedSeen.add(kept); continue }
+        const kept = allowed.find(([name, over]) => host.closest(name) && photograph.picture.closest(over))
+        if (kept) { allowedSeen.add(kept[0] + ' over ' + photograph.at); continue }
         found.push(`${photograph.at} <- ${named(host)}: ${text.textContent.trim().slice(0, 40)}`)
       }
     }
@@ -124,7 +139,7 @@ async function settle(page) {
   })
 }
 
-export async function proveNoWordsOnPhotographs(browser, origin, { weeks, quiet, sizes = SIZES, themes = ['light', 'dark'] }) {
+export async function proveNoWordsOnPhotographs(browser, origin, { weeks, quiet, sizes = SIZES, themes = ['light', 'dark'], clock = null }) {
   const jobs = []
   for (const theme of themes) for (const [width, height] of sizes) {
     for (const week of weeks) {
@@ -137,7 +152,7 @@ export async function proveNoWordsOnPhotographs(browser, origin, { weeks, quiet,
   const rows = []
   const run = async (job) => {
     const { context, page, errors } = await openPage(browser, job.url, job.theme, job.width, {
-      waitUntil: 'load', beforeLoad: () => localStorage.setItem('kickoff-motion', 'off') })
+      waitUntil: 'load', clock, beforeLoad: () => localStorage.setItem('kickoff-motion', 'off') })
     try {
       await page.setViewport({ width: job.width, height: job.height, deviceScaleFactor: 1 })
       await settle(page)
@@ -178,9 +193,10 @@ if (isMain) {
     // The anchor's week, which the browser matrix reads too; the heaviest week, whose five slides
     // or more hang the desk's wall from 1280 px; and the quiet week the snapshot holds.
     const rows = await proveNoWordsOnPhotographs(browser, origin, {
-      weeks: [...new Set([matrixAnchor(window, weeks), weeks.heavy.monday])], quiet: weeks.quiet.monday })
+      weeks: [...new Set([matrixAnchor(window, weeks), weeks.heavy.monday])], quiet: weeks.quiet.monday,
+      clock: process.env.NO_WORDS_CLOCK ? Date.parse(process.env.NO_WORDS_CLOCK) : null })
     const summary = summarise(rows)
-    if (out) writeFileSync(out, JSON.stringify({ origin, summary, rows }, null, 1))
+    if (out) writeFileSync(out, JSON.stringify({ origin, clock: process.env.NO_WORDS_CLOCK ?? null, summary, rows }, null, 1))
     console.log(JSON.stringify(summary, null, 1))
     if (summary.failures.length) process.exitCode = 1
   } finally {
