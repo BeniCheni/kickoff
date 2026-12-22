@@ -67,7 +67,8 @@ for (const [width, layout] of [[390, 'phone'], [1000, 'page'], [1440, 'spread']]
     expect(leaf.getAttribute('aria-labelledby')).toBe(book.querySelector('.book-title')!.id)
     expect(book.querySelector('.book-front .book-title')!.textContent).toBe(name)
     expect(book.querySelector('.book-front .book-tagline')?.textContent ?? null).toBe(layout === 'phone' ? null : tagline)
-    expect(book.querySelector('.opened-photograph')!.textContent).toBe('ART · ILLUSTRATIVE')
+    expect(book.querySelector('.opened-photograph picture')).not.toBeNull()
+    expect(book.querySelector('.opened-photograph')!.textContent).toBe('')
     // No back line and no grab bar: the ticket is the exit.
     expect(book.querySelector('.book-back, .sheet-grab')).toBeNull()
     const ticket = book.querySelector<HTMLButtonElement>('button.book-ticket')!
@@ -146,8 +147,9 @@ it('tells the leaf the size its type has given the ticket', () => {
 
 // #484 re-read, finding 12: at 200% type on a short spread the title ran under the band and the
 // ticket. jsdom lays nothing out, so the picture is given the boxes a browser gives it at 1440 x 400:
-// 200 px of it, the ticket and the disclosure from its top, the title and its tagline from its foot.
-it('an enlarged title keeps to the room the ticket and the disclosure leave it', () => {
+// 200 px of it, the ticket from its top, the title and its tagline from its foot. A photograph has no
+// words on it, so the title is drawn, and gives way, only once the photograph has failed to load.
+it('with no photograph, an enlarged title keeps to the room the ticket leaves it', async () => {
   let type = 1, notify = () => {}
   vi.stubGlobal('ResizeObserver', class {
     constructor(private readonly told: () => void) {}
@@ -161,7 +163,6 @@ it('an enlarged title keeps to the room the ticket and the disclosure leave it',
     const tagline = state === 'alone' ? 0 : 24 * type, foot = 160 - tagline, size = 40 * type * cut
     if (this.matches('.book-front')) return new DOMRect(0, 0, 590, 200)
     if (this.matches('.book-ticket')) return new DOMRect(574 - 137 * type, 8, 137 * type, 50 * type)
-    if (this.matches('.photograph-caption')) return new DOMRect(12, 12, 100 * type, 24 * type)
     if (this.matches('.front-title .book-title')) return new DOMRect(18, foot - size, 555, size)
     if (this.matches('.front-title .book-tagline')) return tagline ? new DOMRect(18, foot, 555, tagline) : new DOMRect()
     return new DOMRect()
@@ -169,6 +170,13 @@ it('an enlarged title keeps to the room the ticket and the disclosure leave it',
   undo.push(() => { vi.unstubAllGlobals(); rect.mockRestore() })
   const { book } = open(1440)
   const printed = (at: number) => { type = at; act(() => notify()); return [book.dataset.title, book.style.getPropertyValue('--title-cut')] }
+  // With the photograph there, no size of type marks the book.
+  expect(printed(2)).toEqual([undefined, ''])
+  // Its failure takes it away and draws the title, which is measured there and then.
+  fireEvent.error(book.querySelector('.opened-photograph img')!)
+  await act(async () => {})
+  expect([book.dataset.title, book.style.getPropertyValue('--title-cut')]).toEqual(['alone', '0.5'])
+  printed(1)
   // At 100% the book is not marked, and prints as its stylesheet says.
   expect([book.dataset.title, book.style.getPropertyValue('--title-cut')]).toEqual([undefined, ''])
   // The title gives way first, and only as far as it has to; the tagline goes when that is not enough.

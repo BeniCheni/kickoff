@@ -45,6 +45,8 @@ const FIRST = 'Table read from ESPN\'s standings feed by npm run sync, never rec
 const DOT = 'A dot is an empty slot: the snapshot holds fewer than five finished results for that club in this competition.'
 // String 8's third sentence, the foot's last paragraph, ending on it.
 const LAST = `Zones & key, opened, reads: form runs oldest to newest. ${DOT}`
+// The cover's plain stock (no photograph here) prints its title, and the foot says it is made up.
+const TITLE = 'The title is ILLUSTRATIVE.'
 
 describe('the Table’s foot', () => {
   it('is black stock: the provenance line, then its paragraphs, the last being string 8’s third sentence', () => {
@@ -53,10 +55,11 @@ describe('the Table’s foot', () => {
     expect(foot.getAttribute('data-stock')).toBe('black')
     expect(foot.firstElementChild!.classList.contains('provenance')).toBe(true)
     expect(foot.firstElementChild!.textContent).toContain(`SYNCED ${SYNC_STAMP}`)
-    expect([...foot.querySelectorAll('p.page-foot-copy')].map((paragraph) => paragraph.textContent)).toEqual([FIRST, LAST])
+    expect([...foot.querySelectorAll('p.page-foot-copy')].map((paragraph) => paragraph.textContent)).toEqual([FIRST, TITLE, LAST])
     // Nothing in the foot is a control, and nothing in it speaks of a photograph the cover does not have.
     expect(foot.querySelector('button, a, input, [tabindex]')).toBeNull()
-    expect(foot.textContent).not.toMatch(/photograph|ILLUSTRATIVE/i)
+    expect(foot.textContent).not.toMatch(/photograph/i)
+    expect(container.querySelector('.register-cover-title')!.textContent).toBe('The Register')
   })
 
   it('ends on the dot sentence as approved, word for word, in every league the snapshot holds a table for', () => {
@@ -65,7 +68,7 @@ describe('the Table’s foot', () => {
     for (const league of held) {
       const { container } = mount(league)
       const paragraphs = [...container.querySelectorAll('footer.page-foot p.page-foot-copy')].map((paragraph) => paragraph.textContent)
-      expect(paragraphs, league).toEqual([FIRST, LAST])
+      expect(paragraphs, league).toEqual([FIRST, TITLE, LAST])
       expect(paragraphs[paragraphs.length - 1]!.endsWith(DOT), league).toBe(true)
       // Said once, in the foot, and in no other words anywhere on the page.
       expect(container.textContent!.split(/a dot is/i).length - 1, league).toBe(1)

@@ -58,9 +58,13 @@ type RackProps = {
 }
 
 /**
- * The phone cover keeps its first fixtures at 13 px, two lines a row, and the tagline gives
- * way first (G5-1): where the title block would rise over the photograph's caption, the
- * tagline is left out. The title's box is watched, so a face that loads late measures again.
+ * A phone cover with no photograph keeps its first fixtures at 13 px, two lines a row, and the
+ * tagline gives way first (G5-1): where the title block would be taller than the cover, the
+ * tagline is left out. The title's box is watched, so a face that loads late measures again. While
+ * the cover has a photograph the block is drawn in none of its own room (no words on a photograph,
+ * Beni, 20 Dec 2026) and is never taller than the cover, so the photograph's leaving is watched too:
+ * one that fails to load after the cover is drawn hands the cover to its words, measured there and
+ * then (the cold read of PR 505, finding 8).
  */
 function useTaglineGivesWay(root: RefObject<HTMLDivElement | null>, centre: string | undefined) {
   useLayoutEffect(() => {
@@ -69,15 +73,15 @@ function useTaglineGivesWay(root: RefObject<HTMLDivElement | null>, centre: stri
     if (!cover || !block) return
     const fit = () => {
       cover.removeAttribute('data-tagline')
-      const caption = cover.querySelector<HTMLElement>('.photograph-caption')
-      const room = cover.clientHeight - (caption ? caption.offsetTop + caption.offsetHeight + 8 : 0)
-      if (block.offsetHeight > room) cover.setAttribute('data-tagline', 'gives-way')
+      if (block.offsetHeight > cover.clientHeight) cover.setAttribute('data-tagline', 'gives-way')
     }
     fit()
     const title = cover.querySelector('.book-title')
     const watch = typeof ResizeObserver === 'undefined' || !title ? null : new ResizeObserver(fit)
     if (title) watch?.observe(title)
-    return () => watch?.disconnect()
+    const leaves = new MutationObserver(fit)
+    leaves.observe(cover, { childList: true })
+    return () => { watch?.disconnect(); leaves.disconnect() }
   }, [root, centre])
 }
 
@@ -98,8 +102,7 @@ function seen(face: Element): Seen | null {
 /**
  * How much of a hidden face comes into view when it has no place to go back to: a strip along
  * its nearest edge. The focus ring is drawn 4 to 6 px inside the face, so 32 px shows the ring's
- * edge and both its sides, and the whole of the cover's imprint at its foot, "FERGIE TIME BOOKS"
- * and the book's number (26 px tall on the Rack, 30 on the wall).
+ * edge and both its sides.
  */
 const FOCUS_STRIP = 32
 /**
@@ -510,11 +513,11 @@ export function PosterRack({
             ? <BookCover book={book} now={now} league={COMPETITIONS[league].name} priority hung={getWallBook(slot, hang.width)} />
             : <>
               {/* On a phone a neighbour is a sliver at the window's edge: its frame, with no
-                  caption or placard, as G5a draws it. */}
+                  placard, as G5a draws it. */}
               <div className="book-frame" data-slot={slot}>
                 {(() => {
                   const files = getWallBook(slot, hang.width)
-                  return files && <Photograph files={files} caption={phone ? undefined : 'ART · ILLUSTRATIVE'} priority />
+                  return files && <Photograph files={files} priority />
                 })()}
               </div>
               {!phone && <WallPlacard book={book} league={COMPETITIONS[league].name} far={far} taglines={wall.taglines} />}

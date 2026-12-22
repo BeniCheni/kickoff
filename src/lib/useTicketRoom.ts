@@ -18,10 +18,11 @@ const GAP = 8
  * stylesheet's own values are the ticket at 100%, so nothing moves when they are confirmed
  * before the first paint.
  *
- * Then it finds the picture's title the room that is left. On the page and the spread the
- * ticket and the disclosure lie over the picture, and with larger type they and the title can
- * ask for more than it has. Where the title would run under either, or off the picture, the book
- * is marked `data-title="cut"` and the title prints at `--title-cut` of its size, the largest
+ * Then, in a book with no photograph, it finds the title the room that is left. No words are
+ * drawn on a photograph (Beni, 20 Dec 2026), so a book that has one is never marked. On the page
+ * and the spread the ticket lies over the title's leaf, and with larger type the two can ask for
+ * more than it has. Where the title would run under the ticket, or off the leaf, the book is
+ * marked `data-title="cut"` and the title prints at `--title-cut` of its size, the largest
  * that is clear. The tagline goes only if half is still too big (`data-title="alone"`), as it
  * does on the phone. At 100% the title is clear from a window 400 px tall up, so the book is
  * not marked. `day` is the book's date and its layout: each has its own title and ticket.
@@ -36,22 +37,19 @@ export function useTicketRoom(book: RefObject<HTMLElement | null>, ticket: RefOb
     const root = book.current, button = ticket.current
     if (!root || !button) return
     const front = root.querySelector('.book-front'), words = [...root.querySelectorAll('.front-title > *')]
-    const disclosure = root.querySelector('.photograph-caption')
     const clear = () => {
       const box = (part: Element) => part.getBoundingClientRect()
       const picture = box(front!), paper = box(button)
       const held = (a: DOMRect) => a.top >= picture.top && a.bottom <= picture.bottom
       const meet = (a: DOMRect, b: DOMRect, gap = 0) => a.left < b.right && a.right > b.left && a.top < b.bottom + gap && a.bottom > b.top
       // What is not drawn (a tagline left out) has no box, and nothing to keep clear.
-      const note = disclosure && box(disclosure).width ? box(disclosure) : undefined
-      if (note && (!held(note) || meet(note, paper))) return false
       return words.filter(line => box(line).width).every(line => held(box(line)) && line.scrollWidth <= line.clientWidth
-        && !meet(box(line), paper, line === words[0] ? GAP : 0) && !(note && meet(box(line), note)))
+        && !meet(box(line), paper, line === words[0] ? GAP : 0))
     }
     const fit = () => {
       delete root.dataset.title
       root.style.removeProperty('--title-cut')
-      if (!front || root.dataset.layout === 'phone' || clear()) return
+      if (!front || root.dataset.layout === 'phone' || front.querySelector('picture') || clear()) return
       for (const state of ['cut', 'alone']) for (const cut of CUTS) {
         root.dataset.title = state
         root.style.setProperty('--title-cut', String(cut))
@@ -82,6 +80,8 @@ export function useTicketRoom(book: RefObject<HTMLElement | null>, ticket: RefOb
     for (const part of [button, button.querySelector('.ticket-back'), root.querySelector('.book-leaf')]) if (part) sizes?.observe(part)
     const moves = new MutationObserver(fit), plaque = root.querySelector('.book-plaque')
     if (plaque) moves.observe(plaque, { attributeFilter: [SCROLLER] })
+    // A photograph that fails to load leaves the leaf, and the title is drawn in its place.
+    if (front) moves.observe(front, { childList: true, subtree: true })
     document.fonts?.addEventListener('loadingdone', measure)
     return () => {
       sizes?.disconnect()

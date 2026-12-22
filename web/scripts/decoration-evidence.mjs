@@ -415,14 +415,16 @@ export async function proveDecorationContrast(browser,harness,measure) {
       const active=await page.$eval(selector,el=>({canvas:!!el.querySelector('canvas'),foil:!!el.querySelector('[data-foil]'),torch:el.hasAttribute('data-torch')}))
       assert.ok(surface==='torch'?active.torch:active.canvas,'active contrast specimen '+surface)
       if(surface==='rack') assert.ok(active.foil,'foil at its brightest sampled ground')
-      // Test the brightest possible ground behind the actual caption scrim.
+      // Test the brightest possible ground behind the words of a surface that has them.
       // A white backing dominates every permitted GPU frame for these light inks.
       // For the torch, paint the computed pool-centre colour across the sample.
       const extreme=await page.addStyleTag({content:
         surface==='torch' ? '.fixture-poster[data-torch] {background-image:linear-gradient(var(--fb-torch),var(--fb-torch))!important}' :
         'canvas.poster-ornament {background:white!important} .photograph-picture img {filter:brightness(0) invert(1)}'})
       const row=await measure(page,'decoration-'+theme+'-'+surface,390,await page.screenshot({fullPage:true}),selector,true)
-      assert.ok(row.minimums.length && !row.unread.length, row.id+' unread')
+      // A cover and a Part's plate are photographs, with no word drawn over them or their smoke.
+      const worded=!['rack','part'].includes(surface)
+      assert.ok(!!row.minimums.length===worded && !row.unread.length, row.id+' unread')
       for(const sample of row.minimums)assert.ok(sample.ratio>=sample.floor,row.id+' '+JSON.stringify(sample))
       results.push({surface,theme,active,minimum:Math.min(...row.minimums.map(sample=>sample.ratio)),pairs:row.minimums})
       await extreme.dispose()

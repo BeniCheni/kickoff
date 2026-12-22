@@ -19,6 +19,27 @@ releases.
 
 ### Changed
 
+- **No words on the photographs.** Every book cover, wall frame, Part plate, open book, quiet
+  week and Table cover now shows its photograph alone (Beni, Sun 20 Dec 2026). The titles,
+  taglines, dates, match counts, first fixtures, imprints and Part labels that were printed over
+  them are gone from the picture, and so are the "ILLUSTRATIVE" captions and the dark panels
+  behind the words. A cover keeps its title for a screen reader, as a heading and in its
+  button's name. What sits beside or under a picture is unchanged: the date line under a Part's
+  plate, the wall's placards, the Register's title and the quiet week's. The disclosure is in the
+  page's foot, which says the photographs are generated and that book titles and taglines, where
+  shown, are ILLUSTRATIVE. An open book covers the page's foot, so it prints the disclosure on a
+  line of its own paper (Beni, "Add a line", Mon 21 Dec 2026): at the foot of its picture, or
+  at the foot of the sheet where the book is drawn as one. It says "The photograph is
+  generated." while the photograph is there, and "The title is ILLUSTRATIVE." or "The title and
+  tagline are ILLUSTRATIVE." for whichever of them is printed. At 100% type the picture gives
+  the line its room, so the matches keep theirs. Larger type makes the line taller, and the
+  picture keeps at least 24 px of itself, or 84 px where the whole leaf scrolls, so the book
+  never says the photograph is there over none of it. Where there is no photograph, as in the offline builds or when one
+  fails to load, the cover's plain stock still prints its words.
+- **The Poster week's rows have room at the sides.** Each row's strip of paper is 12 px wider on
+  both sides, so names and clocks no longer touch its edge. The text keeps its width, so no row
+  wraps further than it did. Rows under "More stories" no longer lose the edge of their first
+  letters on a phone. The open book's rows and the Ledger's are unchanged.
 - **The elenchus pin moves to `d492bcc`.** Four elenchus pull requests have landed since
   `7291b4d`: the Planner's model in its docs (14), optional passes (15), the GPT-6.3 Astra pin
   in its own rules and example (17), and `authorize` refusing a tree path that no root entry
@@ -26,10 +47,9 @@ releases.
   the same for Kickoff's six Tier 3 pull requests with seat records at both pins.
 - **The open book, as Living Editions draws it (slice 1, no editions).** At the widths the
   B3 boards draw, an open book is now a book. From 1120 px it is a two-page spread: the
-  book's photograph on the left leaf with its title, tagline, the "ART · ILLUSTRATIVE"
-  caption and the Fergie Time imprint, and the day's register on the right. From 820 to
+  book's photograph on the left leaf, and the day's register on the right. From 820 to
   1119 px it is one page, the photograph as a header over the register. From 360 to 599 px
-  it is a phone leaf: the photograph and title stay put under the band and only the list
+  it is a phone leaf: the photograph stays put under the band and only the list
   scrolls. The register is the day's name, its date line and the day's rows, with a
   counterfoil that counts the matches in view. The leaf follows the theme, cream paper on a
   light page and the black stock on a dark one (Beni, "Theme", Thu 17 Dec 2026); the rows
@@ -39,31 +59,31 @@ releases.
 - **A dated ticket closes the book.** "Back to week" with the book's week on it, a ribbon on
   the desktop and a seal on the phone, closes the book as Back does, in one press. It sits
   outside the part that scrolls, so it is always in view. Its paper grows with the reader's
-  type, and the leaf keeps clear of it. Where larger type leaves the photograph's title no
-  room beside the ticket and the caption on a page or a spread, the title prints smaller, and
+  type, and the leaf keeps clear of it. In a book with no photograph, where larger type leaves
+  the title no room beside the ticket on a page or a spread, the title prints smaller, and
   where that is not enough the tagline is left out. Tab goes from the day's name to the list
   and then to the ticket.
 - **One box scrolls, still, and it rests on a whole match.** Where the window has room for
   the heading and two rows, the list scrolls and the heading holds; where it does not, the
-  register scrolls, heading and all. The photograph, its title, the "ART · ILLUSTRATIVE"
-  caption and the ticket stay put either way, but for the one case below. Whichever box
+  register scrolls, heading and all. The photograph
+  and the ticket stay put either way, but for the one case below. Whichever box
   scrolls comes to rest only at a row's foot, so at 100% type it never stops between two
   tall rows, or on the heading alone, down to a window 400 px tall. A wheel, a finger or a
   scrolling key moves the matches from anywhere on the book, the photograph and the ticket
   included. In a window 640 px tall or less the photograph over a phone leaf or a page is a
-  strip, and the ticket is cut short, so neither covers a match, the title or a warning. On a
+  strip, and the ticket is cut short, so neither covers a match or a warning. On a
   spread too short for its register, the ticket hangs on the picture leaf beside the spine. A
   stale snapshot's warning sits under the heading's rule, as the boards print it, in the ink
   of the paper it is printed on.
 - **On a short phone with large type, the whole leaf scrolls.** Where the register has no room
-  for a single match, as at 200% type on a phone up to about 640 px tall, the photograph, its
-  title and its caption scroll with the matches, and only the ticket stays, on one line (Beni,
+  for a single match, as at 200% type on a phone up to 661 px tall, the photograph
+  scrolls with the matches, and only the ticket stays, on one line (Beni,
   "Scroll", Fri 18 Dec 2026). The book opens on its first match, with the photograph, the
   day's name and the warning above it, and each of them is a place the leaf can rest. The
   shortest matches show whole there; one taller than the window has room for is read by
   scrolling through it. Where a week's dates are too long for the ticket's line, the whole
   line prints smaller, and never smaller than at 100% type. A swipe sideways to the end of a
-  long stadium's name leaves the photograph, its title and its caption where they are. At
+  long stadium's name leaves the photograph where it is. At
   100% type this starts only in a window under about 300 px tall.
 
 ## [0.7.0] — 2026-12-16

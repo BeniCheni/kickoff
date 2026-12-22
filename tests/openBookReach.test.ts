@@ -63,9 +63,9 @@ it('the box and the list never both scroll: a box too short for two rows lays th
   expect(short).not.toMatch(/overflow|\.plaque-scroll|data-scroller|\.book-leaf|\.book-plaque \{/)
 })
 
-// #484 review, finding 3: on a short phone the picture and its disclosure scrolled away with the
-// rows, and opened above the leaf.
-it('the picture and its disclosure are outside the box that scrolls, but for the one case the page names', () => {
+// #484 review, finding 3: on a short phone the picture scrolled away with the rows, and opened above
+// the leaf.
+it('the picture is outside the box that scrolls, but for the one case the page names', () => {
   // One rule gives the leaf that holds them a scroll, on the phone alone and only where the page has
   // found no room for a match (Beni, "Scroll", 18 Dec 2026). None lays the register out of its own box.
   const scrolls = [...drawn.matchAll(/\n *([^\n{}]*\.book-leaf[^\n{}]*) \{([^}]*)\}/g)].filter(([, , body]) => body!.includes('overflow'))
@@ -74,11 +74,10 @@ it('the picture and its disclosure are outside the box that scrolls, but for the
   // The picture gives way to the heading and two rows before either of them has to scroll.
   expect(rule(drawn, ".opened-book[data-layout='phone'] .book-front")).toContain('height: clamp(84px, 100% - 346px, clamp(130px, 60vw - 86px, 160px))')
   expect(rule(drawn, '.opened-book[data-layout], .book-landing[data-layout]')).toContain('--page-picture: clamp(156px, min(27vh, 100vh - var(--book-top) - 412px), 320px)')
-  // In a short window it is a strip, and its disclosure stands beside the title, never under it.
+  // In a short window it is a strip.
   expect(rule(short, "  .opened-book:is([data-layout='phone'], [data-layout='page']) .book-front")).toContain('flex-flow: row wrap')
   // However large the reader's type, it leaves the register the larger part of a short leaf.
   expect(rule(short, "  .opened-book:is([data-layout='phone'], [data-layout='page']) .book-front")).toContain('max-height: 45%')
-  expect(rule(short, "  .opened-book:is([data-layout='phone'], [data-layout='page']) .photograph-caption")).toContain('position: relative')
 })
 
 it('whichever box scrolls comes to rest with a whole match in view', () => {
@@ -99,10 +98,9 @@ it('where the leaf scrolls, the ticket is all that holds, and the reader can sto
   const inside = ".opened-book[data-layout='phone'] [data-scroller='leaf']", around = ".opened-book[data-layout='phone']:has([data-scroller='leaf'])"
   // The register is laid out whole inside it, so there is still one box that scrolls.
   expect(rule(drawn, inside + ' .book-plaque')).toMatch(/flex: none; overflow: visible/)
-  // Without their own resting places a reader could never stop on the disclosure or the warning.
+  // Without their own resting places a reader could never stop on the picture or the warning.
   expect(rule(drawn, inside + ' :is(.book-front, .plaque-head, .staleness)')).toContain('scroll-snap-align: end')
-  expect(rule(drawn, inside + ' .photograph-caption')).toContain('position: relative')
-  // #484 third read, finding 16: a swipe sideways along an overlong stadium took the disclosure with it.
+  // #484 third read, finding 16: a swipe sideways along an overlong stadium took the picture with it.
   // Held at the left alone, the picture still scrolls up and away with the matches.
   expect(rule(drawn, inside + ' .book-front')).toMatch(/position: sticky; left: 0;/)
   expect(rule(drawn, inside + ' .book-front')).not.toMatch(/[ ;](top|bottom|inset):/)
@@ -218,13 +216,17 @@ it('the sheet, where B3 draws no book, still scrolls as one column', () => {
   expect(drawn.match(/@media[^{]*/g)).toEqual(['@media (max-height: 640px) '])
 })
 
-it('the wall cover paints its caption over the title fade', () => {
-  const fade = rule(css, '.wall-book .book-scrim::before')
-  expect(fade).toContain('height: 36px')
-  expect(fade).not.toContain('z-index')
-  // The scrim block is positioned with no z-index, so a caption at 1 is above its fade.
-  expect(rule(css, '.wall-book .book-cover .book-scrim')).not.toContain('z-index')
-  expect(rule(css, '.wall-book .book-cover .photograph-caption')).toContain('z-index: 1')
-  // It keeps its own plate under the text, which is what the reader's contrast rests on.
-  expect(rule(css, '.photograph-caption')).toContain('background: var(--fb-scrim)')
+// PR 505, fix round 2, finding 9: at 200% type the disclosure under the picture took the whole of
+// the picture's box, so the book said "The photograph is generated." over 0 px of photograph.
+// `web/scripts/no-words-evidence.mjs` and the round's picture probe measure it in a browser.
+it('larger type never takes the whole of the picture for the line under it', () => {
+  const front = '.opened-book[data-layout] .book-leaf .book-front:has(.photograph-picture)'
+  expect(rule(css, front)).toContain('grid-template: minmax(24px, 1fr) auto / minmax(0, 1fr)')
+  // The phone's box grows by what the line asks for, from the height it has without one.
+  const grows = rule(css, ".opened-book[data-layout='phone'] .book-leaf:not([data-scroller]) .book-front:has(.photograph-picture)")
+  expect(grows).toContain('height: auto')
+  expect(grows).toContain('min-height: var(--phone-front, clamp(84px, 100% - 346px, clamp(130px, 60vw - 86px, 160px)))')
+  expect(rule(short, "  .opened-book[data-layout='phone']")).toContain('--phone-front: 60px')
+  // Where the whole leaf scrolls, the picture keeps the 84 px the leaf gives it.
+  expect(rule(css, `${leafScrolls} .book-front:has(.photograph-picture)`)).toContain('grid-template-rows: minmax(84px, 1fr) auto')
 })

@@ -75,9 +75,33 @@ it('prints every placard from the snapshot through the cover selectors', () => {
       expect([...placard.querySelectorAll('.matchday-line')].map(el => el.textContent!.replace(/ /g, ' ')))
         .toEqual(far ? [] : matchdayLines(book.shown).map(item => item.text))
       expect(placard.querySelector('.book-tagline')?.textContent).toBe(far ? undefined : tagline)
-      expect(slide.querySelector('.photograph-caption')!.textContent).toBe('ART · ILLUSTRATIVE')
+      // The words are on the placard under the frame, and none are on the photograph in it.
+      expect(slide.querySelector('.book-frame')!.querySelector('picture')).not.toBeNull()
+      expect(slide.querySelector('.book-frame')!.textContent).toBe('')
     }
   } finally { restore() }
+})
+
+// The cold read of PR 505, finding 8. jsdom lays nothing out, so the cover's words are made taller
+// than the cover only once they are printed, as a browser draws a block no longer clipped away.
+it('lets the phone cover\'s tagline give way when its photograph fails after the cover is drawn', async () => {
+  const drawn = (element: HTMLElement) => !element.parentElement?.querySelector(':scope > picture')
+  const tall = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+    return this.matches('.book-scrim') && drawn(this) ? 520 : 0
+  })
+  const room = vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(function (this: Element) {
+    return this.matches('.book-cover') ? 480 : 0
+  })
+  const { view, restore } = wall(390, 844)
+  try {
+    const cover = view.container.querySelector<HTMLElement>('.gallery-wall[data-size="phone"] .wall-book[data-position="center"] .book-cover')!
+    expect(cover.querySelector(':scope > picture')).not.toBeNull()
+    expect(cover.dataset.tagline).toBeUndefined()
+    fireEvent.error(cover.querySelector('img')!)
+    await Promise.resolve()
+    expect(cover.querySelector(':scope > picture')).toBeNull()
+    expect(cover.dataset.tagline).toBe('gives-way')
+  } finally { view.unmount(); restore(); tall.mockRestore(); room.mockRestore() }
 })
 
 it('drops the placard taglines under 900 px of height and keeps the Rack under 1280 px', () => {

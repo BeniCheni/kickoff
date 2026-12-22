@@ -5,7 +5,10 @@ import { MatchdayLines } from './MatchdayLines'
 import { getPhotograph, type PhotographFiles } from '../lib/photographs'
 import { Photograph } from './Photograph'
 
-/** `hung` is the photograph the gallery wall hangs in this cover, at the cover's own size. */
+/** A cover with its photograph shows the photograph alone: its words stay in the document, for its
+ *  heading and a screen reader, and shell.css draws them only on the plain stock of a cover that
+ *  has no photograph (an offline build, or a picture that failed to load).
+ *  `hung` is the photograph the gallery wall hangs in this cover, at the cover's own size. */
 export function BookCover({ book, now, league, priority, hung }: {
   book: MatchdayBook | null; now: string; league: string; priority?: boolean; hung?: PhotographFiles
 }) {
@@ -13,7 +16,7 @@ export function BookCover({ book, now, league, priority, hung }: {
   const [title, tagline] = COVER_LIBRARY[slot]
   const photograph = hung ?? getPhotograph(slot)
   return <div className="book-cover" data-stock="black" data-slot={slot}>
-    {photograph && <Photograph files={photograph} caption="ART · ILLUSTRATIVE" priority={priority} />}
+    {photograph && <Photograph files={photograph} priority={priority} />}
     <div className="book-scrim">
       <div className="book-title-block">
         <h2 className="book-title">{title}</h2>

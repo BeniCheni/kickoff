@@ -17,7 +17,7 @@ export function RegisterCover({ league, asOf, showPhotograph = true, onPhotograp
   return (
     <div className="register-cover" data-stock="black">
       <div className="register-cover-art" aria-hidden={!photograph || undefined}>
-        {photograph && <Photograph files={photograph} caption="ART · ILLUSTRATIVE" onError={onPhotographError} />}
+        {photograph && <Photograph files={photograph} onError={onPhotographError} />}
       </div>
       <div className="register-cover-block">
         <p className="register-cover-label" data-voice="muted">A Fergie Time Book · The Register</p>
