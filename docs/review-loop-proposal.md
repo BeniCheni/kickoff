@@ -1357,7 +1357,9 @@ lines below are kept as planned and marked where they changed.
   main keeps "(draft)", just before "(#505)", a word taken from the PR title because, the PM seat
   says, its squash command set no subject. The cycle's prompts are filed under
   [`no-words-on-photographs-*-prompt.md`](no-words-on-photographs-cold-read-prompt.md), six files
-  indexed in `docs/README.md`.
+  indexed in `docs/README.md`, their local paths replaced by placeholders on Beni's ruling of
+  Tue 22 Dec (relayed), given after the cold read; the unredacted originals are kept outside the
+  repository.
   - **What it changed.** The words drawn on the photographs are gone: captions, cover titles, dates
     and status, taglines, first fixtures, imprint strips, part labels and the dark panels behind
     them. The Rack's and the wall's book covers keep their titles as headings and in their buttons'
