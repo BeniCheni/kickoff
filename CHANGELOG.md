@@ -31,8 +31,10 @@ releases.
   line of its own paper (Beni, "Add a line", Mon 21 Dec 2026): at the foot of its picture, or
   at the foot of the sheet where the book is drawn as one. It says "The photograph is
   generated." while the photograph is there, and "The title is ILLUSTRATIVE." or "The title and
-  tagline are ILLUSTRATIVE." for whichever of them is printed. The picture gives the line its
-  room, so at 100% and 150% type the matches keep theirs. Where there is no photograph, as in the offline builds or when one
+  tagline are ILLUSTRATIVE." for whichever of them is printed. At 100% type the picture gives
+  the line its room, so the matches keep theirs. Larger type makes the line taller, and the
+  picture keeps at least 24 px of itself, or 84 px where the whole leaf scrolls, so the book
+  never says the photograph is there over none of it. Where there is no photograph, as in the offline builds or when one
   fails to load, the cover's plain stock still prints its words.
 - **The Poster week's rows have room at the sides.** Each row's strip of paper is 12 px wider on
   both sides, so names and clocks no longer touch its edge. The text keeps its width, so no row
@@ -74,7 +76,7 @@ releases.
   stale snapshot's warning sits under the heading's rule, as the boards print it, in the ink
   of the paper it is printed on.
 - **On a short phone with large type, the whole leaf scrolls.** Where the register has no room
-  for a single match, as at 200% type on a phone up to 631 px tall, the photograph
+  for a single match, as at 200% type on a phone up to 661 px tall, the photograph
   scrolls with the matches, and only the ticket stays, on one line (Beni,
   "Scroll", Fri 18 Dec 2026). The book opens on its first match, with the photograph, the
   day's name and the warning above it, and each of them is a place the leaf can rest. The
