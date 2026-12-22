@@ -14,7 +14,10 @@
 //   · its text has the width it had before the paper grew: the row's box less its padding is
 //     min(its Part's width + 8 px, the measure) wide, and centred on its Part, so the paper takes
 //     its 12 px from the gutter and not from the words;
-//   · every line of its text, the teams' names first, lies within the row's box less its padding.
+//   · every line of its text, the teams' names first, lies within the row's box less its padding;
+//   · nothing between the row and its Part clips it at the sides: "More stories" holds its rows in
+//     a box that clips, and that box clips them in height only (the cold read of PR 505, round 1,
+//     finding 14: a late `overflow: clip !important` there cut the paper and passed).
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -46,6 +49,13 @@ function readRows(pad) {
     const want = Math.min(inner.r - inner.l + 8, measure)
     if (!close(text.r - text.l, want)) faults.push(`${id}: text ${(text.r - text.l).toFixed(1)} wide, not ${want.toFixed(1)}`)
     if (!close(text.l - inner.l, inner.r - text.r)) faults.push(`${id}: text ${(text.l - inner.l).toFixed(1)} from its Part's left, ${(inner.r - text.r).toFixed(1)} from its right`)
+    // Every box between the row and its Part that clips sideways holds the whole of the row's paper.
+    for (let at = row.parentElement, stop = row.closest('.poster-part'); at && stop?.contains(at); at = at.parentElement) {
+      const clip = getComputedStyle(at)
+      if (clip.overflowX === 'visible') continue
+      const edge = at.getBoundingClientRect(), l = edge.left + parseFloat(clip.borderLeftWidth), r = edge.right - parseFloat(clip.borderRightWidth)
+      if (box.left < l - 0.5 || box.right > r + 0.5) faults.push(`${id}: paper ${box.left.toFixed(1)}–${box.right.toFixed(1)} cut at the sides by ${at.className || at.tagName} (${clip.overflowX}, ${l.toFixed(1)}–${r.toFixed(1)})`)
+    }
     const walk = document.createTreeWalker(row, NodeFilter.SHOW_TEXT)
     while (walk.nextNode()) {
       if (!walk.currentNode.textContent.trim()) continue
