@@ -18,6 +18,15 @@
 // is clipped away to nothing, `display: none`, `visibility: hidden` or fully transparent is not
 // painted; a heading kept for a screen reader is clipped to nothing.
 //
+// Words come from the page's text and from the stylesheet: a `::before` or `::after` whose
+// `content` holds a letter or a digit (its strings, `attr()` and counters) is read as text too. It
+// is laid out for the reading as a span with the pseudo-element's own computed style, in its
+// place, and the pseudo-element itself is put out of the way meanwhile (the cold read of PR 505,
+// round 1, finding 12). The stylesheet generates no such text today, only a middle dot.
+//
+// What this does not see: lettering drawn into pixels, by an image, a canvas, a background image
+// or a video. Reading that would take reading the pixels, which this does not do.
+//
 // What may be painted over a photograph, and nothing else:
 //   · the open book's dated ticket and its Close (`.book-ticket`), which hangs over the picture on
 //     the page and on a spread whose register scrolls, as B3 draws it;
@@ -50,6 +59,29 @@ function paintedOver(allowed) {
     return box.r - box.l > 1 && box.b - box.t > 1 ? box : null
   }
   const meets = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1
+  // The stylesheet's words: each `::before` and `::after` whose content has a letter or a digit is
+  // laid out as a span with its own computed style, in its place, while the pseudo-element is off.
+  const spoken = (content, element) => [...content.matchAll(/"((?:[^"\\]|\\.)*)"|attr\(\s*([^)\s]+)\s*\)|counters?\([^)]*\)/g)]
+    .map(([token, string, name]) => string !== undefined ? string.replace(/\\(.)/g, '$1') : name ? element.getAttribute(name) ?? '' : '0').join('')
+  const off = document.createElement('style')
+  off.textContent = "[data-no-words-before]::before { content: none !important } [data-no-words-after]::after { content: none !important }"
+  const generated = []
+  for (const element of document.body.querySelectorAll('*')) {
+    if (element.closest('script, style, svg')) continue
+    for (const which of ['before', 'after']) {
+      const style = getComputedStyle(element, '::' + which), text = spoken(style.content, element)
+      if (!/[\p{L}\p{N}]/u.test(text)) continue
+      const span = document.createElement('span')
+      for (const property of style) span.style.setProperty(property, style.getPropertyValue(property))
+      span.style.setProperty('content', 'normal')
+      span.dataset.generated = '::' + which
+      span.textContent = text
+      generated.push([element, which, span])
+    }
+  }
+  for (const [element, which, span] of generated) { element.setAttribute('data-no-words-' + which, ''); which === 'before' ? element.prepend(span) : element.append(span) }
+  if (generated.length) document.head.append(off)
+  const named = (host) => host.dataset.generated ? (host.parentElement.className || host.parentElement.tagName) + host.dataset.generated : host.className || host.tagName
   // An open book covers the page: only what is drawn over it, the book and the band, is read then.
   const book = document.querySelector('.opened-book')
   const photographs = [...document.querySelectorAll('picture')]
@@ -75,11 +107,11 @@ function paintedOver(allowed) {
         if (!meets(box, photograph.box)) continue
         const kept = allowed.find((name) => host.closest(name))
         if (kept) { allowedSeen.add(kept); continue }
-        found.push(`${photograph.at} <- ${host.className || host.tagName}: ${text.textContent.trim().slice(0, 40)}`)
+        found.push(`${photograph.at} <- ${named(host)}: ${text.textContent.trim().slice(0, 40)}`)
       }
     }
   }
-  return { photographs: photographs.length, found: [...new Set(found)], allowed: [...allowedSeen], fits: document.documentElement.scrollWidth === innerWidth }
+  return { photographs: photographs.length, generated: generated.length, found: [...new Set(found)], allowed: [...allowedSeen], fits: document.documentElement.scrollWidth === innerWidth }
 }
 
 async function settle(page) {
