@@ -1179,10 +1179,10 @@ lines below are kept as planned and marked where they changed.
   - **Issue 485 and elenchus issue 20, the two items #481's record hands on** (`v0.7.0-pass-3-and-c11-record.md`,
     "Handed on"). Kickoff issue 485 is open, as above. elenchus issue 20, titled `status says "next:
     authorize" after the gate status is already posted`, is open; it was filed Thu 17 Dec 2026.
-- *Records PRs landed since #460:* six Tier 1 docs-only pull requests, each with one Codex cold
-  read, and no `CHANGELOG.md` line, version or tag (`git show --stat` on each squash). Four squash
+- *Records PRs landed since #460:* seven Tier 1 docs-only pull requests, each with one Codex cold
+  read, and no `CHANGELOG.md` line, version or tag (`git show --stat` on each squash). Five squash
   messages carry both a Codex trailer and a Claude trailer; #500's and #502's carry the Claude one
-  only (`git log -1 --format=%B <squash> | git interpret-trailers --parse`, run on each of the six).
+  only (`git log -1 --format=%B <squash> | git interpret-trailers --parse`, run on each of the seven).
   `.claude/skills/kickoff-pr-review/SKILL.md` line 385 asks a cross-vendor squash for both.
   - **#476,** "docs: #460's review cycle and canary, Sprint 5's Kickoff half", landed as squash
     `9845df5` at 5:01:27 PM EST on Mon 14 Dec 2026 (one parent, `f4089e0`). Six files: this proposal
@@ -1249,6 +1249,15 @@ lines below are kept as planned and marked where they changed.
     and 2. The PR body says that 4 was fixed in the body and that 3, dropping "and nothing more"
     from #500's sub-bullet, was not applied, so that it agrees with the same phrase in the #484
     entry. The squash has the Claude trailer and no Codex one, the same gap as #500's.
+  - **#510,** "docs: #505's review cycle, and #502's landing", label `tier-1`, landed as squash
+    `ff5503c` at 12:53:42 PM EST on Tue 22 Dec 2026 (one parent, `2ee7812`; its tree, `e1667cf`,
+    equals `git merge-tree --write-tree 2ee7812 fde6696`, and `fde6696` is the PR's final head).
+    Eight files, +281 and −3: this proposal, a `docs/README.md` row and the six prompts of #505's
+    cycle (`no-words-on-photographs-*-prompt.md`). Cold read of `b3669dd`, in
+    [comment 7961095654](https://github.com/BeniCheni/kickoff/pull/510#issuecomment-7961095654),
+    posted by BeniCheni at 12:36:47 PM EST, "Mergeable after fixes", six findings (1 and 2
+    should-fix, 3 to 6 notes). The squash message says that all six were applied, and it has both
+    trailers.
 - *Landed, #484: Living Editions slice 1, the open book (Beni, Sun 20 Dec 2026, 9:46:28 AM EST):*
   #484, "Living Editions slice 1: the open book (draft)", label `tier-2`, built by Claude Code on
   Opus 5.5 (each of the squash message's 26 commit messages carries `Co-Authored-By: Claude Opus 5.5`,

@@ -42,6 +42,16 @@ minor Beni gave it on 12 Dec 2026: asked "Which number does the gallery release 
 answered "v0.7.0". The Next.js cutover is the minor after it, numbered by Beni when it is
 scoped.
 
+**Amended Tue 22 Dec 2026: Living Editions comes before the cutover.** Living Editions is the
+Cosmic Horror redesign of the Poster matchday book. Its first slice, the open book, merged on
+20 Dec as #484, under `[Unreleased]`. On 21 Dec Beni ruled that the Next.js cutover waits until
+after "Browse to Apply", the third step of the Living Editions roadmap. On 22 Dec Beni approved
+a one-row header to build (the Pen row "H1 · Final"). The planned build order is the header, then
+#498, then the material pass on the open book (step 2), then Browse to Apply (step 3) behind a
+local switch. #505, the roadmap's step 1, merged on 22 Dec. The full step list is in the "Living
+Editions roadmap", a Claude Doc that Beni keeps outside this repository. No release number is
+ruled for these steps or for the cutover.
+
 Beni ruled on 10 Sep 2026: **sync first as v0.4.0; European week second as v0.5.0**.
 v0.4.1 (rows 43–51) shipped 12 Sep 2026, before v0.5.0 (Beni, 11 Sep 2026).
 PR #39 keeps its readable competition chips; the designer re-mirrors them after release.
