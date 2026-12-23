@@ -12,7 +12,7 @@ import { firstLine, spawnProcess, type ProcessResult } from './process'
  * validates before either chore prints a word of it.
  */
 
-export const MODEL = 'claude-sonnet-5-5'
+export const MODEL = 'claude-sonnet-5-6'
 export const MODEL_TIMEOUT_MS = 5 * 60_000
 
 export const SYSTEM_PROMPT = [

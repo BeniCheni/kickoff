@@ -171,15 +171,15 @@ reviewer would have merged that.
 | Seat | When Claude builds (default) | When Codex builds |
 |---|---|---|
 | Product manager / scoping / build brief | As below | As below |
-| Build, Pass 2 and fix rounds | Claude Code: Sonnet 5.5 `high` on Tier 1, Opus 5.5 `xhigh` on Tier 2, Fable 5.2 `high` on Tier 3 | Codex (GPT-6.2 Sol, `high`) |
-| Pre-read, Fable-built Tier 3 only, not a pass | Fresh Claude Code session (Opus 5.5, `xhigh`) | None |
+| Build, Pass 2 and fix rounds | Claude Code: Sonnet 5.6 `high` on Tier 1, Opus 5.6 `xhigh` on Tier 2, Fable 5.2 `high` on Tier 3 | Codex (GPT-6.2 Sol, `high`) |
+| Pre-read, Fable-built Tier 3 only, not a pass | Fresh Claude Code session (Opus 5.6, `xhigh`) | None |
 | Passes 0 and 1.5 | Codex (GPT-6.2 Sol, `high`) | The PM seat |
-| Pass 1 · Cold review | Fresh Codex session, report-only: GPT-6.3 Astra `xhigh` on Tier 3, GPT-6.2 Sol `high` on Tiers 1 and 2 | Fresh Claude Code session, report-only: Fable 5.2 `xhigh` on Tier 3, Opus 5.5 `high` on Tiers 1 and 2 |
-| Pass 2.5 · Synthesis | Fresh Codex session (GPT-6.2 Sol, `high`), read-only | Fresh Claude Code session (Opus 5.5, `xhigh`), writes nothing |
+| Pass 1 · Cold review | Fresh Codex session, report-only: GPT-6.3 Astra `xhigh` on Tier 3, GPT-6.2 Sol `high` on Tiers 1 and 2 | Fresh Claude Code session, report-only: Fable 5.2 `xhigh` on Tier 3, Opus 5.6 `high` on Tiers 1 and 2 |
+| Pass 2.5 · Synthesis | Fresh Codex session (GPT-6.2 Sol, `high`), read-only | Fresh Claude Code session (Opus 5.6, `xhigh`), writes nothing |
 | Designer | Claude Design against *Fergie Time*, using pen.dev | Claude Design against *Fergie Time*, using pen.dev |
 | CEO / Pass 3 | Beni adjudicates and gives the word to merge | Beni adjudicates and gives the word to merge |
 
-**Product manager, both columns:** Claude (Cowork, then Claude Code): Sonnet 5.5 `high` for docs, records and logistics (pure logistics may run on Sonnet 5.5 `medium`), Opus 5.5 `high` on Tier 2 code, and on Tier 3 and hard design, as Beni rules each time, either Opus 5.5 `xhigh` or Fable 5.2 at the effort Beni rules each time
+**Product manager, both columns:** Claude (Cowork, then Claude Code): Sonnet 5.6 `high` for docs, routine records and logistics (pure logistics may run on Sonnet 5.6 `medium`), Opus 5.6 `high` on Tier 2 code, and on Tier 3 and hard design, as Beni rules each time, either Opus 5.6 `xhigh` or Fable 5.2 at the effort Beni rules each time. For the PM's seat records on a Tier 3 PR, see [section 10 of the review skill](.claude/skills/kickoff-pr-review/SKILL.md#10-seat-records--tier-3-only).
 
 **[elenchus](https://github.com/BeniCheni/elenchus) is the controller for a review that several
 agents share.** On a sensitive change each pass ends its comment with a small record: which
@@ -246,9 +246,10 @@ mid-pass. A switch Beni gives at a trigger is the one change the PM may make wit
 
 `xhigh` is the cap: no seat runs deeper. Codex's quota is the scarcer, so Codex spends it on the
 cold reads and briefs that independence needs, and GPT-6.3 Astra only on a Tier 3 cold review,
-the pin Beni set by his ruling of 11 December 2026.
+the pin Beni set by his ruling of 11 December 2026. By Beni's ruling of 21 December 2026, Opus 5.6
+and Sonnet 5.6 replace the 5.5 pins, at the same efforts.
 
-**The pre-read.** On a Fable-built Tier 3 PR only, a fresh Claude Code session on Opus 5.5 reads
+**The pre-read.** On a Fable-built Tier 3 PR only, a fresh Claude Code session on Opus 5.6 reads
 the build before Pass 0 is written, and the builder fixes what it accepts. It is part of the
 build: it posts nothing on the PR, its findings reach only the builder, never a brief or a
 reviewer, and it does not count as a cold review. A Tier 3 PR that Beni starts on Opus goes
@@ -268,7 +269,7 @@ pinned model is unavailable, the seat stops and asks him.
 repo, keel and elenchus also use, and a Fable cold review outranks a Fable build. Before a Fable
 build starts, the PM seat preparing it checks the share in Claude Code's `/status` and asks Beni
 whether a Fable cold review is waiting in any of the three repos. A waiting review holds the
-build. If the share is short, Beni may start the PR on Opus 5.5 at `xhigh` instead. The PR keeps
+build. If the share is short, Beni may start the PR on Opus 5.6 at `xhigh` instead. The PR keeps
 that model, and on Tier 3 it has no pre-read.
 
 **Verification is measured, never admired.** A review is not "it looks fine". The full browser

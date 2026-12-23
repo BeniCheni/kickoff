@@ -85,6 +85,11 @@ releases.
   line prints smaller, and never smaller than at 100% type. A swipe sideways to the end of a
   long stadium's name leaves the photograph where it is. At
   100% type this starts only in a window under about 300 px tall.
+- **The Claude seats move from Opus 5.5 and Sonnet 5.5 to Opus 5.6 and Sonnet 5.6,** by Beni's
+  ruling of 21 December 2026; the efforts stay as they were. The README's seats table sets the
+  pins, and the review skill names them. `.elenchus.json` adds the Opus 5.6 model ID and keeps
+  the 5.5 line, so elenchus still recognises a matching 5.5 ID; a model line meets none of the
+  gate's other requirements. The PM chores in `scripts/pm/` now call `claude-sonnet-5-6`.
 
 ## [0.7.0] — 2026-12-16
 
