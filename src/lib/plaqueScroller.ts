@@ -59,9 +59,9 @@ export function sheetOpening({ at, port, back, bar, narrow, trim, heading, warni
   const first = rows[0]
   if (!first) return at
   if (!warning) return first.bottom > at + port && first.bottom - first.top <= port - back ? first.bottom - port : at
-  // The old header was up to 62 px taller. Under 360 px it was 36 (136 to 100), and more at larger type
-  // (206 to 118 at 200%), when the sheet took its place there, and it came down to 104 afterwards.
-  const taller = narrow ? 36 + 3 * (bar - 100) : 62
+  // The old header was 62 px taller (118 to 56), and 49 at 200% type (173 to 124). Under 360 px it was 36
+  // (136 to 100), and 88 at 200% (206 to 118), when the sheet took its place, and 104 px tall afterwards.
+  const taller = narrow ? 36 + 3 * (bar - 100) : 62 - 13 * (bar - 56) / 68
   const room = port - taller, grew = narrow ? taller + bar - 104 : 0
   // Whole pixels, as a sheet scrolls, and one more: a match cut by less still counts.
   const foot = Math.round((heading.top + heading.bottom + room) / 2) + grew + 1

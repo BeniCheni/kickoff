@@ -289,6 +289,8 @@ it('at larger type a sheet keeps the one match it showed, and reads its warning 
     sheetOpening({ at: 400, port, back: 44, bar, narrow: thin, trim: 0, heading: { top: heading, bottom: heading + 50 }, warning: { top: 192, bottom: 400 }, rows: [{ top: foot - 190, bottom: foot }] })
   expect(at(686, 124, false, 648, 890)).toBe(890 - 686)
   expect(at(711, 124, false, 648, 890)).toBe(148)
+  // 173 px of old header at 200%, not 62 more than the bar: with 700 px to show, that left the heading in view at the top.
+  expect(at(700, 124, false, 648, 890)).toBe(148)
   expect(at(896, 118, true, 802, 1070)).toBe(1070 - 896)
   expect(at(921, 118, true, 802, 1300)).toBe(148)
 })
