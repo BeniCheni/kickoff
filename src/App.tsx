@@ -78,6 +78,7 @@ export default function App({ momentsEdition = MOMENTS, momentsStorage, momentsR
       <MomentsSessionBoundary active={tab === 'moments'}>
         <MomentsSessionProvider edition={momentsEdition} tab={tab} storage={momentsStorage} playability={momentsPlayability}>
           {tab === 'moments' && <div data-moments-background="route"><MomentsRouteBoundary boundaryKey={`${tab}:${lens}`}>
+            <StalenessBanner strip />
             {momentsRoute ?? <MomentsPage />}
           </MomentsRouteBoundary></div>}
           <MomentsPlayerBoundary factory={momentsPlayer} fault={momentsPlayerFault} />
@@ -86,7 +87,7 @@ export default function App({ momentsEdition = MOMENTS, momentsStorage, momentsR
 
       {tab !== 'moments' && <div data-moments-background="route"><ViewBoundary key={`${tab}:${lens}`}>
 
-        <StalenessBanner />
+        <StalenessBanner strip />
 
         {tab === 'table' ? <TablePage version={__APP_VERSION__} /> : <FixturesPage today={today} lens={lens} motion={motion} toggleMotion={toggleMotion} onRegister={() => setTab('table')} version={__APP_VERSION__} />}
       </ViewBoundary></div>}

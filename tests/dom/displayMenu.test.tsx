@@ -182,3 +182,23 @@ it('prints the sync line in the page under 820 px alone, and once in the documen
   expect(inPage()!.getAttribute('data-stock')).toBe('paper')
   expect(inPage()!.textContent).toContain('SYNCED ' + SYNC_STAMP)
 })
+
+it('prints the old-data warning under that line on every tab, with the words and hours it had', () => {
+  // The specimen syncs on its Monday; two days on, its data is past 24 hours and not yet 72.
+  app(390, 500, '?date=' + SPECIMEN_MONDAY, '2030-01-09')
+  const strip = () => document.querySelector<HTMLElement>('.page-measure .staleness[data-strip]')
+  for (const name of ['Fixtures', 'Table', 'Moments']) {
+    fireEvent.click([...document.querySelectorAll('nav[aria-label="Primary"] button')].find(button => button.textContent === name)!)
+    expect(document.querySelectorAll('.staleness'), name).toHaveLength(1)
+    expect(strip()!.dataset.plane, name).toBe('amber')
+    expect(strip()!.textContent, name).toMatch(/^Data may have moved\. Last synced \d days? ago \(2030-01-\d\d\)\. Fixtures get rescheduled — run npm run sync before staking anything on a kickoff time\.$/)
+    // Nothing to press in it, and no live region.
+    expect(strip()!.querySelector('button, a, [aria-live], [role]'), name).toBeNull()
+  }
+  // In the book it is the book's own, in the column it has always had, and not a strip.
+  fireEvent.click([...document.querySelectorAll('nav[aria-label="Primary"] button')][0]!)
+  fireEvent.click(document.querySelector('.wall-book[data-position="center"] .rack-face-hit')!)
+  const inBook = document.querySelector<HTMLElement>('.opened-book .staleness')!
+  expect(inBook.hasAttribute('data-strip')).toBe(false)
+  expect(inBook.textContent).toContain('Data may have moved.')
+})

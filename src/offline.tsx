@@ -53,7 +53,7 @@ export function OfflineApp() {
       <p data-offline-snapshot="" className="label-caps mb-4 text-xs text-ink-muted">Offline snapshot</p>
       <div data-moments-background="route">
         <ViewBoundary key={`${shown}:${lens}`}>
-          <StalenessBanner />
+          <StalenessBanner strip />
           {shown === 'table' ? <TablePage version={__APP_VERSION__} /> : <FixturesPage today={today} lens={lens} motion={motion} toggleMotion={toggleMotion} onRegister={() => setTab('table')} version={__APP_VERSION__} />}
         </ViewBoundary>
       </div>

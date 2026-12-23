@@ -225,6 +225,7 @@
 :root[data-theme='dark'] [data-stock='paper'],
 :root[data-theme='dark'] [data-stock='black'],
 .poster-rack .rack-controls,
+.staleness[data-strip],
 .the-drift {
   --fb-pulp: #0E1420;
   --fb-typescript: #0E1420;
@@ -957,8 +958,8 @@ body:has(.page-measure[data-measure='register']) {
 /*
  * The Register's short cover. Full width: it outdents the column by the page
  * gutter, as the black foot does, so a phone sees it edge to edge. It starts
- * at the band's foot, so the page gives up its top padding unless a warning
- * or the offline file's label comes first. The art window is flat
+ * at the band's foot, or the warning strip's, so the page gives up its top
+ * padding unless the offline file's label comes first. The art window is flat
  * stock at 150px, the short end of the handoff's 150 to 250: its photograph
  * is a later PR's, which sizes the window to the crop, and nothing decorative
  * stands in for it meanwhile. The label is an Oswald caps label, the title is the
@@ -968,7 +969,7 @@ body:has(.page-measure[data-measure='register']) {
  * the title is Georgia, the fallback the stack names; no face is inlined for
  * it. Black stock has its own two inks, so the cover names them.
  */
-.page-measure[data-measure='register']:not(:has(.staleness, [data-offline-snapshot])) {
+.page-measure[data-measure='register']:not(:has(> [data-offline-snapshot])) {
   --page-top: 0px;
 }
 .register-cover {
@@ -1666,6 +1667,30 @@ button.register-row {
 [data-ground='typescript'] .staleness {
   background: var(--fb-typescript);
 }
+/*
+ * Under the band it is a strip as wide as the window, filled in its own hue, and it scrolls away
+ * with the page. Its height is its text's. Where the sync line or the offline file's label is
+ * directly under the band, the strip is under that.
+ */
+.staleness[data-strip] {
+  box-sizing: border-box;
+  width: 100cqw;
+  margin: calc(-1 * var(--page-top)) 0 var(--page-top) calc(50% - 50cqw);
+  padding: 12px 16px 11px;
+  border: 0;
+  background: var(--fb-amber);
+  color: var(--fb-cover-black);
+  font: 400 13px/1.35 var(--fb-mono);
+}
+.staleness[data-strip][data-plane='alarm'] { background: var(--fb-blood); color: var(--fb-cover-ink); }
+.staleness[data-strip] b { display: block; margin-bottom: 2px; font: 600 15px/1.33 var(--fb-label); letter-spacing: 0.02em; }
+.staleness[data-strip] code { font-size: 1em; }
+[data-offline-snapshot] ~ * .staleness[data-strip] { margin-top: 0; }
+@media (min-width: 1280px) {
+  .staleness[data-strip] { padding: 10px 24px; line-height: 20px; }
+  .staleness[data-strip] b { display: inline; margin: 0 10px 0 0; line-height: 1; }
+}
+@media (max-width: 599.98px) { .staleness[data-strip] { padding-inline: 12px; font-size: 12px; line-height: 1.42; } }
 .staleness code {
   font-family: var(--fb-mono);
   font-size: 0.92em;
@@ -2583,10 +2608,10 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .book-landing[data-layout='page'] { inset: var(--book-top) auto auto calc(50% - var(--page-width) / 2); width: var(--page-width); height: var(--page-picture); }
 .book-landing[data-layout='spread'] { inset: var(--book-top) auto auto calc(50% - var(--book-width) / 2 + 16px); width: calc(var(--book-width) / 2 - 16px);
   height: calc(100vh - var(--book-top) - var(--book-foot) - 18px); }
-/* Over the gallery wall, which starts at the band's foot or under the warning. */
+/* Over the gallery wall, which starts at the band's foot or the warning strip's. */
 .poster-rack[data-wall] { position: relative; margin-block-start: calc(-1 * var(--page-top)); }
 [data-offline-snapshot] ~ * .poster-rack[data-wall] { margin-block-start: 0; }
-.staleness ~ .poster-rack[data-wall] { margin-block-start: 0; }
+.staleness[data-strip] ~ .poster-rack[data-wall] { margin-block-start: calc(-1 * var(--page-top)); }
 /*
  * The Drift (TheDrift, G8): Creep · Roll · Rush on its own plate at the wall's top right, 8 px
  * under the band and 24 px in. Each setting is drawn 40 px tall in a 44 px target, the plate's
