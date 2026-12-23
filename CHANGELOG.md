@@ -31,10 +31,13 @@ releases.
   the wall, without the competition's name. The Drift hangs on the wall itself, at the top right,
   and leaves with it.
 - **An open book takes the room the bar gave up:** 98 px more at 1440 × 900, 62 px at 820 × 1180
-  and 48 px on phones. It never shows fewer whole matches than before.
+  and 48 px on phones. In 345 windows measured with fresh data and with day-old data, 320 to
+  1440 px wide and 360 to 1000 high, none shows fewer whole matches than before. At 200% text the
+  bar on a phone is 20 px taller than the old one, and the book's picture gives that back.
 - **The old-data warning is a strip across the page, under the bar,** in amber after 24 hours and
-  red after 72, with the same words. Moments shows it as well now. Inside an open book it is as it
-  was.
+  red after 72, with the same words. Moments shows it as well now. Inside an open book it keeps
+  its place and its words. Where the book is one sheet, under 360 px wide and from 600 to 819, it
+  opens with the warning in view if the matches it used to show still fit.
 - **Two lines are 11 px, as drawn** (Beni, Tue 22 Dec 2026): "Brooklyn · ET" in the bar under
   375 px wide, and the sync line in the page under 820. The rest of the type keeps its 12 px floor.
 - **No words on the photographs.** Every book cover, wall frame, Part plate, open book, quiet
