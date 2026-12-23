@@ -19,6 +19,24 @@ releases.
 
 ### Changed
 
+- **One header bar, in one row** (Beni approved the design, Tue 22 Dec 2026). The header is an
+  opaque bar at the top of every tab, lens and theme, in the app, the Next.js shell and the
+  offline file. It is 64 px tall, or 56 px on a phone, in a window 600 px high or less, and
+  while a book is open; it was 104 to 154. It holds the name, the tabs, the sync line and Stop
+  motion. From 1280 px Theme and Layout stand beside them, and under that they are in a Display
+  menu. Under 820 px the sync line leaves the bar for the page, and it is in the Display menu
+  too. Text too large for one row puts the tabs in a second.
+- **The gallery wall starts under the bar, not behind it.** The covers keep their size and the
+  page below them moves up by as much as 80 px. The next kickoff keeps its place in the bar over
+  the wall, without the competition's name. The Drift hangs on the wall itself, at the top right,
+  and leaves with it.
+- **An open book takes the room the bar gave up:** 98 px more at 1440 × 900, 62 px at 820 × 1180
+  and 48 px on phones. It never shows fewer whole matches than before.
+- **The old-data warning is a strip across the page, under the bar,** in amber after 24 hours and
+  red after 72, with the same words. Moments shows it as well now. Inside an open book it is as it
+  was.
+- **Two lines are 11 px, as drawn** (Beni, Tue 22 Dec 2026): "Brooklyn · ET" in the bar under
+  375 px wide, and the sync line in the page under 820. The rest of the type keeps its 12 px floor.
 - **No words on the photographs.** Every book cover, wall frame, Part plate, open book, quiet
   week and Table cover now shows its photograph alone (Beni, Sun 20 Dec 2026). The titles,
   taglines, dates, match counts, first fixtures, imprints and Part labels that were printed over
