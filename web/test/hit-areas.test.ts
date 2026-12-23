@@ -139,7 +139,13 @@ test('H3: the row is 64 tall, or 56 on a phone, in a short window and over an op
   for (const control of wrapped.controls.slice(0, 3)) lower(control, 50)
   expect(bandFaults(wrapped)).toEqual(['the tabs have wrapped under the controls at 390'])
   expect(bandFaults(wrapped, { wraps: true })).toEqual([])
-  expect(bandFaults({ ...wrapped, innerWidth: 359, box: { left: 0, top: 0, width: 359, height: 100 }, strap: { ...wrapped.strap, size: 11, tracking: 0.605 } })).toEqual([])
+  const small = { ...wrapped.strap, size: 11, tracking: 0.605 }
+  expect(bandFaults({ ...wrapped, innerWidth: 359, box: { left: 0, top: 0, width: 359, height: 100 }, strap: small })).toEqual([])
+  // Under 360 px they must have it, and larger type does not excuse one row (#515 cold read, finding 2).
+  const flat = { ...phoneBand(), innerWidth: 359, box: { left: 0, top: 0, width: 359, height: 56 }, strap: small }
+  expect(bandFaults(flat)).toEqual(["the tabs share the controls' row at 359, expected a row of their own below"])
+  expect(bandFaults(flat, { wraps: true })).toEqual(["the tabs share the controls' row at 359, expected a row of their own below"])
+  expect(bandFaults({ ...flat, innerWidth: 360, box: { left: 0, top: 0, width: 360, height: 56 } })).toEqual([])
 })
 
 test('H4: nothing covers the sync line, which is in the band from 820 px and in the page under it', () => {

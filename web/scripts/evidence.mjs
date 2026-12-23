@@ -490,6 +490,7 @@ export function bandFaults(band, { tabs, current, wraps } = {}) {
   if (rowNames.join(',') !== 'tabs,controls') faults.push(`rows are [${rowNames.join(', ')}], expected [tabs, controls]`)
   // The controls' box can reach past the first row, so a tab row under their centre line has wrapped.
   else if (tabRow.top < (controlRow.top + controlRow.bottom) / 2) {
+    if (band.innerWidth < 360) faults.push(`the tabs share the controls' row at ${band.innerWidth}, expected a row of their own below`)
     const tall = band.innerWidth < 600 || band.innerHeight <= 600 || band.bookOpen ? 56 : 64
     if (!near(band.height, tall)) faults.push(`the band is ${band.height.toFixed(2)} tall in one row, expected ${tall}`)
     const off = (tabRow.top + tabRow.bottom - controlRow.top - controlRow.bottom) / 2
