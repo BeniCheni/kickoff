@@ -38,6 +38,9 @@ export function restNear(rests: readonly number[], from: number, aim: number): n
 /** A part of the sheet, measured from the head of what the sheet scrolls. */
 export interface Span { top: number; bottom: number }
 
+/** The warning's last line with the padding under it, as a short window trims it, at 100% type. */
+const WARNING_LINE = 22
+
 /**
  * Where the sheet stands once it has opened. Focus has left it `at`, with the day's heading and the
  * first two matches in view. A warning is above them, and a short sheet that opens there has gone
@@ -68,5 +71,8 @@ export function sheetOpening({ at, port, back, bar, narrow, trim, heading, warni
   // And there the photograph over the heading has given up what the bar is past 104 px.
   const stood = heading.top + trim + (narrow ? Math.max(0, bar - 104) : 0)
   const kept = stood < room ? 0 : Math.max(1, rows.filter(row => row.bottom <= foot).length)
-  return Math.max(0, Math.min(at, warning.top - back), kept ? rows[kept - 1]!.bottom - port : 0)
+  const top = Math.max(0, Math.min(at, warning.top - back), kept ? rows[kept - 1]!.bottom - port : 0)
+  // Going back pays for itself with a line of the warning. Where not one would show, a match is worth more.
+  const whole = (from: number) => rows.filter(row => row.top >= from + back - 1 && row.bottom <= from + port + 1).length
+  return warning.bottom - top - back < WARNING_LINE && whole(at) > whole(top) ? at : top
 }

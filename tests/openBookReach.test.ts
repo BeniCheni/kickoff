@@ -283,6 +283,16 @@ it('where a sheet cannot hold both, the matches it showed before stay', () => {
   expect(opens(359, 530, 253)).toEqual({ top: 148, whole: 1, read: true })
 })
 
+// 359 x 430: with the first match in view the warning ends above Back, so going back would only cost the second.
+it('a sheet does not give up a match for a warning that would still be out of sight', () => {
+  const at = 682.9 - 330
+  expect(opens(359, 430, at)).toEqual({ top: at, whole: 2, read: false })
+  // 70 px taller, three of its four lines show, and it goes back.
+  expect(opens(359, 500, 682.9 - 400)).toEqual({ top: 572.4 - 400, whole: 1, read: false })
+  // 700 x 360: one of its two lines would show, which is worth going back for.
+  expect(opens(700, 360, 543.9 - 304, { ...wide, warning: { top: 192, bottom: 239.8 } })).toMatchObject({ whole: 1 })
+})
+
 // At 200% type, with a warning of six lines. The old header left one match in these, and none 25 px taller.
 it('at larger type a sheet keeps the one match it showed, and reads its warning where it showed none', () => {
   const at = (port: number, bar: number, thin: boolean, heading: number, foot: number) =>
