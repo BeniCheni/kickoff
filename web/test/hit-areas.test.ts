@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { DESKTOP_TABLE_CONTROLS, DESKTOP_TABLE_SORTS, TABLE_FOOT_LAST, TABLE_LEAGUE_KEYS, bandFaults, dotFaults, firstFrameFaults, focusFaults, handoffFaults, heldResults, hitAreaFaults, leagueFaults, rackControlFaults, typeFloorFaults, longestLeague, momentsPaintFaults, nextCellFaults, pinFaults, revealFaults, ringDepth, ringPaintFaults, ringPixels, sortFaults, sortOrder, sweepFaults, tabFaults, columnFaults, tableHitFaults, tableStateFaults } from '../scripts/evidence.mjs'
+import { DESKTOP_TABLE_CONTROLS, DESKTOP_TABLE_SORTS, TABLE_FOOT_LAST, TABLE_LEAGUE_KEYS, bandFaults, dotFaults, firstFrameFaults, focusFaults, handoffFaults, heldResults, hitAreaFaults, leagueFaults, rackControlFaults, typeFloorFaults, longestLeague, momentsPaintFaults, nextCellFaults, pinFaults, revealFaults, ringDepth, ringPaintFaults, ringPixels, sortFaults, sortOrder, sweepFaults, tabFaults, columnFaults, entryFaults, tableHitFaults, tableStateFaults } from '../scripts/evidence.mjs'
 
 const box = (name: string, left: number, top: number, w: number, h = 44) => ({ name, left, top, right: left + w, bottom: top + h, w, h })
 
@@ -1017,6 +1017,32 @@ test('Motion prints its name from 1100 px and Display from 600, and each is a 44
   const phone = phoneBand()
   Object.assign(phone.controls[3]!, { w: 56, left: 286 })
   expect(bandFaults(phone)).toEqual(['Stop motion hit area is 56.00×44.00, expected 44×44'])
+})
+
+// #515 cold read, finding 1. As measured at 700 × 400, 25 hours after the last sync.
+test('a book opened over old data shows the warning, the heading, the way back and a match', () => {
+  const view = { top: 100, bottom: 400 }
+  const at = (scroll: number, over: object = {}) => {
+    const part = (top: number, bottom: number) => ({ top: 56 + top - scroll, bottom: 56 + bottom - scroll })
+    const lines = [part(197, 212), part(219, 234)]
+    return { layout: 'sheet', band: 56, back: { top: 56, bottom: 100 }, focused: true, heading: { ...part(360.2, 385.4), view }, warning: { ...part(192, 239.8), plane: 'amber', lines, view },
+      rows: [part(408.4, 476.1), part(476.1, 543.9)], view, ...over }
+  }
+  expect(entryFaults(at(148), 'amber')).toEqual([])
+  expect(entryFaults(null, 'amber')).toEqual(['no book is open'])
+  // Where the sheet stood at 1e54bf4: two matches, and the warning scrolled away.
+  expect(entryFaults(at(252), 'amber')).toEqual(["0 of the warning's 2 lines can be read"])
+  expect(entryFaults(at(170), 'amber')).toEqual(["1 of the warning's 2 lines can be read"])
+  // At its top the sheet shows the warning and no match.
+  expect(entryFaults(at(0), 'amber')).toEqual(['the day heading is out of view', 'no match is whole'])
+  expect(entryFaults(at(148), 'alarm')).toEqual(['the warning is amber, expected alarm'])
+  expect(entryFaults(at(148, { focused: false, back: { top: 12, bottom: 56 }, warning: null }), 'amber')).toEqual(['the day heading does not have focus', 'the way back is out of view', 'the book has no warning'])
+  // A window 40 px shorter cannot hold the two together, and keeps the match. Only a cell that says so may.
+  const short = { top: 100, bottom: 360 }
+  const kept = at(188, { view: short, heading: { top: 228.2, bottom: 253.4, view: short } })
+  Object.assign(kept.warning, { view: short })
+  expect(entryFaults(kept, 'amber')).toEqual(["0 of the warning's 2 lines can be read"])
+  expect(entryFaults(kept, 'amber', true)).toEqual([])
 })
 
 test('the Rack’s Pause, arrows and markers are each 44 × 44, and none overlaps another', () => {

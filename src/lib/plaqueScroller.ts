@@ -34,3 +34,39 @@ export function restNear(rests: readonly number[], from: number, aim: number): n
   const ahead = rests.filter(rest => (rest - from) * way > 1)
   return ahead.length ? way > 0 ? Math.min(...ahead) : Math.max(...ahead) : near
 }
+
+/** A part of the sheet, measured from the head of what the sheet scrolls. */
+export interface Span { top: number; bottom: number }
+
+/** The header the one-row bar replaced, with the book shut and open: under 360 px wide, and from
+ *  600. Under 360 the sheet took its opening place before it had grown into the difference. */
+const OLD_BAND = { narrow: { shut: 136, open: 104 }, wide: { shut: 118, open: 118 } }
+/** What the warning gives up in a window 640 px tall or less (src/shell.css). */
+const TRIM = 18
+
+/**
+ * Where the sheet stands once it has opened. Focus has left it `at`, with the day's heading and the
+ * first two matches in view. A warning is above them, and a short sheet that opens there has gone
+ * past it. So the sheet goes back until the warning stands under its Back line, where it can be
+ * read on entry (design ruling, 23 Dec 2026). It goes back only as far as leaves in view the
+ * matches the sheet showed under the old header, which put the heading in the middle of a sheet too
+ * short to hold it and left a taller sheet at its top. Where the two do not both fit, the matches stay.
+ *
+ * With no warning the sheet stays where focus left it, unless no match is whole there, as at larger
+ * type: then it goes on to the foot of the first. `port` is the height the sheet shows, and `back`
+ * the Back line that holds over it.
+ */
+export function sheetOpening({ at, port, back, width, height, heading, warning, rows }: {
+  at: number; port: number; back: number; width: number; height: number
+  heading: Span; warning?: Span; rows: readonly Span[]
+}): number {
+  const first = rows[0]
+  if (!first) return at
+  if (!warning) return first.bottom > at + port && first.bottom - first.top <= port - back ? first.bottom - port : at
+  const { shut, open } = width < 360 ? OLD_BAND.narrow : OLD_BAND.wide
+  const room = height - shut
+  // Whole pixels, as a sheet scrolls, and one more: a match cut by less still counts.
+  const foot = Math.round((heading.top + heading.bottom + room) / 2) + shut - open + 1
+  const kept = heading.top + (height <= 640 ? TRIM : 0) < room ? 0 : Math.max(1, rows.filter(row => row.bottom <= foot).length)
+  return Math.max(0, Math.min(at, warning.top - back), kept ? rows[kept - 1]!.bottom - port : 0)
+}

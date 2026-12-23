@@ -1,5 +1,5 @@
 import { useLayoutEffect, type RefObject } from 'react'
-import { plaqueScroller, SCROLLER } from './plaqueScroller'
+import { plaqueScroller, SCROLLER, sheetOpening } from './plaqueScroller'
 
 /** The box that scrolls, as the page has marked the book. */
 export function scrollingBox(plaque: HTMLElement, list: HTMLElement): HTMLElement {
@@ -104,4 +104,33 @@ export function usePlaqueScroller(plaque: RefObject<HTMLElement | null>, list: R
       leaf?.removeAttribute(SCROLLER)
     }
   }, [plaque, list, day])
+}
+
+/** Puts the sheet where `sheetOpening` says, once `day`, its heading, has taken focus. A book in one
+ *  of B3's layouts is left alone. */
+export function openSheet(day: HTMLElement): (() => void) | undefined {
+  const sheet = day.closest<HTMLElement>('.opened-book:not([data-layout])')
+  if (!sheet) return
+  const at = sheet.scrollTop
+  const stand = () => {
+    const head = sheet.getBoundingClientRect().top - sheet.scrollTop
+    const span = (part: Element) => {
+      const { top, bottom } = part.getBoundingClientRect()
+      return { top: top - head, bottom: bottom - head }
+    }
+    const warning = sheet.querySelector('.staleness')
+    sheet.scrollTop = sheetOpening({
+      at, port: sheet.clientHeight, back: sheet.querySelector<HTMLElement>('.book-back')!.offsetHeight,
+      width: window.innerWidth, height: window.innerHeight, heading: span(day), warning: warning ? span(warning) : undefined,
+      rows: [...sheet.querySelectorAll('[data-fixture-id]')].map(span),
+    })
+    return sheet.scrollTop
+  }
+  const stood = stand()
+  // Type that arrives once the sheet is open makes a line a few pixels taller, and can put the match
+  // at its foot out of view. The sheet looks once more, unless the reader has moved it.
+  if (document.fonts?.status !== 'loading') return
+  const again = () => { if (Math.abs(sheet.scrollTop - stood) < 8) stand() }
+  document.fonts.addEventListener('loadingdone', again, { once: true })
+  return () => document.fonts.removeEventListener('loadingdone', again)
 }

@@ -2304,7 +2304,8 @@ html[data-book-open] { overflow: hidden; }
 .this-volume h2:focus-visible { outline: none; }
 /* The sheet scrolls to the heading when it opens. The heading asks for the first two matches under
    it as well (160 px from 600 px wide, 225 where they wrap under 360) and for room under Back, but
-   never for more than the sheet has. */
+   never for more than the sheet has. Where a warning is over them the page then goes back to it
+   (sheetOpening, src/lib/plaqueScroller.ts). */
 .opened-book:not([data-layout]) .this-volume h2 { scroll-margin-block: 52px min(clamp(160px, 585px - 100vw, 225px), 100vh - var(--band-height) - 84px); }
 .this-volume:has(h2:focus-visible) { outline: 2px solid var(--accent-lead-strong); outline-offset: 2px; }
 .plaque-head .matchday-line { margin: -6px 0 10px; }
@@ -2570,7 +2571,7 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
   .opened-book[data-layout='phone'] .book-front { height: auto; min-height: 60px; }
   .opened-book[data-layout='phone'] .book-pass { padding-top: 4px; }
   .opened-book[data-layout='phone'] .book-ticket { min-height: 52px; }
-  .opened-book[data-layout='phone'] .book-plaque .staleness { margin-bottom: 6px; padding-block: 4px; }
+  .opened-book:is([data-layout='phone'], :not([data-layout])) .book-plaque .staleness { margin-bottom: 6px; padding-block: 4px; }
   .opened-book:is([data-layout='phone'], [data-layout='page']) .book-front { flex-flow: row wrap; align-items: center; align-content: center; justify-content: flex-start; gap: 2px 12px; max-height: 45%; }
   .opened-book:is([data-layout='phone'], [data-layout='page']) .opened-photograph { display: contents; }
   .opened-book:is([data-layout='phone'], [data-layout='page']) .front-title { flex: 1 1 140px; padding: 0 16px 0 0; }

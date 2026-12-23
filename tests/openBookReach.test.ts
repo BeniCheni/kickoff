@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { LIST_FLOOR, plaqueScroller, restNear, SCROLLER } from '../src/lib/plaqueScroller'
+import { LIST_FLOOR, plaqueScroller, restNear, SCROLLER, sheetOpening } from '../src/lib/plaqueScroller'
 
 const css = readFileSync(new URL('../src/shell.css', import.meta.url), 'utf8')
 
@@ -234,4 +234,51 @@ it('larger type never takes the whole of the picture for the line under it', () 
 it('the sheet opens with its heading clear of Back and the first two matches asked for under it', () => {
   // A warning in the book takes a match's room, and with it the sheet opened on one where it had shown two.
   expect(css).toContain('.opened-book:not([data-layout]) .this-volume h2 { scroll-margin-block: 52px min(clamp(160px, 585px - 100vw, 225px), 100vh - var(--band-height) - 84px); }')
+})
+
+// #515 cold read, finding 1. The figures are the sheet's own for 26 December as Chrome lays it out, and
+// `at` is where focus leaves it: with the warning, the sheet at 700 x 400 opened past it.
+const wide = { back: 44, heading: { top: 360.2, bottom: 385.4 }, warning: { top: 192, bottom: 239.8 }, rows: [[408.4, 476.1], [476.1, 543.9], [543.9, 611.6]] }
+const narrow = { back: 44, heading: { top: 435, bottom: 460.2 }, warning: { top: 192, bottom: 277.6 }, rows: [[483.2, 572.4], [572.4, 682.9], [682.9, 793.4]] }
+function opens(width: number, height: number, at: number, sheet: typeof wide = width < 360 ? narrow : wide, warned = true) {
+  const port = height - (width < 360 ? 100 : 56), rows = sheet.rows.map(([top, bottom]) => ({ top: top!, bottom: bottom! }))
+  const top = sheetOpening({ ...sheet, at, port, width, height, rows, warning: warned ? sheet.warning : undefined })
+  return { top, whole: rows.filter(row => row.top >= top + sheet.back - 1 && row.bottom <= top + port + 1).length, read: top <= sheet.warning.top - sheet.back }
+}
+
+it('a short sheet opens on its warning, under Back, with the matches it showed before', () => {
+  // 600, 700 and 819 wide lay the sheet out alike. The old header left one match and none of the warning.
+  for (const width of [600, 700, 819]) expect(opens(width, 400, 252)).toEqual({ top: 148, whole: 1, read: true })
+  // From 460 px the old header showed two, and both fit under the warning.
+  expect(opens(700, 460, 192)).toMatchObject({ whole: 2, read: true })
+  // A sheet that already opens above its warning stays there.
+  expect(opens(700, 1000, 0)).toEqual({ top: 0, whole: 3, read: true })
+  expect(opens(359, 600, 183)).toEqual({ top: 148, whole: 1, read: true })
+})
+
+it('where a sheet cannot hold both, the matches it showed before stay', () => {
+  // 359 x 360: the first match ends 380 px below the warning's head, and the sheet shows 216 under Back.
+  expect(opens(359, 360, 380)).toEqual({ top: 572.4 - 260, whole: 1, read: false })
+  // From 540 to 589 px the old header showed two. They need 491 px with the warning, and there are 416.
+  expect(opens(359, 560, 225)).toEqual({ top: 682.9 - 460, whole: 2, read: false })
+  expect(opens(359, 540, 243)).toMatchObject({ whole: 2, read: false })
+  expect(opens(359, 530, 253)).toEqual({ top: 148, whole: 1, read: true })
+})
+
+it('with no warning the sheet stays where focus left it, or goes on to its first match', () => {
+  expect(opens(700, 400, 214, wide, false).top).toBe(214)
+  // 700 x 580 at 200% type: the first match ends at 646.8, below a sheet of 456 left at its top.
+  const large = { at: 38, port: 456, back: 44, width: 700, height: 580, heading: { top: 423.9, bottom: 474.3 } }
+  expect(sheetOpening({ ...large, rows: [{ top: 497.3, bottom: 646.8 }, { top: 646.8, bottom: 838.8 }] })).toBeCloseTo(190.8)
+  // A match taller than the sheet cannot be whole, and a day with none has nowhere to go.
+  expect(sheetOpening({ ...large, rows: [{ top: 497.3, bottom: 997.3 }] })).toBe(38)
+  expect(sheetOpening({ ...large, rows: [] })).toBe(38)
+})
+
+it('the sheet\'s warning is trimmed in a short window, as the phone\'s is', () => {
+  expect(rule(short, "  .opened-book:is([data-layout='phone'], :not([data-layout])) .book-plaque .staleness")).toContain('margin-bottom: 6px; padding-block: 4px')
+  // The 18 px that sheetOpening puts back to know what the old header showed: 12 px of padding and 6 of margin.
+  const full = rule(css, '.staleness'), own = rule(css, '.opened-book .staleness')
+  expect(full).toContain('padding: 10px 14px')
+  expect(own).toContain('margin: 0 0 12px')
 })

@@ -3262,6 +3262,122 @@ export async function proveBanner(browser, origins, out) {
   return rows
 }
 
+// The windows an old-data warning is asked for on entry (#515 cold read, finding 1): the short sheets,
+// a tall one, and the phone's layouts. At 359 × 360 the warning's four lines and one match need 380 px
+// of a sheet that shows 216, so there alone it may be out of view. It is named here and not worked out
+// from the page: a warning 2 px too tall for 700 × 400 would excuse itself.
+const ENTRY_WINDOWS = [[700, 400], [600, 400], [819, 400], [359, 360, 'match only'], [700, 1000], [390, 844], [360, 800], [390, 400]]
+
+/** What an opened book has in view, with nothing pressed since. Rectangles are the window's own. */
+export async function readEntry(page) {
+  return page.evaluate(() => {
+    const book = document.querySelector('.opened-book')
+    if (!book) return null
+    const span = node => { const { top, bottom } = node.getBoundingClientRect(); return { top, bottom } }
+    const band = span(document.querySelector('.imprint-band')).bottom
+    const sheet = !book.hasAttribute('data-layout'), back = book.querySelector(sheet ? '.book-back' : '.book-ticket')
+    // What the boxes that clip a part leave of it, under the band and the sheet's Back line.
+    const view = (from) => {
+      let top = sheet ? Math.max(band, span(back).bottom) : band, bottom = innerHeight
+      for (let el = from; el && el !== document.body; el = el.parentElement) {
+        if (getComputedStyle(el).overflowY === 'visible') continue
+        const box = span(el)
+        top = Math.max(top, box.top)
+        bottom = Math.min(bottom, box.bottom)
+      }
+      return { top, bottom }
+    }
+    const list = book.querySelector('.plaque-scroll'), heading = book.querySelector('.this-volume h2'), warning = book.querySelector('.staleness')
+    const lines = []
+    if (warning) {
+      const range = document.createRange()
+      range.selectNodeContents(warning)
+      for (const { top, bottom } of range.getClientRects()) if (!lines.some(line => Math.abs(line.top + line.bottom - top - bottom) < 10)) lines.push({ top, bottom })
+    }
+    return {
+      layout: book.dataset.layout ?? 'sheet', band, back: span(back), focused: document.activeElement === heading,
+      heading: { ...span(heading), view: view(heading.parentElement) },
+      warning: warning && { ...span(warning), plane: warning.dataset.plane, lines, view: view(warning.parentElement) },
+      rows: [...list.querySelectorAll('[data-fixture-id]')].map(span), view: view(list),
+      scrollWidth: document.documentElement.scrollWidth, innerWidth,
+    }
+  })
+}
+
+const inView = (part, view) => part.top >= view.top - 1 && part.bottom <= view.bottom + 1
+
+/** The matches an opened book shows whole, top to bottom. */
+export const wholeMatches = seen => seen.rows.filter(row => inView(row, seen.view)).length
+
+/**
+ * What the gate requires of a book opened over old data: the day's heading in focus, the way back, a
+ * whole match, and every line of the warning, unless `matchOnly` says the window cannot hold both. The
+ * heading is in view too, wherever it and the first match fit: a phone 400 px tall opens on the match.
+ */
+export function entryFaults(seen, plane, matchOnly = false) {
+  if (!seen) return ['no book is open']
+  const faults = []
+  if (!seen.focused) faults.push('the day heading does not have focus')
+  const fits = seen.rows[0] && seen.rows[0].bottom - seen.heading.top <= seen.view.bottom - seen.view.top + 1
+  if (!inView(seen.heading, seen.heading.view) && fits) faults.push('the day heading is out of view')
+  if (seen.back.top < seen.band - 1 || seen.back.top >= seen.view.bottom + 1 && seen.layout === 'sheet') faults.push('the way back is out of view')
+  if (!wholeMatches(seen)) faults.push('no match is whole')
+  if (!seen.warning) return [...faults, 'the book has no warning']
+  if (seen.warning.plane !== plane) faults.push(`the warning is ${seen.warning.plane}, expected ${plane}`)
+  const read = seen.warning.lines.filter(line => inView(line, seen.warning.view)).length, of = seen.warning.lines.length
+  if (!of || read < of && !matchOnly) faults.push(`${read} of the warning's ${of} lines can be read`)
+  return faults
+}
+
+/** A page whose clock stands `hours` after the last sync, with its first book opened by a press. */
+async function openAged(browser, url, width, height, hours, { text = 0 } = {}) {
+  const context = await browser.createBrowserContext()
+  const page = await context.newPage()
+  const { lastSyncAt } = JSON.parse(readFileSync(path.join(root, 'src/data/meta.json'), 'utf8'))
+  await page.setViewport({ width, height, deviceScaleFactor: 1, isMobile: !!text, hasTouch: !!text })
+  await page.evaluateOnNewDocument((offset, size) => {
+    localStorage.setItem('kickoff-motion', 'off')
+    const Real = Date
+    window.Date = class extends Real {
+      constructor(...args) { if (args.length) super(...args); else super(Real.now() + offset) }
+      static now() { return Real.now() + offset }
+    }
+    // Chrome's own text size on a phone, which a page cannot set for itself.
+    if (size) new MutationObserver((_, observer) => {
+      if (!document.head) return
+      observer.disconnect()
+      document.head.append(Object.assign(document.createElement('style'), { textContent: `html { text-size-adjust: ${size}% !important }` }))
+    }).observe(document, { childList: true, subtree: true })
+  }, Date.parse(lastSyncAt) + hours * 3_600_000 - Date.now(), text)
+  await page.goto(url, { waitUntil: 'networkidle0', timeout: 30_000 })
+  await page.evaluate(() => { window.dispatchEvent(new Event('focus')); return document.fonts.ready })
+  if (hours >= 24) await page.waitForSelector('.staleness[data-strip]', { timeout: 15_000 })
+  return { context, page }
+}
+
+async function openFirstBook(page) {
+  await page.$eval('[data-position="center"] .rack-face-hit', el => el.click())
+  await page.waitForSelector('.opened-book .this-volume h2')
+  await page.evaluate(async () => { await document.fonts.ready; await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))) })
+}
+
+/** Amber and alarm in an opened book, in each window above and both apps: `entryFaults`. */
+export async function proveBookEntry(browser, origins) {
+  const rows = []
+  for (const [app, origin] of Object.entries(origins)) for (const age of BANNER_AGES) await Promise.all(ENTRY_WINDOWS.map(async ([width, height, only]) => {
+    const id = `entry-${app}-${width}x${height}-${age.hours}h`
+    const { context, page } = await openAged(browser, `${origin}/`, width, height, age.hours)
+    try {
+      await openFirstBook(page)
+      const seen = await readEntry(page), faults = entryFaults(seen, age.plane, !!only)
+      assert.deepEqual(faults, [], `${id} ${faults.join('; ')}`)
+      assert.equal(seen.scrollWidth, seen.innerWidth, id)
+      rows.push({ id, layout: seen.layout, whole: wholeMatches(seen), warning: `${seen.warning.lines.filter(line => inView(line, seen.warning.view)).length} of ${seen.warning.lines.length} lines` })
+    } finally { await context.close() }
+  }))
+  return rows
+}
+
 // The band's state transitions, read after real presses. `property duration` for every
 // transition that would actually run; an element at rest under reduced motion lists none.
 const CHROME_PARTS = {
@@ -4445,7 +4561,7 @@ async function main() {
   const matrix = emptyMatrix()
   const weekRun = { cells: [], contrast: [] }
   const tableRun = { cells: [], contrast: [] }
-  const steps = { motion: null, chrome: null, feedback: null, banner: null, pins: null, focus: null, rings: null, verifiers: null, first: null, requests: null, offline: null, harness: null, tableStates: null }
+  const steps = { motion: null, chrome: null, feedback: null, banner: null, bookEntry: null, pins: null, focus: null, rings: null, verifiers: null, first: null, requests: null, offline: null, harness: null, tableStates: null }
   const receipt = () => {
     const contrastCells = [...matrix.contrast, ...weekRun.contrast, ...tableRun.contrast]
     return {
@@ -4492,6 +4608,7 @@ async function main() {
     steps.fallbackLockup = await proveFallbackLockup(browser, origins)
     steps.feedback = await proveFeedback(browser, origins)
     steps.banner = await proveBanner(browser, origins, out)
+    steps.bookEntry = await proveBookEntry(browser, origins)
     steps.pins = await proveTablePins(browser, origins, anchor)
     steps.focus = await proveFocus(browser, origins, out)
     steps.rings = await proveRings(browser, origins)
