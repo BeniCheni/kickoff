@@ -182,6 +182,23 @@ it('the app’s observer takes the band over: the script stops watching, and one
   expect(layout.observing()).toBe(0)
 })
 
+// #515 cold read, finding 4: a phone turned on its side changes the top inset, which is padding, and
+// nothing in the content box. A browser reports only the box it was asked to watch.
+it('the app and the script both watch the border box, which is the one they publish', () => {
+  release = primeClock(edt('2026-09-05T12:00:00'))
+  const asked: Array<[string, ResizeObserverOptions | undefined]> = []
+  const watcher = (who: string) => class {
+    observe(target: Element, options?: ResizeObserverOptions) { if (target.classList.contains('imprint-band')) asked.push([who, options]) }
+    disconnect() {}
+    unobserve() {}
+  }
+  pageWindow().ResizeObserver = watcher('script')
+  parseServerBand(56)
+  vi.stubGlobal('ResizeObserver', watcher('app'))
+  render(<App />)
+  expect(asked).toEqual([['script', { box: 'border-box' }], ['app', { box: 'border-box' }]])
+})
+
 it('the script watches until it is told the app has the band, and nothing else stops it', () => {
   const script = installPageObserver()
   const server = parseServerBand(133)

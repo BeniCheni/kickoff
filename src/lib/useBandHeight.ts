@@ -24,7 +24,8 @@ export function useBandHeight(ref: RefObject<HTMLElement | null>): void {
     }
     publish()
     const observer = new ResizeObserver(publish)
-    observer.observe(band)
+    // The border box is what is published. A top inset that changes alone moves it and leaves the content box as it was.
+    observer.observe(band, { box: 'border-box' })
     // The handoff. In a shell the server rendered, the script below has watched the band
     // until now. Two observers would publish one figure, and the older is reported to
     // first, so the script would go on writing it and this one never would. This one has
@@ -47,4 +48,4 @@ export function useBandHeight(ref: RefObject<HTMLElement | null>): void {
  * their own loads, and the two may not wrap at the same width. It stops when the hook says the
  * app has the band, and the hook's observer is the only one from then on.
  */
-export const BAND_HEIGHT_BOOT = `(function(){var b=document.currentScript.previousElementSibling;if(!b)return;var m=function(){var h=b.getBoundingClientRect().height;if(h)document.documentElement.style.setProperty('${BAND_HEIGHT}',h+'px')};m();if(!window.ResizeObserver)return;var o=new ResizeObserver(m);o.observe(b);document.addEventListener('${BAND_HEIGHT_OWNED}',function(){o.disconnect()},{once:true})})()`
+export const BAND_HEIGHT_BOOT = `(function(){var b=document.currentScript.previousElementSibling;if(!b)return;var m=function(){var h=b.getBoundingClientRect().height;if(h)document.documentElement.style.setProperty('${BAND_HEIGHT}',h+'px')};m();if(!window.ResizeObserver)return;var o=new ResizeObserver(m);o.observe(b,{box:'border-box'});document.addEventListener('${BAND_HEIGHT_OWNED}',function(){o.disconnect()},{once:true})})()`

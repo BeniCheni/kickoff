@@ -3379,6 +3379,32 @@ export async function proveBookEntry(browser, origins) {
   return rows
 }
 
+/** Only the top inset changes, as when a phone is turned (#515 cold read, finding 4). The band grows by
+ *  47 px, and so must the height it publishes and what hangs from it: Display's menu, 8 px below. */
+export async function proveInset(browser, origins) {
+  const rows = []
+  for (const [app, origin] of Object.entries(origins)) {
+    const id = `inset-${app}-390x400`
+    const { context, page } = await openAged(browser, `${origin}/`, 390, 400, 1)
+    try {
+      await page.click('.display-button')
+      const read = () => page.evaluate(async () => {
+        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+        return { band: document.querySelector('.imprint-band').getBoundingClientRect().height,
+          published: Number.parseFloat(document.documentElement.style.getPropertyValue('--band-height')),
+          menu: document.querySelector('.display-menu').getBoundingClientRect().top }
+      })
+      const flat = await read()
+      await page.evaluate(() => document.documentElement.style.setProperty('--safe-top', '47px'))
+      const inset = await read()
+      assert.deepEqual(flat, { band: 56, published: 56, menu: 64 }, `${id} without an inset`)
+      assert.deepEqual(inset, { band: 103, published: 103, menu: 111 }, `${id} with one`)
+      rows.push({ id, flat, inset })
+    } finally { await context.close() }
+  }
+  return rows
+}
+
 /**
  * What the gate requires of a book at 200% type: under its taller bar it shows as many whole matches,
  * in as much room, as it does when told the bar is the 104 px the old header was. `bar` is the drawn one.
@@ -4599,7 +4625,7 @@ async function main() {
   const matrix = emptyMatrix()
   const weekRun = { cells: [], contrast: [] }
   const tableRun = { cells: [], contrast: [] }
-  const steps = { motion: null, chrome: null, feedback: null, banner: null, bookEntry: null, largeText: null, pins: null, focus: null, rings: null, verifiers: null, first: null, requests: null, offline: null, harness: null, tableStates: null }
+  const steps = { motion: null, chrome: null, feedback: null, banner: null, bookEntry: null, largeText: null, inset: null, pins: null, focus: null, rings: null, verifiers: null, first: null, requests: null, offline: null, harness: null, tableStates: null }
   const receipt = () => {
     const contrastCells = [...matrix.contrast, ...weekRun.contrast, ...tableRun.contrast]
     return {
@@ -4648,6 +4674,7 @@ async function main() {
     steps.banner = await proveBanner(browser, origins, out)
     steps.bookEntry = await proveBookEntry(browser, origins)
     steps.largeText = await proveLargeText(browser, origins)
+    steps.inset = await proveInset(browser, origins)
     steps.pins = await proveTablePins(browser, origins, anchor)
     steps.focus = await proveFocus(browser, origins, out)
     steps.rings = await proveRings(browser, origins)
