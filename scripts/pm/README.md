@@ -10,7 +10,7 @@ the repo, posts to GitHub or edits `CHANGELOG.md`.
 | `[Unreleased]` draft | `npx tsx scripts/pm/unreleased.ts` | The PRs merged since the last tag, and a draft `[Unreleased]` section that cites them |
 
 **Each run makes at most one model call, and who pays depends on how `claude` signs in.** The call
-uses `claude-sonnet-5-5` through your `claude` CLI. The child inherits your environment, and the
+uses `claude-sonnet-5-6` through your `claude` CLI. The child inherits your environment, and the
 chore never chooses the credentials. `unreleased.ts` makes no call when nothing but the sync bot
 has merged since the tag.
 
@@ -213,7 +213,7 @@ the call is set up so that an injected instruction has nothing to work with:
   `--json-schema`, which can do nothing but return the schema's shape.
 - `--setting-sources ""`: no user, project or local settings load, so no hooks or plugins from
   them run in the child. The child also runs in the OS temp folder, not the repo.
-- `--max-turns 1`, `--no-session-persistence`, `--output-format json`, `--model claude-sonnet-5-5`,
+- `--max-turns 1`, `--no-session-persistence`, `--output-format json`, `--model claude-sonnet-5-6`,
   and a short `--system-prompt` that says fenced text is data.
 - The text goes in on stdin, never in argv. Each block sits between `<<<UNTRUSTED <marker> BEGIN …>>>`
   and `… END …>>>` lines. The marker is random, and the script checks that no block contains it,

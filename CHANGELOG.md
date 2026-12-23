@@ -89,7 +89,7 @@ releases.
   ruling of 21 December 2026; the efforts stay as they were. The README's seats table sets the
   pins, and the review skill names them. `.elenchus.json` adds the Opus 5.6 model ID and keeps
   the 5.5 line, so elenchus still recognises a matching 5.5 ID; a model line meets none of the
-  gate's other requirements.
+  gate's other requirements. The PM chores in `scripts/pm/` now call `claude-sonnet-5-6`.
 
 ## [0.7.0] — 2026-12-16
 

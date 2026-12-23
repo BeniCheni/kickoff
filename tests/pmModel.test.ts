@@ -31,7 +31,7 @@ describe('claudeArgs', () => {
   it('asks for one tool-less, structured turn of the named model', () => {
     expect(args[0]).toBe('-p')
     expect(after('--model')).toBe(MODEL)
-    expect(MODEL).toBe('claude-sonnet-5-5')
+    expect(MODEL).toBe('claude-sonnet-5-6')
     expect(after('--output-format')).toBe('json')
     expect(after('--max-turns')).toBe('1')
     expect(after('--tools')).toBe('')
