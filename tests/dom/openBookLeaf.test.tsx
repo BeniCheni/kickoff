@@ -122,6 +122,17 @@ it('holds the picture wherever the register has room for one match, and in every
   for (const width of [1000, 1440]) { expect(open(width).scrolls()).toBe('plaque'); cleanup() }
 })
 
+// #515 cold read, finding 3: at 599 x 540 and 200% type a later match fitted the register and the first
+// did not, so the picture held and the book opened with no match whole.
+it('asks for room for the match it opens on, whatever fits further down', () => {
+  const room = LARGE.under - LARGE.pass - LARGE.picture
+  size = { ...LARGE, rows: [room + 1, room] }
+  expect(open().scrolls()).toBe('leaf')
+  cleanup()
+  size = { ...LARGE, rows: [room, room + 1] }
+  expect(open().scrolls()).toBe('plaque')
+})
+
 it('keeps the reader\'s match as the window and the type change, and asks the same question each time', () => {
   const { scrolls, match, resize, part } = open()
   const leaf = part('.book-leaf')

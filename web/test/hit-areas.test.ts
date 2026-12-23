@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { DESKTOP_TABLE_CONTROLS, DESKTOP_TABLE_SORTS, TABLE_FOOT_LAST, TABLE_LEAGUE_KEYS, bandFaults, dotFaults, firstFrameFaults, focusFaults, handoffFaults, heldResults, hitAreaFaults, leagueFaults, rackControlFaults, typeFloorFaults, longestLeague, momentsPaintFaults, nextCellFaults, pinFaults, revealFaults, ringDepth, ringPaintFaults, ringPixels, sortFaults, sortOrder, sweepFaults, tabFaults, columnFaults, entryFaults, tableHitFaults, tableStateFaults } from '../scripts/evidence.mjs'
+import { DESKTOP_TABLE_CONTROLS, DESKTOP_TABLE_SORTS, TABLE_FOOT_LAST, TABLE_LEAGUE_KEYS, bandFaults, dotFaults, firstFrameFaults, focusFaults, handoffFaults, heldResults, hitAreaFaults, largeTextFaults, leagueFaults, rackControlFaults, typeFloorFaults, longestLeague, momentsPaintFaults, nextCellFaults, pinFaults, revealFaults, ringDepth, ringPaintFaults, ringPixels, sortFaults, sortOrder, sweepFaults, tabFaults, columnFaults, entryFaults, tableHitFaults, tableStateFaults } from '../scripts/evidence.mjs'
 
 const box = (name: string, left: number, top: number, w: number, h = 44) => ({ name, left, top, right: left + w, bottom: top + h, w, h })
 
@@ -1017,6 +1017,14 @@ test('Motion prints its name from 1100 px and Display from 600, and each is a 44
   const phone = phoneBand()
   Object.assign(phone.controls[3]!, { w: 56, left: 286 })
   expect(bandFaults(phone)).toEqual(['Stop motion hit area is 56.00×44.00, expected 44×44'])
+})
+
+// #515 cold read, finding 3. As measured at 390 × 970 and 200% type, at 1e54bf4 and since.
+test('at 200% type the taller bar costs a book no match and no room', () => {
+  expect(largeTextFaults({ whole: 2, room: 479 }, { whole: 2, room: 479 }, 124)).toEqual([])
+  expect(largeTextFaults({ whole: 1, room: 459 }, { whole: 2, room: 479 }, 124)).toEqual(['1 matches are whole, and the old header left 2', 'the matches have 459.00 px, and the old header left 479.00'])
+  expect(largeTextFaults({ whole: 0, room: 479 }, { whole: 0, room: 479 }, 124)).toEqual(['no match is whole'])
+  expect(largeTextFaults({ whole: 2, room: 479 }, { whole: 2, room: 479 }, 56)).toEqual(['the bar is 56.00 tall, so this window asks nothing'])
 })
 
 // #515 cold read, finding 1. As measured at 700 × 400, 25 hours after the last sync.

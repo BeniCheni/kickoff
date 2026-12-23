@@ -1,6 +1,9 @@
 import { useLayoutEffect, type RefObject } from 'react'
 import { plaqueScroller, SCROLLER, sheetOpening } from './plaqueScroller'
 
+/** What the sheet's warning gives up in a window 640 px tall or less (src/shell.css). */
+const WARNING_TRIM = 18
+
 /** The box that scrolls, as the page has marked the book. */
 export function scrollingBox(plaque: HTMLElement, list: HTMLElement): HTMLElement {
   return plaque.closest<HTMLElement>(`[${SCROLLER}='leaf']`) ?? (plaque.hasAttribute(SCROLLER) ? plaque : list)
@@ -22,7 +25,7 @@ export function scrollingBox(plaque: HTMLElement, list: HTMLElement): HTMLElemen
  * as far as that match needs. A book that has just opened, or another volume opened in the
  * same plaque, starts at the top and has no place to keep.
  *
- * On the phone larger type can leave the register less room than its shortest match. There the
+ * On the phone larger type can leave the register less room than the match it opens on. There the
  * leaf scrolls instead, the picture with it, and only the ticket holds (Beni ruled "Scroll",
  * 18 Dec 2026). It opens on the first match, with the picture above. Whether it comes to that is
  * always asked of the book with its picture held, so that answer does not move either.
@@ -73,8 +76,8 @@ export function usePlaqueScroller(plaque: RefObject<HTMLElement | null>, list: R
       const next = plaqueScroller(box.clientHeight, rest, whole, pair)
       if (next === 'plaque') { if (box.getAttribute(SCROLLER) !== next) box.setAttribute(SCROLLER, next) }
       else if (box.hasAttribute(SCROLLER)) box.removeAttribute(SCROLLER)
-      const tall = leaf && next === 'plaque' ? matches().map(match => match.getBoundingClientRect().height) : []
-      if (leaf && next === 'plaque' && tall.length && Math.min(...tall) > box.clientHeight) {
+      const opening = leaf && next === 'plaque' ? matches()[0] : undefined
+      if (leaf && opening && opening.getBoundingClientRect().height > box.clientHeight) {
         leaf.setAttribute(SCROLLER, 'leaf')
         if (at !== undefined) leaf.scrollTop = at
       }
@@ -112,16 +115,19 @@ export function openSheet(day: HTMLElement): (() => void) | undefined {
   const sheet = day.closest<HTMLElement>('.opened-book:not([data-layout])')
   if (!sheet) return
   const at = sheet.scrollTop
+  // Asked of the stylesheet's own widths and heights: a phone that draws a wide page smaller reports a larger window.
+  const is = (query: string) => window.matchMedia?.(query).matches ?? false
   const stand = () => {
-    const head = sheet.getBoundingClientRect().top - sheet.scrollTop
+    const bar = sheet.getBoundingClientRect().top, head = bar - sheet.scrollTop
     const span = (part: Element) => {
       const { top, bottom } = part.getBoundingClientRect()
       return { top: top - head, bottom: bottom - head }
     }
     const warning = sheet.querySelector('.staleness')
     sheet.scrollTop = sheetOpening({
-      at, port: sheet.clientHeight, back: sheet.querySelector<HTMLElement>('.book-back')!.offsetHeight,
-      width: window.innerWidth, height: window.innerHeight, heading: span(day), warning: warning ? span(warning) : undefined,
+      at, port: sheet.clientHeight, back: sheet.querySelector<HTMLElement>('.book-back')!.offsetHeight, bar,
+      narrow: is('(max-width: 359.98px)'), trim: is('(max-height: 640px)') ? WARNING_TRIM : 0,
+      heading: span(day), warning: warning ? span(warning) : undefined,
       rows: [...sheet.querySelectorAll('[data-fixture-id]')].map(span),
     })
     return sheet.scrollTop

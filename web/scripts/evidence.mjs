@@ -3378,6 +3378,43 @@ export async function proveBookEntry(browser, origins) {
   return rows
 }
 
+/**
+ * What the gate requires of a book at 200% type: under its taller bar it shows as many whole matches,
+ * in as much room, as it does when told the bar is the 104 px the old header was. `bar` is the drawn one.
+ */
+export function largeTextFaults(now, old, bar) {
+  const faults = []
+  if (bar <= OLD_PHONE_BAND) faults.push(`the bar is ${bar.toFixed(2)} tall, so this window asks nothing`)
+  if (now.whole < old.whole) faults.push(`${now.whole} matches are whole, and the old header left ${old.whole}`)
+  if (now.room < old.room - 0.5) faults.push(`the matches have ${now.room.toFixed(2)} px, and the old header left ${old.room.toFixed(2)}`)
+  if (!now.whole) faults.push('no match is whole')
+  return faults
+}
+const OLD_PHONE_BAND = 104
+
+/** The phone at 200% type, in both apps, at heights where 20 px less costs a match (#515 cold read,
+ *  finding 3): 970 over fresh data and 1150 over old. 1180 is the window the read named for old data. */
+export async function proveLargeText(browser, origins) {
+  const rows = []
+  for (const [app, origin] of Object.entries(origins)) for (const [width, height, hours] of [[390, 970, 1], [390, 1150, 25], [390, 1180, 25]]) {
+    const id = `large-text-${app}-${width}x${height}-${hours}h`
+    const { context, page } = await openAged(browser, `${origin}/`, width, height, hours, { text: 200 })
+    try {
+      await openFirstBook(page)
+      const read = async () => { const seen = await readEntry(page); return { whole: wholeMatches(seen), room: seen.view.bottom - seen.view.top, band: seen.band } }
+      const now = await read()
+      await page.evaluate(async (height) => {
+        document.documentElement.style.setProperty('--band-height', `${height}px`)
+        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+      }, OLD_PHONE_BAND)
+      const old = await read(), faults = largeTextFaults(now, old, now.band)
+      assert.deepEqual(faults, [], `${id} ${faults.join('; ')}`)
+      rows.push({ id, bar: now.band, whole: now.whole, room: now.room, before: { whole: old.whole, room: old.room } })
+    } finally { await context.close() }
+  }
+  return rows
+}
+
 // The band's state transitions, read after real presses. `property duration` for every
 // transition that would actually run; an element at rest under reduced motion lists none.
 const CHROME_PARTS = {
@@ -4561,7 +4598,7 @@ async function main() {
   const matrix = emptyMatrix()
   const weekRun = { cells: [], contrast: [] }
   const tableRun = { cells: [], contrast: [] }
-  const steps = { motion: null, chrome: null, feedback: null, banner: null, bookEntry: null, pins: null, focus: null, rings: null, verifiers: null, first: null, requests: null, offline: null, harness: null, tableStates: null }
+  const steps = { motion: null, chrome: null, feedback: null, banner: null, bookEntry: null, largeText: null, pins: null, focus: null, rings: null, verifiers: null, first: null, requests: null, offline: null, harness: null, tableStates: null }
   const receipt = () => {
     const contrastCells = [...matrix.contrast, ...weekRun.contrast, ...tableRun.contrast]
     return {
@@ -4609,6 +4646,7 @@ async function main() {
     steps.feedback = await proveFeedback(browser, origins)
     steps.banner = await proveBanner(browser, origins, out)
     steps.bookEntry = await proveBookEntry(browser, origins)
+    steps.largeText = await proveLargeText(browser, origins)
     steps.pins = await proveTablePins(browser, origins, anchor)
     steps.focus = await proveFocus(browser, origins, out)
     steps.rings = await proveRings(browser, origins)

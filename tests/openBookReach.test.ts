@@ -72,8 +72,8 @@ it('the picture is outside the box that scrolls, but for the one case the page n
   expect(scrolls.map(([, selector]) => selector)).toEqual([leafScrolls])
   expect(drawn).not.toMatch(/\.book-plaque \{ display: contents/)
   // The picture gives way to the heading and two rows before either of them has to scroll.
-  expect(rule(drawn, ".opened-book[data-layout='phone'] .book-front")).toContain('height: clamp(84px, 100% - 346px, clamp(130px, 60vw - 86px, 160px))')
-  expect(rule(drawn, '.opened-book[data-layout], .book-landing[data-layout]')).toContain('--page-picture: clamp(156px, min(27vh, 100vh - var(--book-top) - 474px), 320px)')
+  expect(rule(drawn, ".opened-book[data-layout='phone'] .book-front")).toContain('height: clamp(84px - var(--band-over), 100% - 346px, clamp(130px, 60vw - 86px, 160px) - var(--band-over))')
+  expect(rule(drawn, '.opened-book[data-layout], .book-landing[data-layout]')).toContain('--page-picture: clamp(156px, min(27vh, 100vh - var(--book-top) - 474px) - var(--band-over) / 2, 320px)')
   // In a short window it is a strip.
   expect(rule(short, "  .opened-book:is([data-layout='phone'], [data-layout='page']) .book-front")).toContain('flex-flow: row wrap')
   // However large the reader's type, it leaves the register the larger part of a short leaf.
@@ -225,10 +225,28 @@ it('larger type never takes the whole of the picture for the line under it', () 
   // The phone's box grows by what the line asks for, from the height it has without one.
   const grows = rule(css, ".opened-book[data-layout='phone'] .book-leaf:not([data-scroller]) .book-front:has(.photograph-picture)")
   expect(grows).toContain('height: auto')
-  expect(grows).toContain('min-height: var(--phone-front, clamp(84px, 100% - 346px, clamp(130px, 60vw - 86px, 160px)))')
+  expect(grows).toContain('min-height: var(--phone-front, clamp(84px - var(--band-over), 100% - 346px, clamp(130px, 60vw - 86px, 160px) - var(--band-over)))')
   expect(rule(short, "  .opened-book[data-layout='phone']")).toContain('--phone-front: 60px')
   // Where the whole leaf scrolls, the picture keeps the 84 px the leaf gives it.
   expect(rule(css, `${leafScrolls} .book-front:has(.photograph-picture)`)).toContain('grid-template-rows: minmax(84px, 1fr) auto')
+})
+
+// #515 cold read, finding 3: at 200% type the bar is 124 px on a phone, where the header it replaced was
+// 104, and at 390 x 970 the 20 px took a match. `proveLargeText` in web/scripts/evidence.mjs measures it.
+it('what a taller bar takes at larger type comes from the picture or the foot, not from the matches', () => {
+  const book = rule(drawn, '.opened-book[data-layout], .book-landing[data-layout]')
+  expect(book).toContain('--band-over: max(0px, var(--band-height) - var(--band-gives, 0px) - var(--safe-top) - var(--band-was))')
+  // The header as it was over an open book: from 820 px, over the wall, and on a phone, which has a wall too.
+  expect(book).toContain('--band-was: 137px')
+  expect(rule(drawn, "html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout])")).toContain('--band-was: 154px')
+  expect(rule(drawn, ".opened-book[data-layout='phone'], html[data-band='wall'] .opened-book[data-layout='phone']")).toContain('--band-was: 104px')
+  // The sheet under 360 px, whose bar is 118 at 200%: its photograph gives.
+  expect(css).toContain(".opened-book:not([data-layout]) .opened-photograph { height: calc(128px - max(0px, var(--band-height) - var(--safe-top) - 104px)); }")
+  // The leaf never runs off the window: 4 px stay under it.
+  expect(book).toContain('--page-foot: calc(24px - min(20px, var(--band-over)))')
+  expect(book).toContain('--book-foot: calc(max(24px, 3.5vh) - min(20px, var(--band-over)))')
+  expect(rule(drawn, ".opened-book[data-layout='page'] .book-leaf")).toContain('bottom: var(--page-foot)')
+  expect(rule(drawn, ".opened-book[data-layout='spread'] .book-leaf")).toContain('bottom: var(--book-foot)')
 })
 
 it('the sheet opens with its heading clear of Back and the first two matches asked for under it', () => {
@@ -241,8 +259,8 @@ it('the sheet opens with its heading clear of Back and the first two matches ask
 const wide = { back: 44, heading: { top: 360.2, bottom: 385.4 }, warning: { top: 192, bottom: 239.8 }, rows: [[408.4, 476.1], [476.1, 543.9], [543.9, 611.6]] }
 const narrow = { back: 44, heading: { top: 435, bottom: 460.2 }, warning: { top: 192, bottom: 277.6 }, rows: [[483.2, 572.4], [572.4, 682.9], [682.9, 793.4]] }
 function opens(width: number, height: number, at: number, sheet: typeof wide = width < 360 ? narrow : wide, warned = true) {
-  const port = height - (width < 360 ? 100 : 56), rows = sheet.rows.map(([top, bottom]) => ({ top: top!, bottom: bottom! }))
-  const top = sheetOpening({ ...sheet, at, port, width, height, rows, warning: warned ? sheet.warning : undefined })
+  const bar = width < 360 ? 100 : 56, port = height - bar, rows = sheet.rows.map(([top, bottom]) => ({ top: top!, bottom: bottom! }))
+  const top = sheetOpening({ ...sheet, at, port, bar, narrow: width < 360, trim: height <= 640 ? 18 : 0, rows, warning: warned ? sheet.warning : undefined })
   return { top, whole: rows.filter(row => row.top >= top + sheet.back - 1 && row.bottom <= top + port + 1).length, read: top <= sheet.warning.top - sheet.back }
 }
 
@@ -265,10 +283,20 @@ it('where a sheet cannot hold both, the matches it showed before stay', () => {
   expect(opens(359, 530, 253)).toEqual({ top: 148, whole: 1, read: true })
 })
 
+// At 200% type, with a warning of six lines. The old header left one match in these, and none 25 px taller.
+it('at larger type a sheet keeps the one match it showed, and reads its warning where it showed none', () => {
+  const at = (port: number, bar: number, thin: boolean, heading: number, foot: number) =>
+    sheetOpening({ at: 400, port, back: 44, bar, narrow: thin, trim: 0, heading: { top: heading, bottom: heading + 50 }, warning: { top: 192, bottom: 400 }, rows: [{ top: foot - 190, bottom: foot }] })
+  expect(at(686, 124, false, 648, 890)).toBe(890 - 686)
+  expect(at(711, 124, false, 648, 890)).toBe(148)
+  expect(at(896, 118, true, 802, 1070)).toBe(1070 - 896)
+  expect(at(921, 118, true, 802, 1300)).toBe(148)
+})
+
 it('with no warning the sheet stays where focus left it, or goes on to its first match', () => {
   expect(opens(700, 400, 214, wide, false).top).toBe(214)
   // 700 x 580 at 200% type: the first match ends at 646.8, below a sheet of 456 left at its top.
-  const large = { at: 38, port: 456, back: 44, width: 700, height: 580, heading: { top: 423.9, bottom: 474.3 } }
+  const large = { at: 38, port: 456, back: 44, bar: 124, narrow: false, trim: 0, heading: { top: 423.9, bottom: 474.3 } }
   expect(sheetOpening({ ...large, rows: [{ top: 497.3, bottom: 646.8 }, { top: 646.8, bottom: 838.8 }] })).toBeCloseTo(190.8)
   // A match taller than the sheet cannot be whole, and a day with none has nowhere to go.
   expect(sheetOpening({ ...large, rows: [{ top: 497.3, bottom: 997.3 }] })).toBe(38)

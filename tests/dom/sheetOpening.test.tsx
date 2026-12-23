@@ -10,8 +10,7 @@ let late = 0
 
 function sheet(layout?: string) {
   document.body.innerHTML = `<div class="opened-book"${layout ? ` data-layout="${layout}"` : ''}><button class="book-back"></button><p class="staleness"></p><h2 tabindex="-1"></h2><div data-fixture-id="a"></div><div data-fixture-id="b"></div></div>`
-  vi.stubGlobal('innerWidth', 700)
-  vi.stubGlobal('innerHeight', 400)
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(max-height: 640px)' }))
   const book = document.querySelector<HTMLElement>('.opened-book')!
   Object.defineProperty(book, 'clientHeight', { value: 344 })
   Object.defineProperty(book.querySelector('.book-back'), 'offsetHeight', { value: 44 })

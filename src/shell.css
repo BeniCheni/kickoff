@@ -764,6 +764,9 @@ html {
 @media (max-width: 359.98px) {
   .imprint-tabs { flex-basis: 100%; }
   .imprint-controls { max-height: 56px; }
+  /* The old header was 104 px here over an open book. What two rows of larger type take past that
+     comes from the sheet's photograph, as the drawn layouts give back theirs (--band-over). */
+  .opened-book:not([data-layout]) .opened-photograph { height: calc(128px - max(0px, var(--band-height) - var(--safe-top) - 104px)); }
 }
 .provenance {
   box-sizing: border-box;
@@ -2339,7 +2342,16 @@ html[data-book-open] { overflow: hidden; }
  */
 .opened-book[data-layout], .book-landing[data-layout] {
   --book-top: calc(var(--band-height) - var(--band-gives, 0px) + 15px);
-  --book-foot: max(24px, 3.5vh);
+  /* Larger type makes the band taller than the header it replaced, which over an open book was 104 px
+     on a phone at every size of type, and from 820 px wide 137 at 200%, or 154 over the wall. The book
+     gives back the difference, so its matches have the room they had. On a phone the picture gives
+     it. From 820 px the foot under the leaf does, as far as 20 px, and the page's picture half as
+     much again: the old header ran past the window's edge there, so a tablet drew the page smaller
+     and the book taller. At 100% there is no difference to give. */
+  --band-was: 137px;
+  --band-over: max(0px, var(--band-height) - var(--band-gives, 0px) - var(--safe-top) - var(--band-was));
+  --page-foot: calc(24px - min(20px, var(--band-over)));
+  --book-foot: calc(max(24px, 3.5vh) - min(20px, var(--band-over)));
   /* The spread: B3's width for the window (1212 at 1440, 1508 at 1920, 1120 at 1280), never
      under 1072 and never past the window less its margins. B3 narrows it in a short window
      (1092 at 1440 × 780), but the week's rows wrap at that measure and the window loses rows
@@ -2351,7 +2363,7 @@ html[data-book-open] { overflow: hidden; }
   /* 27vh, less what the register asks for first: the heading with a warning, two rows and the
      counterfoil are 388 px of the leaf, which ends 24 px above the window's foot. The 62 px the
      one-row band gave up are the register's too, so the picture is as tall as it was. */
-  --page-picture: clamp(156px, min(27vh, 100vh - var(--book-top) - 474px), 320px);
+  --page-picture: clamp(156px, min(27vh, 100vh - var(--book-top) - 474px) - var(--band-over) / 2, 320px);
   /* The ticket as it prints at 100%; the page sets the first two to the size its text gives it
      (src/lib/useTicketRoom.ts). The tail is how far the ribbon hangs below the paper. */
   --ticket-width: 197px;
@@ -2363,7 +2375,8 @@ html[data-book-open] { overflow: hidden; }
    never takes so much of the leaf that the register has no room for a match. */
 .opened-book[data-layout='page'] { --ticket-beside: clamp(0px, (var(--ticket-height) - 112px) * 99, var(--ticket-width) + 16px); }
 /* Over the wall the book starts 4 px under the band, as B3 hangs it at 158 under a band of 154. */
-html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]) { --book-top: calc(var(--band-height) - var(--band-gives, 0px) + 4px); }
+html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]) { --book-top: calc(var(--band-height) - var(--band-gives, 0px) + 4px); --band-was: 154px; }
+.opened-book[data-layout='phone'], html[data-band='wall'] .opened-book[data-layout='phone'] { --band-was: 104px; }
 .opened-book:is([data-layout='page'], [data-layout='spread']) { inset: 0; overflow: hidden; box-shadow: none;
   background: radial-gradient(120vh 90vh at 50% 108%, rgb(86 192 131 / .08), transparent 70%), var(--fb-cover-black); }
 .opened-book[data-layout] .book-leaf { color: var(--fb-pulp-ink); }
@@ -2447,7 +2460,7 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book[data-layout='phone'] .book-leaf { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; background: var(--fb-pulp); }
 /* The picture is 130 px at 360 (YysYa) and 148 at 390 (FnhFt), and keeps that step to 160. It
    gives way, down to 84 px, while the heading, a warning and two rows need their 346. */
-.opened-book[data-layout='phone'] .book-front { flex: none; box-sizing: border-box; height: clamp(84px, 100% - 346px, clamp(130px, 60vw - 86px, 160px)); border-bottom: 4px solid var(--fb-blood); }
+.opened-book[data-layout='phone'] .book-front { flex: none; box-sizing: border-box; height: clamp(84px - var(--band-over), 100% - 346px, clamp(130px, 60vw - 86px, 160px) - var(--band-over)); border-bottom: 4px solid var(--fb-blood); }
 .opened-book[data-layout='phone'] .front-title { padding: 0 16px 8px; text-align: center; }
 .opened-book[data-layout='phone'] .front-title .book-title { font-size: clamp(28px, 8vw, 34px); }
 /* Under the picture, the register: the box that scrolls where the list alone cannot. */
@@ -2490,7 +2503,7 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book[data-layout='phone']:has([data-scroller='leaf']) .ticket-week { flex: 1; min-width: 0; margin: 0; text-align: right; }
 
 /* One page: a picture header with the title and the ticket, then the register. */
-.opened-book[data-layout='page'] .book-leaf { position: absolute; top: var(--book-top); bottom: 24px; left: calc(50% - var(--page-width) / 2); width: var(--page-width);
+.opened-book[data-layout='page'] .book-leaf { position: absolute; top: var(--book-top); bottom: var(--page-foot); left: calc(50% - var(--page-width) / 2); width: var(--page-width);
   display: flex; flex-direction: column;
   background: var(--fb-pulp); box-shadow: 0 0 0 1px rgb(242 235 221 / .14), 0 24px 60px rgb(0 0 0 / .6); }
 .opened-book[data-layout='page'] .book-front { flex: none; min-height: max(var(--page-picture), var(--ticket-height) + 4px); max-height: 55%; border-bottom: 4px solid var(--fb-blood); }
@@ -2547,7 +2560,7 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book[data-layout][data-title='alone']:not(:has(.photograph-picture)) .disclose-title,
 .opened-book:is([data-layout='page'], [data-layout='spread']):not([data-title='alone']):not(:has(.photograph-picture)) .disclose-tagline { display: inline; }
 .opened-book[data-layout] .book-leaf .book-front:has(.photograph-picture) { display: grid; grid-template: minmax(24px, 1fr) auto / minmax(0, 1fr); gap: 0; padding: 0; }
-.opened-book[data-layout='phone'] .book-leaf:not([data-scroller]) .book-front:has(.photograph-picture) { height: auto; min-height: var(--phone-front, clamp(84px, 100% - 346px, clamp(130px, 60vw - 86px, 160px))); }
+.opened-book[data-layout='phone'] .book-leaf:not([data-scroller]) .book-front:has(.photograph-picture) { height: auto; min-height: var(--phone-front, clamp(84px - var(--band-over), 100% - 346px, clamp(130px, 60vw - 86px, 160px) - var(--band-over))); }
 .opened-book[data-layout='phone'] .book-leaf[data-scroller='leaf'] .book-front:has(.photograph-picture) { grid-template-rows: minmax(84px, 1fr) auto; }
 /* Both ends are named: an absolutely placed box's unnamed end is the grid's edge, under the line. */
 /* Both ends are named: an absolutely placed box's unnamed end is the grid's edge, under the line. In a
