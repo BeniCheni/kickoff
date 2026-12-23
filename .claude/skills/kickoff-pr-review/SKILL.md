@@ -72,7 +72,7 @@ Rules the cycle runs on:
   neither the build nor any fix. Its only written deliverables are one PR comment and the
   Executive Summary Brief.
 - **The pre-read is not a pass.** On a Fable-built Tier 3 PR only, a fresh Claude Code session
-  on Opus 5.5 reads the build before Pass 0 (README seats table). It posts nothing, its findings
+  on Opus 5.6 reads the build before Pass 0 (README seats table). It posts nothing, its findings
   reach only the builder, and no brief cites it. A Tier 3 PR that Beni starts on Opus goes
   straight to Pass 0.
 - **At most two fix rounds.** Pass 2.5 re-reads each round. After the second, whatever is
@@ -513,9 +513,10 @@ efforts it accepts, and [`pr-comment.md`](pr-comment.md) shows a record.
   `findings` gives every id the status he ruled. The runtime, model and effort are those of the
   session that posts it.
 - **The PM seat's records.** The PM seat posts every record it owes from Claude Code on
-  Opus 5.5 (Beni, 5 Dec 2026). It owes Pass 3's always, and Pass 0's and Pass 1.5's when Codex
-  builds. Beni's ruling names no effort. `.elenchus.json` accepts `high` and `xhigh` there,
-  which is what `check` allows and not a request. The opener that starts the PM seat's session
+  Opus 5.6 (Beni, 5 Dec 2026; his 21 Dec 2026 ruling moved the seat to 5.6). It owes Pass 3's
+  always, and Pass 0's and Pass 1.5's when Codex builds. The 5 Dec ruling names no effort.
+  `.elenchus.json` accepts `high` and `xhigh` there, which is what `check` allows and not a
+  request. The opener that starts the PM seat's session
   names the effort it asks for: the record's `requested` is that word, and `observed` is what
   the session itself reports. That ruling does not cover a planner record, which the PM seat
   does not owe. A planner record names the runtime, model and effort of the session that
@@ -582,9 +583,9 @@ and effort planned a Tier 3 PR. The 360 stays six passes.
   the next step. It lists `plan` only once a record is posted for it, marked `(optional)`.
 - **`check` reports a fault in it, and the fault stops neither `authorize` nor `handoff`.**
   `check` holds it as it holds any record, to the schema, the route, no commits and the
-  poster, and exits 1 on a `FAIL` in it. `.elenchus.json` lists no `claude-sonnet-5-5`, so a
-  planner record from a session on that model fails `route`: the README gives a Tier 3 plan
-  to Opus 5.5 or Fable 5.2. Neither of Beni's two commands refuses for a `check` line about
+  poster, and exits 1 on a `FAIL` in it. `.elenchus.json` lists no Sonnet model, so a
+  planner record from a session on one fails `route`: the README gives a Tier 3 plan to
+  Opus 5.6 or Fable 5.2. Neither of Beni's two commands refuses for a `check` line about
   `plan`, a `FAIL` or an `UNVERIFIED` one: a planner record that leaves its model unreported
   draws `UNVERIFIED route`, and `authorize` does not hold it to `gate.blocking_unverified`.
   `authorize` still prints the planner record among its `record:` lines, and the `NOTICE`
@@ -658,7 +659,7 @@ Pass 3's record comes after that, and no pass follows it. `check` holds it to no
 to every id in the records of the six passes before it. It holds it to neither Beni's ruling
 on the PM seat nor the status he ruled for each id: `.elenchus.json` gives no pass a route or
 a poster of its own. So the PM seat checks its own record before posting it: Claude Code on
-Opus 5.5, `"commits": []`, and every id in every earlier record of the six passes, each
+Opus 5.6, `"commits": []`, and every id in every earlier record of the six passes, each
 round's Pass 2 and Pass 2.5 records included, each with the status Beni ruled. It gives Beni
 that comparison with the readback.
 
