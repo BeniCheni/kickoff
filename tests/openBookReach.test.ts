@@ -278,7 +278,13 @@ it('with no warning the sheet stays where focus left it, or goes on to its first
 it('the sheet\'s warning is trimmed in a short window, as the phone\'s is', () => {
   expect(rule(short, "  .opened-book:is([data-layout='phone'], :not([data-layout])) .book-plaque .staleness")).toContain('margin-bottom: 6px; padding-block: 4px')
   // The 18 px that sheetOpening puts back to know what the old header showed: 12 px of padding and 6 of margin.
-  const full = rule(css, '.staleness'), own = rule(css, '.opened-book .staleness')
+  const full = rule(css, '.staleness'), own = rule(css, ".opened-book .staleness, html[data-band='wall'] .opened-book .staleness")
   expect(full).toContain('padding: 10px 14px')
   expect(own).toContain('margin: 0 0 12px')
+})
+
+// Over the wall the book's warning runs from edge to edge on a phone, and this PR's first draft put it 16 px
+// in at each side: a line longer at 360 px, and at 200% type a match fewer.
+it('the warning in a book stands where it stood, over the wall and off it', () => {
+  expect(css).toContain("\n.opened-book .staleness, html[data-band='wall'] .opened-book .staleness { margin: 0 0 12px; background: none; }")
 })

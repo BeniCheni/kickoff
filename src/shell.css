@@ -2316,7 +2316,7 @@ html[data-book-open] { overflow: hidden; }
 .book-plaque .fixture-row:last-child { border-bottom: 0; }
 .book-plaque .book-imprint { align-items: center; margin: 0; padding: 7px 16px; font: 600 12px/1.3 var(--fb-label); letter-spacing: .14em; }
 .book-plaque .book-imprint span { font: 400 12px/1.3 var(--fb-mono); letter-spacing: 0; }
-.opened-book .staleness { margin: 0 0 12px; background: none; }
+.opened-book .staleness, html[data-band='wall'] .opened-book .staleness { margin: 0 0 12px; background: none; }
 /* Where the opening cover lands: the head of the sheet, under the band an open book has. */
 .book-landing { position: fixed; inset: calc(var(--band-height) - var(--band-gives, 0px)) 0 auto; height: 0; pointer-events: none; }
 /*
