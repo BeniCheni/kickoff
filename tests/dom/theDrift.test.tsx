@@ -191,32 +191,32 @@ it('says the smoke is off when no scene can run: no IntersectionObserver on this
   // @ts-expect-error A browser without it.
   delete window.IntersectionObserver
   window.history.replaceState(null, '', '?date=' + SPECIMEN_MONDAY)
-  const band = document.createElement('header')
-  band.className = 'imprint-band'
-  document.body.prepend(band)
   const view = render(<FixturesPage today={SPECIMEN_MONDAY} lens="poster" motion="on" toggleMotion={() => {}} />)
   try {
     expect(document.documentElement.dataset.smoke).toBe('still')
-    expect(band.querySelector('.drift-reason')!.textContent).toBe('Still: the smoke is off on this screen')
-  } finally { view.unmount(); band.remove(); restore(); if (saved) window.IntersectionObserver = saved }
+    expect(view.container.querySelector('.wall-drift .drift-reason')!.textContent).toBe('Still: the smoke is off on this screen')
+  } finally { view.unmount(); restore(); if (saved) window.IntersectionObserver = saved }
 })
 
-it('sits in the band where the wall shows, after the band\'s own tools, beside Pause on a phone, and nowhere between', () => {
+it('sits on the wall where the desk wall shows, after the band\'s controls, beside Pause on a phone, and nowhere between', () => {
   for (const [width, shown] of [[1440, true], [1280, true], [1279, false], [600, false], [390, false]] as const) {
     const restore = wideWindow(width, 900)
     window.history.replaceState(null, '', '?date=' + SPECIMEN_MONDAY)
     const band = document.createElement('header')
     band.className = 'imprint-band'
-    band.innerHTML = '<div class="imprint-tools"><button type="button">Stop motion</button></div>'
+    band.innerHTML = '<div class="imprint-lines"></div><div class="imprint-controls"><button type="button">Stop motion</button></div>'
     document.body.prepend(band)
     const view = render(<FixturesPage today={SPECIMEN_MONDAY} lens="poster" motion="on" toggleMotion={() => {}} />)
     try {
-      const drift = band.querySelector('.the-drift')
+      // Never in the band, at any width: it scrolls away with the wall it sets.
+      expect(band.querySelector('.the-drift')).toBeNull()
+      const drift = view.container.querySelector('.poster-rack[data-wall="desk"] > .wall-drift > .the-drift')
       expect(!!drift).toBe(shown)
       if (drift) {
-        // Document order is Tab order: the band's tools, The Drift, then the page (Pause first).
-        const order = [...document.querySelectorAll('.imprint-tools button, .the-drift [role="radio"][tabindex="0"], .rack-stop')].map(el => el.className || el.getAttribute('aria-label') || el.textContent)
+        // Document order is Tab order: the band's controls, The Drift, then the page (Pause first).
+        const order = [...document.querySelectorAll('.imprint-controls button, .the-drift [role="radio"][tabindex="0"], .rack-stop')].map(el => el.className || el.getAttribute('aria-label') || el.textContent)
         expect(order).toEqual(['Stop motion', 'Roll: normal', 'rack-stop'])
+        expect(drift.hasAttribute('data-size')).toBe(false)
       }
       // On a phone wall it is the compact form, in the controls after Pause (G8 at 390).
       const compact = view.container.querySelector('.rack-controls > .the-drift')
@@ -227,7 +227,7 @@ it('sits in the band where the wall shows, after the band\'s own tools, beside P
         // The title is in the row, or, while the smoke is still, leads the reason line.
         expect((compact.querySelector('.drift-label') ?? compact.querySelector('.drift-reason-title'))!.textContent).toBe('The Drift')
       }
-      expect(view.container.querySelectorAll('.the-drift')).toHaveLength(compact ? 1 : 0)
+      expect(view.container.querySelectorAll('.the-drift')).toHaveLength(compact || drift ? 1 : 0)
     } finally { view.unmount(); band.remove(); restore() }
   }
 })

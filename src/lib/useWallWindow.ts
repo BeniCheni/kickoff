@@ -20,6 +20,19 @@ function windowKey() {
   return document.documentElement.clientWidth + 'x' + window.innerHeight
 }
 
+// The band has no room for the sync line under 820 px, as src/shell.css reads it.
+const narrow = '(max-width: 819.98px)'
+const syncInPage = () => typeof window.matchMedia === 'function' && window.matchMedia(narrow).matches
+
+/**
+ * Whether the sync line is in the page, under 820 px, and not in the band. A server cannot know
+ * the window, so it sends the line and the stylesheet hides it from 820 px; the app then takes it
+ * out, so a document never holds the line twice.
+ */
+export function useSyncInPage(): boolean {
+  return useSyncExternalStore(subscribe, syncInPage, () => true)
+}
+
 /** Whether the window is still wide enough for the desk wall, as the stylesheet reads it. */
 export function deskWindow() {
   return typeof window.matchMedia === 'function' && window.matchMedia(desk).matches

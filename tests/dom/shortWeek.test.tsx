@@ -45,10 +45,8 @@ function expectRack(slides: number) {
   expect(hung()).toBe(false)
   expect(markers()).toBe(slides)
   expect(document.querySelector('.poster-rack')!.hasAttribute('data-wall')).toBe(false)
-  // The band is the 1279 px band: no plates, no next-kickoff line, no Drift.
+  // The band is the 1279 px band: no next-kickoff line, and no Drift under it.
   expect(root.dataset.band).toBeUndefined()
-  expect(root.hasAttribute('data-band-settled')).toBe(false)
-  expect(root.style.getPropertyValue('--wall-inset')).toBe('')
   expect(document.querySelector('.next-line, .the-drift')).toBeNull()
 }
 function expectWall(slides: number) {

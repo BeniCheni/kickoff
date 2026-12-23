@@ -12,7 +12,7 @@ function rule(scope: string, selector: string): string {
 }
 
 // B3's open book (Living Editions slice 1): the rules for the phone leaf, the page and the spread.
-const drawn = css.slice(css.indexOf("/*\n * B3's open book (Living Editions slice 1)"), css.indexOf("/* An open book has the wall's band over its photograph"))
+const drawn = css.slice(css.indexOf("/*\n * B3's open book (Living Editions slice 1)"), css.indexOf("/* Over the gallery wall, which starts at the band's foot"))
 // Its rules for a window 640 px tall or less, the only media query in it.
 const short = drawn.slice(drawn.indexOf('@media'), drawn.indexOf('\n}\n', drawn.indexOf('@media')))
 

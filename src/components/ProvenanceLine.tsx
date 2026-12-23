@@ -11,7 +11,8 @@ export function ProvenanceLine({ version }: { version: string }) {
         <span>v{version}</span>
       </span>
       <span className="provenance-chunk">{` · ${META.total} fixtures`}</span>
-      <span className="provenance-sync">{` · SYNCED ${SYNC_STAMP}`}</span>
+      {/* The dot is its own element: where the stamp has a line of its own, the line starts without it. */}
+      <span className="provenance-sync"><span className="provenance-dot">{' · '}</span>{`SYNCED ${SYNC_STAMP}`}</span>
     </p>
   )
 }

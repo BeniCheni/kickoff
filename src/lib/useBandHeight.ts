@@ -1,6 +1,6 @@
 import { useLayoutEffect, type RefObject } from 'react'
 
-/** The custom property the stylesheet reads. 118px there until the page measures. */
+/** The custom property the stylesheet reads. 64px there, or 56, until the page measures. */
 export const BAND_HEIGHT = '--band-height'
 
 /** Sent on the document once the app's own observer is watching the band. */
@@ -8,8 +8,8 @@ export const BAND_HEIGHT_OWNED = 'kickoff:band-height-owned'
 
 /**
  * The band is pinned, so whatever pins below it has to start at its foot. Its
- * height is not a constant: the provenance wraps under about 366px, and a
- * fallback face or a reader's text size can move that point. The band is
+ * height is not a constant: it is 64px or 56 by the window, more under a phone's
+ * top safe area, and the tabs wrap at a reader's larger text size. The band is
  * measured and the figure is published on <html>, where the Table's pinned rows
  * and the page's scroll padding read it (src/shell.css).
  */
@@ -39,12 +39,12 @@ export function useBandHeight(ref: RefObject<HTMLElement | null>): void {
 
 /**
  * The same measurement for a shell the server renders. Its HTML is laid out before the
- * app runs, and the hook above measures nothing until it does: at 360 the band stood 133
- * tall over a stylesheet that still said 118, and the Table's labels pinned 15px behind
- * it. This runs as the parser passes the band, as the script directly after it, and
+ * app runs, and the hook above measures nothing until it does: where the tabs have wrapped
+ * the band is taller than the stylesheet's figure, and what pins below it would start
+ * behind it. This runs as the parser passes the band, as the script directly after it, and
  * publishes the figure in the form the hook writes. It keeps watching, because the band
- * can change height before the app arrives: the provenance is drawn in a fallback face
- * until its own loads, and the two wrap one pixel apart. It stops when the hook says the
+ * can change height before the app arrives: the tabs are drawn in a fallback face until
+ * their own loads, and the two may not wrap at the same width. It stops when the hook says the
  * app has the band, and the hook's observer is the only one from then on.
  */
 export const BAND_HEIGHT_BOOT = `(function(){var b=document.currentScript.previousElementSibling;if(!b)return;var m=function(){var h=b.getBoundingClientRect().height;if(h)document.documentElement.style.setProperty('${BAND_HEIGHT}',h+'px')};m();if(!window.ResizeObserver)return;var o=new ResizeObserver(m);o.observe(b);document.addEventListener('${BAND_HEIGHT_OWNED}',function(){o.disconnect()},{once:true})})()`

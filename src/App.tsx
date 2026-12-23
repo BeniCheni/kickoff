@@ -5,7 +5,7 @@ import { encodeTab, parseTab } from './lib/urlCodecs'
 import { DEFAULT_LENS, encodeLens, parseLens, type Lens } from './lib/lens'
 import { useMotionController } from './lib/useMotionController'
 import { useThemeController } from './lib/useThemeController'
-import { ImprintBand, useStillMotion } from './components/ImprintBand'
+import { ImprintBand, PageSync, useStillMotion } from './components/ImprintBand'
 import type { Tab } from './components/TabNav'
 import { FixturesPage } from './components/FixturesPage'
 import { MomentsPage } from './components/MomentsPage'
@@ -69,6 +69,7 @@ export default function App({ momentsEdition = MOMENTS, momentsStorage, momentsR
       motionLabel={motion === 'off' ? 'Start motion' : 'Stop motion'}
     />
     <div className="page-measure" data-measure={tab === 'moments' ? 'moments' : tab === 'table' ? 'register' : 'poster'} data-ground={tab === 'table' || tab === 'moments' ? 'black' : lens === 'ledger' ? 'typescript' : 'pulp'}>
+      <PageSync version={__APP_VERSION__} tab={tab} lens={lens} />
 
       {/* The Moments visit owner (Decision 1) is mounted once and never keyed, whatever the tab,
           so the visit survives tab and lens changes — but only the Moments route sits under it.
@@ -87,7 +88,7 @@ export default function App({ momentsEdition = MOMENTS, momentsStorage, momentsR
 
         <StalenessBanner />
 
-        {tab === 'table' ? <TablePage /> : <FixturesPage today={today} lens={lens} motion={motion} toggleMotion={toggleMotion} onRegister={() => setTab('table')} version={__APP_VERSION__} />}
+        {tab === 'table' ? <TablePage version={__APP_VERSION__} /> : <FixturesPage today={today} lens={lens} motion={motion} toggleMotion={toggleMotion} onRegister={() => setTab('table')} version={__APP_VERSION__} />}
       </ViewBoundary></div>}
     </div>
     </>

@@ -11,7 +11,7 @@ function px(utility: string): number {
 }
 
 it('the Table’s pinned rows start at the band’s foot, at the height the band measures', () => {
-  expect(css).toMatch(/html \{\s*--band-height: 118px;\s*scroll-padding-top: var\(--band-height\);\s*\}/)
+  expect(css).toMatch(/\nhtml \{\s*--band-row: 64px;\s*--band-height: 64px;[^}]*scroll-padding-top: var\(--band-height\);\s*\}/)
   expect(css).toContain(".imprint-band ~ .page-measure [data-table] > .sticky {\n  top: var(--band-height);")
 
   // The offsets below are the Table's own figures. If its label row or its divider
@@ -75,19 +75,41 @@ it('a standings row the keyboard reaches stops below the labels, a pinned divide
   expect(desktopRows).not.toMatch(/<button|<a |tabIndex/)
 })
 
-it('over the gallery wall the band is 154 px tall and takes no room, and the pins read that height', () => {
+it('the band is 64 px, and 56 in a short window, and on a phone, and it is opaque', () => {
   const page = readFileSync(new URL('../src/components/FixturesPage.tsx', import.meta.url), 'utf8')
-  // The wall band stays the pinned band: it changes its height and its ground, not its position.
-  const wall = css.match(/html\[data-band='wall'\] \.imprint-band \{([^}]*)\}/)
-  expect(wall, 'the band over the wall').not.toBeNull()
-  expect(wall![1]).toContain('height: 154px')
-  expect(wall![1]).toContain('margin-bottom: -154px')
-  expect(wall![1]).not.toMatch(/position|top:/)
-  // 12 + 130 + 12: the two plates start 12 px down and the taller is 130 px.
-  expect(css).toContain("html[data-band='wall'] .imprint-band::before { content: ''; position: absolute; inset: 12px auto auto var(--wall-inset, 24px); width: 436px; height: 130px;")
-  expect(css).toMatch(/html\[data-band='wall'\] \.imprint-tools \{[^}]*inset: 12px var\(--wall-inset, 24px\) auto auto;[^}]*width: 346px; height: 52px;/)
-  // The page settles the band at the height the stylesheet gives it, and the hook measures that
-  // same box, so the Table's pins and the scroll padding need no second figure.
-  expect(page).toContain('const SETTLED_BAND = 154')
-  expect(css).not.toMatch(/--band-height: 154px/)
+  const band = css.slice(css.indexOf('.imprint-band {'), css.indexOf('}', css.indexOf('.imprint-band {')))
+  // A least height, never a fixed one: the row grows under a top safe area and with larger text.
+  expect(band).toContain('min-height: calc(var(--band-row) + var(--safe-top));')
+  expect(band).toContain('padding: var(--safe-top) 16px 0;')
+  expect(band).toContain('flex-wrap: wrap;')
+  expect(band).not.toMatch(/[^-]height:/)
+  expect(css).toContain('--safe-top: env(safe-area-inset-top, 0px);')
+  expect(css).toMatch(/@media \(max-width: 599\.98px\), \(max-height: 600px\) \{\s*html \{ --band-row: 56px; --band-height: 56px; \}\s*\}/)
+  // Each stock paints its own ground, and over the wall the band is the same band: no other rule
+  // gives it a height, a place or a ground, so the page starts at its foot at every width.
+  expect(css.match(/\n\.imprint-band\[data-stock='(?:black|paper)'\] \{\n  background: var\(--fb-(?:cover-black|typescript)\);/g)).toHaveLength(2)
+  expect(css).not.toMatch(/\[data-band='wall'\] \.imprint-band(?::|\[| \{)/)
+  expect(css).not.toContain('data-band-settled')
+  expect(page).not.toMatch(/data-band-settled|--wall-inset/)
+})
+
+it('what the band has no room for is in the page or in Display, at the widths it leaves the band', () => {
+  expect(css).toMatch(/\n\.page-sync \{ display: none; \}\n@media \(max-width: 819\.98px\) \{\n  \.page-sync \{[^}]*min-height: 28px;[^}]*display: block;/)
+  // The phone wall has its own line under the markers, except in a window 600 px high or less.
+  expect(css).toContain("@media (max-width: 599.98px) and (min-height: 600.02px) { html[data-band='wall'] .page-sync { display: none; } }")
+  // One set of controls is drawn at each width: Theme and Layout, or Display.
+  expect(css).toMatch(/@media \(min-width: 1280px\) \{\s*:is\(\.display-button, \.display-menu\) \{ display: none; \}\s*\}/)
+  expect(css).toMatch(/@media \(max-width: 1279\.98px\) \{\s*\.imprint-controls > :is\(\.theme-toggle, \.lens-label, \.lens-switch\) \{ display: none; \}\s*\}/)
+  // Display's menu never runs past the window, and scrolls inside itself.
+  const menu = css.slice(css.indexOf('\n.display-menu {'), css.indexOf('}', css.indexOf('\n.display-menu {')))
+  expect(menu).toContain('max-height: calc(100dvh - var(--band-height) - 16px);')
+  expect(menu).toContain('overflow-y: auto;')
+})
+
+it('the page’s ground fills the window behind a short page, though the body is a size container', () => {
+  // Containment keeps a body's background from reaching the canvas, so <html> paints the same one.
+  expect(css).toContain('body:has(.poster-rack, .page-measure) { container-type: inline-size; }')
+  expect(css).toContain('html:has(.page-measure) { background: var(--bg); }')
+  for (const measure of ['moments', 'register']) expect(css).toContain(`body:has(.page-measure[data-measure='${measure}']) {\n  background: var(--fb-pulp);\n}`)
+  expect(css).toContain("html:has(.page-measure:is([data-measure='moments'], [data-measure='register'])) { background: var(--fb-pulp); }")
 })

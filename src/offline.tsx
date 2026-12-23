@@ -6,7 +6,7 @@ import { encodeTab, parseTab, type Tab } from './lib/urlCodecs'
 import { DEFAULT_LENS, encodeLens, parseLens } from './lib/lens'
 import { useMotionController } from './lib/useMotionController'
 import { useThemeController } from './lib/useThemeController'
-import { ImprintBand, useStillMotion } from './components/ImprintBand'
+import { ImprintBand, PageSync, useStillMotion } from './components/ImprintBand'
 import { FixturesPage } from './components/FixturesPage'
 import { TablePage } from './components/TablePage'
 import { StalenessBanner } from './components/StalenessBanner'
@@ -49,11 +49,12 @@ export function OfflineApp() {
       motionLabel={motion === 'off' ? 'Start motion' : 'Stop motion'}
     />
     <div className="page-measure" data-measure={shown === 'table' ? 'register' : 'poster'} data-ground={shown === 'table' ? 'black' : lens === 'ledger' ? 'typescript' : 'pulp'}>
+      <PageSync version={__APP_VERSION__} tab={shown} lens={lens} />
       <p data-offline-snapshot="" className="label-caps mb-4 text-xs text-ink-muted">Offline snapshot</p>
       <div data-moments-background="route">
         <ViewBoundary key={`${shown}:${lens}`}>
           <StalenessBanner />
-          {shown === 'table' ? <TablePage /> : <FixturesPage today={today} lens={lens} motion={motion} toggleMotion={toggleMotion} onRegister={() => setTab('table')} version={__APP_VERSION__} />}
+          {shown === 'table' ? <TablePage version={__APP_VERSION__} /> : <FixturesPage today={today} lens={lens} motion={motion} toggleMotion={toggleMotion} onRegister={() => setTab('table')} version={__APP_VERSION__} />}
         </ViewBoundary>
       </div>
     </div>

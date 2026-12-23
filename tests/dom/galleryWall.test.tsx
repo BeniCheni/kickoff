@@ -43,7 +43,7 @@ it('hangs five books from 1280 px, in the Rack order, wrapping round the week', 
       const { left, top, width, height } = geometry.hangs[position]
       expect(hung(position)!.style.cssText).toBe(`left: ${left}px; top: ${top}px; width: ${width}px; height: ${height}px;`)
     }
-    expect(view.container.querySelector<HTMLElement>('.gallery-wall')!.style.height).toBe('792px')
+    expect(view.container.querySelector<HTMLElement>('.gallery-wall')!.style.height).toBe('656px')
     // Only the centre opens; a neighbour is shown first.
     expect(hung('center')!.querySelector('.rack-face-hit')!.getAttribute('aria-label')).toMatch(/^Open /)
     expect(hung('right')!.querySelector('.rack-face-hit')!.getAttribute('aria-label')).toMatch(/^Show /)
@@ -108,7 +108,7 @@ it('drops the placard taglines under 900 px of height and keeps the Rack under 1
   const short = wall(1440, 780)
   try {
     expect(short.view.container.querySelector('.wall-placard .book-tagline')).toBeNull()
-    expect(short.view.container.querySelector<HTMLElement>('.gallery-wall')!.style.height).toBe('672px')
+    expect(short.view.container.querySelector<HTMLElement>('.gallery-wall')!.style.height).toBe('536px')
   } finally { short.restore() }
   short.view.unmount()
   const narrow = wall(1279, 800)

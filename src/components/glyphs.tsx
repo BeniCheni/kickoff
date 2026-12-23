@@ -50,6 +50,11 @@ export function Glyph({ name }: { name: GlyphName }) {
   )
 }
 
+/** Marks the chosen setting, so it is told by its shape as well as by its colour. */
+export function Tick() {
+  return <svg className="glyph drift-tick" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6.2l2.3 2.3 4.7-5" /></svg>
+}
+
 /** 26 × 33. The lamp is rift on its own black ground. Not a control. */
 export function PlusFive() {
   return (
