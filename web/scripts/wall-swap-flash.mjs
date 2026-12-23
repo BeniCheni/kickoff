@@ -352,7 +352,7 @@ function reading() {
 
 /** Each case: the way the window crosses, the clock, the scroll, and the rules it may end under. */
 const CASES = ['light', 'dark'].flatMap(theme => [
-  ['widen', 'fresh', 320, ['restore']], ['widen', 'stale', 545, ['restore']],
+  ['widen', 'fresh', 455, ['restore']], ['widen', 'stale', 510, ['restore']],
   ['widen', 'fresh', 0, ['none']], ['widen', 'stale', 0, ['none']],
   // The face already wholly under the Rack's band (#24).
   ['widen', 'fresh', 480, ['strip']], ['widen', 'stale', 555, ['strip']],
