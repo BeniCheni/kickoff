@@ -295,6 +295,13 @@ html {
 @media (max-width: 599.98px), (max-height: 600px) {
   html { --band-row: 56px; --band-height: 56px; }
 }
+/* An open book takes the 8px. The page keeps them, so it does not move behind the book and
+   Back finds it where it was. */
+@media (min-width: 600px) and (min-height: 600.02px) {
+  html[data-book-open] .imprint-band { --band-row: 56px; margin-bottom: 8px; }
+  /* The opening cover lands where the book will be, and it is measured before the band gives. */
+  .book-landing { --band-gives: 8px; }
+}
 .imprint-band ~ .page-measure [data-table] > .sticky {
   top: var(--band-height);
 }
@@ -2270,6 +2277,9 @@ html[data-book-open] { overflow: hidden; }
 /* The heading takes focus when the book opens. Its ring is drawn round the whole frame, where
    it cannot cross the label above the day. */
 .this-volume h2:focus-visible { outline: none; }
+/* The sheet scrolls to the heading when it opens. The heading asks for the first match under it as
+   well, so a window with room for the heading alone does not open on it with no match in view. */
+.opened-book:not([data-layout]) .this-volume h2 { scroll-margin-bottom: 140px; }
 .this-volume:has(h2:focus-visible) { outline: 2px solid var(--accent-lead-strong); outline-offset: 2px; }
 .plaque-head .matchday-line { margin: -6px 0 10px; }
 .plaque-scroll { flex: 1 0 auto; padding: 0 16px; border-top: 1px solid var(--fb-rule); }
@@ -2281,7 +2291,7 @@ html[data-book-open] { overflow: hidden; }
 .book-plaque .book-imprint span { font: 400 12px/1.3 var(--fb-mono); letter-spacing: 0; }
 .opened-book .staleness { margin: 0 0 12px; background: none; }
 /* Where the opening cover lands: the head of the sheet, under the band an open book has. */
-.book-landing { position: fixed; inset: var(--band-height) 0 auto; height: 0; pointer-events: none; }
+.book-landing { position: fixed; inset: calc(var(--band-height) - var(--band-gives, 0px)) 0 auto; height: 0; pointer-events: none; }
 /*
  * B3's open book (Living Editions slice 1), drawn where the page names a layout on it
  * (src/lib/bookLayout.ts): the phone leaf from 360 to 599 px (FnhFt, YysYa, F6BMp P4 and P5),
@@ -2301,7 +2311,7 @@ html[data-book-open] { overflow: hidden; }
  * a phone whose register has no room for a single match, where the leaf itself scrolls (below).
  */
 .opened-book[data-layout], .book-landing[data-layout] {
-  --book-top: calc(var(--band-height) + 15px);
+  --book-top: calc(var(--band-height) - var(--band-gives, 0px) + 15px);
   --book-foot: max(24px, 3.5vh);
   /* The spread: B3's width for the window (1212 at 1440, 1508 at 1920, 1120 at 1280), never
      under 1072 and never past the window less its margins. B3 narrows it in a short window
@@ -2325,7 +2335,7 @@ html[data-book-open] { overflow: hidden; }
    never takes so much of the leaf that the register has no room for a match. */
 .opened-book[data-layout='page'] { --ticket-beside: clamp(0px, (var(--ticket-height) - 112px) * 99, var(--ticket-width) + 16px); }
 /* Over the wall the book starts 4 px under the band, as B3 hangs it at 158 under a band of 154. */
-html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]) { --book-top: calc(var(--band-height) + 4px); }
+html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]) { --book-top: calc(var(--band-height) - var(--band-gives, 0px) + 4px); }
 .opened-book:is([data-layout='page'], [data-layout='spread']) { inset: 0; overflow: hidden; box-shadow: none;
   background: radial-gradient(120vh 90vh at 50% 108%, rgb(86 192 131 / .08), transparent 70%), var(--fb-cover-black); }
 .opened-book[data-layout] .book-leaf { color: var(--fb-pulp-ink); }

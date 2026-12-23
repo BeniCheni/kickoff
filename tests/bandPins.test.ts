@@ -75,7 +75,7 @@ it('a standings row the keyboard reaches stops below the labels, a pinned divide
   expect(desktopRows).not.toMatch(/<button|<a |tabIndex/)
 })
 
-it('the band is 64 px, and 56 in a short window, and on a phone, and it is opaque', () => {
+it('the band is 64 px, and 56 in a short window, on a phone and over an open book, and it is opaque', () => {
   const page = readFileSync(new URL('../src/components/FixturesPage.tsx', import.meta.url), 'utf8')
   const band = css.slice(css.indexOf('.imprint-band {'), css.indexOf('}', css.indexOf('.imprint-band {')))
   // A least height, never a fixed one: the row grows under a top safe area and with larger text.
@@ -85,6 +85,8 @@ it('the band is 64 px, and 56 in a short window, and on a phone, and it is opaqu
   expect(band).not.toMatch(/[^-]height:/)
   expect(css).toContain('--safe-top: env(safe-area-inset-top, 0px);')
   expect(css).toMatch(/@media \(max-width: 599\.98px\), \(max-height: 600px\) \{\s*html \{ --band-row: 56px; --band-height: 56px; \}\s*\}/)
+  // An open book takes 8 px where the row is 64. The page keeps them, so it does not move behind it.
+  expect(css).toMatch(/@media \(min-width: 600px\) and \(min-height: 600\.02px\) \{\s*html\[data-book-open\] \.imprint-band \{ --band-row: 56px; margin-bottom: 8px; \}/)
   // Each stock paints its own ground, and over the wall the band is the same band: no other rule
   // gives it a height, a place or a ground, so the page starts at its foot at every width.
   expect(css.match(/\n\.imprint-band\[data-stock='(?:black|paper)'\] \{\n  background: var\(--fb-(?:cover-black|typescript)\);/g)).toHaveLength(2)
