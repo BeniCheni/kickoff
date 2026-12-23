@@ -179,7 +179,7 @@ reviewer would have merged that.
 | Designer | Claude Design against *Fergie Time*, using pen.dev | Claude Design against *Fergie Time*, using pen.dev |
 | CEO / Pass 3 | Beni adjudicates and gives the word to merge | Beni adjudicates and gives the word to merge |
 
-**Product manager, both columns:** Claude (Cowork, then Claude Code): Sonnet 5.6 `high` for docs, records and logistics (pure logistics may run on Sonnet 5.6 `medium`), Opus 5.6 `high` on Tier 2 code, and on Tier 3 and hard design, as Beni rules each time, either Opus 5.6 `xhigh` or Fable 5.2 at the effort Beni rules each time
+**Product manager, both columns:** Claude (Cowork, then Claude Code): Sonnet 5.6 `high` for docs, routine records and logistics (pure logistics may run on Sonnet 5.6 `medium`), Opus 5.6 `high` on Tier 2 code, and on Tier 3 and hard design, as Beni rules each time, either Opus 5.6 `xhigh` or Fable 5.2 at the effort Beni rules each time. For the PM's seat records on a Tier 3 PR, see [section 10 of the review skill](.claude/skills/kickoff-pr-review/SKILL.md#10-seat-records--tier-3-only).
 
 **[elenchus](https://github.com/BeniCheni/elenchus) is the controller for a review that several
 agents share.** On a sensitive change each pass ends its comment with a small record: which
