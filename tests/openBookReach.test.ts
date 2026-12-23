@@ -73,7 +73,7 @@ it('the picture is outside the box that scrolls, but for the one case the page n
   expect(drawn).not.toMatch(/\.book-plaque \{ display: contents/)
   // The picture gives way to the heading and two rows before either of them has to scroll.
   expect(rule(drawn, ".opened-book[data-layout='phone'] .book-front")).toContain('height: clamp(84px, 100% - 346px, clamp(130px, 60vw - 86px, 160px))')
-  expect(rule(drawn, '.opened-book[data-layout], .book-landing[data-layout]')).toContain('--page-picture: clamp(156px, min(27vh, 100vh - var(--book-top) - 412px), 320px)')
+  expect(rule(drawn, '.opened-book[data-layout], .book-landing[data-layout]')).toContain('--page-picture: clamp(156px, min(27vh, 100vh - var(--book-top) - 474px), 320px)')
   // In a short window it is a strip.
   expect(rule(short, "  .opened-book:is([data-layout='phone'], [data-layout='page']) .book-front")).toContain('flex-flow: row wrap')
   // However large the reader's type, it leaves the register the larger part of a short leaf.
@@ -229,4 +229,9 @@ it('larger type never takes the whole of the picture for the line under it', () 
   expect(rule(short, "  .opened-book[data-layout='phone']")).toContain('--phone-front: 60px')
   // Where the whole leaf scrolls, the picture keeps the 84 px the leaf gives it.
   expect(rule(css, `${leafScrolls} .book-front:has(.photograph-picture)`)).toContain('grid-template-rows: minmax(84px, 1fr) auto')
+})
+
+it('the sheet opens with its heading clear of Back and the first two matches asked for under it', () => {
+  // A warning in the book takes a match's room, and with it the sheet opened on one where it had shown two.
+  expect(css).toContain('.opened-book:not([data-layout]) .this-volume h2 { scroll-margin-block: 52px min(clamp(160px, 585px - 100vw, 225px), 100vh - var(--band-height) - 84px); }')
 })

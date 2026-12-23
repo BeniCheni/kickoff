@@ -2302,9 +2302,10 @@ html[data-book-open] { overflow: hidden; }
 /* The heading takes focus when the book opens. Its ring is drawn round the whole frame, where
    it cannot cross the label above the day. */
 .this-volume h2:focus-visible { outline: none; }
-/* The sheet scrolls to the heading when it opens. The heading asks for the first match under it as
-   well, so a window with room for the heading alone does not open on it with no match in view. */
-.opened-book:not([data-layout]) .this-volume h2 { scroll-margin-bottom: 140px; }
+/* The sheet scrolls to the heading when it opens. The heading asks for the first two matches under
+   it as well (160 px from 600 px wide, 225 where they wrap under 360) and for room under Back, but
+   never for more than the sheet has. */
+.opened-book:not([data-layout]) .this-volume h2 { scroll-margin-block: 52px min(clamp(160px, 585px - 100vw, 225px), 100vh - var(--band-height) - 84px); }
 .this-volume:has(h2:focus-visible) { outline: 2px solid var(--accent-lead-strong); outline-offset: 2px; }
 .plaque-head .matchday-line { margin: -6px 0 10px; }
 .plaque-scroll { flex: 1 0 auto; padding: 0 16px; border-top: 1px solid var(--fb-rule); }
@@ -2347,8 +2348,9 @@ html[data-book-open] { overflow: hidden; }
   --book-outer: clamp(30px, 2.4vw, 72px);
   --page-width: min(100vw - 56px, 820px);
   /* 27vh, less what the register asks for first: the heading with a warning, two rows and the
-     counterfoil are 388 px of the leaf, which ends 24 px above the window's foot. */
-  --page-picture: clamp(156px, min(27vh, 100vh - var(--book-top) - 412px), 320px);
+     counterfoil are 388 px of the leaf, which ends 24 px above the window's foot. The 62 px the
+     one-row band gave up are the register's too, so the picture is as tall as it was. */
+  --page-picture: clamp(156px, min(27vh, 100vh - var(--book-top) - 474px), 320px);
   /* The ticket as it prints at 100%; the page sets the first two to the size its text gives it
      (src/lib/useTicketRoom.ts). The tail is how far the ribbon hangs below the paper. */
   --ticket-width: 197px;
