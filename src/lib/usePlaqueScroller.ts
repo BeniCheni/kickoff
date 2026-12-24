@@ -1,5 +1,5 @@
 import { useLayoutEffect, type RefObject } from 'react'
-import { plaqueScroller, SCROLLER, sheetOpening } from './plaqueScroller'
+import { matchesBefore, plaqueScroller, SCROLLER, sheetOpening } from './plaqueScroller'
 
 /** What the sheet's warning gives up in a window 640 px tall or less (src/shell.css). */
 const WARNING_TRIM = 18
@@ -109,27 +109,53 @@ export function usePlaqueScroller(plaque: RefObject<HTMLElement | null>, list: R
   }, [plaque, list, day])
 }
 
+/**
+ * The header this one replaced, over an open sheet: how tall it was, how tall it was `at` the moment focus
+ * took place, and how far it reached past the window's edge, which made the page and the sheet as much
+ * wider. It was 98 px and its sync line, and the page's foot still prints that line in the same type, so
+ * the line is laid out there at the header's width and read. Over the wall under 360 px wide the header
+ * had no sync line, and was 104 px at any size of type, but a page that opened a book as it arrived
+ * (`early`) had not yet measured it without.
+ */
+function headerBefore(narrow: boolean, early: boolean): { height: number; at: number; past: number } {
+  const walled = narrow && !!document.querySelector('.gallery-wall')
+  if (walled && !early) return { height: 104, at: 104, past: 0 }
+  const sync = document.querySelector<HTMLElement>('.page-foot .provenance')
+  if (!sync) return { height: 118, at: 118, past: 0 }
+  sync.style.width = `${document.documentElement.clientWidth - 32}px`
+  const at = 98 + sync.getBoundingClientRect().height
+  sync.style.width = ''
+  // The stamp never breaks, so it is one line tall, 18 px at 100% type. Past 183% the header's buttons left the window.
+  const type = sync.lastElementChild!.getBoundingClientRect().height / 18
+  return { height: walled ? 104 : at, at, past: narrow ? 0 : Math.max(0, 40 * type - 73) }
+}
+
 /** Puts the sheet where `sheetOpening` says, once `day`, its heading, has taken focus. A book in one
- *  of B3's layouts is left alone. */
-export function openSheet(day: HTMLElement): (() => void) | undefined {
+ *  of B3's layouts is left alone. `early` is a book the page opened as it arrived. */
+export function openSheet(day: HTMLElement, early = false): (() => void) | undefined {
   const sheet = day.closest<HTMLElement>('.opened-book:not([data-layout])')
   if (!sheet) return
   const at = sheet.scrollTop
   // Asked of the stylesheet's own widths and heights: a phone that draws a wide page smaller reports a larger window.
   const is = (query: string) => window.matchMedia?.(query).matches ?? false
   const stand = () => {
-    const bar = sheet.getBoundingClientRect().top, head = bar - sheet.scrollTop
-    const span = (part: Element) => {
-      const { top, bottom } = part.getBoundingClientRect()
+    const { top: bar, width } = sheet.getBoundingClientRect(), port = sheet.clientHeight, narrow = is('(max-width: 359.98px)')
+    const span = (part: Element, down = 0) => {
+      const { top, bottom } = part.getBoundingClientRect(), head = bar - sheet.scrollTop - down
       return { top: top - head, bottom: bottom - head }
     }
-    const warning = sheet.querySelector('.staleness')
-    sheet.scrollTop = sheetOpening({
-      at, port: sheet.clientHeight, back: sheet.querySelector<HTMLElement>('.book-back')!.offsetHeight, bar,
-      narrow: is('(max-width: 359.98px)'), trim: is('(max-height: 640px)') ? WARNING_TRIM : 0,
-      heading: span(day), warning: warning ? span(warning) : undefined,
-      rows: [...sheet.querySelectorAll('[data-fixture-id]')].map(span),
-    })
+    const matches = [...sheet.querySelectorAll('[data-fixture-id]')], warning = sheet.querySelector('.staleness')
+    const before = () => {
+      const old = headerBefore(narrow, early), tall = (port + bar) * (1 + old.past / width)
+      // What stands over the heading was taller too: the warning, and the photograph once the bar is past 104 px.
+      const down = (is('(max-height: 640px)') ? WARNING_TRIM : 0) + (narrow ? Math.max(0, bar - 104) : 0)
+      if (old.past) sheet.style.right = `${-old.past}px`
+      const count = matchesBefore({ port: tall - old.height, room: tall - old.at, heading: span(day, down), rows: matches.map(row => span(row, down)) })
+      sheet.style.right = ''
+      return count
+    }
+    sheet.scrollTop = sheetOpening({ at, port, back: sheet.querySelector<HTMLElement>('.book-back')!.offsetHeight,
+      before: warning ? before() : 0, warning: warning ? span(warning) : undefined, rows: matches.map(row => span(row)) })
     return sheet.scrollTop
   }
   const stood = stand()

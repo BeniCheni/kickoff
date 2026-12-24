@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { LIST_FLOOR, plaqueScroller, restNear, SCROLLER, sheetOpening } from '../src/lib/plaqueScroller'
+import { LIST_FLOOR, matchesBefore, plaqueScroller, restNear, SCROLLER, sheetOpening } from '../src/lib/plaqueScroller'
 
 const css = readFileSync(new URL('../src/shell.css', import.meta.url), 'utf8')
 
@@ -254,15 +254,35 @@ it('the sheet opens with its heading clear of Back and the first two matches ask
   expect(css).toContain('.opened-book:not([data-layout]) .this-volume h2 { scroll-margin-block: 52px min(clamp(160px, 585px - 100vw, 225px), 100vh - var(--band-height) - 84px); }')
 })
 
-// #515 cold read, finding 1. The figures are the sheet's own for 26 December as Chrome lays it out, and
-// `at` is where focus leaves it: with the warning, the sheet at 700 x 400 opened past it.
+// #515 cold read, findings 1 and 9. The figures are the sheet's own for 26 December as Chrome lays it out in
+// a window 640 px tall or less, and `at` is where focus leaves it. In a taller window the warning keeps its
+// full 18 px, as it did at every height under the old header, and what stands below it is as much lower.
 const wide = { back: 44, heading: { top: 360.2, bottom: 385.4 }, warning: { top: 192, bottom: 239.8 }, rows: [[408.4, 476.1], [476.1, 543.9], [543.9, 611.6]] }
 const narrow = { back: 44, heading: { top: 435, bottom: 460.2 }, warning: { top: 192, bottom: 277.6 }, rows: [[483.2, 572.4], [572.4, 682.9], [682.9, 793.4]] }
-function opens(width: number, height: number, at: number, sheet: typeof wide = width < 360 ? narrow : wide, warned = true) {
-  const bar = width < 360 ? 100 : 56, port = height - bar, rows = sheet.rows.map(([top, bottom]) => ({ top: top!, bottom: bottom! }))
-  const top = sheetOpening({ ...sheet, at, port, bar, narrow: width < 360, trim: height <= 640 ? 18 : 0, rows, warning: warned ? sheet.warning : undefined })
+const spans = (rows: number[][], down = 0) => rows.map(([top, bottom]) => ({ top: top! + down, bottom: bottom! + down }))
+/** The matches the sheet showed whole over old data under the old header: 118 px, or 104 under 360 px wide. */
+function showed(width: number, height: number) {
+  const { heading, rows } = width < 360 ? narrow : wide
+  return matchesBefore({ port: height - (width < 360 ? 104 : 118), heading: { top: heading.top + 18, bottom: heading.bottom + 18 }, rows: spans(rows, 18) })
+}
+function opens(width: number, height: number, at: number, sheet = width < 360 ? narrow : wide, warned = true) {
+  const port = height - (width < 360 ? 100 : 56), rows = spans(sheet.rows)
+  const top = sheetOpening({ at, port, back: sheet.back, before: showed(width, height), rows, warning: warned ? sheet.warning : undefined })
   return { top, whole: rows.filter(row => row.top >= top + sheet.back - 1 && row.bottom <= top + port + 1).length, read: top <= sheet.warning.top - sheet.back }
 }
+
+// Read off a live build of 4133838, 25 hours after the last sync, with a book opened by Tab and Enter and by a click.
+it('knows how many matches a sheet showed under the old header', () => {
+  const at = (width: number, heights: number[]) => heights.map(height => showed(width, height))
+  expect(at(359, [360, 460, 550, 560, 580, 600, 690, 700, 780, 844])).toEqual([1, 1, 1, 0, 0, 0, 0, 1, 1, 2])
+  expect(at(700, [360, 400, 450, 460, 490, 500, 610, 620, 670, 680])).toEqual([1, 1, 1, 2, 2, 0, 0, 1, 1, 2])
+  // 600 px wide at 200% type, under 173 px of header.
+  const large = { heading: { top: 682.1, bottom: 732.5 }, rows: spans([[755.5, 947.5], [947.5, 1180.5]]) }
+  expect([640, 648, 840, 848].map(height => matchesBefore({ port: height + 8 - 173, ...large }))).toEqual([0, 1, 1, 0])
+  // A book the page opened as it arrived: focus took place under 136 px of header, and 32 of them then went.
+  const early = { heading: { top: 453, bottom: 478.2 }, rows: spans(narrow.rows, 18) }
+  expect([540, 560, 580].map(height => matchesBefore({ port: height - 104, room: height - 136, ...early }))).toEqual([2, 2, 2])
+})
 
 it('a short sheet opens on its warning, under Back, with the matches it showed before', () => {
   // 600, 700 and 819 wide lay the sheet out alike. The old header left one match and none of the warning.
@@ -271,53 +291,51 @@ it('a short sheet opens on its warning, under Back, with the matches it showed b
   expect(opens(700, 460, 192)).toMatchObject({ whole: 2, read: true })
   // A sheet that already opens above its warning stays there.
   expect(opens(700, 1000, 0)).toEqual({ top: 0, whole: 3, read: true })
-  expect(opens(359, 600, 183)).toEqual({ top: 148, whole: 1, read: true })
+  expect(opens(359, 530, 253)).toEqual({ top: 148, whole: 1, read: true })
+})
+
+// #515 re-read, finding 9: at these the sheet opened on two matches and none of its warning, for a count the old header never showed.
+it('the warning comes first wherever it leaves the matches the old header showed, if a match more would fit without it', () => {
+  expect(opens(359, 550, 232)).toEqual({ top: 148, whole: 1, read: true })
+  for (const [height, at] of [[560, 225], [570, 220], [580, 215]] as const) {
+    expect(showed(359, height)).toBe(0)
+    expect(opens(359, height, at)).toEqual({ top: 148, whole: 1, read: true })
+  }
+  // Where the old header showed no whole match, the warning comes first even if none is whole under it: 600 x 848 at 200% type.
+  const large = { at: 269, port: 724, back: 44, warning: { top: 192, bottom: 437 }, rows: spans([[793.3, 985.3], [985.3, 1218.3]]) }
+  expect(sheetOpening({ ...large, before: 0 })).toBe(148)
+  // And 8 px shorter it had shown one, which stays.
+  expect(sheetOpening({ ...large, port: 716, before: 1 })).toBeCloseTo(985.3 - 716)
 })
 
 it('where a sheet cannot hold both, the matches it showed before stay', () => {
   // 359 x 360: the first match ends 380 px below the warning's head, and the sheet shows 216 under Back.
   expect(opens(359, 360, 380)).toEqual({ top: 572.4 - 260, whole: 1, read: false })
-  // From 540 to 589 px the old header showed two. They need 491 px with the warning, and there are 416.
-  expect(opens(359, 560, 225)).toEqual({ top: 682.9 - 460, whole: 2, read: false })
-  expect(opens(359, 540, 243)).toMatchObject({ whole: 2, read: false })
-  expect(opens(359, 530, 253)).toEqual({ top: 148, whole: 1, read: true })
+  // 359 x 500: three of the warning's four lines show, and it goes back to them.
+  expect(opens(359, 500, 682.9 - 400)).toEqual({ top: 572.4 - 400, whole: 1, read: false })
+  // 700 x 360: one of its two lines shows, which is worth going back for.
+  expect(opens(700, 360, 543.9 - 304)).toMatchObject({ whole: 1 })
 })
 
 // 359 x 430: with the first match in view the warning ends above Back, so going back would only cost the second.
 it('a sheet does not give up a match for a warning that would still be out of sight', () => {
   const at = 682.9 - 330
   expect(opens(359, 430, at)).toEqual({ top: at, whole: 2, read: false })
-  // 70 px taller, three of its four lines show, and it goes back.
-  expect(opens(359, 500, 682.9 - 400)).toEqual({ top: 572.4 - 400, whole: 1, read: false })
-  // 700 x 360: one of its two lines would show, which is worth going back for.
-  expect(opens(700, 360, 543.9 - 304, { ...wide, warning: { top: 192, bottom: 239.8 } })).toMatchObject({ whole: 1 })
-})
-
-// At 200% type, with a warning of six lines. The old header left one match in these, and none 25 px taller.
-it('at larger type a sheet keeps the one match it showed, and reads its warning where it showed none', () => {
-  const at = (port: number, bar: number, thin: boolean, heading: number, foot: number) =>
-    sheetOpening({ at: 400, port, back: 44, bar, narrow: thin, trim: 0, heading: { top: heading, bottom: heading + 50 }, warning: { top: 192, bottom: 400 }, rows: [{ top: foot - 190, bottom: foot }] })
-  expect(at(686, 124, false, 648, 890)).toBe(890 - 686)
-  expect(at(711, 124, false, 648, 890)).toBe(148)
-  // 173 px of old header at 200%, not 62 more than the bar: with 700 px to show, that left the heading in view at the top.
-  expect(at(700, 124, false, 648, 890)).toBe(148)
-  expect(at(896, 118, true, 802, 1070)).toBe(1070 - 896)
-  expect(at(921, 118, true, 802, 1300)).toBe(148)
 })
 
 it('with no warning the sheet stays where focus left it, or goes on to its first match', () => {
   expect(opens(700, 400, 214, wide, false).top).toBe(214)
   // 700 x 580 at 200% type: the first match ends at 646.8, below a sheet of 456 left at its top.
-  const large = { at: 38, port: 456, back: 44, bar: 124, narrow: false, trim: 0, heading: { top: 423.9, bottom: 474.3 } }
-  expect(sheetOpening({ ...large, rows: [{ top: 497.3, bottom: 646.8 }, { top: 646.8, bottom: 838.8 }] })).toBeCloseTo(190.8)
+  const large = { at: 38, port: 456, back: 44, before: 0 }
+  expect(sheetOpening({ ...large, rows: spans([[497.3, 646.8], [646.8, 838.8]]) })).toBeCloseTo(190.8)
   // A match taller than the sheet cannot be whole, and a day with none has nowhere to go.
-  expect(sheetOpening({ ...large, rows: [{ top: 497.3, bottom: 997.3 }] })).toBe(38)
+  expect(sheetOpening({ ...large, rows: spans([[497.3, 997.3]]) })).toBe(38)
   expect(sheetOpening({ ...large, rows: [] })).toBe(38)
 })
 
 it('the sheet\'s warning is trimmed in a short window, as the phone\'s is', () => {
   expect(rule(short, "  .opened-book:is([data-layout='phone'], :not([data-layout])) .book-plaque .staleness")).toContain('margin-bottom: 6px; padding-block: 4px')
-  // The 18 px that sheetOpening puts back to know what the old header showed: 12 px of padding and 6 of margin.
+  // The 18 px that openSheet puts back to know what the old header showed: 12 px of padding and 6 of margin.
   const full = rule(css, '.staleness'), own = rule(css, ".opened-book .staleness, html[data-band='wall'] .opened-book .staleness")
   expect(full).toContain('padding: 10px 14px')
   expect(own).toContain('margin: 0 0 12px')

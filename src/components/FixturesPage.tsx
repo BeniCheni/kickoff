@@ -49,8 +49,9 @@ function here() { return window.location.pathname + window.location.search + win
 
 /** `centre` is the book on the wall or Rack when the reader opened this one: Back returns the
  *  page to it, so the back line names it. Null when that cannot be known (a book opened from its
- *  history entry, or from the Register), and the line says only "Back to the week". */
-type Reading = { date: string; source: HTMLButtonElement | null; bounds: DOMRect | null; opening: boolean; centre: string | null }
+ *  history entry, or from the Register), and the line says only "Back to the week". `early` is a
+ *  book the page opened as it arrived: a reload, or a return from the Table. */
+type Reading = { date: string; source: HTMLButtonElement | null; bounds: DOMRect | null; opening: boolean; centre: string | null; early?: boolean }
 
 /**
  * Over the gallery wall the band also prints the next kickoff, and an open book hangs closer
@@ -218,7 +219,7 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister, ve
     if (target !== was.target) target.focus({ preventScroll: true })
     else if (reveal) target.scrollIntoView?.({ block: 'nearest' })
   })
-  const follow = useEffectEvent(() => {
+  const follow = useEffectEvent((early = false) => {
     const date = entryBook()
     if (leaving.current) {
       leaving.current = false
@@ -232,12 +233,12 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister, ve
     if (date === null) {
       if (reading) { returnFocus.current = reading; setReading(null) }
     } else if (date !== reading?.date) {
-      if (books.some(item => item.date === date)) setReading({ date, source: null, bounds: null, opening: false, centre: null })
+      if (books.some(item => item.date === date)) setReading({ date, source: null, bounds: null, opening: false, centre: null, early })
       else window.history.replaceState(entryState(null), '', here())
     }
   })
   useEffect(() => {
-    follow()
+    follow(true)
     const onPop = () => follow()
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
@@ -343,7 +344,7 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister, ve
           <OpeningShell key={book.date} book={book} now={nowUtcIso} bounds={reading.bounds}
             target={landing} finish={() => setReading({ ...reading, opening: false })} />
         </>}
-        {opened ? <OpenedBook book={opened} back={books.find(item => item.date === reading?.centre)} now={nowUtcIso} today={today} layout={bookLayout} close={close} />
+        {opened ? <OpenedBook book={opened} back={books.find(item => item.date === reading?.centre)} now={nowUtcIso} today={today} layout={bookLayout} early={reading?.early} close={close} />
           : <WeekView weekStart={weekStart} active={active} today={today} lens={lens} />}
       </div> : <WeekView weekStart={weekStart} active={active} today={today} lens={lens} />)}
 

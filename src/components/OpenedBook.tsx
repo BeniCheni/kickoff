@@ -136,8 +136,8 @@ function Counterfoil({ catalogue, total, box, list }: {
  * Every line is the cover's or the day's own: the date line, the hidden count, the matchday
  * line and the rows are the components the week prints, fed the same book.
  */
-export function OpenedBook({ book, back, now, today, layout = 'sheet', close }: {
-  book: MatchdayBook; back?: MatchdayBook; now: string; today: string; layout?: BookLayout; close: () => void
+export function OpenedBook({ book, back, now, today, layout = 'sheet', early = false, close }: {
+  book: MatchdayBook; back?: MatchdayBook; now: string; today: string; layout?: BookLayout; early?: boolean; close: () => void
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
   const plaque = useRef<HTMLElement>(null), list = useRef<HTMLDivElement>(null)
@@ -151,8 +151,8 @@ export function OpenedBook({ book, back, now, today, layout = 'sheet', close }: 
   useLayoutEffect(() => {
     const day = heading.current
     day?.focus({ preventScroll: !!day.closest(`[${SCROLLER}='leaf']`) })
-    return day ? openSheet(day) : undefined
-  }, [book.date])
+    return day ? openSheet(day, early) : undefined
+  }, [book.date, early])
   // A window that crosses a width B3 draws redraws the book, and the heading it held focus on
   // goes with it. Focus that fell to the page's body comes back to the new heading.
   useLayoutEffect(() => {

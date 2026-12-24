@@ -42,37 +42,42 @@ export interface Span { top: number; bottom: number }
 const WARNING_LINE = 22
 
 /**
+ * How many matches the sheet showed whole when it opened under the header this one replaced. Focus brought
+ * the day's heading into view there: not at all where it was in view at the sheet's top, as far as its
+ * foot where part of it was, and to the middle of the sheet where none of it was. The heading and the
+ * rows are where that header's page had them, `port` is the height it left the sheet, and `room` the
+ * height it left as focus took place, where that was less.
+ */
+export function matchesBefore({ port, room = port, heading, rows }: { port: number; room?: number; heading: Span; rows: readonly Span[] }): number {
+  const at = heading.top < room ? Math.max(0, heading.bottom - room) : (heading.top + heading.bottom - room) / 2
+  // Whole pixels, as a sheet scrolls, and one more: a match cut by less still counts.
+  return rows.filter(row => row.bottom <= Math.round(at) + port + 1).length
+}
+
+/**
  * Where the sheet stands once it has opened. Focus has left it `at`, with the day's heading and the
  * first two matches in view. A warning is above them, and a short sheet that opens there has gone
- * past it. So the sheet goes back until the warning stands under its Back line, where it can be
- * read on entry (design ruling, 23 Dec 2026). It goes back only as far as leaves in view the
- * matches the sheet showed under the old header, which put the heading in the middle of a sheet too
- * short to hold it and left a taller sheet at its top. Where the two do not both fit, the matches stay.
+ * past it. So the sheet goes back until the warning stands under its Back line, where it can be read
+ * on entry, wherever that leaves in view as many whole matches as the sheet showed `before` this
+ * header (design ruling, 23 Dec 2026). That holds where it showed none, and where a match more would
+ * fit without the warning. Where the two do not both fit, the sheet goes back only as far as leaves
+ * those matches whole.
  *
  * With no warning the sheet stays where focus left it, unless no match is whole there, as at larger
  * type: then it goes on to the foot of the first.
  *
- * `port` is the height the sheet shows, `back` the Back line that holds over it, and `bar` the band
- * above it. A `narrow` sheet is one under 360 px wide, and `trim` is what the warning has given up.
+ * `port` is the height the sheet shows and `back` the Back line that holds over it.
  */
-export function sheetOpening({ at, port, back, bar, narrow, trim, heading, warning, rows }: {
-  at: number; port: number; back: number; bar: number; narrow: boolean; trim: number
-  heading: Span; warning?: Span; rows: readonly Span[]
+export function sheetOpening({ at, port, back, before, warning, rows }: {
+  at: number; port: number; back: number; before: number; warning?: Span; rows: readonly Span[]
 }): number {
   const first = rows[0]
   if (!first) return at
   if (!warning) return first.bottom > at + port && first.bottom - first.top <= port - back ? first.bottom - port : at
-  // The old header was 62 px taller (118 to 56), and 49 at 200% type (173 to 124). Under 360 px it was 36
-  // (136 to 100), and 88 at 200% (206 to 118), when the sheet took its place, and 104 px tall afterwards.
-  const taller = narrow ? 36 + 3 * (bar - 100) : 62 - 13 * (bar - 56) / 68
-  const room = port - taller, grew = narrow ? taller + bar - 104 : 0
-  // Whole pixels, as a sheet scrolls, and one more: a match cut by less still counts.
-  const foot = Math.round((heading.top + heading.bottom + room) / 2) + grew + 1
-  // And there the photograph over the heading has given up what the bar is past 104 px.
-  const stood = heading.top + trim + (narrow ? Math.max(0, bar - 104) : 0)
-  const kept = stood < room ? 0 : Math.max(1, rows.filter(row => row.bottom <= foot).length)
-  const top = Math.max(0, Math.min(at, warning.top - back), kept ? rows[kept - 1]!.bottom - port : 0)
-  // Going back pays for itself with a line of the warning. Where not one would show, a match is worth more.
   const whole = (from: number) => rows.filter(row => row.top >= from + back - 1 && row.bottom <= from + port + 1).length
+  const under = Math.max(0, Math.min(at, warning.top - back))
+  if (whole(under) >= before) return under
+  const top = Math.max(under, rows[before - 1]!.bottom - port)
+  // Going back pays for itself with a line of the warning. Where not one would show, a match is worth more.
   return warning.bottom - top - back < WARNING_LINE && whole(at) > whole(top) ? at : top
 }
