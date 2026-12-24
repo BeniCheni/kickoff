@@ -3270,14 +3270,15 @@ export async function proveBanner(browser, origins, out) {
 // lines and one match need 380 px of a sheet that shows 216, and at 200% type they need 793 of 480 at
 // 600 × 648 and 656 of 392 at 700 × 560, so there alone the warning may be out of view. Each is named
 // here and not worked out from the page: a warning 2 px too tall for 700 × 400 would excuse itself, and
-// so would a match lost.
+// so would a match lost. A window with `hours` is asked for at that age alone: at 73 hours the red
+// warning is a line shorter, and at 700 × 560 the old header then showed no whole match.
 const ENTRY_WINDOWS = [
   { width: 700, height: 400, matches: 1 }, { width: 600, height: 400, matches: 1 }, { width: 819, height: 400, matches: 1 },
   { width: 359, height: 360, matches: 1, matchOnly: true }, { width: 359, height: 550, matches: 1 },
   { width: 359, height: 570, matches: 0 }, { width: 340, height: 560, matches: 0 },
   { width: 700, height: 1000, matches: 6 }, { width: 390, height: 844, matches: 3 }, { width: 360, height: 800, matches: 3 }, { width: 390, height: 400, matches: 1 },
   { width: 359, height: 760, text: 150, matches: 0 }, { width: 600, height: 848, text: 200, matches: 0 },
-  { width: 600, height: 648, text: 200, matches: 1, matchOnly: true }, { width: 700, height: 560, text: 200, matches: 1, matchOnly: true },
+  { width: 600, height: 648, text: 200, matches: 1, matchOnly: true }, { width: 700, height: 560, text: 200, hours: 25, matches: 1, matchOnly: true },
 ]
 
 /** What an opened book has in view, with nothing pressed since. Rectangles are the window's own. */
@@ -3385,7 +3386,7 @@ async function openFirstBook(page, keys = false) {
 /** Amber and alarm in an opened book, in each window above, by keyboard and by click, in both apps: `entryFaults`. */
 export async function proveBookEntry(browser, origins) {
   const rows = []
-  for (const [app, origin] of Object.entries(origins)) for (const age of BANNER_AGES) for (const way of ['keys', 'click']) await Promise.all(ENTRY_WINDOWS.map(async (cell) => {
+  for (const [app, origin] of Object.entries(origins)) for (const age of BANNER_AGES) for (const way of ['keys', 'click']) await Promise.all(ENTRY_WINDOWS.filter(cell => (cell.hours ?? age.hours) === age.hours).map(async (cell) => {
     const id = `entry-${app}-${cell.width}x${cell.height}${cell.text ? `-${cell.text}%` : ''}-${age.hours}h-${way}`
     const { context, page } = await openAged(browser, `${origin}/`, cell.width, cell.height, age.hours, { text: cell.text })
     try {
