@@ -3263,11 +3263,21 @@ export async function proveBanner(browser, origins, out) {
   return rows
 }
 
-// The windows an old-data warning is asked for on entry (#515 cold read, finding 1): the short sheets,
-// a tall one, and the phone's layouts. At 359 × 360 the warning's four lines and one match need 380 px
-// of a sheet that shows 216, so there alone it may be out of view. It is named here and not worked out
-// from the page: a warning 2 px too tall for 700 × 400 would excuse itself.
-const ENTRY_WINDOWS = [[700, 400], [600, 400], [819, 400], [359, 360, 'match only'], [700, 1000], [390, 844], [360, 800], [390, 400]]
+// The windows an old-data warning is asked for on entry (#515 cold read, findings 1 and 9): the short
+// sheets, a tall one, the phone's layouts, and two sheets at larger type. `matches` is how many a live
+// build of 4133838, the header before this one, showed whole there on 26 December's book, 25 and 73
+// hours after the last sync, opened by Tab and Enter and by a click. At 359 × 360 the warning's four
+// lines and one match need 380 px of a sheet that shows 216, and at 600 × 648 and 200% type they need
+// 793 of 480, so there alone the warning may be out of view. Each is named here and not worked out
+// from the page: a warning 2 px too tall for 700 × 400 would excuse itself, and so would a match lost.
+const ENTRY_WINDOWS = [
+  { width: 700, height: 400, matches: 1 }, { width: 600, height: 400, matches: 1 }, { width: 819, height: 400, matches: 1 },
+  { width: 359, height: 360, matches: 1, matchOnly: true }, { width: 359, height: 550, matches: 1 },
+  { width: 359, height: 570, matches: 0 }, { width: 340, height: 560, matches: 0 },
+  { width: 700, height: 1000, matches: 6 }, { width: 390, height: 844, matches: 3 }, { width: 360, height: 800, matches: 3 }, { width: 390, height: 400, matches: 1 },
+  { width: 359, height: 760, text: 150, matches: 0 }, { width: 600, height: 848, text: 200, matches: 0 },
+  { width: 600, height: 648, text: 200, matches: 1, matchOnly: true },
+]
 
 /** What an opened book has in view, with nothing pressed since. Rectangles are the window's own. */
 export async function readEntry(page) {
@@ -3311,18 +3321,19 @@ const inView = (part, view) => part.top >= view.top - 1 && part.bottom <= view.b
 export const wholeMatches = seen => seen.rows.filter(row => inView(row, seen.view)).length
 
 /**
- * What the gate requires of a book opened over old data: the day's heading in focus, the way back, a
- * whole match, and every line of the warning, unless `matchOnly` says the window cannot hold both. The
- * heading is in view too, wherever it and the first match fit: a phone 400 px tall opens on the match.
+ * What the gate requires of a book opened over old data: the day's heading in focus, the way back, as many
+ * whole `matches` as the old header left, and every line of the warning, unless `matchOnly` says the window
+ * cannot hold both. The heading is in view too, wherever it and the first match fit: a phone 400 px tall
+ * opens on the match.
  */
-export function entryFaults(seen, plane, matchOnly = false) {
+export function entryFaults(seen, plane, { matches = 1, matchOnly = false } = {}) {
   if (!seen) return ['no book is open']
   const faults = []
   if (!seen.focused) faults.push('the day heading does not have focus')
   const fits = seen.rows[0] && seen.rows[0].bottom - seen.heading.top <= seen.view.bottom - seen.view.top + 1
   if (!inView(seen.heading, seen.heading.view) && fits) faults.push('the day heading is out of view')
   if (seen.back.top < seen.band - 1 || seen.back.top >= seen.view.bottom + 1 && seen.layout === 'sheet') faults.push('the way back is out of view')
-  if (!wholeMatches(seen)) faults.push('no match is whole')
+  if (wholeMatches(seen) < matches) faults.push(`whole matches: ${wholeMatches(seen)}, and the old header left ${matches}`)
   if (!seen.warning) return [...faults, 'the book has no warning']
   if (seen.warning.plane !== plane) faults.push(`the warning is ${seen.warning.plane}, expected ${plane}`)
   const read = seen.warning.lines.filter(line => inView(line, seen.warning.view)).length, of = seen.warning.lines.length
@@ -3356,24 +3367,32 @@ async function openAged(browser, url, width, height, hours, { text = 0 } = {}) {
   return { context, page }
 }
 
-async function openFirstBook(page) {
-  await page.$eval('[data-position="center"] .rack-face-hit', el => el.click())
+/** Opens the book in the middle, by a click or, with `keys`, as a keyboard does: Tab to it, then Enter. */
+async function openFirstBook(page, keys = false) {
+  const cover = '[data-position="center"] .rack-face-hit'
+  if (keys) {
+    for (let press = 0; !await page.evaluate(cover => document.activeElement?.matches(cover), cover); press += 1) {
+      assert.ok(press < 40, 'Tab does not reach the book in the middle')
+      await page.keyboard.press('Tab')
+    }
+    await page.keyboard.press('Enter')
+  } else await page.$eval(cover, el => el.click())
   await page.waitForSelector('.opened-book .this-volume h2')
   await page.evaluate(async () => { await document.fonts.ready; await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))) })
 }
 
-/** Amber and alarm in an opened book, in each window above and both apps: `entryFaults`. */
+/** Amber and alarm in an opened book, in each window above, by keyboard and by click, in both apps: `entryFaults`. */
 export async function proveBookEntry(browser, origins) {
   const rows = []
-  for (const [app, origin] of Object.entries(origins)) for (const age of BANNER_AGES) await Promise.all(ENTRY_WINDOWS.map(async ([width, height, only]) => {
-    const id = `entry-${app}-${width}x${height}-${age.hours}h`
-    const { context, page } = await openAged(browser, `${origin}/`, width, height, age.hours)
+  for (const [app, origin] of Object.entries(origins)) for (const age of BANNER_AGES) for (const way of ['keys', 'click']) await Promise.all(ENTRY_WINDOWS.map(async (cell) => {
+    const id = `entry-${app}-${cell.width}x${cell.height}${cell.text ? `-${cell.text}%` : ''}-${age.hours}h-${way}`
+    const { context, page } = await openAged(browser, `${origin}/`, cell.width, cell.height, age.hours, { text: cell.text })
     try {
-      await openFirstBook(page)
-      const seen = await readEntry(page), faults = entryFaults(seen, age.plane, !!only)
+      await openFirstBook(page, way === 'keys')
+      const seen = await readEntry(page), faults = entryFaults(seen, age.plane, cell)
       assert.deepEqual(faults, [], `${id} ${faults.join('; ')}`)
       assert.equal(seen.scrollWidth, seen.innerWidth, id)
-      rows.push({ id, layout: seen.layout, whole: wholeMatches(seen), warning: `${seen.warning.lines.filter(line => inView(line, seen.warning.view)).length} of ${seen.warning.lines.length} lines` })
+      rows.push({ id, layout: seen.layout, whole: wholeMatches(seen), before: cell.matches, warning: `${seen.warning.lines.filter(line => inView(line, seen.warning.view)).length} of ${seen.warning.lines.length} lines` })
     } finally { await context.close() }
   }))
   return rows
@@ -3406,8 +3425,9 @@ export async function proveInset(browser, origins) {
 }
 
 /**
- * What the gate requires of a book at 200% type: under its taller bar it shows as many whole matches,
- * in as much room, as it does when told the bar is the 104 px the old header was. `bar` is the drawn one.
+ * What the gate requires of a book at 200% type: under its taller bar it shows as many whole matches as
+ * the old header left, in as much room as it has when told the bar is the 104 px that header was. `bar`
+ * is the drawn one.
  */
 export function largeTextFaults(now, old, bar) {
   const faults = []
@@ -3420,10 +3440,11 @@ export function largeTextFaults(now, old, bar) {
 const OLD_PHONE_BAND = 104
 
 /** The phone at 200% type, in both apps, at heights where 20 px less costs a match (#515 cold read,
- *  finding 3): 970 over fresh data and 1150 over old. 1180 is the window the read named for old data. */
+ *  finding 3): 970 over fresh data and 1150 over old. 1180 is the window the read named for old data.
+ *  `matches` is again what a live build of 4133838 showed. */
 export async function proveLargeText(browser, origins) {
   const rows = []
-  for (const [app, origin] of Object.entries(origins)) for (const [width, height, hours] of [[390, 970, 1], [390, 1150, 25], [390, 1180, 25]]) {
+  for (const [app, origin] of Object.entries(origins)) for (const [width, height, hours, matches] of [[390, 970, 1, 2], [390, 1150, 25, 2], [390, 1180, 25, 2]]) {
     const id = `large-text-${app}-${width}x${height}-${hours}h`
     const { context, page } = await openAged(browser, `${origin}/`, width, height, hours, { text: 200 })
     try {
@@ -3434,7 +3455,7 @@ export async function proveLargeText(browser, origins) {
         document.documentElement.style.setProperty('--band-height', `${height}px`)
         await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
       }, OLD_PHONE_BAND)
-      const old = await read(), faults = largeTextFaults(now, old, now.band)
+      const old = { whole: matches, room: (await read()).room }, faults = largeTextFaults(now, old, now.band)
       assert.deepEqual(faults, [], `${id} ${faults.join('; ')}`)
       rows.push({ id, bar: now.band, whole: now.whole, room: now.room, before: { whole: old.whole, room: old.room } })
     } finally { await context.close() }

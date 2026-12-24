@@ -1033,7 +1033,7 @@ test('at 200% type the taller bar costs a book no match and no room', () => {
   expect(largeTextFaults({ whole: 2, room: 479 }, { whole: 2, room: 479 }, 56)).toEqual(['the bar is 56.00 tall, so this window asks nothing'])
 })
 
-// #515 cold read, finding 1. As measured at 700 × 400, 25 hours after the last sync.
+// #515 cold read, findings 1 and 9. As measured at 700 × 400, 25 hours after the last sync.
 test('a book opened over old data shows the warning, the heading, the way back and a match', () => {
   const view = { top: 100, bottom: 400 }
   const at = (scroll: number, over: object = {}) => {
@@ -1048,7 +1048,11 @@ test('a book opened over old data shows the warning, the heading, the way back a
   expect(entryFaults(at(252), 'amber')).toEqual(["0 of the warning's 2 lines can be read"])
   expect(entryFaults(at(170), 'amber')).toEqual(["1 of the warning's 2 lines can be read"])
   // At its top the sheet shows the warning and no match.
-  expect(entryFaults(at(0), 'amber')).toEqual(['the day heading is out of view', 'no match is whole'])
+  expect(entryFaults(at(0), 'amber')).toEqual(['the day heading is out of view', 'whole matches: 0, and the old header left 1'])
+  // Both are asked for in every window: the old header's count, which can be two here or none, and the warning.
+  expect(entryFaults(at(148), 'amber', { matches: 2 })).toEqual(['whole matches: 1, and the old header left 2'])
+  expect(entryFaults(at(0), 'amber', { matches: 0 })).toEqual(['the day heading is out of view'])
+  expect(entryFaults(at(252), 'amber', { matches: 0 })).toEqual(["0 of the warning's 2 lines can be read"])
   expect(entryFaults(at(148), 'alarm')).toEqual(['the warning is amber, expected alarm'])
   expect(entryFaults(at(148, { focused: false, back: { top: 12, bottom: 56 }, warning: null }), 'amber')).toEqual(['the day heading does not have focus', 'the way back is out of view', 'the book has no warning'])
   // A window 40 px shorter cannot hold the two together, and keeps the match. Only a cell that says so may.
@@ -1056,7 +1060,8 @@ test('a book opened over old data shows the warning, the heading, the way back a
   const kept = at(188, { view: short, heading: { top: 228.2, bottom: 253.4, view: short } })
   Object.assign(kept.warning, { view: short })
   expect(entryFaults(kept, 'amber')).toEqual(["0 of the warning's 2 lines can be read"])
-  expect(entryFaults(kept, 'amber', true)).toEqual([])
+  expect(entryFaults(kept, 'amber', { matchOnly: true })).toEqual([])
+  expect(entryFaults(kept, 'amber', { matches: 2, matchOnly: true })).toEqual(['whole matches: 1, and the old header left 2'])
 })
 
 test('the Rack’s Pause, arrows and markers are each 44 × 44, and none overlaps another', () => {
