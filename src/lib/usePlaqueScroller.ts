@@ -139,14 +139,16 @@ export function openSheet(day: HTMLElement, early = false): (() => void) | undef
   // Asked of the stylesheet's own widths and heights: a phone that draws a wide page smaller reports a larger window.
   const is = (query: string) => window.matchMedia?.(query).matches ?? false
   const stand = () => {
-    const { top: bar, width } = sheet.getBoundingClientRect(), port = sheet.clientHeight, narrow = is('(max-width: 359.98px)')
+    const { top: bar, bottom: foot, width } = sheet.getBoundingClientRect(), port = sheet.clientHeight, narrow = is('(max-width: 359.98px)')
     const span = (part: Element, down = 0) => {
       const { top, bottom } = part.getBoundingClientRect(), head = bar - sheet.scrollTop - down
       return { top: top - head, bottom: bottom - head }
     }
     const matches = [...sheet.querySelectorAll('[data-fixture-id]')], warning = sheet.querySelector('.staleness')
     const before = () => {
-      const old = headerBefore(narrow, early), tall = (port + bar) * (1 + old.past / width)
+      const old = headerBefore(narrow, early)
+      // A page wider than its window is drawn smaller, and is as much taller, to the next whole pixel.
+      const tall = Math.ceil(foot * (1 + old.past / width) - .01)
       // What stands over the heading was taller too: the warning, and the photograph once the bar is past 104 px.
       const down = (is('(max-height: 640px)') ? WARNING_TRIM : 0) + (narrow ? Math.max(0, bar - 104) : 0)
       if (old.past) sheet.style.right = `${-old.past}px`

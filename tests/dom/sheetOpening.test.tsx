@@ -96,27 +96,41 @@ it('a reader who scrolls the sheet and comes back has moved it too, and its own 
   expect(back.book.scrollTop).toBe(148)
 })
 
-/** 359 x 560 with a warning, as Chrome lays it out: the first match fits under the warning, and the second does not. */
-function narrow(wall: boolean, early: boolean) {
+/** The sheet with a warning at a size, as Chrome lays it out, and where it stands once it has opened. `places`
+ *  are the warning's, the heading's and the first matches', and `line` the old header's sync line: its height, and one line's. */
+function opened({ width, height, bar, at, places, line: [sync, one], queries, wall = false, early = false }: {
+  width: number; height: number; bar: number; at: number; places: [number, number][]; line: [number, number]; queries: string[]; wall?: boolean; early?: boolean
+}) {
   document.body.innerHTML = `${wall ? '<div class="gallery-wall"></div>' : ''}<div class="opened-book"><button class="book-back"></button><p class="staleness"></p><h2 tabindex="-1"></h2><div data-fixture-id="a"></div><div data-fixture-id="b"></div></div><div class="page-foot"><p class="provenance"><span></span><span></span></p></div>`
-  vi.stubGlobal('matchMedia', (query: string) => ({ matches: ['(max-width: 359.98px)', '(max-height: 640px)'].includes(query) }))
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: queries.includes(query) }))
   const book = document.querySelector<HTMLElement>('.opened-book')!, foot = document.querySelector<HTMLElement>('.provenance')!
-  Object.defineProperty(book, 'clientHeight', { value: 460 })
+  Object.defineProperty(book, 'clientHeight', { value: height - bar })
   Object.defineProperty(book.querySelector('.book-back'), 'offsetHeight', { value: 44 })
-  book.getBoundingClientRect = () => new DOMRect(0, 100, 359, 460)
-  // The old header's sync line took two lines at this width, and its page the same.
-  foot.getBoundingClientRect = () => new DOMRect(0, 900, 327, 38)
-  foot.lastElementChild!.getBoundingClientRect = () => new DOMRect(0, 920, 219, 18)
-  for (const [selector, [top, bottom]] of Object.entries({ '.staleness': [192, 277.6], h2: [435, 460.2], '[data-fixture-id="a"]': [483.2, 572.4], '[data-fixture-id="b"]': [572.4, 682.9] }))
-    book.querySelector(selector)!.getBoundingClientRect = () => new DOMRect(0, 100 - book.scrollTop + top!, 359, bottom! - top!)
-  book.scrollTop = 225
+  book.getBoundingClientRect = () => new DOMRect(0, bar, width, height - bar)
+  foot.getBoundingClientRect = () => new DOMRect(0, 900, width - 32, sync)
+  foot.lastElementChild!.getBoundingClientRect = () => new DOMRect(0, 900, 219, one)
+  for (const [i, part] of [...book.querySelectorAll('.staleness, h2, [data-fixture-id]')].entries())
+    part.getBoundingClientRect = () => new DOMRect(0, bar - book.scrollTop + places[i]![0], width, places[i]![1] - places[i]![0])
+  book.scrollTop = at
   openSheet(book.querySelector('h2')!, early)
-  expect(foot.style.width).toBe('')
+  // The foot and the sheet are laid out as the old page had them only while it is worked out.
+  expect([foot.style.width, book.style.right]).toEqual(['', ''])
   return book.scrollTop
 }
+const SHORT = '(max-height: 640px)', NARROW = '(max-width: 359.98px)'
 
 // #515 re-read, finding 9. The old header was 104 px over the wall, and 136 while the page that reopened a book arrived.
 it('opens on the warning where the old header showed no more matches, and on the two that a reload showed', () => {
-  expect(narrow(true, false)).toBe(148)
-  expect(narrow(true, true)).toBeCloseTo(682.9 - 460)
+  const narrow = { width: 359, height: 560, bar: 100, at: 225, line: [38, 18] as [number, number], queries: [SHORT, NARROW], wall: true,
+    places: [[192, 277.6], [435, 460.2], [483.2, 572.4], [572.4, 682.9]] as [number, number][] }
+  expect(opened(narrow)).toBe(148)
+  expect(opened({ ...narrow, early: true })).toBeCloseTo(682.9 - 460)
+})
+
+// At 200% type the old header reached 7 px past a 700 px window, so its page was drawn smaller and was 566 px tall
+// in one of 560. That is where its first match came into view, and it did not in one of 559.
+it('knows the old page was wider and taller than its window at larger type', () => {
+  const large = (height: number) => opened({ width: 700, height, bar: 124, at: 410, line: [75, 36], queries: [SHORT], places: [[192, 368], [625.1, 675.5], [698.5, 848], [848, 1040]] })
+  expect(large(560)).toBeCloseTo(848 - 436)
+  expect(large(559)).toBe(148)
 })
