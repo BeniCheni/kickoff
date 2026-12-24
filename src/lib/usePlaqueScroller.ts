@@ -160,9 +160,20 @@ export function openSheet(day: HTMLElement, early = false): (() => void) | undef
   }
   const stood = stand()
   // Type that arrives once the sheet is open makes a line a few pixels taller, and can put the match
-  // at its foot out of view. The sheet looks once more, unless the reader has moved it.
+  // at its foot out of view. The sheet looks once more, unless the reader has scrolled it first, by any
+  // amount. Until then the browser is kept from moving it itself as its lines grow (scroll anchoring),
+  // so that a sheet that stands elsewhere is one the reader has moved.
   if (document.fonts?.status !== 'loading') return
-  const again = () => { if (Math.abs(sheet.scrollTop - stood) < 8) stand() }
-  document.fonts.addEventListener('loadingdone', again, { once: true })
-  return () => document.fonts.removeEventListener('loadingdone', again)
+  const moved = () => Math.abs(sheet.scrollTop - stood) >= 1
+  const leave = () => {
+    document.fonts.removeEventListener('loadingdone', again)
+    sheet.removeEventListener('scroll', scrolled)
+    sheet.style.removeProperty('overflow-anchor')
+  }
+  const again = () => { if (!moved()) stand(); leave() }
+  const scrolled = () => { if (moved()) leave() }
+  sheet.style.setProperty('overflow-anchor', 'none')
+  document.fonts.addEventListener('loadingdone', again)
+  sheet.addEventListener('scroll', scrolled, { passive: true })
+  return leave
 }

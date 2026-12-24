@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { openSheet } from '../../src/lib/usePlaqueScroller'
 
 /**
- * #515 cold read, findings 1 and 9: the wiring of `sheetOpening` (tests/openBookReach.test.ts has its rule).
+ * #515 cold read, findings 1, 8 and 9: the wiring of `sheetOpening` (tests/openBookReach.test.ts has its rule).
  * jsdom lays nothing out, so the sheet is given the places Chrome gives it at 700 x 400 with a warning.
  */
 const PLACES: Record<string, [number, number]> = { '.staleness': [192, 239.8], 'h2': [360.2, 385.4], '[data-fixture-id="a"]': [408.4, 476.1], '[data-fixture-id="b"]': [476.1, 543.9] }
@@ -57,6 +57,43 @@ it('looks once more when a face arrives, and not after the book has shut', () =>
   late = 60
   arrived()
   expect(shut.book.scrollTop).toBe(148)
+})
+
+// #515 re-read, finding 8: 5 px of the reader's own scroll was taken back.
+it.each([5, -5, 1, -108])('leaves a sheet the reader has scrolled by %d px where it stands when a face arrives', (by) => {
+  for (const said of [true, false]) {
+    late = 0
+    const arrived = facesArriving()
+    const { book, day } = sheet()
+    openSheet(day)
+    expect(book.scrollTop).toBe(148)
+    book.scrollTop += by
+    // The browser reports a scroll on its next frame, and a face can arrive before it.
+    if (said) book.dispatchEvent(new Event('scroll'))
+    late = 20
+    arrived()
+    expect(book.scrollTop).toBe(148 + by)
+  }
+})
+
+it('a reader who scrolls the sheet and comes back has moved it too, and its own first scroll has not', () => {
+  const arrived = facesArriving()
+  const { book, day } = sheet()
+  openSheet(day)
+  // What putting the sheet on its warning reports.
+  book.dispatchEvent(new Event('scroll'))
+  late = 20
+  arrived()
+  expect(book.scrollTop).toBeCloseTo(152.1)
+
+  late = 0
+  const again = facesArriving()
+  const back = sheet()
+  openSheet(back.day)
+  for (const top of [153, 148]) { back.book.scrollTop = top; back.book.dispatchEvent(new Event('scroll')) }
+  late = 20
+  again()
+  expect(back.book.scrollTop).toBe(148)
 })
 
 /** 359 x 560 with a warning, as Chrome lays it out: the first match fits under the warning, and the second does not. */
