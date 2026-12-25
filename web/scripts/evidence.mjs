@@ -3264,14 +3264,16 @@ export async function proveBanner(browser, origins, out) {
 }
 
 // The windows an old-data warning is asked for on entry (#515 cold read, findings 1 and 9): the short
-// sheets, a tall one, the phone's layouts, and two sheets at larger type. `matches` is how many a live
-// build of 4133838, the header before this one, showed whole there on 26 December's book, 25 and 73
-// hours after the last sync, opened by Tab and Enter and by a click. At 359 × 360 the warning's four
-// lines and one match need 380 px of a sheet that shows 216, and at 200% type they need 793 of 480 at
-// 600 × 648 and 656 of 392 at 700 × 560, so there alone the warning may be out of view. Each is named
-// here and not worked out from the page: a warning 2 px too tall for 700 × 400 would excuse itself, and
-// so would a match lost. A window with `hours` is asked for at that age alone: at 73 hours the red
-// warning is a line shorter, and at 700 × 560 the old header then showed no whole match.
+// sheets, a tall one, the phone's layouts, and at larger type four sheets, a page and a spread.
+// `matches` is how many a live build of 4133838, the header before this one, showed whole there on 26
+// December's book, 25 and 73 hours after the last sync, opened by Tab and Enter and by a click. At 359 ×
+// 360 the warning's four lines and one match need 380 px of a sheet that shows 216, and at 200% type
+// they need 793 of 480 at 600 × 648 and 656 of 392 at 700 × 560. The page and the spread come to rest on
+// a match and nowhere else, and in so short a window that match has all the room. In those five the
+// warning may be out of view. Each is named here and not worked out from the page: a warning 2 px too
+// tall for 700 × 400 would excuse itself, and so would a match lost. A window with `hours` is asked for
+// at that age alone: at 73 hours the red warning is a line shorter, and at 700 × 560 the old header then
+// showed no whole match.
 const ENTRY_WINDOWS = [
   { width: 700, height: 400, matches: 1 }, { width: 600, height: 400, matches: 1 }, { width: 819, height: 400, matches: 1 },
   { width: 359, height: 360, matches: 1, matchOnly: true }, { width: 359, height: 550, matches: 1 },
@@ -3279,6 +3281,7 @@ const ENTRY_WINDOWS = [
   { width: 700, height: 1000, matches: 6 }, { width: 390, height: 844, matches: 3 }, { width: 360, height: 800, matches: 3 }, { width: 390, height: 400, matches: 1 },
   { width: 359, height: 760, text: 150, matches: 0 }, { width: 600, height: 848, text: 200, matches: 0 },
   { width: 600, height: 648, text: 200, matches: 1, matchOnly: true }, { width: 700, height: 560, text: 200, hours: 25, matches: 1, matchOnly: true },
+  { width: 1119, height: 435, text: 200, matches: 1, matchOnly: true }, { width: 1120, height: 405, text: 200, matches: 1, matchOnly: true },
 ]
 
 /** What an opened book has in view, with nothing pressed since. Rectangles are the window's own. */

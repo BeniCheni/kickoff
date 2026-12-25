@@ -2340,17 +2340,18 @@ html[data-book-open] { overflow: hidden; }
  * a phone whose register has no room for a single match, where the leaf itself scrolls (below).
  */
 .opened-book[data-layout], .book-landing[data-layout] {
-  --book-top: calc(var(--band-height) - var(--band-gives, 0px) + 15px);
-  /* Larger type makes the band taller than the header it replaced, which over an open book was 104 px
-     on a phone at every size of type, and from 820 px wide 137 at 200%, or 154 over the wall. The book
-     gives back the difference, so its matches have the room they had. On a phone the picture gives
-     it. From 820 px the foot under the leaf does, as far as 20 px, and the page's picture half as
-     much again: the old header ran past the window's edge there, so a tablet drew the page smaller
-     and the book taller. At 100% there is no difference to give. */
-  --band-was: 137px;
+  /* Larger type makes the band taller than the header it replaced, and the book gives back the
+     difference, so its matches have the room they had. On a phone the picture gives it. From 820 px
+     the foot under the leaf does, down to 4 px of it, then 8 px of the gap under the band, and the
+     page's picture the rest. That header was 104 px over a phone's book at every size of type, 154
+     over the wall, and elsewhere 118 at 100% and 137 at 200%. Past 181% it also ran past the
+     window's edge, so a tablet or a wide phone drew its page smaller and the book up to 12 px
+     taller. The figures below are lower than it stood by that much. At 100% there is nothing to give. */
+  --band-was: 118px;
   --band-over: max(0px, var(--band-height) - var(--band-gives, 0px) - var(--safe-top) - var(--band-was));
+  --book-top: calc(var(--band-height) - var(--band-gives, 0px) + 15px - clamp(0px, var(--band-over) - 20px, 8px));
   --page-foot: calc(24px - min(20px, var(--band-over)));
-  --book-foot: calc(max(24px, 3.5vh) - min(20px, var(--band-over)));
+  --book-foot: calc(max(24px, 3.5vh) - min(max(24px, 3.5vh) - 4px, var(--band-over)));
   /* The spread: B3's width for the window (1212 at 1440, 1508 at 1920, 1120 at 1280), never
      under 1072 and never past the window less its margins. B3 narrows it in a short window
      (1092 at 1440 × 780), but the week's rows wrap at that measure and the window loses rows
@@ -2362,7 +2363,7 @@ html[data-book-open] { overflow: hidden; }
   /* 27vh, less what the register asks for first: the heading with a warning, two rows and the
      counterfoil are 388 px of the leaf, which ends 24 px above the window's foot. The 62 px the
      one-row band gave up are the register's too, so the picture is as tall as it was. */
-  --page-picture: clamp(156px, min(27vh, 100vh - var(--book-top) - 474px) - var(--band-over) / 2, 320px);
+  --page-picture: calc(clamp(156px, min(27vh, 100vh - var(--book-top) - 474px), 320px) - max(0px, var(--band-over) - 28px));
   /* The ticket as it prints at 100%; the page sets the first two to the size its text gives it
      (src/lib/useTicketRoom.ts). The tail is how far the ribbon hangs below the paper. */
   --ticket-width: 197px;
@@ -2375,7 +2376,7 @@ html[data-book-open] { overflow: hidden; }
 .opened-book[data-layout='page'] { --ticket-beside: clamp(0px, (var(--ticket-height) - 112px) * 99, var(--ticket-width) + 16px); }
 /* Over the wall the book starts 4 px under the band, as B3 hangs it at 158 under a band of 154. */
 html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]) { --book-top: calc(var(--band-height) - var(--band-gives, 0px) + 4px); --band-was: 154px; }
-.opened-book[data-layout='phone'], html[data-band='wall'] .opened-book[data-layout='phone'] { --band-was: 104px; }
+.opened-book[data-layout='phone'], html[data-band='wall'] .opened-book[data-layout='phone'] { --band-was: calc(104px - clamp(0px, (100vw - 439px) * 99, 8px)); }
 .opened-book:is([data-layout='page'], [data-layout='spread']) { inset: 0; overflow: hidden; box-shadow: none;
   background: radial-gradient(120vh 90vh at 50% 108%, rgb(86 192 131 / .08), transparent 70%), var(--fb-cover-black); }
 .opened-book[data-layout] .book-leaf { color: var(--fb-pulp-ink); }

@@ -73,7 +73,7 @@ it('the picture is outside the box that scrolls, but for the one case the page n
   expect(drawn).not.toMatch(/\.book-plaque \{ display: contents/)
   // The picture gives way to the heading and two rows before either of them has to scroll.
   expect(rule(drawn, ".opened-book[data-layout='phone'] .book-front")).toContain('height: clamp(84px - var(--band-over), 100% - 346px, clamp(130px, 60vw - 86px, 160px) - var(--band-over))')
-  expect(rule(drawn, '.opened-book[data-layout], .book-landing[data-layout]')).toContain('--page-picture: clamp(156px, min(27vh, 100vh - var(--book-top) - 474px) - var(--band-over) / 2, 320px)')
+  expect(rule(drawn, '.opened-book[data-layout], .book-landing[data-layout]')).toContain('--page-picture: calc(clamp(156px, min(27vh, 100vh - var(--book-top) - 474px), 320px) - max(0px, var(--band-over) - 28px))')
   // In a short window it is a strip.
   expect(rule(short, "  .opened-book:is([data-layout='phone'], [data-layout='page']) .book-front")).toContain('flex-flow: row wrap')
   // However large the reader's type, it leaves the register the larger part of a short leaf.
@@ -237,14 +237,17 @@ it('what a taller bar takes at larger type comes from the picture or the foot, n
   const book = rule(drawn, '.opened-book[data-layout], .book-landing[data-layout]')
   expect(book).toContain('--band-over: max(0px, var(--band-height) - var(--band-gives, 0px) - var(--safe-top) - var(--band-was))')
   // The header as it was over an open book: from 820 px, over the wall, and on a phone, which has a wall too.
-  expect(book).toContain('--band-was: 137px')
+  // From 820 px it was 137 at 200% and 133.66 at 185%, and Chrome drew the page up to 12 px taller there, or
+  // 8 on a phone of 440 px or more: each figure is lower by at least that, or 1119 x 435 loses its match.
+  expect(book).toContain('--band-was: 118px')
   expect(rule(drawn, "html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout])")).toContain('--band-was: 154px')
-  expect(rule(drawn, ".opened-book[data-layout='phone'], html[data-band='wall'] .opened-book[data-layout='phone']")).toContain('--band-was: 104px')
+  expect(rule(drawn, ".opened-book[data-layout='phone'], html[data-band='wall'] .opened-book[data-layout='phone']")).toContain('--band-was: calc(104px - clamp(0px, (100vw - 439px) * 99, 8px))')
   // The sheet under 360 px, whose bar is 118 at 200%: its photograph gives.
   expect(css).toContain(".opened-book:not([data-layout]) .opened-photograph { height: calc(128px - max(0px, var(--band-height) - var(--safe-top) - 104px)); }")
-  // The leaf never runs off the window: 4 px stay under it.
+  // The leaf never runs off the window: 4 px stay under it, and 7 of the 15 over it.
+  expect(book).toContain('--book-top: calc(var(--band-height) - var(--band-gives, 0px) + 15px - clamp(0px, var(--band-over) - 20px, 8px))')
   expect(book).toContain('--page-foot: calc(24px - min(20px, var(--band-over)))')
-  expect(book).toContain('--book-foot: calc(max(24px, 3.5vh) - min(20px, var(--band-over)))')
+  expect(book).toContain('--book-foot: calc(max(24px, 3.5vh) - min(max(24px, 3.5vh) - 4px, var(--band-over)))')
   expect(rule(drawn, ".opened-book[data-layout='page'] .book-leaf")).toContain('bottom: var(--page-foot)')
   expect(rule(drawn, ".opened-book[data-layout='spread'] .book-leaf")).toContain('bottom: var(--book-foot)')
 })
