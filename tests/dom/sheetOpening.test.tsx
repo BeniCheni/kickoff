@@ -134,3 +134,11 @@ it('knows the old page was wider and taller than its window at larger type', () 
   expect(large(560)).toBeCloseTo(848 - 436)
   expect(large(559)).toBe(148)
 })
+
+// At 185% it reached 2 px past, not the one its buttons were wider by: Chrome counts a page in whole pixels. The
+// page was 462 px tall in a window of 460, where its first match came into view, and it did not in one of 459.
+it('counts the old page’s reach past its window in whole pixels', () => {
+  const large = (height: number) => opened({ width: 700, height, bar: 118.9, at: 437, line: [68.95, 33.3], queries: [SHORT], places: [[192, 306.9], [529.8, 576.4], [599.4, 701.8], [701.8, 881.5]] })
+  expect(large(460)).toBeCloseTo(701.8 - 341.1)
+  expect(large(459)).toBe(148)
+})

@@ -125,9 +125,11 @@ function headerBefore(narrow: boolean, early: boolean): { height: number; at: nu
   sync.style.width = `${document.documentElement.clientWidth - 32}px`
   const at = 98 + sync.getBoundingClientRect().height
   sync.style.width = ''
-  // The stamp never breaks, so it is one line tall, 18 px at 100% type. Past 183% the header's buttons left the window.
+  // The stamp never breaks, so it is one line tall, 18 px at 100% type. Past 181% the header's buttons
+  // reached out of the window, by a line fitted to that header at every percent up to 233, in whole
+  // pixels as Chrome counts a page's width.
   const type = sync.lastElementChild!.getBoundingClientRect().height / 18
-  return { height: walled ? 104 : at, at, past: narrow ? 0 : Math.max(0, 40 * type - 73) }
+  return { height: walled ? 104 : at, at, past: narrow ? 0 : Math.max(0, Math.ceil(36.3 * type - 65.95)) }
 }
 
 /** Puts the sheet where `sheetOpening` says, once `day`, its heading, has taken focus. A book in one
