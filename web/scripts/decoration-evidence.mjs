@@ -439,6 +439,8 @@ export async function proveDecorationContrast(browser,harness,measure,dates) {
 // in these stationary regions. No drag, score update or swipe is involved.
 // `dates` names two weeks of the snapshot by their Mondays: `quiet` has no match, and `rack`
 // hangs the Rack at 390 px. The runner chooses both, so neither can leave the window.
+// Each frame is the viewport's own capture, cropped here as the Rack's proof does it (rackFrame): a
+// clipped one resized the page on every frame, and the torch it measured could go dark.
 export async function effectWindows(browser,harness,dates) {
   const results=[]
   const surfaces=[
@@ -453,16 +455,18 @@ export async function effectWindows(browser,harness,dates) {
     try {
       await page.setViewport({width:390,height:844,deviceScaleFactor:1})
       await page.evaluateOnNewDocument(stepClock)
+      await page.evaluateOnNewDocument(()=>{ window.captureResizes=0; addEventListener('resize',()=>{window.captureResizes++}) })
       const date=surface==='quiet'?dates.quiet:dates.rack
       await page.goto(harness+'/tests/harness/states.html?watch=frame&candidates=1&lens=poster&theme=dark&date='+date,{waitUntil:'networkidle0'})
       await page.evaluate(()=>document.fonts.ready)
       await page.$eval(selector,el=>el.scrollIntoView({block:'center'}))
       await new Promise(resolve=>setTimeout(resolve,80))
-      const clip=await page.$eval(selector,el=>{
+      const view=await page.$eval(selector,el=>{
         const b=el.getBoundingClientRect()
-        return {x:Math.round(b.x+scrollX),y:Math.round(b.y+scrollY),width:Math.floor(b.width),height:Math.floor(b.height)}
+        window.captureResizes=0
+        return {x:Math.round(b.x),y:Math.round(b.y),width:Math.floor(b.width),height:Math.floor(b.height)}
       })
-      const gate=flashGate(clip.width,clip.height,[{position:surface,x:0,y:0,width:clip.width,height:clip.height}])
+      const gate=flashGate(view.width,view.height,[{position:surface,x:0,y:0,width:view.width,height:view.height}])
       const linear=Float64Array.from({length:256},(_,v)=>v<=10.31475?v/3294.6:((v/255+.055)/1.055)**2.4)
       let previous,redChanges=0,first
       let seenCanvas=false,seenFoil=false,seenGlitch=false,seenTorch=false
@@ -474,18 +478,20 @@ export async function effectWindows(browser,harness,dates) {
         }
         const active=await page.$eval(selector,el=>[!!el.querySelector('canvas'),!!el.querySelector('[data-foil]'),!!el.querySelector('[data-glitch]'),el.hasAttribute('data-torch')])
         seenCanvas ||=active[0]; seenFoil ||=active[1]; seenGlitch ||=active[2]; seenTorch ||=active[3]
-        const rgb=rgbOf(await page.screenshot({clip,captureBeyondViewport:true}))
+        const rgb=await rackFrame(page,view)
         gate.push(rgb)
         if(previous) for(let i=0;i<rgb.length;i+=3) {
           if(rgb[i]===previous[i] && rgb[i+1]===previous[i+1] && rgb[i+2]===previous[i+2]) continue
           const saturated=(pixels)=>linear[pixels[i]]>0 && linear[pixels[i]]>=4*(linear[pixels[i+1]]+linear[pixels[i+2]])
           if(saturated(rgb)||saturated(previous)) {
             redChanges++
-            first??={frame,x:(i/3)%clip.width,y:Math.floor(i/3/clip.width),prior:[...previous.slice(i,i+3)],next:[...rgb.slice(i,i+3)]}
+            first??={frame,x:(i/3)%view.width,y:Math.floor(i/3/view.width),prior:[...previous.slice(i,i+3)],next:[...rgb.slice(i,i+3)]}
           }
         }
         previous=rgb
       }
+      const resizes=await page.evaluate(()=>window.captureResizes)
+      assert.equal(resizes,0,surface+': the capture resized the page '+resizes+' times')
       assert.ok(surface==='torch'?seenTorch:seenCanvas,surface+' did not exercise its layer')
       if(surface==='rack') assert.ok(seenFoil)
       if(surface==='shelf') assert.ok(seenGlitch)
