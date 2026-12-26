@@ -3,7 +3,8 @@ import {
   ENTRY_BOOK, NotMeasured, UNOWNED, bannerFaults, clockEdge, entryAddress, entryBookChange, feedbackFaults, fullShelfWeek, fullStoryWeek, fullUefaWeek, heaviestWholeWeek, hiddenHeightWeek, hiddenWeekFaults, markerFaults, markerRowFaults,
   motionFaults, needMouse, openEnds, posterProofs, proveFallbackLockup, provePhotographFallback, rackWeek, rackWidth, readType, reducedChromeFaults, runProofs, serverMotionFaults, sevenHiddenDays, weekDayCounts,
 } from '../scripts/evidence.mjs'
-import { cropRgb, rackFrame } from '../scripts/decoration-evidence.mjs'
+import { deflateSync } from 'node:zlib'
+import { cropRgb, effectWindows, rackFrame } from '../scripts/decoration-evidence.mjs'
 import { addDays, startOfWeek } from '../../scripts/evidence-weeks.mjs'
 import { canonicalSearch } from '../../src/lib/urlCodecs'
 
@@ -496,6 +497,28 @@ test('a Rack frame is a plain viewport capture cropped to the Rack, never a clip
   expect(asked).toEqual([{ captureBeyondViewport: false }])
   expect(() => cropRgb(capture, { x: 3, y: 0, width: 2, height: 1 })).toThrow('box 3,0 2×1 is not inside the 4×3 capture')
   expect(() => cropRgb(capture, { x: 0, y: .5, width: 2, height: 1 })).toThrow('box 0,0.5 2×1 is not inside the 4×3 capture')
+})
+
+test('the effects are measured on an element that stands still: one that moves or changes size is named', async () => {
+  // A black 8 × 8 capture, and a page whose measured element stands at 2, 2 until `moves` moves it.
+  const chunk = (type: string, data: Buffer) => Buffer.concat([Buffer.from([0, 0, 0, data.length]), Buffer.from(type), data, Buffer.alloc(4)])
+  const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', Buffer.from([0, 0, 0, 8, 0, 0, 0, 8, 8, 2, 0, 0, 0])), chunk('IDAT', deflateSync(Buffer.alloc(8 * 25))), chunk('IEND', Buffer.alloc(0))])
+  const browser = (moves: (surface: string, frame: number) => object) => ({ newPage: async () => {
+    let frame = 0, surface = ''
+    const el = { scrollIntoView: () => {}, querySelector: () => ({}), hasAttribute: () => true, getBoundingClientRect: () => ({ x: 2, y: 2, width: 4, height: 4, ...moves(surface, frame) }) }
+    const step = async () => {}
+    return { setViewport: step, evaluateOnNewDocument: step, goto: step, close: step, mouse: { move: step }, evaluate: async (_: unknown, at?: number) => at === undefined ? 0 : undefined,
+      $: async () => ({ boundingBox: async () => el.getBoundingClientRect() }), $eval: async (selector: string, read: (el: object) => unknown) => { surface = selector; return read(el) }, screenshot: async () => { frame += 1; return png } }
+  } }) as never
+  const dates = { quiet: '2027-03-22', rack: '2027-03-01' }, torch = '.fixture-poster'
+  vi.stubGlobal('window', {})
+  try {
+    expect((await effectWindows(browser(() => ({})), 'http://127.0.0.1', dates)).map(({ surface, pass }) => [surface, pass])).toEqual([['rack', true], ['quiet', true], ['part', true], ['shelf', true], ['torch', true]])
+    await expect(effectWindows(browser((surface, frame) => surface === torch && frame >= 1 ? { y: 102 } : {}), 'http://127.0.0.1', dates))
+      .rejects.toThrow('torch: at frame 1 the measured element is 4 × 4 at 2, 102, and its crop was taken at 4 × 4 at 2, 2')
+    await expect(effectWindows(browser((surface, frame) => surface === '.part-plate' && frame === 40 ? { width: 4.5 } : {}), 'http://127.0.0.1', dates))
+      .rejects.toThrow('part: at frame 40 the measured element is 4.5 × 4 at 2, 2')
+  } finally { vi.unstubAllGlobals() }
 })
 
 test('at 0 px only the written dot of a wall placard’s date is let through, and not the date', async () => {

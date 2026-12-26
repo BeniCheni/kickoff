@@ -440,7 +440,8 @@ export async function proveDecorationContrast(browser,harness,measure,dates) {
 // `dates` names two weeks of the snapshot by their Mondays: `quiet` has no match, and `rack`
 // hangs the Rack at 390 px. The runner chooses both, so neither can leave the window.
 // Each frame is the viewport's own capture, cropped here as the Rack's proof does it (rackFrame): a
-// clipped one resized the page on every frame, and the torch it measured could go dark.
+// clipped one resized the page on every frame, and the torch it measured could go dark. The crop is
+// taken once, so on every frame the element must still stand where it stood then.
 export async function effectWindows(browser,harness,dates) {
   const results=[]
   const surfaces=[
@@ -461,10 +462,11 @@ export async function effectWindows(browser,harness,dates) {
       await page.evaluate(()=>document.fonts.ready)
       await page.$eval(selector,el=>el.scrollIntoView({block:'center'}))
       await new Promise(resolve=>setTimeout(resolve,80))
-      const view=await page.$eval(selector,el=>{
+      const {stood,view}=await page.$eval(selector,el=>{
         const b=el.getBoundingClientRect()
         window.captureResizes=0
-        return {x:Math.round(b.x),y:Math.round(b.y),width:Math.floor(b.width),height:Math.floor(b.height)}
+        return {stood:`${b.width} × ${b.height} at ${b.x}, ${b.y}`,
+          view:{x:Math.round(b.x),y:Math.round(b.y),width:Math.floor(b.width),height:Math.floor(b.height)}}
       })
       const gate=flashGate(view.width,view.height,[{position:surface,x:0,y:0,width:view.width,height:view.height}])
       const linear=Float64Array.from({length:256},(_,v)=>v<=10.31475?v/3294.6:((v/255+.055)/1.055)**2.4)
@@ -476,7 +478,12 @@ export async function effectWindows(browser,harness,dates) {
           const rect=await (await page.$(selector)).boundingBox()
           await page.mouse.move(rect.x+rect.width*(.15+.7*(frame-65)/35),rect.y+rect.height/2)
         }
-        const active=await page.$eval(selector,el=>[!!el.querySelector('canvas'),!!el.querySelector('[data-foil]'),!!el.querySelector('[data-glitch]'),el.hasAttribute('data-torch')])
+        const {active,stands}=await page.$eval(selector,el=>{
+          const b=el.getBoundingClientRect()
+          return {active:[!!el.querySelector('canvas'),!!el.querySelector('[data-foil]'),!!el.querySelector('[data-glitch]'),el.hasAttribute('data-torch')],
+            stands:`${b.width} × ${b.height} at ${b.x}, ${b.y}`}
+        })
+        assert.equal(stands,stood,`${surface}: at frame ${frame} the measured element is ${stands}, and its crop was taken at ${stood}`)
         seenCanvas ||=active[0]; seenFoil ||=active[1]; seenGlitch ||=active[2]; seenTorch ||=active[3]
         const rgb=await rackFrame(page,view)
         gate.push(rgb)
