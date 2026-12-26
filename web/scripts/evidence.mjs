@@ -359,8 +359,10 @@ export function rackControlFaults(rack) {
   if (!rack) return []
   const faults = hitAreaFaults(rack.controls)
   const arrows = rack.controls.filter(box => box.kind === 'step').length
-  if (rack.fine && rack.markers > 1 && arrows !== 2 && rack.wall !== 'phone') faults.push(`${arrows} arrows shown to a fine pointer, expected 2`)
-  if (!rack.fine && arrows) faults.push(`${arrows} arrows shown to a coarse pointer`)
+  if (rack.wall === 'phone') {
+    if (arrows) faults.push(`${arrows} arrows shown on the phone's wall, expected none`)
+  } else if (rack.fine && rack.markers > 1 && arrows !== 2) faults.push(`${arrows} arrows shown to a fine pointer, expected 2`)
+  else if (!rack.fine && arrows) faults.push(`${arrows} arrows shown to a coarse pointer`)
   const markerBoxes = rack.controls.filter(box => box.kind === 'marker')
   if (markerBoxes.length !== rack.markers) faults.push(`${markerBoxes.length} markers measured, ${rack.markers} drawn`)
   // Pass 1 #6: the arrows flank the markers wherever the markers and both arrows fit.
@@ -404,8 +406,9 @@ export async function readType(page, tab = 'fixtures') {
       if (!text || el.closest('.harness-caption') || !el.checkVisibility()) continue
       const size = Number.parseFloat(getComputedStyle(el).fontSize)
       // The dots written between the parts of a wall placard's date are set at 0 px and clipped
-      // (src/shell.css, `.wall-placard .book-date`): the page draws its own in their place.
-      if (size === 0 && el.matches('.wall-placard .book-date')) continue
+      // (src/shell.css, `.wall-placard .book-date`): the page draws its own in their place. A dot
+      // alone is let through: a part of the date itself, or a dot anywhere else, is held to the floor.
+      if (size === 0 && text === '·' && el.matches('.wall-placard .book-date')) continue
       const floor = el.closest('.page-sync') || (innerWidth < 375 && el.closest('.wordmark-strap')) ? 11 : 12
       if (size < floor) under.push({ name: el.className || el.tagName.toLowerCase(), size, text: text.slice(0, 40), floor })
     }
@@ -4175,12 +4178,15 @@ export async function provePosterScrollbar(origins, fullShelf, rack, results) {
   assert.deepEqual(faults, [], faults.join('; '))
 }
 
-/** Every marker is whole inside the page's own width, a scrollbar's gutter taken off: 44 px each way,
- *  or an equal share of the width where 44 px each do not fit. */
+/** Every marker is whole inside the page's own width, a scrollbar's gutter taken off, and none overlaps
+ *  another: 44 px each way, or an equal share of the width where 44 px each do not fit. */
 export function markerFaults(boxes, client) {
   const least = Math.min(HIT, client / boxes.length) - .02
-  return boxes.flatMap((box, i) => box.left >= 0 && box.right <= client && box.width >= least && box.height === HIT ? []
+  const cut = boxes.flatMap((box, i) => box.left >= 0 && box.right <= client && box.width >= least && box.height === HIT ? []
     : [`marker ${i + 1} is ${box.width} × ${box.height} from ${box.left} to ${box.right}, and the page shows 0 to ${client}`])
+  const over = boxes.flatMap((box, i) => boxes.slice(i + 1).flatMap((other, j) => overlaps(box, other)
+    ? [`marker ${i + 1} overlaps marker ${i + j + 2}, from ${other.left} to ${box.right}`] : []))
+  return [...cut, ...over]
 }
 
 /** A press starts at the painted position, before the browser sends hover, touch or focus. */
@@ -4536,15 +4542,17 @@ export function hiddenWeekFaults(lens, { days, rows }, expected) {
   return faults
 }
 
-/** The first week with a book on each of its seven dates that `also` accepts, by its Monday. */
-function fullWeek(fixtures, missing, also) {
+/** The first whole week inside the snapshot window with a book on each of its seven dates that `also`
+ *  accepts, by its Monday. A week the window cuts has days the app says are outside the snapshot. */
+function fullWeek(fixtures, window, missing, also) {
   const weeks = Map.groupBy(fixtures, f => startOfWeek(brooklynDate(f.kickoffUtc)))
-  const full = [...weeks].find(([monday, rows]) => weekDayCounts(fixtures, monday).every(day => day.count > 0) && also(monday, rows, weeks))
-  assert.ok(full, missing)
-  return full[0]
+  const full = wholeWeeks(window).map(week => week.monday)
+    .find(monday => weekDayCounts(fixtures, monday).every(day => day.count > 0) && also(monday, weeks))
+  assert.ok(full, `${missing} inside the snapshot window ${window.from} to ${window.to}`)
+  return full
 }
-const fullUefaWeek = fixtures => fullWeek(fixtures, 'No UEFA week with seven books', (_, rows) => rows.some(f => f.competition === 'ucl'))
-const fullShelfWeek = fixtures => fullWeek(fixtures, 'No week with seven spines and a next volume', (monday, _, weeks) => weeks.has(addDays(monday, 7)))
+export const fullUefaWeek = (fixtures, window) => fullWeek(fixtures, window, 'No whole UEFA week with seven books', (monday, weeks) => weeks.get(monday).some(f => f.competition === 'ucl'))
+export const fullShelfWeek = (fixtures, window) => fullWeek(fixtures, window, 'No whole week with seven spines and a next volume', (monday, weeks) => weeks.has(addDays(monday, 7)))
 
 /**
  * The Poster's proofs, each under its own name for runProofs. Each chooses its week as it runs, so
@@ -4556,21 +4564,21 @@ export function posterProofs({ origins, fixtures, window, out, results, contrast
     for (const [app, origin] of Object.entries(origins)) results.push({ id: `${app}-${id}`, ...await prove(browser, `${origin}/?date=${rack().monday}`, app, origin) })
   }
   return [
-    { name: 'posterScrollbar', run: () => provePosterScrollbar(origins, fullShelfWeek(fixtures), rack(), results) },
+    { name: 'posterScrollbar', run: () => provePosterScrollbar(origins, fullShelfWeek(fixtures, window), rack(), results) },
     { name: 'firstCover', run: inEachApp('first-cover', proveFirstCover) },
     { name: 'firstMarker', run: inEachApp('first-marker', async (browser, url) => ({ box: await proveFirstMarker(browser, url, rack().days) })) },
     { name: 'rotationSwitch', run: inEachApp('rotation-switch', async (browser, url) => ({ presses: await proveRackInput(browser, url) })) },
     { name: 'rackGestures', run: inEachApp('rack-gestures', proveRackGestures) },
-    { name: 'fewMarkers', run: browser => proveFewMarkers(browser, origins, fullUefaWeek(fixtures), results) },
+    { name: 'fewMarkers', run: browser => proveFewMarkers(browser, origins, fullUefaWeek(fixtures, window), results) },
     { name: 'rackAccessibility', run: inEachApp('accessibility-tree', (browser, _, app, origin) => captureRackAccessibility(browser, origin, rack().monday, app, out)) },
     { name: 'titleSwap390', run: inEachApp('title-swap-390', (browser, _, app, origin) => proveRackCrossing(browser, origin, rack().monday, 390)) },
-    { name: 'titleSwap1000', run: inEachApp('title-swap-1000', (browser, _, app, origin) => proveRackCrossing(browser, origin, fullUefaWeek(fixtures), 1000)) },
+    { name: 'titleSwap1000', run: inEachApp('title-swap-1000', (browser, _, app, origin) => proveRackCrossing(browser, origin, fullUefaWeek(fixtures, window), 1000)) },
     { name: 'coverBands', run: browser => proveCoverBands(browser, origins, fixtures, out, results) },
-    { name: 'rackMetrics', run: browser => proveRackMetrics(browser, origins, rack(), fullUefaWeek(fixtures), results) },
-    { name: 'rackNeighbours', run: browser => proveNeighbours(browser, origins, fullShelfWeek(fixtures), results) },
+    { name: 'rackMetrics', run: browser => proveRackMetrics(browser, origins, rack(), fullUefaWeek(fixtures, window), results) },
+    { name: 'rackNeighbours', run: browser => proveNeighbours(browser, origins, fullShelfWeek(fixtures, window), results) },
     { name: 'hiddenWeek', run: browser => proveHiddenWeek(browser, origins, fixtures, window, results) },
     { name: 'lockedMotion', run: browser => proveLockedMotion(browser, rack().monday, results) },
-    { name: 'posterFiles', run: browser => capturePosterFiles(browser, rack(), fullUefaWeek(fixtures), out, results) },
+    { name: 'posterFiles', run: browser => capturePosterFiles(browser, rack(), fullUefaWeek(fixtures, window), out, results) },
     { name: 'bookStates', run: browser => proveBookStates(browser, out, results, contrasts) },
   ]
 }

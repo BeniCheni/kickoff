@@ -1,7 +1,7 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import {
-  ENTRY_BOOK, NotMeasured, UNOWNED, bannerFaults, clockEdge, entryAddress, entryBookChange, feedbackFaults, heaviestWholeWeek, hiddenHeightWeek, hiddenWeekFaults, markerFaults,
-  motionFaults, openEnds, rackWeek, rackWidth, reducedChromeFaults, runProofs, serverMotionFaults, sevenHiddenDays, weekDayCounts,
+  ENTRY_BOOK, NotMeasured, UNOWNED, bannerFaults, clockEdge, entryAddress, entryBookChange, feedbackFaults, fullShelfWeek, fullUefaWeek, heaviestWholeWeek, hiddenHeightWeek, hiddenWeekFaults, markerFaults,
+  motionFaults, openEnds, rackWeek, rackWidth, readType, reducedChromeFaults, runProofs, serverMotionFaults, sevenHiddenDays, weekDayCounts,
 } from '../scripts/evidence.mjs'
 import { cropRgb, rackFrame } from '../scripts/decoration-evidence.mjs'
 import { addDays, startOfWeek } from '../../scripts/evidence-weeks.mjs'
@@ -139,6 +139,17 @@ test('the Rack proofs: a week of four match days is opened above the phone’s w
   expect(rackWidth(fixtures, '2026-11-12')).toBe(600)
 })
 
+test('the full-week proofs: the first whole week inside the window, not one the window cuts', () => {
+  const week = (first: number, competition: string) => Array.from({ length: 7 }, (_, i) => ({ competition, kickoffUtc: `2026-11-${String(first + i).padStart(2, '0')}T17:00:00Z` }))
+  // Seven books and a next volume in the week of 2 November, and the window begins on its Tuesday.
+  const window = { from: '2026-11-03', to: '2026-11-22' }, fixtures = [...week(2, 'ucl'), ...week(16, 'ucl'), ...week(9, 'ucl')]
+  expect(fullUefaWeek(fixtures, window)).toBe('2026-11-09')
+  expect(fullShelfWeek(fixtures, window)).toBe('2026-11-09')
+  expect(fullUefaWeek(fixtures, { ...window, from: '2026-11-02' })).toBe('2026-11-02')
+  expect(() => fullUefaWeek([...week(2, 'ucl'), ...week(9, 'pl')], window)).toThrow('No whole UEFA week with seven books inside the snapshot window 2026-11-03 to 2026-11-22')
+  expect(() => fullShelfWeek([...week(2, 'pl'), ...week(16, 'pl')], window)).toThrow('No whole week with seven spines and a next volume inside the snapshot window')
+})
+
 test('motion: the clock edge is a lone kickoff with a later book in its week, on a phone’s Rack if one has it', () => {
   const at = (day: string, extra = {}) => ({ id: day, kickoffUtc: `2026-11-${day}T17:00:00Z`, status: 'scheduled', timeConfidence: 'exact', ...extra })
   const full = ['09', '10', '11', '12'].map(day => at(day))
@@ -263,13 +274,22 @@ test('a proof whose browser is gone before it is closed has failed, though the p
 })
 
 test('beside a classic scrollbar every marker is whole, and the one it cuts is named', () => {
-  const at = (width: number, left: number, count: number) => Array.from({ length: count }, (_, i) => ({ left: left + width * i, right: left + width * (i + 1), width, height: 44 }))
+  const at = (width: number, left: number, count: number) => Array.from({ length: count }, (_, i) => ({ left: left + width * i, right: left + width * (i + 1), top: 700, bottom: 744, width, height: 44 }))
   expect(markerFaults(at(44, 84.5, 4), 345)).toEqual([])
   // Eight have less than 44 px each in 345, and an equal share is whole.
   expect(markerFaults(at(43.125, 0, 8), 345)).toEqual([])
   expect(markerFaults(at(40, 0, 8), 345)).toHaveLength(8)
   // The phone's wall in a 360 px window, 15 px of it the scrollbar's.
   expect(markerFaults(at(44, 4, 8), 345)).toEqual(['marker 8 is 44 × 44 from 312 to 356, and the page shows 0 to 345'])
+})
+
+test('markers that fit only by lying over one another are named, and markers in two rows are not', () => {
+  // Eight whole markers inside 345 px, each 4 px or more over its neighbour.
+  const box = (left: number, top = 700) => ({ left, right: left + 44, top, bottom: top + 44, width: 44, height: 44 })
+  const squeezed = Array.from({ length: 8 }, (_, i) => box(40 * i))
+  expect(markerFaults(squeezed, 345)).toHaveLength(7)
+  expect(markerFaults(squeezed, 345)[0]).toBe('marker 1 overlaps marker 2, from 40 to 44')
+  expect(markerFaults([box(0), box(44), box(0, 744), box(44, 744)], 345)).toEqual([])
 })
 
 test('the hidden week: seven hidden sections in each lens, or the fault is named', () => {
@@ -307,4 +327,21 @@ test('a Rack frame is a plain viewport capture cropped to the Rack, never a clip
   expect(asked).toEqual([{ captureBeyondViewport: false }])
   expect(() => cropRgb(capture, { x: 3, y: 0, width: 2, height: 1 })).toThrow('box 3,0 2×1 is not inside the 4×3 capture')
   expect(() => cropRgb(capture, { x: 0, y: .5, width: 2, height: 1 })).toThrow('box 0,0.5 2×1 is not inside the 4×3 capture')
+})
+
+test('at 0 px only the written dot of a wall placard’s date is let through, and not the date', async () => {
+  // A stand-in for the page: its text nodes, and the element each one stands in.
+  const inside = (place: string, className: string, size: number) => ({ className, tagName: 'P', size, checkVisibility: () => true, closest: () => null, matches: (selector: string) => selector === place })
+  const placard = inside('.wall-placard .book-date', 'book-date', 0), elsewhere = inside('', 'book-date', 0), drawn = inside('', '', 14)
+  const texts = [[' · ', placard], ['SAT 5 DEC', placard], ['· 2 MATCHES', placard], ['25 MATCHES', drawn], [' · ', elsewhere]] as const
+  const nodes = texts.map(([textContent, parentElement]) => ({ textContent, parentElement }))
+  let at = -1
+  vi.stubGlobal('document', { body: { querySelectorAll: () => [] }, createTreeWalker: () => ({ nextNode: () => nodes[++at] ?? null }) })
+  vi.stubGlobal('NodeFilter', { SHOW_TEXT: 4 })
+  vi.stubGlobal('innerWidth', 1440)
+  vi.stubGlobal('getComputedStyle', (el: { size: number }) => ({ fontSize: `${el.size}px` }))
+  try {
+    const { under } = await readType({ evaluate: async (read: (tab: string) => unknown, tab: string) => read(tab) } as never)
+    expect(under.map(({ size, text }: { size: number; text: string }) => [size, text])).toEqual([[0, 'SAT 5 DEC'], [0, '· 2 MATCHES'], [0, '·']])
+  } finally { vi.unstubAllGlobals() }
 })

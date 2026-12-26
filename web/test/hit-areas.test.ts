@@ -1095,6 +1095,11 @@ test('the Rack’s Pause, arrows and markers are each 44 × 44, and none overlap
   const wall = { ...rack, wall: 'phone', controls: [rack.controls[0]!, ...markers] }
   expect(rackControlFaults(wall)).toEqual([])
   expect(rackControlFaults({ ...wall, wall: 'desk' })).toEqual(['0 arrows shown to a fine pointer, expected 2'])
+  // One arrow, or both, is a fault there: on touch, and with a mouse.
+  for (const fine of [true, false]) {
+    expect(rackControlFaults({ ...wall, fine, controls: rack.controls.slice(0, -1) })).toEqual(['1 arrows shown on the phone\'s wall, expected none'])
+    expect(rackControlFaults({ ...rack, fine, wall: 'phone' })).toEqual(['2 arrows shown on the phone\'s wall, expected none'])
+  }
   expect(rackControlFaults({ ...wall, controls: [rack.controls[0]!, at('marker', '0', 129, 44, 20), ...markers.slice(1)] })).toEqual(['marker 0 20.00×44.00'])
   expect(rackControlFaults({ ...rack, controls: rack.controls.slice(0, 3) })).toContain('1 markers measured, 3 drawn')
   expect(rackControlFaults(null)).toEqual([])
