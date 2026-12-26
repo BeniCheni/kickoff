@@ -3476,7 +3476,7 @@ export async function proveBookEntry(browser, origins) {
   // Every window is asked, and every page closed, before the first fault is thrown.
   for (const [app, origin] of Object.entries(origins)) for (const age of BANNER_AGES) for (const way of ['keys', 'click']) failed.push(...(await Promise.allSettled(ENTRY_WINDOWS.filter(cell => (cell.hours ?? age.hours) === age.hours).map(async (cell) => {
     const id = `entry-${app}-${cell.width}x${cell.height}${cell.text ? `-${cell.text}%` : ''}-${age.hours}h-${way}`
-    const { context, page } = await openAged(browser, entryAddress(origin), cell.width, cell.height, age.hours, { text: cell.text })
+    const { context, page } = await inCell(id, () => openAged(browser, entryAddress(origin), cell.width, cell.height, age.hours, { text: cell.text }))
     try {
       await inCell(id, () => openEntryBook(page, way === 'keys'))
       const seen = await readEntry(page), faults = entryFaults(seen, age.plane, cell)
@@ -3538,7 +3538,7 @@ export async function proveLargeText(browser, origins) {
   const rows = []
   for (const [app, origin] of Object.entries(origins)) for (const [width, height, hours, matches] of [[390, 970, 1, 2], [390, 1150, 25, 2], [390, 1180, 25, 2]]) {
     const id = `large-text-${app}-${width}x${height}-${hours}h`
-    const { context, page } = await openAged(browser, entryAddress(origin), width, height, hours, { text: 200 })
+    const { context, page } = await inCell(id, () => openAged(browser, entryAddress(origin), width, height, hours, { text: 200 }))
     try {
       await inCell(id, () => openEntryBook(page))
       const read = async () => { const seen = await readEntry(page); return { whole: wholeMatches(seen), room: seen.view.bottom - seen.view.top, band: seen.band } }
@@ -3640,6 +3640,13 @@ const FEEDBACK_CONTROLS = [
   { name: 'inactive tab', selector: '.imprint-tabs button:not([aria-current])', states: ['muted', 'ink', 'pitch'] },
 ]
 
+/** Stops a proof that reads what hovering draws, where this Chrome reports nothing that can hover: the page
+ *  is then right to draw nothing, and the proof would blame it. */
+export async function needMouse(page) {
+  assert.ok(await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches),
+    'this proof needs a mouse or a trackpad, and this Chrome reports neither: (hover: hover) and (pointer: fine) does not match')
+}
+
 /** `sample` is { rest, hover, held }, each { ink, ground, shadow, voices }. Ink must move
  *  to the expected voice at each step, and nothing but ink may move. */
 export function feedbackFaults(control, sample) {
@@ -3665,6 +3672,7 @@ export async function proveFeedback(browser, origins) {
     const id = `${app}-${lens}-${theme}`
     const { context, page } = await openPage(browser, `${origin}/?lens=${lens}`, theme, 1280)
     try {
+      await needMouse(page)
       for (const control of FEEDBACK_CONTROLS) {
         const read = () => page.evaluate((selector) => {
           const el = document.querySelector(selector)
@@ -4454,18 +4462,25 @@ const [WALL_SLIDES, PHONE_WALL_MAX] = ['WALL_SLIDES', 'PHONE_WALL_MAX'].map((nam
   return value
 })
 const RACK_DAYS = WALL_SLIDES - 2
+// The matches a day needs before its Part folds some under "More stories", as PosterPart.tsx rules it.
+const STORIES = Number(readFileSync(new URL('../../src/components/PosterPart.tsx', import.meta.url), 'utf8').match(/shown\.length >= (\d+)/)?.[1])
+assert.ok(STORIES, 'src/components/PosterPart.tsx no longer gives the matches a day needs for "More stories"')
 
 /**
  * The first whole week that hangs the Rack at every width, by its Monday, and its number of match
- * days: three where the snapshot has such a week, then two, then one. With `fridays` false it has
- * no Friday book, whose photograph is kept still (src/lib/posterScene.ts), so any book at rest
- * carries the Rack's layers. With no such week, this fails and names the window.
+ * days: three where the snapshot has such a week, then two, then one. A proof asks for what it reads.
+ * With `fridays` false the week has no Friday book, whose photograph is kept still
+ * (src/lib/posterScene.ts), so any book at rest carries the Rack's layers. `least` is the fewest match
+ * days: a week of one has nothing on the left of its resting book. With `stories` a day has matches
+ * enough for "More stories". With no such week, this fails and names the window and what was asked.
  */
-export function rackWeek(fixtures, window, { fridays = true } = {}) {
+export function rackWeek(fixtures, window, { fridays = true, least = 1, stories = false } = {}) {
   const weeks = wholeWeeks(window).map(({ monday }) => ({ monday, books: weekDayCounts(fixtures, monday).filter(day => day.count > 0) }))
-    .filter(({ monday, books }) => books.length >= 1 && books.length <= RACK_DAYS && (fridays || books.every(day => day.date !== addDays(monday, 4))))
+    .filter(({ monday, books }) => books.length >= least && books.length <= RACK_DAYS && (fridays || books.every(day => day.date !== addDays(monday, 4)))
+      && (!stories || books.some(day => day.count >= STORIES)))
     .sort((a, b) => b.books.length - a.books.length)
-  assert.ok(weeks.length, `No whole week with one to ${RACK_DAYS} match days${fridays ? '' : ', none a Friday,'} inside the snapshot window ${window.from} to ${window.to}, so none hangs the Rack on a phone`)
+  const asked = `${least === 1 ? 'one' : least} to ${RACK_DAYS} match days${fridays ? '' : ', none a Friday,'}${stories ? `, one with ${STORIES} matches or more,` : ''}`
+  assert.ok(weeks.length, `No whole week with ${asked} inside the snapshot window ${window.from} to ${window.to}, so none hangs the Rack on a phone`)
   return { monday: weeks[0].monday, days: weeks[0].books.length }
 }
 
@@ -4552,6 +4567,8 @@ function fullWeek(fixtures, window, missing, also) {
   return full
 }
 export const fullUefaWeek = (fixtures, window) => fullWeek(fixtures, window, 'No whole UEFA week with seven books', (monday, weeks) => weeks.get(monday).some(f => f.competition === 'ucl'))
+export const fullStoryWeek = (fixtures, window) => fullWeek(fixtures, window, `No whole UEFA week with seven books, one of ${STORIES} matches or more,`,
+  (monday, weeks) => weeks.get(monday).some(f => f.competition === 'ucl') && weekDayCounts(fixtures, monday).some(day => day.count >= STORIES))
 export const fullShelfWeek = (fixtures, window) => fullWeek(fixtures, window, 'No whole week with seven spines and a next volume', (monday, weeks) => weeks.has(addDays(monday, 7)))
 
 /**
@@ -4574,7 +4591,7 @@ export function posterProofs({ origins, fixtures, window, out, results, contrast
     { name: 'titleSwap390', run: inEachApp('title-swap-390', (browser, _, app, origin) => proveRackCrossing(browser, origin, rack().monday, 390)) },
     { name: 'titleSwap1000', run: inEachApp('title-swap-1000', (browser, _, app, origin) => proveRackCrossing(browser, origin, fullUefaWeek(fixtures, window), 1000)) },
     { name: 'coverBands', run: browser => proveCoverBands(browser, origins, fixtures, out, results) },
-    { name: 'rackMetrics', run: browser => proveRackMetrics(browser, origins, rack(), fullUefaWeek(fixtures, window), results) },
+    { name: 'rackMetrics', run: browser => proveRackMetrics(browser, origins, rackWeek(fixtures, window, { least: 2, stories: true }), fullStoryWeek(fixtures, window), results) },
     { name: 'rackNeighbours', run: browser => proveNeighbours(browser, origins, fullShelfWeek(fixtures, window), results) },
     { name: 'hiddenWeek', run: browser => proveHiddenWeek(browser, origins, fixtures, window, results) },
     { name: 'lockedMotion', run: browser => proveLockedMotion(browser, rack().monday, results) },
@@ -4623,6 +4640,24 @@ async function proveCoverBands(browser, origins, fixtures, out, results) {
   }
 }
 
+/**
+ * Where the markers stand under a phone's Rack, by the pointer the page reports, as src/shell.css lays
+ * the controls out. With a mouse or trackpad they have the second row, between the arrows and centred in
+ * the window. On touch there are no arrows and one row: Pause, the markers and the hint, each against the
+ * next and the three centred together, so where the markers begin follows from the two beside them.
+ */
+export function markerRowFaults({ fine, markers, stop, hint, row }) {
+  const first = markers[0].left, last = markers.at(-1).right
+  if (fine) return first === (row.width - HIT * markers.length) / 2 ? [] : [`the markers begin at ${first}, and centred in ${row.width} px they begin at ${(row.width - HIT * markers.length) / 2}`]
+  const before = stop.left - row.left, after = row.right - hint.right
+  return [
+    ...(near(stop.right, first) ? [] : [`Pause ends at ${stop.right} and the markers begin at ${first}`]),
+    ...(near(last, hint.left) ? [] : [`the markers end at ${last} and the hint begins at ${hint.left}`]),
+    // Centring divides what is left over in two, to one 64th of a pixel.
+    ...(Math.abs(before - after) <= 1 / 64 ? [] : [`the row has ${before} px before Pause and ${after} px after the hint`]),
+  ]
+}
+
 async function proveRackMetrics(browser, origins, rack, heavy, results) {
   for (const [app, origin] of Object.entries(origins)) {
     // A phone hangs the Rack for the short week alone, so the full week's eight are read at 1000.
@@ -4634,7 +4669,7 @@ async function proveRackMetrics(browser, origins, rack, heavy, results) {
           const rect = selector => document.querySelector(selector).getBoundingClientRect().toJSON()
           const all = sel => [...document.querySelectorAll(sel)].map(el => el.getBoundingClientRect().toJSON())
           return { center: rect('.rack-slide[data-position="center"]'), left: rect('.rack-slide[data-position="left"]'), right: rect('.rack-slide[data-position="right"]'),
-            markers: all('.rack-marker'), markerArt: rect('.rack-marker span'), opener: rect('.part-plate'), weekRow: rect('.week-row'),
+            markers: all('.rack-marker'), stop: rect('.rack-stop'), hint: rect('.rack-hint'), row: rect('.rack-controls'), markerArt: rect('.rack-marker span'), opener: rect('.part-plate'), weekRow: rect('.week-row'),
             spines: all('.book-spine'), reading: rect('.book-spine[data-reading]'), shelf: rect('.book-shelf'), rows: all('.poster-part .fixture-row').map(box => box.height),
             cover: document.querySelector('.rack-slide[data-position="center"]').dataset.date,
             rackOrder: [...document.querySelectorAll('.poster-rack button')].filter(el => el.tabIndex >= 0 && !el.disabled && el.offsetWidth).map(el => el.className),
@@ -4652,7 +4687,9 @@ async function proveRackMetrics(browser, origins, rack, heavy, results) {
         assert.equal(metrics.markers.length, count, id)
         assert.ok(metrics.markers.every((m, i) => m.width === 44 && m.height === 44 && m.y === metrics.markers[0].y && m.x === metrics.markers[0].x + 44 * i), id)
         assert.equal(metrics.markers.at(-1).right - metrics.markers[0].left, 44 * count, id)
-        if (width === 360) assert.equal(metrics.markers[0].left, (width - 44 * count) / 2, id)
+        assert.equal(metrics.row.width, width, id)
+        const rowFaults = width === 360 ? markerRowFaults(metrics) : []
+        assert.deepEqual(rowFaults, [], `${id} ${rowFaults.join('; ')}`)
         assert.deepEqual([metrics.markerArt.width, metrics.markerArt.height, metrics.opener.height, metrics.weekRow.height, metrics.reading.height], [34, 22, 156, 44, 190], id)
         assert.ok(metrics.spines.every(s => s.width >= 44 && [176, 190].includes(s.height)), id)
         const widths = metrics.spines.map(spine => spine.width)

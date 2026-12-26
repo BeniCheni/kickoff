@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import {
-  ENTRY_BOOK, NotMeasured, UNOWNED, bannerFaults, clockEdge, entryAddress, entryBookChange, feedbackFaults, fullShelfWeek, fullUefaWeek, heaviestWholeWeek, hiddenHeightWeek, hiddenWeekFaults, markerFaults,
-  motionFaults, openEnds, rackWeek, rackWidth, readType, reducedChromeFaults, runProofs, serverMotionFaults, sevenHiddenDays, weekDayCounts,
+  ENTRY_BOOK, NotMeasured, UNOWNED, bannerFaults, clockEdge, entryAddress, entryBookChange, feedbackFaults, fullShelfWeek, fullStoryWeek, fullUefaWeek, heaviestWholeWeek, hiddenHeightWeek, hiddenWeekFaults, markerFaults, markerRowFaults,
+  motionFaults, needMouse, openEnds, rackWeek, rackWidth, readType, reducedChromeFaults, runProofs, serverMotionFaults, sevenHiddenDays, weekDayCounts,
 } from '../scripts/evidence.mjs'
 import { cropRgb, rackFrame } from '../scripts/decoration-evidence.mjs'
 import { addDays, startOfWeek } from '../../scripts/evidence-weeks.mjs'
@@ -129,6 +129,36 @@ test('the Rack proofs: a whole week of three match days, then two, then one, or 
   expect(rackWeek([...wall, ...on('18', '27', '28', '29')], window, { fridays: false })).toEqual({ monday: '2026-11-16', days: 1 })
   expect(() => rackWeek(wall, window)).toThrow('No whole week with one to 3 match days inside the snapshot window 2026-11-03 to 2026-11-29, so none hangs the Rack on a phone')
   expect(() => rackWeek([...wall, ...on('27')], window, { fridays: false })).toThrow('No whole week with one to 3 match days, none a Friday, inside')
+})
+
+test('the Rack’s metrics: a week with a book each side and a day long enough to fold, or the lack is named', () => {
+  const on = (day: string, matches: number) => Array.from({ length: matches }, () => ({ competition: 'pl', kickoffUtc: `2026-11-${day}T17:00:00Z` }))
+  const window = { from: '2026-11-02', to: '2026-11-29' }, asks = { least: 2, stories: true }
+  // One long day, then three days of five, then two of which one is long.
+  const alone = on('04', 9), short = [...on('13', 5), ...on('14', 5), ...on('15', 5)], pair = [...on('21', 6), ...on('22', 1)]
+  expect(rackWeek([...alone, ...short, ...pair], window, asks)).toEqual({ monday: '2026-11-16', days: 2 })
+  expect(rackWeek([...alone, ...short, ...pair], window)).toEqual({ monday: '2026-11-09', days: 3 })
+  expect(() => rackWeek([...alone, ...short], window, asks)).toThrow('No whole week with 2 to 3 match days, one with 6 matches or more, inside the snapshot window 2026-11-02 to 2026-11-29')
+  expect(() => rackWeek(alone, window, asks)).toThrow('No whole week with 2 to 3 match days')
+  const full = (first: number, matches: number) => Array.from({ length: 7 }, (_, i) => on(String(first + i).padStart(2, '0'), i ? 1 : matches)).flat().map(f => ({ ...f, competition: 'ucl' }))
+  expect(fullStoryWeek([...full(2, 5), ...full(9, 6)], window)).toBe('2026-11-09')
+  expect(() => fullStoryWeek(full(2, 5), window)).toThrow('No whole UEFA week with seven books, one of 6 matches or more, inside the snapshot window')
+})
+
+test('the Rack’s markers: centred alone with a mouse, and on touch between Pause and the hint', () => {
+  const box = (left: number, width: number) => ({ left, right: left + width, width })
+  const markers = (left: number, count = 4) => Array.from({ length: count }, (_, i) => box(left + 44 * i, 44)), row = box(0, 360)
+  // As measured at 360 px on 26 December 2026, with four markers and with three.
+  const mouse = { fine: true, row, stop: box(58.03125, 108.828125), hint: box(166.859375, 135.09375), markers: markers(92) }
+  const touch = { fine: false, row, stop: box(4, 108.828125), hint: box(288.828125, 67.171875), markers: markers(112.828125) }
+  expect(markerRowFaults(mouse)).toEqual([])
+  expect(markerRowFaults(touch)).toEqual([])
+  expect(markerRowFaults({ ...touch, stop: box(4.703125, 108.828125), markers: markers(113.53125, 3), hint: box(245.53125, 109.765625) })).toEqual([])
+  // Each layout is a fault under the other pointer.
+  expect(markerRowFaults({ ...touch, fine: true })).toEqual(['the markers begin at 112.828125, and centred in 360 px they begin at 92'])
+  expect(markerRowFaults({ ...mouse, fine: false })).toEqual(['Pause ends at 166.859375 and the markers begin at 92', 'the markers end at 268 and the hint begins at 166.859375'])
+  expect(markerRowFaults({ ...touch, markers: markers(120) })).toEqual(['Pause ends at 112.828125 and the markers begin at 120', 'the markers end at 296 and the hint begins at 288.828125'])
+  expect(markerRowFaults({ ...touch, hint: box(288.828125, 60) })).toEqual(['the row has 4 px before Pause and 11.171875 px after the hint'])
 })
 
 test('the Rack proofs: a week of four match days is opened above the phone’s wall', () => {
@@ -344,4 +374,10 @@ test('at 0 px only the written dot of a wall placard’s date is let through, an
     const { under } = await readType({ evaluate: async (read: (tab: string) => unknown, tab: string) => read(tab) } as never)
     expect(under.map(({ size, text }: { size: number; text: string }) => [size, text])).toEqual([[0, 'SAT 5 DEC'], [0, '· 2 MATCHES'], [0, '·']])
   } finally { vi.unstubAllGlobals() }
+})
+
+test('a proof that hovers says that Chrome has no mouse, and does not blame the page', async () => {
+  const page = (fine: boolean) => ({ evaluate: async () => fine }) as never
+  await expect(needMouse(page(true))).resolves.toBeUndefined()
+  await expect(needMouse(page(false))).rejects.toThrow('this proof needs a mouse or a trackpad, and this Chrome reports neither')
 })
