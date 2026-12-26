@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-26T21:02:44.462Z",
+  "fetchedAt": "2026-12-26T22:52:33.726Z",
   "provider": "espn",
   "season": 2026,
   "leagues": {
@@ -864,11 +864,26 @@
         "pts": 37
       },
       {
+        "teamId": "382",
+        "name": "Manchester City",
+        "shortName": "Man City",
+        "abbrev": "MNC",
+        "rank": 2,
+        "rankChange": 0,
+        "played": 17,
+        "w": 10,
+        "d": 4,
+        "l": 3,
+        "gf": 34,
+        "ga": 22,
+        "pts": 34
+      },
+      {
         "teamId": "331",
         "name": "Brighton & Hove Albion",
         "shortName": "Brighton",
         "abbrev": "BHA",
-        "rank": 2,
+        "rank": 3,
         "rankChange": 0,
         "played": 17,
         "w": 10,
@@ -877,21 +892,6 @@
         "gf": 36,
         "ga": 11,
         "pts": 33
-      },
-      {
-        "teamId": "382",
-        "name": "Manchester City",
-        "shortName": "Man City",
-        "abbrev": "MNC",
-        "rank": 3,
-        "rankChange": 0,
-        "played": 16,
-        "w": 9,
-        "d": 4,
-        "l": 3,
-        "gf": 32,
-        "ga": 21,
-        "pts": 31
       },
       {
         "teamId": "364",
@@ -975,12 +975,12 @@
         "abbrev": "NEW",
         "rank": 9,
         "rankChange": 0,
-        "played": 16,
+        "played": 17,
         "w": 7,
         "d": 4,
-        "l": 5,
-        "gf": 25,
-        "ga": 21,
+        "l": 6,
+        "gf": 26,
+        "ga": 23,
         "pts": 25
       },
       {
