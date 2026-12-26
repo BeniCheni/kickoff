@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { FixturesPage } from '../../src/components/FixturesPage'
 import { SCROLLER } from '../../src/lib/plaqueScroller'
 import { addDays } from '../../src/lib/time'
 import { SPECIMEN_MONDAY } from './specimenSnapshot'
+import { wideWindow } from './rig'
 
 vi.mock('../../src/data/fixtures.json', async () => ({ default: (await import('./specimenSnapshot')).specimenSnapshot([0]).fixtures }))
 vi.mock('../../src/data/meta.json', async () => ({ default: (await import('./specimenSnapshot')).specimenSnapshot([0]).meta }))
@@ -30,14 +31,16 @@ function installPlaque(room: number) {
   const rows = () => [...box().querySelectorAll<HTMLElement>('.plaque-scroll [data-fixture-id]')]
   const whole = () => rows().length * size.row
   const named = () => box().getAttribute(SCROLLER) === 'plaque'
-  const listRoom = () => named() ? whole() : Math.min(whole(), size.room - size.head - FOOT)
-  const limit = { plaque: () => Math.max(0, size.head + listRoom() + FOOT - size.room), list: () => whole() - listRoom() }
+  // The phone's register ends with its last match, with no imprint under it.
+  const foot = () => box().closest("[data-layout='phone']") ? 0 : FOOT
+  const listRoom = () => named() ? whole() : Math.min(whole(), size.room - size.head - foot())
+  const limit = { plaque: () => Math.max(0, size.head + listRoom() + foot() - size.room), list: () => whole() - listRoom() }
   const scroll = (part: 'plaque' | 'list') => Math.min(at[part], limit[part]())
   const part = (node: Element) => node.classList.contains('book-plaque') ? 'plaque' : node.classList.contains('plaque-scroll') ? 'list' : undefined
   const rowTop = (node: HTMLElement) => TOP + size.head - scroll('plaque') - scroll('list') + rows().indexOf(node) * size.row
   const figures = {
     clientHeight: { plaque: () => size.room, list: listRoom }, offsetHeight: { plaque: () => size.room, list: listRoom },
-    scrollHeight: { plaque: () => Math.max(size.room, size.head + listRoom() + FOOT), list: whole },
+    scrollHeight: { plaque: () => Math.max(size.room, size.head + listRoom() + foot()), list: whole },
   }
   for (const name of ['clientHeight', 'offsetHeight', 'scrollHeight'] as const)
     vi.spyOn(HTMLElement.prototype, name, 'get').mockImplementation(function (this: HTMLElement) { const own = part(this); return own ? Math.round(figures[name][own]()) : 0 })
@@ -185,4 +188,127 @@ it('the answer does not depend on the state it made, where the sizes are fractio
     }
   }
   expect(turned).toEqual([])
+})
+
+/**
+ * Issue 498. The phone's book, whose list and register hand the scroll to each other under a wheel or a finger
+ * on the ticket. Two rows under the heading fit from 453 px, and in a window of 513 the list shows 256 px, so
+ * it rests at 0, 38, 136, 234 and every 98 px after. The clock is still, so that no finger throws the matches.
+ */
+describe('the window hands the scroll over under the reader\'s hand', () => {
+  const TALL = HEAD + 2 * ROW + 60, SHORT = 300
+  let undo: () => void
+  beforeEach(() => {
+    undo = wideWindow(390, 900)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    vi.spyOn(Event.prototype, 'timeStamp', 'get').mockReturnValue(1000)
+  })
+  afterEach(() => { undo(); vi.useRealTimers() })
+
+  function hand(at = 0) {
+    const { layout } = open(TALL)
+    const ticket = document.querySelector('.book-ticket')!, boxes = [...document.querySelectorAll<HTMLElement>('.book-plaque, .plaque-scroll')]
+    const finger = (clientY: number) => ({ pointerId: 1, pointerType: 'touch', isPrimary: true, clientY })
+    // A browser says that a box has scrolled before it lays the next window out.
+    const told = () => { for (const box of boxes) fireEvent.scroll(box) }
+    layout.read('list', at)
+    let y = 700
+    return {
+      layout,
+      wheel: (deltaY: number) => { fireEvent.wheel(ticket, { deltaY }); told() },
+      down: () => fireEvent.pointerDown(ticket, finger(y)),
+      /** The finger goes up by `px` in `steps`. */
+      drag: (px: number, steps = 1) => { for (let step = 0; step < steps; step++) fireEvent.pointerMove(ticket, finger(y -= px / steps)); told() },
+      lift: () => fireEvent.pointerUp(ticket, finger(y)),
+      rest: () => { act(() => { vi.advanceTimersByTime(1000) }); expect(boxes.map(box => box.style.scrollSnapType)).toEqual(['', '']) },
+    }
+  }
+  /** A drag that has taken the list from `at` on by `px`: its first 10 px are the push that starts it. */
+  const dragged = (at: number, px: number) => { const book = hand(at); book.down(); book.drag(10); book.drag(px); return book }
+
+  it('17: a wheel leaves the matches where the window put them, and more wheeling goes on from there', () => {
+    const { layout, wheel, rest } = hand(136)
+    wheel(38)
+    expect(layout.at()).toEqual({ plaque: 0, list: 174 })
+    layout.resize(SHORT)
+    const given = layout.at()
+    expect(layout.named()).toBe(true)
+    expect(given.plaque).toBeGreaterThan(300)
+    rest()
+    expect(layout.at()).toEqual(given)
+    wheel(100)
+    expect(layout.at().plaque).toBe(given.plaque + 100)
+    rest()
+    expect((layout.at().plaque + SHORT - HEAD) % ROW).toBe(0)
+    expect(layout.at().plaque).toBeGreaterThan(given.plaque)
+  })
+
+  it('17: a wheel is let go there and back too', () => {
+    const { layout, wheel, rest } = hand(136)
+    wheel(30)
+    layout.resize(SHORT)
+    layout.resize(TALL)
+    expect(layout.at()).toEqual({ plaque: 0, list: 166 })
+    rest()
+    expect(layout.at()).toEqual({ plaque: 0, list: 166 })
+  })
+
+  for (const begun of [true, false]) it(`18: one move and four over the same 170 px end alike, by a finger that ${begun ? 'was dragging' : 'had only landed'}`, () => {
+    const ends = [1, 4].map(steps => {
+      const { layout, down, drag, lift, rest } = begun ? dragged(136, 45) : hand(136)
+      if (!begun) down()
+      layout.resize(SHORT)
+      const given = layout.at().plaque
+      drag(170, steps)
+      expect(layout.at().plaque).toBe(given + 170)
+      lift()
+      rest()
+      const end = layout.at().plaque
+      cleanup()
+      return [given, end]
+    })
+    expect(ends[0]).toEqual(ends[1])
+    // The foot of the match nearest where it ended.
+    const [given, end] = ends[0]!
+    expect(Math.abs(end! - given! - 170)).toBeLessThanOrEqual(ROW / 2)
+    expect((end! + SHORT - HEAD) % ROW).toBe(0)
+  })
+
+  for (const more of [0, 20]) it(`20: there and back with the finger still, ${more} px more and a lift do not jump to the next match`, () => {
+    const { layout, drag, lift, rest } = dragged(0, 15)
+    layout.resize(SHORT)
+    layout.resize(TALL)
+    // The place it left, to the pixel: only being told can say that the scroll was handed over.
+    expect(layout.at()).toEqual({ plaque: 0, list: 15 })
+    if (more) drag(more, 4)
+    lift()
+    rest()
+    expect(layout.at().list).toBe(0)
+    expect(layout.view().matches).toEqual([1, 2])
+  })
+
+  for (const [way, back] of [['one way', false], ['there and back', true]] as const) it(`21: 20 px more, ${way}, rests where a lift at once does, with the first whole match whole`, () => {
+    const ends = [0, 20].map(more => {
+      const { layout, drag, lift, rest } = dragged(0, 80)
+      layout.resize(SHORT)
+      if (back) layout.resize(TALL)
+      const [first] = layout.view().matches
+      if (more) drag(more, 4)
+      lift()
+      rest()
+      expect(layout.view().matches).toContain(first)
+      const end = layout.at()
+      cleanup()
+      return end
+    })
+    expect(ends[1]).toEqual(ends[0])
+    if (back) expect(ends[0]).toEqual({ plaque: 0, list: 38 })
+  })
+
+  it('a drag that no window interrupts still goes on to the next match, however short', () => {
+    const { layout, lift, rest } = dragged(136, 20)
+    lift()
+    rest()
+    expect(layout.at().list).toBe(234)
+  })
 })

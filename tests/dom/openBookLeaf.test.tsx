@@ -209,8 +209,8 @@ for (const [how, steps, lift] of [
     leaf.scrollTop += 0 - match(2)[1]!
     const placed = leaf.scrollTop
     for (const y of steps) fireEvent.pointerMove(ticket, finger(y))
-    // It follows the finger from there, by as much as the finger has moved since.
-    expect(leaf.scrollTop).toBe(placed + (steps.length ? steps[0] - steps.at(-1)! : 0))
+    // It follows the finger from there, by as much as the finger has moved since, its first move included.
+    expect(leaf.scrollTop).toBe(placed + 655 - (steps.at(-1) ?? 655))
     if (lift === 'pointerDown') fireEvent.pointerDown(part('.book-front'), finger(300, 2))
     else fireEvent[lift](ticket, finger(steps.at(-1) ?? 655))
     rest()
@@ -243,6 +243,67 @@ it('a drag that goes on after the window changed still moves the matches', () =>
   act(() => { vi.advanceTimersByTime(1000) })
   // 290 px on from the first match's foot: the second, 300 px tall, at its own.
   expect(match(2)[1]).toBe(0)
+})
+
+// Issue 498, findings 17, 18 and 20, between the register and the leaf: tests/dom/plaquePlace.test.tsx has
+// them between the list and the register.
+function onTicket() {
+  const book = open(), { part, resize } = book
+  const ticket = part('.book-ticket'), leaf = part('.book-leaf'), register = part('.book-plaque')
+  const finger = (clientY: number) => ({ pointerId: 1, pointerType: 'touch', isPrimary: true, clientY })
+  // The clock is still, so that no finger throws the matches.
+  vi.spyOn(Event.prototype, 'timeStamp', 'get').mockReturnValue(1000)
+  resize({ under: 740 })
+  register.scrollTop = LARGE.head + 530 - register.clientHeight
+  fireEvent.scroll(register)
+  let y = 700
+  return {
+    ...book, leaf, register,
+    wheel: (deltaY: number) => { fireEvent.wheel(ticket, { deltaY }); fireEvent.scroll(register) },
+    down: () => fireEvent.pointerDown(ticket, finger(y)),
+    drag: (px: number, steps = 1) => { for (let step = 0; step < steps; step++) fireEvent.pointerMove(ticket, finger(y -= px / steps)); fireEvent.scroll(register) },
+    lift: () => { fireEvent.pointerUp(ticket, finger(y)); act(() => { vi.advanceTimersByTime(1000) }) },
+  }
+}
+
+it('a wheel on the ticket leaves the leaf on the match the window gave it, not on the picture', () => {
+  const { leaf, register, wheel, resize, scrolls } = onTicket()
+  wheel(38)
+  resize({ under: 296 })
+  const given = leaf.scrollTop
+  expect([scrolls(), given > LARGE.whole + LARGE.head]).toEqual(['leaf', true])
+  act(() => { vi.advanceTimersByTime(1000) })
+  expect([leaf.scrollTop, leaf.style.scrollSnapType, register.style.scrollSnapType]).toEqual([given, '', ''])
+})
+
+it('one move of a finger takes the leaf as far as four over the same distance', () => {
+  const ends = [1, 4].map(steps => {
+    const { leaf, down, drag, lift, resize } = onTicket()
+    down(); drag(14); drag(31)
+    resize({ under: 296 })
+    const given = leaf.scrollTop
+    drag(170, steps)
+    expect(leaf.scrollTop).toBe(given + 170)
+    lift()
+    const end = leaf.scrollTop
+    cleanup()
+    return [given, end]
+  })
+  expect(ends[0]).toEqual(ends[1])
+  expect(ends[0]![1]).toBeGreaterThan(ends[0]![0]!)
+})
+
+for (const more of [0, 20]) it(`the register gives way to the leaf and back under a still finger, and ${more} px more leaves it where it was`, () => {
+  const { register, scrolls, down, drag, lift, resize } = onTicket(), from = register.scrollTop
+  down(); drag(14); drag(31)
+  resize({ under: 296 })
+  expect(scrolls()).toBe('leaf')
+  resize({ under: 740 })
+  // The same box at the same place, to the pixel: that it was handed over has to be said.
+  expect([scrolls(), register.scrollTop]).toEqual(['plaque', from + 31])
+  if (more) drag(more, 4)
+  lift()
+  expect([register.scrollTop, register.style.scrollSnapType]).toEqual([from, ''])
 })
 
 // #484 third read, finding 14: the week was let pass once it was no taller than "Back to week", and

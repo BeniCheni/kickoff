@@ -1,11 +1,13 @@
 import { useEffect, type RefObject } from 'react'
-import { restNear } from './plaqueScroller'
+import { HANDOVER, restNear } from './plaqueScroller'
 import { scrollingBox } from './usePlaqueScroller'
 
 /** A wheel that has been still this long has stopped; a trackpad's last pushes are closer together. */
 const STILL = 120
 /** Less than this is a hand at rest or the tail of a push, not a move. */
 const SLACK = 8
+/** And this much more of a drag, once the window has handed the scroll over under it, is a finger on its way up. */
+const LEFTOVER = 24
 
 /**
  * Wherever the reader's hand is on the open book, the day's matches are what moves (the slice 1
@@ -16,7 +18,9 @@ const SLACK = 8
  *
  * The box snaps from match to match, and a browser snaps it again after every step a script
  * takes, so the snap is let go for as long as the gesture lasts and then settled by the same
- * rule: the foot of the nearest match. `layout` is the book's. The sheet scrolls as one column,
+ * rule: the foot of the nearest match. A window that changes under the hand can move the scroll to
+ * another box. That box's own snap then rests it on the place it was given, and what is left of the
+ * gesture starts there. `layout` is the book's. The sheet scrolls as one column,
  * so it needs none of this.
  */
 export function useBookGestures(book: RefObject<HTMLElement | null>, box: RefObject<HTMLElement | null>, list: RefObject<HTMLElement | null>, layout: string): void {
@@ -92,18 +96,24 @@ export function useBookGestures(book: RefObject<HTMLElement | null>, box: RefObj
 
     // A finger. The stylesheet keeps the browser from panning these parts itself (`touch-action`),
     // so every move arrives here; the matches follow it, and go on as far as it threw them. Once it
-    // has moved it has a `box`, which it took up at `top` and last left standing `at`.
-    let finger: { id: number; y: number; box?: HTMLElement; top: number; at: number; carried?: boolean; trail: [at: number, y: number][] } | undefined
+    // drags, the box stood at `top` with the finger at `y`. `last` is where the finger was last seen,
+    // and `given` says a window has handed the scroll over under it.
+    let finger: { id: number; y: number; last: number; drags?: boolean; top?: number; given?: boolean; trail: [at: number, y: number][] } | undefined
     let dragged = false
-    /** The box a drag is moving. A window that changes under the finger can hand the scroll to another
-     *  box, and the reader's place with it (src/lib/usePlaqueScroller.ts). How far the finger had moved
-     *  the last one says nothing about this one, so the drag is carried on from the place it was given. */
-    const follow = (drag: NonNullable<typeof finger>, y: number) => {
-      const to = hold(), same = drag.box === to && Math.abs(to.scrollTop - drag.at) <= 1
-      if (!same) Object.assign(drag, { carried: !!drag.box, box: to, top: to.scrollTop, at: to.scrollTop, y, trail: [] })
-      // What is left of a drag once the window has changed is not a push on to the next match.
-      if (!same || drag.carried) from = to.scrollTop
-      return to
+    /** Ends a drag that was moving at `speed`. What is left of one after a handover is neither a throw nor
+     *  a push on to the next match: a little of it leaves the matches where they were given, and more
+     *  takes them to the match nearest where it ends. */
+    const leave = (drag: NonNullable<typeof finger>, speed = 0) => {
+      const to = hold()
+      if (drag.given && Math.abs(drag.y - drag.last) > LEFTOVER) from = to.scrollTop
+      settle(drag.given ? from : to.scrollTop + speed * 300)
+    }
+    /** The window has handed the scroll to another box and put the reader's place in it, this moment
+     *  (src/lib/usePlaqueScroller.ts). A settle that was on its way goes with the box it was for. A finger
+     *  counts from where it was last seen, and takes up the box it was given when it next moves. */
+    const onHandover = () => {
+      release()
+      if (finger) finger = { id: finger.id, y: finger.last, last: finger.last, drags: finger.drags, given: true, trail: [] }
     }
     const onDown = (event: PointerEvent) => {
       dragged = false
@@ -112,27 +122,31 @@ export function useBookGestures(book: RefObject<HTMLElement | null>, box: RefObj
       finger = undefined
       // A second finger, wherever it lands, makes this the browser's pinch. The drag ends here, on a
       // match: the first finger is no longer followed, so nothing later would let its box go.
-      if (first?.box) settle(follow(first, first.y).scrollTop)
+      if (first?.drags) leave(first)
       else if (!beside(event.target)) release()
-      else if (!first && event.isPrimary) finger = { id: event.pointerId, y: event.clientY, top: 0, at: 0, trail: [] }
+      else if (!first && event.isPrimary) finger = { id: event.pointerId, y: event.clientY, last: event.clientY, trail: [] }
     }
     const onMove = (event: PointerEvent) => {
       if (finger?.id !== event.pointerId) return
-      if (!finger.box && Math.abs(finger.y - event.clientY) < SLACK) return
-      const to = follow(finger, event.clientY)
-      to.scrollTop = finger.top + finger.y - event.clientY
-      finger.at = to.scrollTop
-      finger.trail = [...finger.trail.filter(([at]) => event.timeStamp - at < 100), [event.timeStamp, event.clientY]]
+      finger.last = event.clientY
+      if (!finger.drags) {
+        if (Math.abs(finger.y - finger.last) < SLACK) return
+        finger.drags = true
+        // The push that starts a drag moves nothing, but the first after a handover counts in full.
+        if (!finger.given) finger.y = finger.last
+      }
+      const to = hold()
+      finger.top ??= to.scrollTop
+      to.scrollTop = finger.top + finger.y - finger.last
+      finger.trail = [...finger.trail.filter(([at]) => event.timeStamp - at < 100), [event.timeStamp, finger.last]]
     }
     const onLift = (event: PointerEvent) => {
       if (finger?.id !== event.pointerId) return
-      const drag = finger
+      const drag = finger, first = drag.trail[0], last = drag.trail.at(-1)
       finger = undefined
-      if (!drag.box) return
+      if (!drag.drags) return
       dragged = event.type === 'pointerup'
-      const to = follow(drag, event.clientY), [first, last] = [drag.trail[0]!, drag.trail.at(-1)!]
-      const speed = dragged && !drag.carried && last[0] > first[0] && event.timeStamp - last[0] < 60 ? (first[1] - last[1]) / (last[0] - first[0]) : 0
-      settle(to.scrollTop + speed * 300)
+      leave(drag, dragged && first && last && last[0] > first[0] && event.timeStamp - last[0] < 60 ? (first[1] - last[1]) / (last[0] - first[0]) : 0)
     }
     // A finger that moved the matches from the ticket has not pressed it.
     const onClick = (event: MouseEvent) => {
@@ -142,6 +156,7 @@ export function useBookGestures(book: RefObject<HTMLElement | null>, box: RefObj
 
     const boxes = leaf ? [leaf, outer, rows] : [outer, rows]
     for (const part of boxes) part.addEventListener('scrollend', arrived)
+    outer.addEventListener(HANDOVER, onHandover)
     root.addEventListener('wheel', onWheel, { passive: false })
     document.addEventListener('keydown', onKey)
     root.addEventListener('pointerdown', onDown)
@@ -152,6 +167,7 @@ export function useBookGestures(book: RefObject<HTMLElement | null>, box: RefObj
     return () => {
       release()
       for (const part of boxes) part.removeEventListener('scrollend', arrived)
+      outer.removeEventListener(HANDOVER, onHandover)
       root.removeEventListener('wheel', onWheel)
       document.removeEventListener('keydown', onKey)
       root.removeEventListener('pointerdown', onDown)

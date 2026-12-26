@@ -1,5 +1,5 @@
 import { useLayoutEffect, type RefObject } from 'react'
-import { matchesBefore, plaqueScroller, SCROLLER, sheetOpening } from './plaqueScroller'
+import { HANDOVER, matchesBefore, plaqueScroller, SCROLLER, sheetOpening } from './plaqueScroller'
 
 /** What the sheet's warning gives up in a window 640 px tall or less (src/shell.css). */
 const WARNING_TRIM = 18
@@ -23,7 +23,9 @@ export function scrollingBox(plaque: HTMLElement, list: HTMLElement): HTMLElemen
  * page is painted. A list still at its top had the heading in view too, so the plaque stays
  * at its own top unless that would take the first match out of view, and then it moves only
  * as far as that match needs. A book that has just opened, or another volume opened in the
- * same plaque, starts at the top and has no place to keep.
+ * same plaque, starts at the top and has no place to keep. Each time it hands the scroll over it says
+ * so there and then (`HANDOVER`), so a wheel or a finger that is moving the matches goes on from the
+ * place it gave (src/lib/useBookGestures.ts), even where the scroll comes back to the box it left.
  *
  * On the phone larger type can leave the register less room than the match it opens on. There the
  * leaf scrolls instead, the picture with it, and only the ticket holds (Beni ruled "Scroll",
@@ -55,12 +57,11 @@ export function usePlaqueScroller(plaque: RefObject<HTMLElement | null>, list: R
       place = held && first && { id: first.dataset.fixtureId, down: first.getBoundingClientRect().top - view, atTop: held.scrollTop <= 0 }
     }
     const keep = () => {
-      const next = scrolling()
-      if (!place || !next || next === held) return
-      const { id, down, atTop } = place
-      const match = matches().find(row => row.dataset.fixtureId === id)?.getBoundingClientRect()
-      if (!match) return
-      next.scrollTop += next !== rows && atTop ? toShow(next, match) : match.top - head(next) - down
+      const next = scrolling(), was = place
+      if (!was || !next || next === held) return
+      const match = matches().find(row => row.dataset.fixtureId === was.id)?.getBoundingClientRect()
+      if (match) next.scrollTop += next !== rows && was.atTop ? toShow(next, match) : match.top - head(next) - was.down
+      box.dispatchEvent(new Event(HANDOVER))
     }
     const settle = () => {
       const at = leaf?.hasAttribute(SCROLLER) ? leaf.scrollTop : undefined
