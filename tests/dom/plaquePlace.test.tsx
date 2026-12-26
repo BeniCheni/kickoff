@@ -28,7 +28,9 @@ function installPlaque(room: number) {
     unobserve() {}
   })
   const box = () => document.querySelector<HTMLElement>('.book-plaque')!
-  const rows = () => [...box().querySelectorAll<HTMLElement>('.plaque-scroll [data-fixture-id]')]
+  // Every figure below asks for the rows, thousands of times a test, so they are looked up once for each book.
+  let found: HTMLElement[] = []
+  const rows = () => found.length && found.every(row => row.isConnected) ? found : found = [...box().querySelectorAll<HTMLElement>('.plaque-scroll [data-fixture-id]')]
   const whole = () => rows().length * size.row
   const named = () => box().getAttribute(SCROLLER) === 'plaque'
   // The phone's register ends with its last match, with no imprint under it.

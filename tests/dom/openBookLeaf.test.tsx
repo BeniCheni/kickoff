@@ -35,7 +35,9 @@ beforeEach(() => {
     unobserve() {}
   })
   const one = (selector: string) => document.querySelector<HTMLElement>('.opened-book ' + selector)!
-  const rows = () => [...document.querySelectorAll('.opened-book [data-fixture-id]')]
+  // Every size below asks for the rows, thousands of times a test, so they are looked up once for each book.
+  let found: Element[] = []
+  const rows = () => found.length && found.every(row => row.isConnected) ? found : found = [...document.querySelectorAll('.opened-book [data-fixture-id]')]
   const tall = (index: number) => size.rows[index % size.rows.length]!
   const list = () => rows().reduce((sum, _, index) => sum + tall(index), 0)
   const loose = () => one('.book-leaf')?.getAttribute(SCROLLER) === 'leaf', named = () => one('.book-plaque').hasAttribute(SCROLLER)
