@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { DESKTOP_TABLE_CONTROLS, DESKTOP_TABLE_SORTS, TABLE_FOOT_LAST, TABLE_LEAGUE_KEYS, bandFaults, dotFaults, firstFrameFaults, focusFaults, handoffFaults, heldResults, hitAreaFaults, largeTextFaults, leagueFaults, rackControlFaults, typeFloorFaults, longestLeague, momentsPaintFaults, nextCellFaults, pinFaults, revealFaults, ringDepth, ringPaintFaults, ringPixels, sortFaults, sortOrder, sweepFaults, tabFaults, columnFaults, entryFaults, tableHitFaults, tableStateFaults } from '../scripts/evidence.mjs'
+import { DESKTOP_TABLE_CONTROLS, DESKTOP_TABLE_SORTS, TABLE_FOOT_LAST, TABLE_LEAGUE_KEYS, bandFaults, dotFaults, firstFrameFaults, focusFaults, handoffFaults, handoverFaults, heldResults, hitAreaFaults, largeTextFaults, leagueFaults, rackControlFaults, typeFloorFaults, longestDay, longestLeague, momentsPaintFaults, nextCellFaults, pinFaults, revealFaults, ringDepth, ringPaintFaults, ringPixels, sortFaults, sortOrder, sweepFaults, tabFaults, columnFaults, entryFaults, tableHitFaults, tableStateFaults } from '../scripts/evidence.mjs'
 
 const box = (name: string, left: number, top: number, w: number, h = 44) => ({ name, left, top, right: left + w, bottom: top + h, w, h })
 
@@ -1034,6 +1034,36 @@ test('at 200% type the taller bar costs a book no match and no room', () => {
 })
 
 // #515 cold read, findings 1 and 9. As measured at 700 × 400, 25 hours after the last sync.
+test('a book whose scroll changes hands under a wheel or a finger keeps the place it was given', () => {
+  const at = (at: number, whole: number[], more = {}) => ({ box: 'leaf', at, across: 0, snap: '', whole, covered: false, ...more })
+  const rests = { box: 'leaf', given: at(310, [2]), after: at(310, [2]) }
+  expect(handoverFaults(rests)).toEqual([])
+  expect(handoverFaults({ ...rests, after: at(311, [2]) })).toEqual([])
+  // Finding 17, at 390 px and 200% on 8cb49e0: back on the picture, with no match whole.
+  expect(handoverFaults({ ...rests, after: at(0, []) }))
+    .toEqual(['given 310, and at rest at 0', 'it does not rest on a match', 'match 2 is no longer whole'])
+  // Finding 18: a finger that goes on moves the matches by as much, and rests wherever that takes it.
+  const drags = { ...rests, after: at(543, [3]), moved: 170, least: 160 }
+  expect(handoverFaults(drags)).toEqual([])
+  expect(handoverFaults({ ...drags, moved: 0 })).toEqual(['the matches moved 0 px of 160'])
+  // Finding 19: the browser keeps a finger it was panning with, and the matches stop.
+  expect(handoverFaults({ ...drags, moved: 0, taken: true })).toEqual(['the browser took the finger', 'the matches moved 0 px of 160'])
+  // A match taller than its box fills it and is never whole. Between two matches is no place to rest.
+  expect(handoverFaults({ ...rests, given: at(399, [], { covered: true }), after: at(399, [], { covered: true }) })).toEqual([])
+  expect(handoverFaults({ ...rests, given: at(399, []), after: at(399, []) })).toEqual(['it does not rest on a match'])
+  // A height that crosses nothing proves nothing, and a snap left off is a box that no longer rests.
+  expect(handoverFaults({ ...rests, box: 'plaque' })).toEqual(['the leaf scrolls, and the window was to hand it to the plaque'])
+  expect(handoverFaults({ ...rests, after: at(310, [2], { snap: 'none' }) })).toEqual(['the snap is still let go'])
+})
+
+test('the handover is proved on the longest day of the week, by Brooklyn’s calendar', () => {
+  const week = { monday: '2026-11-30' }, on = (kickoffUtc: string, count: number) => Array.from({ length: count }, () => ({ kickoffUtc }))
+  // 03:00 UTC on Sunday is still Saturday evening in Brooklyn.
+  expect(longestDay(week, [...on('2026-12-05T15:00:00Z', 2), ...on('2026-12-06T03:00:00Z', 2), ...on('2026-12-06T15:00:00Z', 3)])).toBe('2026-12-05')
+  // The first of two as long, and no day of another week.
+  expect(longestDay(week, [...on('2026-12-01T15:00:00Z', 1), ...on('2026-12-04T15:00:00Z', 1), ...on('2026-12-08T15:00:00Z', 9)])).toBe('2026-12-01')
+})
+
 test('a book opened over old data shows the warning, the heading, the way back and a match', () => {
   const view = { top: 100, bottom: 400 }
   const at = (scroll: number, over: object = {}) => {
