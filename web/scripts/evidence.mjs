@@ -55,8 +55,8 @@ export function originsFromEnv() {
   }
 }
 
-export function launchBrowser() {
-  return puppeteer.launch({ executablePath: chrome, headless: true })
+export function launchBrowser(options) {
+  return puppeteer.launch({ executablePath: chrome, headless: true, ...options })
 }
 
 // puppeteer names console.warn 'warn'; 'warning' is the protocol's word for the same level.
@@ -4159,38 +4159,34 @@ function readBand(slide) {
 }
 
 /** The ordinary matrix uses overlay scrollbars. Reserve a real gutter here so
- * a viewport-width bleed or a wide shelf cannot silently enlarge the document. */
-export async function provePosterScrollbar(origins, fullShelf, rack, results) {
-  const browser = await puppeteer.launch({
-    executablePath: chrome, headless: true, ignoreDefaultArgs: ['--hide-scrollbars'],
-  })
+ * a viewport-width bleed or a wide shelf cannot silently enlarge the document.
+ * Its proof has the browser started with scrollbars shown. */
+export async function provePosterScrollbar(browser, origins, fullShelf, rack, results) {
   const faults = []
-  try {
-    // At 360 px the full shelf hangs the wall, and the short week the Rack.
-    for (const [app, origin] of Object.entries(origins)) for (const [hung, week, count] of [['full-shelf', fullShelf, 8], ['rack', rack.monday, rack.days + 1]]) {
-      const id = app + '-poster-classic-scrollbar-' + hung
-      const { page, context, errors } = await openPage(browser, origin + '/?date=' + week, 'light', 360)
-      try {
-        await page.addStyleTag({ content: 'html::-webkit-scrollbar { width: 15px; height: 15px } html::-webkit-scrollbar-thumb { background: gray }' })
-        const metrics = await page.evaluate(() => {
-          const root = document.documentElement
-          const rack = document.querySelector('.poster-rack').getBoundingClientRect()
-          window.scrollTo(9999, 0)
-          return { gutter: innerWidth - root.clientWidth, client: root.clientWidth, width: root.scrollWidth,
-            markerBoxes: [...document.querySelectorAll('.rack-marker')].map(el => el.getBoundingClientRect().toJSON()),
-            travel: scrollX, rackLeft: rack.left, rackRight: rack.right, spines: document.querySelectorAll('.book-spine').length }
-        })
-        assert.equal(metrics.markerBoxes.length, count, id)
-        assert.equal(metrics.gutter, 15, id + ' must reserve the scrollbar')
-        assert.equal(metrics.spines, count, id + ' must include the whole shelf')
-        assert.deepEqual([metrics.width, metrics.travel, metrics.rackLeft, metrics.rackRight],
-          [metrics.client, 0, 0, metrics.client], id)
-        assert.deepEqual(errors, [], id)
-        faults.push(...markerFaults(metrics.markerBoxes, metrics.client).map(fault => `${id}, ?date=${week} at 360: ${fault}`))
-        results.push({ id, ...metrics })
-      } finally { await context.close() }
-    }
-  } finally { await browser.close() }
+  // At 360 px the full shelf hangs the wall, and the short week the Rack.
+  for (const [app, origin] of Object.entries(origins)) for (const [hung, week, count] of [['full-shelf', fullShelf, 8], ['rack', rack.monday, rack.days + 1]]) {
+    const id = app + '-poster-classic-scrollbar-' + hung
+    const { page, context, errors } = await openPage(browser, origin + '/?date=' + week, 'light', 360)
+    try {
+      await page.addStyleTag({ content: 'html::-webkit-scrollbar { width: 15px; height: 15px } html::-webkit-scrollbar-thumb { background: gray }' })
+      const metrics = await page.evaluate(() => {
+        const root = document.documentElement
+        const rack = document.querySelector('.poster-rack').getBoundingClientRect()
+        window.scrollTo(9999, 0)
+        return { gutter: innerWidth - root.clientWidth, client: root.clientWidth, width: root.scrollWidth,
+          markerBoxes: [...document.querySelectorAll('.rack-marker')].map(el => el.getBoundingClientRect().toJSON()),
+          travel: scrollX, rackLeft: rack.left, rackRight: rack.right, spines: document.querySelectorAll('.book-spine').length }
+      })
+      assert.equal(metrics.markerBoxes.length, count, id)
+      assert.equal(metrics.gutter, 15, id + ' must reserve the scrollbar')
+      assert.equal(metrics.spines, count, id + ' must include the whole shelf')
+      assert.deepEqual([metrics.width, metrics.travel, metrics.rackLeft, metrics.rackRight],
+        [metrics.client, 0, 0, metrics.client], id)
+      assert.deepEqual(errors, [], id)
+      faults.push(...markerFaults(metrics.markerBoxes, metrics.client).map(fault => `${id}, ?date=${week} at 360: ${fault}`))
+      results.push({ id, ...metrics })
+    } finally { await context.close() }
+  }
   assert.deepEqual(faults, [], faults.join('; '))
 }
 
@@ -4599,7 +4595,7 @@ export function posterProofs({ origins, fixtures, window, out, results, contrast
     for (const [app, origin] of Object.entries(origins)) results.push({ id: `${app}-${id}`, ...await prove(browser, `${origin}/?date=${rack().monday}`, app, origin) })
   }
   return [
-    { name: 'posterScrollbar', run: () => provePosterScrollbar(origins, fullShelfWeek(fixtures, window), rack(), results) },
+    { name: 'posterScrollbar', launch: { ignoreDefaultArgs: ['--hide-scrollbars'] }, run: browser => provePosterScrollbar(browser, origins, fullShelfWeek(fixtures, window), rack(), results) },
     { name: 'firstCover', run: inEachApp('first-cover', proveFirstCover) },
     { name: 'firstMarker', run: inEachApp('first-marker', async (browser, url) => ({ box: await proveFirstMarker(browser, url, rack().days) })) },
     { name: 'rotationSwitch', run: inEachApp('rotation-switch', async (browser, url) => ({ presses: await proveRackInput(browser, url) })) },
@@ -4877,6 +4873,14 @@ export async function proveBookStates(browser, out, results, contrasts) {
   }
 }
 
+/** Hands `crashed` each page of `browser` that crashes, in whichever context it was made. The browser reports
+ *  it, so a page that is asked nothing more is heard too. */
+async function watchPages(browser, crashed) {
+  const session = await browser.target().createCDPSession()
+  session.on('Target.targetCrashed', ({ status, errorCode }) => crashed(`a page in its browser crashed (${status}, ${errorCode})`))
+  await session.send('Target.setDiscoverTargets', { discover: true })
+}
+
 /** What a rejection is filed under when no proof started the work it came from. */
 export const UNOWNED = 'outside every proof'
 
@@ -4884,7 +4888,8 @@ export const UNOWNED = 'outside every proof'
  * Runs every proof in order, whatever became of the ones before it, and gives how each ended by its
  * name: `passed`, `failed`, `not measured` where it threw NotMeasured, or `not run` where a proof it
  * `needs` did not pass. Each proof has a browser of its own, so what one leaves open or breaks is not
- * the next one's, and a proof whose browser is gone before this closes it has failed.
+ * the next one's. A proof that needs Chrome started another way says how in `launch`, and opens none
+ * itself. One whose browser is gone before this closes it, or has had a page crash, has failed.
  *
  * An error nobody caught, a rejection or one thrown from a timer or an event, fails the proof that started
  * the work, by the async context it ran in: `rejections` holds each one. The run waits `settle` ms for the
@@ -4924,14 +4929,16 @@ export async function runProofs(proofs, { open = launchBrowser, say = console.lo
   const uncaught = ['unhandledRejection', 'uncaughtException']
   for (const event of uncaught) process.on(event, note)
   try {
-    for (const { name, needs = [], run } of proofs) {
+    for (const { name, needs = [], launch, run } of proofs) {
       const start = performance.now(), missing = needs.filter(need => ends[need].result !== 'passed')
       const end = ends[name] = { result: 'passed' }
       if (missing.length) Object.assign(end, { result: 'not run', why: `it needs ${missing.join(', ')}` })
       else await owner.run(name, async () => {
         let browser
+        const lost = []
         try {
-          browser = await open()
+          browser = await open(launch)
+          await watchPages(browser, why => lost.push(why))
           await run(browser)
         } catch (error) {
           // A rejection that came first outranks NotMeasured. What the proof threw outranks both.
@@ -4939,7 +4946,10 @@ export async function runProofs(proofs, { open = launchBrowser, say = console.lo
           else if (end.result !== 'failed') Object.assign(end, { result: 'not measured', why: error.message })
         }
         // One question more of the browser: one that has crashed cannot answer, though nothing else asked.
-        if (browser && end.result !== 'failed') await browser.version().catch(error => fail(end, new Error(`its browser was gone before the proof ended: ${text(error)}`)))
+        await browser?.version().catch(error => lost.push(`its browser was gone before the proof ended: ${text(error)}`))
+        // Beside a failure of the proof's own, both are given.
+        if (lost.length && end.result === 'failed') end.why = `${lost.join('; ')}; ${end.why}`
+        else if (lost.length) fail(end, new Error(lost.join('; ')))
         await browser?.close().catch(note)
         await new Promise(resolve => setImmediate(resolve))
       })

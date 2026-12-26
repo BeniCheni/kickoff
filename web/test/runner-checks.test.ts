@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import {
   ENTRY_BOOK, NotMeasured, UNOWNED, bannerFaults, clockEdge, entryAddress, entryBookChange, feedbackFaults, fullShelfWeek, fullStoryWeek, fullUefaWeek, heaviestWholeWeek, hiddenHeightWeek, hiddenWeekFaults, markerFaults, markerRowFaults,
-  motionFaults, needMouse, openEnds, proveFallbackLockup, provePhotographFallback, rackWeek, rackWidth, readType, reducedChromeFaults, runProofs, serverMotionFaults, sevenHiddenDays, weekDayCounts,
+  motionFaults, needMouse, openEnds, posterProofs, proveFallbackLockup, provePhotographFallback, rackWeek, rackWidth, readType, reducedChromeFaults, runProofs, serverMotionFaults, sevenHiddenDays, weekDayCounts,
 } from '../scripts/evidence.mjs'
 import { cropRgb, rackFrame } from '../scripts/decoration-evidence.mjs'
 import { addDays, startOfWeek } from '../../scripts/evidence-weeks.mjs'
@@ -239,8 +239,9 @@ test('the entry book’s address keeps its week on the book’s own day, and on 
   expect(search).toBe(`?date=${startOfWeek(ENTRY_BOOK.date)}`)
 })
 
-// A stand-in browser: runProofs opens one, hands it over, asks its version and closes it.
-const standIn = { version: async () => 'stand-in', close: async () => {} }
+// A stand-in browser: runProofs opens one, listens to it for crashed pages, hands it over, asks its version and closes it.
+const hears = (listen = (_: (crash: object) => void) => {}) => () => ({ createCDPSession: async () => ({ send: async () => {}, on: (event: string, handler: (crash: object) => void) => { if (event === 'Target.targetCrashed') listen(handler) } }) })
+const standIn = { version: async () => 'stand-in', close: async () => {}, target: hears() }
 const later = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
 test('every proof runs after one fails, and none that needs it is recorded as passed', async () => {
@@ -358,15 +359,41 @@ test('a request whose answer is refused fails its proof with that error, and was
 })
 
 test('a proof whose browser is gone before it is closed has failed, though the proof gave no error', async () => {
-  const gone = { version: async () => { throw new Error('Connection closed.') }, close: async () => {} }
-  const browsers = [gone, gone, standIn], open = (async () => browsers.shift()) as never
+  const gone = { ...standIn, version: async () => { throw new Error('Connection closed.') } }
+  const browsers = [gone, gone, gone, standIn], open = (async () => browsers.shift()) as never
   const ends = await runProofs([
     { name: 'crashed', run: async () => {} },
     { name: 'crashed and skipped', run: async () => { throw new NotMeasured('the snapshot holds no book') } },
+    { name: 'crashed and failed', run: async () => { throw new Error('marker 8 is cut') } },
     { name: 'next', run: async () => {} },
   ], { open, say: () => {}, settle: 0 })
   const why = 'its browser was gone before the proof ended: Connection closed.'
-  expect(Object.entries(ends).map(([name, end]) => [name, end.result, end.why])).toEqual([['crashed', 'failed', why], ['crashed and skipped', 'failed', why], ['next', 'passed', undefined]])
+  expect(Object.entries(ends).map(([name, end]) => [name, end.result, end.why])).toEqual([['crashed', 'failed', why], ['crashed and skipped', 'failed', why],
+    ['crashed and failed', 'failed', `${why}; marker 8 is cut`], ['next', 'passed', undefined]])
+})
+
+test('a page that crashes fails its proof, though the proof asks nothing more of it', async () => {
+  let crash = (_: object) => {}
+  const open = (async () => ({ ...standIn, target: hears(handler => { crash = handler }) })) as never, crashed = { status: 'crashed', errorCode: 5 }
+  const ends = await runProofs([
+    { name: 'crashed', run: async () => { crash(crashed) } },
+    { name: 'crashed and skipped', run: async () => { crash(crashed); throw new NotMeasured('the snapshot holds no book') } },
+    { name: 'crashed and failed', run: async () => { crash(crashed); throw new Error('Runtime.evaluate timed out') } },
+    { name: 'next', run: async () => {} },
+  ], { open, say: () => {}, settle: 0 })
+  const why = 'a page in its browser crashed (crashed, 5)'
+  expect(Object.entries(ends).map(([name, end]) => [name, end.result, end.why])).toEqual([['crashed', 'failed', why], ['crashed and skipped', 'failed', why],
+    ['crashed and failed', 'failed', `${why}; Runtime.evaluate timed out`], ['next', 'passed', undefined]])
+})
+
+test('a proof says how its browser is started, and posterScrollbar has its scrollbars from the browser the runner watches', async () => {
+  const at = (day: number) => ({ competition: 'pl', kickoffUtc: `2026-11-${String(day).padStart(2, '0')}T17:00:00Z` })
+  const listed = posterProofs({ origins: {}, fixtures: [2, 3, 4, 5, 6, 7, 8, 9].map(at), window: { from: '2026-11-02', to: '2026-11-15' }, out: '', results: [], contrasts: [] } as never)
+  const scrollbar = listed.filter(({ name }) => name === 'posterScrollbar'), started: unknown[] = []
+  const open = (async (options?: object) => { started.push(options); return { ...standIn, version: async () => { throw new Error('Connection closed.') } } }) as never
+  const ends = await runProofs([...scrollbar, { name: 'other', run: async () => {} }], { open, say: () => {}, settle: 0 })
+  expect(started).toEqual([{ ignoreDefaultArgs: ['--hide-scrollbars'] }, undefined])
+  expect(ends).toMatchObject({ posterScrollbar: { result: 'failed', why: 'its browser was gone before the proof ended: Connection closed.' } })
 })
 
 test('a line of the app written another way fails the proofs that read it, by name, and the rest still run', async () => {
