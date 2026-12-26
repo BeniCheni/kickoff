@@ -313,6 +313,38 @@ test('a proof whose browser is gone before it is closed has failed, though the p
   expect(Object.entries(ends).map(([name, end]) => [name, end.result, end.why])).toEqual([['crashed', 'failed', why], ['crashed and skipped', 'failed', why], ['next', 'passed', undefined]])
 })
 
+test('a line of the app written another way fails the proofs that read it, by name, and the rest still run', async () => {
+  const fs = await vi.importActual<typeof import('node:fs')>('node:fs')
+  const reworded = async (file: string, was: string, now: string) => {
+    const read = (at: string | URL, encoding: 'utf8') => {
+      const text = fs.readFileSync(at, encoding)
+      if (!String(at).endsWith(file)) return text
+      expect(text).toContain(was)
+      return text.replace(was, now)
+    }
+    vi.resetModules()
+    vi.doMock('node:fs', () => ({ ...fs, default: fs, readFileSync: read }))
+    return import('../scripts/evidence.mjs')
+  }
+  // Three match days in one week and seven in the next, each long enough for "More stories".
+  const fixtures = [2, 3, 4, 9, 10, 11, 12, 13, 14, 15].flatMap(day => Array.from({ length: 6 }, () => ({ competition: 'ucl', kickoffUtc: `2026-11-${String(day).padStart(2, '0')}T17:00:00Z` })))
+  const window = { from: '2026-11-02', to: '2026-11-15' }
+  try {
+    const part = await reworded('PosterPart.tsx', 'shown.length >= 6', '6 <= shown.length')
+    const listed = part.posterProofs({ origins: {}, fixtures, window, out: '', results: [], contrasts: [] } as never)
+    const ends = await part.runProofs(listed.filter(({ name }) => ['fewMarkers', 'rackMetrics', 'hiddenWeek'].includes(name)), { open: (async () => standIn) as never, say: () => {}, settle: 0 })
+    expect(Object.entries(ends).map(([name, end]) => [name, end.result, end.why])).toEqual([
+      ['fewMarkers', 'passed', undefined],
+      ['rackMetrics', 'failed', 'src/components/PosterPart.tsx no longer gives the matches a day needs for "More stories"'],
+      ['hiddenWeek', 'passed', undefined],
+    ])
+    expect(part.rackWeek(fixtures, window)).toEqual({ monday: '2026-11-02', days: 3 })
+    const wall = await reworded('wallGeometry.ts', 'export const WALL_SLIDES = ', 'export const WALL_SLIDES: number = ')
+    expect(() => wall.rackWeek(fixtures, window)).toThrow('src/lib/wallGeometry.ts no longer gives WALL_SLIDES')
+    expect(wall.fullStoryWeek(fixtures, window)).toBe('2026-11-09')
+  } finally { vi.doUnmock('node:fs'); vi.resetModules() }
+})
+
 test('beside a classic scrollbar every marker is whole, and the one it cuts is named', () => {
   const at = (width: number, left: number, count: number) => Array.from({ length: count }, (_, i) => ({ left: left + width * i, right: left + width * (i + 1), top: 700, bottom: 744, width, height: 44 }))
   expect(markerFaults(at(44, 84.5, 4), 345)).toEqual([])

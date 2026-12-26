@@ -4455,20 +4455,21 @@ export function heaviestWholeWeek(fixtures, window) {
   return whole.sort((a, b) => (counts.get(b)?.length ?? 0) - (counts.get(a)?.length ?? 0))[0]
 }
 
-// Where the gallery wall hangs in the Rack's place, as src/lib/wallGeometry.ts rules it, read from
-// its text as RACK_HOLD is: a week of WALL_SLIDES or more, the Register counted, in a window under
-// PHONE_WALL_MAX or from 1280 px. So a phone hangs the Rack for three match days at most, and a
-// window from PHONE_WALL_MAX to 1279 px hangs it for any week.
-const wallSource = readFileSync(new URL('../../src/lib/wallGeometry.ts', import.meta.url), 'utf8')
-const [WALL_SLIDES, PHONE_WALL_MAX] = ['WALL_SLIDES', 'PHONE_WALL_MAX'].map((name) => {
-  const value = Number(wallSource.match(new RegExp(`export const ${name} = (\\d+)`))?.[1])
-  assert.ok(value, `src/lib/wallGeometry.ts no longer gives ${name}`)
+/** A number the app's source rules, read from its text when a proof needs it. So a line written another
+ *  way fails, by name, the proofs that need its number, and the rest still run. */
+function ruled(file, line, what) {
+  const value = Number(readFileSync(path.join(root, file), 'utf8').match(line)?.[1])
+  assert.ok(value, `${file} no longer gives ${what}`)
   return value
-})
-const RACK_DAYS = WALL_SLIDES - 2
-// The matches a day needs before its Part folds some under "More stories", as PosterPart.tsx rules it.
-const STORIES = Number(readFileSync(new URL('../../src/components/PosterPart.tsx', import.meta.url), 'utf8').match(/shown\.length >= (\d+)/)?.[1])
-assert.ok(STORIES, 'src/components/PosterPart.tsx no longer gives the matches a day needs for "More stories"')
+}
+// Where the gallery wall hangs in the Rack's place, as src/lib/wallGeometry.ts rules it: a week of
+// WALL_SLIDES or more, the Register counted, in a window under PHONE_WALL_MAX or from 1280 px. So a
+// phone hangs the Rack for three match days at most, and a window from PHONE_WALL_MAX to 1279 px
+// hangs it for any week.
+const rackDays = () => ruled('src/lib/wallGeometry.ts', /export const WALL_SLIDES = (\d+)/, 'WALL_SLIDES') - 2
+const phoneWallMax = () => ruled('src/lib/wallGeometry.ts', /export const PHONE_WALL_MAX = (\d+)/, 'PHONE_WALL_MAX')
+/** The matches a day needs before its Part folds some under "More stories", as PosterPart.tsx rules it. */
+const storiesFrom = () => ruled('src/components/PosterPart.tsx', /shown\.length >= (\d+)/, 'the matches a day needs for "More stories"')
 
 /**
  * The first whole week that hangs the Rack at every width, by its Monday, and its number of match
@@ -4479,11 +4480,12 @@ assert.ok(STORIES, 'src/components/PosterPart.tsx no longer gives the matches a 
  * enough for "More stories". With no such week, this fails and names the window and what was asked.
  */
 export function rackWeek(fixtures, window, { fridays = true, least = 1, stories = false } = {}) {
+  const most = rackDays(), long = stories ? storiesFrom() : 0
   const weeks = wholeWeeks(window).map(({ monday }) => ({ monday, books: weekDayCounts(fixtures, monday).filter(day => day.count > 0) }))
-    .filter(({ monday, books }) => books.length >= least && books.length <= RACK_DAYS && (fridays || books.every(day => day.date !== addDays(monday, 4)))
-      && (!stories || books.some(day => day.count >= STORIES)))
+    .filter(({ monday, books }) => books.length >= least && books.length <= most && (fridays || books.every(day => day.date !== addDays(monday, 4)))
+      && (!stories || books.some(day => day.count >= long)))
     .sort((a, b) => b.books.length - a.books.length)
-  const asked = `${least === 1 ? 'one' : least} to ${RACK_DAYS} match days${fridays ? '' : ', none a Friday,'}${stories ? `, one with ${STORIES} matches or more,` : ''}`
+  const asked = `${least === 1 ? 'one' : least} to ${most} match days${fridays ? '' : ', none a Friday,'}${stories ? `, one with ${long} matches or more,` : ''}`
   assert.ok(weeks.length, `No whole week with ${asked} inside the snapshot window ${window.from} to ${window.to}, so none hangs the Rack on a phone`)
   return { monday: weeks[0].monday, days: weeks[0].books.length }
 }
@@ -4491,7 +4493,7 @@ export function rackWeek(fixtures, window, { fridays = true, least = 1, stories 
 /** The width at which the week of `date` hangs the Rack: the phone's own, or the narrowest above the phone's wall. */
 export function rackWidth(fixtures, date, phone = 390) {
   const days = weekDayCounts(fixtures, startOfWeek(date)).filter(day => day.count > 0).length
-  return days <= RACK_DAYS ? phone : PHONE_WALL_MAX
+  return days <= rackDays() ? phone : phoneWallMax()
 }
 
 /**
@@ -4508,7 +4510,7 @@ export function clockEdge(fixtures) {
       ? [{ date, next, fixture: day[0], width: rackWidth(fixtures, date) }] : []
   })
   assert.ok(edges.length, 'No scheduled single-match day followed by another book this week')
-  return edges.find(edge => edge.width < PHONE_WALL_MAX) ?? edges[0]
+  return edges.find(edge => edge.width < phoneWallMax()) ?? edges[0]
 }
 
 /** A week's seven Brooklyn dates, each with the number of fixtures the snapshot holds for it. */
@@ -4571,8 +4573,11 @@ function fullWeek(fixtures, window, missing, also) {
   return full
 }
 export const fullUefaWeek = (fixtures, window) => fullWeek(fixtures, window, 'No whole UEFA week with seven books', (monday, weeks) => weeks.get(monday).some(f => f.competition === 'ucl'))
-export const fullStoryWeek = (fixtures, window) => fullWeek(fixtures, window, `No whole UEFA week with seven books, one of ${STORIES} matches or more,`,
-  (monday, weeks) => weeks.get(monday).some(f => f.competition === 'ucl') && weekDayCounts(fixtures, monday).some(day => day.count >= STORIES))
+export function fullStoryWeek(fixtures, window) {
+  const long = storiesFrom()
+  return fullWeek(fixtures, window, `No whole UEFA week with seven books, one of ${long} matches or more,`,
+    (monday, weeks) => weeks.get(monday).some(f => f.competition === 'ucl') && weekDayCounts(fixtures, monday).some(day => day.count >= long))
+}
 export const fullShelfWeek = (fixtures, window) => fullWeek(fixtures, window, 'No whole week with seven spines and a next volume',
   (monday, weeks) => addDays(monday, 7) <= window.to && weeks.has(addDays(monday, 7)))
 
