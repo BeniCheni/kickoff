@@ -19,6 +19,14 @@ releases.
 
 ### Changed
 
+- **The evidence runner finishes, and says how every proof ended.** `web/scripts/evidence.mjs`
+  stopped at its first proof, because v0.7.0 hangs the gallery wall where it looked for the Rack.
+  It now chooses its weeks and widths from the snapshot, and it runs every proof even after one
+  fails. `receipt.json` holds each proof by name as passed, failed, not run or not measured, and
+  the run lists the ones that did not pass at its end and exits 1 if any failed. The counts
+  taken on 26 December 2026's book are asked for on that book alone, and are "not measured" once
+  the snapshot no longer holds it as it was. One slow test, the opened book's plaque at fractions
+  of a pixel, has 60 seconds in place of 20. The app does not change.
 - **One header bar, in one row** (Beni approved the design, Tue 22 Dec 2026). The header is an
   opaque bar at the top of every tab, lens and theme, in the app, the Next.js shell and the
   offline file. It is 64 px tall, or 56 px on a phone, in a window 600 px high or less, and
