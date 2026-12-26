@@ -3474,6 +3474,8 @@ export async function proveLargeText(browser, origins) {
 // `handoverHeight` finds the height on the build under test: it moves with anything that gives the book more
 // room or less, and a height written here would then cross nothing and pass.
 const HANDOVERS = [{ width: 375, text: 125, tall: 'list', short: 'plaque' }, { width: 430, text: 150, tall: 'list', short: 'plaque' }, { width: 390, text: 200, tall: 'plaque', short: 'leaf' }]
+// A phone held sideways, at ordinary type: the register scrolls there, so a flick on its heading is the script's too.
+const SIDEWAYS = { width: 844, height: 390, text: 100, up: 120 }
 
 /** The box that scrolls in the open book, where it stands, and the matches whole in it, counted from 1.
  *  `covered` is a box a taller match fills, where a browser may rest too. `match` is the one the reader is on:
@@ -3555,6 +3557,21 @@ export function alikeFaults([one, first], [other, second]) {
   return first.box === second.box && Math.abs(first.at - second.at) <= 1 ? [] : [`${one} rests in the ${first.box} at ${first.at}, and ${other} in the ${second.box} at ${second.at}`]
 }
 
+/**
+ * What the gate requires of a finger that goes `up` px and leaves while it is still moving. The register has the
+ * scroll, the finger was the page's and not the browser's, and the script threw the matches on after it: twice
+ * as far as the finger went, or more, the same way. They rest on a match, at one of the box's own places.
+ */
+export function flickFaults({ before, after, up, taken = false }) {
+  const faults = [], went = after.at - before.at
+  if (before.box !== 'plaque' || after.box !== 'plaque') faults.push(`the ${before.box} scrolls, and then the ${after.box}, not the plaque`)
+  if (taken) faults.push('the browser took the finger')
+  if (went < 2 * up) faults.push(`a flick of ${up} px took the matches ${went}`)
+  if (!after.whole.length || !after.rests.some(rest => Math.abs(rest - after.at) <= 1)) faults.push(`it came to rest at ${after.at}, not on a match`)
+  if (after.snap) faults.push('the snap is still let go')
+  return faults
+}
+
 /** The day of a week with the most matches. */
 export function longestDay(week, fixtures) {
   const counts = Array.from({ length: 7 }, (_, day) => addDays(week.monday, day)).map(day => [day, fixtures.filter(fixture => brooklynDate(fixture.kickoffUtc) === day).length])
@@ -3566,7 +3583,7 @@ export function longestDay(week, fixtures) {
  *  one, so that every box can scroll. */
 export async function proveBookHandover(browser, origins, date) {
   const rows = [], STEP = 16
-  for (const [app, origin] of Object.entries(origins)) for (const cell of HANDOVERS) {
+  for (const [app, origin] of Object.entries(origins)) for (const cell of [...HANDOVERS, SIDEWAYS]) {
     const { width, text, tall, short } = cell, name = `handover-${app}-${width}-${text}%`
     /** A page of its own, `height` tall with the book open, and a finger. */
     const using = async (height, run, motion = 'off') => {
@@ -3619,6 +3636,20 @@ export async function proveBookHandover(browser, origins, date) {
       const { before, stops, ended, after } = seen, faults = seen.faults ?? handoverFaults(seen)
       rows.push({ id: `${name}-${what}`, ...seen, ...before && { before: brief(before) }, ...stops && { stops: stops.map(brief) }, ...ended && { ended: brief(ended) }, ...after && { after: brief(after) }, faults })
       return seen
+    }
+    // A throw is measured over the finger's last 100 ms, so a run the machine held up is tried again.
+    if (cell === SIDEWAYS) {
+      let seen
+      for (let attempt = 0; attempt < 5 && !(seen?.took < 200); attempt += 1) seen = await using(cell.height, async (page, { read, down, touch, taken }) => {
+        const before = await read(), [x, y] = await down('.this-volume h2'), start = performance.now()
+        for (let step = 1; step <= 6; step += 1) { await touch('touchMove', [x, y - cell.up * step / 6]); await new Promise(done => setTimeout(done, STEP / 2)) }
+        await touch('touchEnd')
+        const took = performance.now() - start
+        await new Promise(done => setTimeout(done, 1_500))
+        return { before, after: await read(), up: cell.up, taken: await taken(), took }
+      })
+      note('flick-heading', { ...seen, faults: seen.took < 200 ? flickFaults(seen) : [`the finger never went ${cell.up} px in 200 ms`] })
+      continue
     }
     let high, low
     const change = await using(1000, page => handoverHeight(page, cell))

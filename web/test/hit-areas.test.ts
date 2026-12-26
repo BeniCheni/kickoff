@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { DESKTOP_TABLE_CONTROLS, DESKTOP_TABLE_SORTS, TABLE_FOOT_LAST, TABLE_LEAGUE_KEYS, alikeFaults, bandFaults, dotFaults, firstFrameFaults, focusFaults, handoffFaults, handoverFaults, heldResults, hitAreaFaults, largeTextFaults, leagueFaults, rackControlFaults, typeFloorFaults, longestDay, longestLeague, momentsPaintFaults, nextCellFaults, pinFaults, proveBookHandover, revealFaults, ringDepth, ringPaintFaults, ringPixels, sortFaults, sortOrder, sweepFaults, tabFaults, columnFaults, entryFaults, tableHitFaults, tableStateFaults } from '../scripts/evidence.mjs'
+import { DESKTOP_TABLE_CONTROLS, DESKTOP_TABLE_SORTS, TABLE_FOOT_LAST, TABLE_LEAGUE_KEYS, alikeFaults, bandFaults, dotFaults, firstFrameFaults, flickFaults, focusFaults, handoffFaults, handoverFaults, heldResults, hitAreaFaults, largeTextFaults, leagueFaults, rackControlFaults, typeFloorFaults, longestDay, longestLeague, momentsPaintFaults, nextCellFaults, pinFaults, proveBookHandover, revealFaults, ringDepth, ringPaintFaults, ringPixels, sortFaults, sortOrder, sweepFaults, tabFaults, columnFaults, entryFaults, tableHitFaults, tableStateFaults } from '../scripts/evidence.mjs'
 
 const box = (name: string, left: number, top: number, w: number, h = 44) => ({ name, left, top, right: left + w, bottom: top + h, w, h })
 
@@ -1101,6 +1101,18 @@ describe('a book whose scroll changes hands keeps the reader on their match', ()
     expect(alikeFaults(['a lift at once', at(150)], ['one 20 px on', at(151)])).toEqual([])
     expect(alikeFaults(['a lift at once', at(150)], ['one 20 px on', at(250)])).toEqual(['a lift at once rests in the leaf at 150, and one 20 px on in the leaf at 250'])
     expect(alikeFaults(['one move', at(150)], ['four', at(150, { box: 'plaque' })])).toEqual(['one move rests in the leaf at 150, and four in the plaque at 150'])
+  })
+
+  // #521 cold read, finding 3, at 844 × 390 and 100% type: the browser's momentum took a 120 px flick to 152, and
+  // the script's throw takes it to 362. A finger that stops before it lifts goes to 91 either way.
+  test('a flick on the heading of a phone held sideways is thrown on by the script', () => {
+    const flick = (to: number, more = {}) => ({ before: at(0, { box: 'plaque' }), after: at(to, { box: 'plaque', rests: [0, 91, 152, 362], ...more }), up: 120 })
+    expect(flickFaults(flick(362))).toEqual([])
+    expect(flickFaults({ ...flick(152), taken: true })).toEqual(['the browser took the finger', 'a flick of 120 px took the matches 152'])
+    expect(flickFaults(flick(91))).toEqual(['a flick of 120 px took the matches 91'])
+    expect(flickFaults(flick(340))).toEqual(['it came to rest at 340, not on a match'])
+    expect(flickFaults(flick(362, { snap: 'none' }))).toEqual(['the snap is still let go'])
+    expect(flickFaults(flick(362, { box: 'leaf' }))).toEqual(['the plaque scrolls, and then the leaf, not the plaque'])
   })
 
   test('a run that opened no book proves nothing', async () => {
