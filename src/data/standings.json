@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-26T14:17:56.089Z",
+  "fetchedAt": "2026-12-26T16:55:35.214Z",
   "provider": "espn",
   "season": 2026,
   "leagues": {
@@ -909,18 +909,33 @@
         "pts": 29
       },
       {
+        "teamId": "362",
+        "name": "Aston Villa",
+        "shortName": "Aston Villa",
+        "abbrev": "AVL",
+        "rank": 5,
+        "rankChange": 0,
+        "played": 17,
+        "w": 7,
+        "d": 7,
+        "l": 3,
+        "gf": 31,
+        "ga": 23,
+        "pts": 28
+      },
+      {
         "teamId": "357",
         "name": "Leeds United",
         "shortName": "Leeds",
         "abbrev": "LEE",
-        "rank": 5,
+        "rank": 6,
         "rankChange": 0,
-        "played": 16,
+        "played": 17,
         "w": 7,
         "d": 6,
-        "l": 3,
+        "l": 4,
         "gf": 22,
-        "ga": 12,
+        "ga": 14,
         "pts": 27
       },
       {
@@ -928,21 +943,6 @@
         "name": "Brentford",
         "shortName": "Brentford",
         "abbrev": "BRE",
-        "rank": 6,
-        "rankChange": 0,
-        "played": 16,
-        "w": 6,
-        "d": 7,
-        "l": 3,
-        "gf": 29,
-        "ga": 17,
-        "pts": 25
-      },
-      {
-        "teamId": "362",
-        "name": "Aston Villa",
-        "shortName": "Aston Villa",
-        "abbrev": "AVL",
         "rank": 7,
         "rankChange": 0,
         "played": 16,
@@ -950,7 +950,7 @@
         "d": 7,
         "l": 3,
         "gf": 29,
-        "ga": 23,
+        "ga": 17,
         "pts": 25
       },
       {
