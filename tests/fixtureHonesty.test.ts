@@ -66,7 +66,9 @@ it('accounts for amber by component and reason', () => {
 it('allows the amber token only on its named grounds and text selectors', () => {
   const permitted = [
     ".imprint-band[data-stock='black']", ".imprint-band[data-stock='paper']", '.provenance',
-    ":where(.register) [data-voice='amber']", '.inhand-note', '.staleness',
+    ":where(.register) [data-voice='amber']", '.inhand-note',
+    // The old-data warning, and the same warning as the strip under the band.
+    '.staleness', '.staleness[data-strip]',
     ".fixture-status[data-voice='amber'], .fixture-score[data-voice='amber']",
     ".stadium-clock[data-voice='amber'], .fixture-unset",
     ".matchday-line[data-voice='amber']", ".next-card .stadium-clock[data-voice='amber']",

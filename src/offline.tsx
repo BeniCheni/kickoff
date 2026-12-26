@@ -6,7 +6,7 @@ import { encodeTab, parseTab, type Tab } from './lib/urlCodecs'
 import { DEFAULT_LENS, encodeLens, parseLens } from './lib/lens'
 import { useMotionController } from './lib/useMotionController'
 import { useThemeController } from './lib/useThemeController'
-import { ImprintBand, useStillMotion } from './components/ImprintBand'
+import { ImprintBand, PageSync, useStillMotion } from './components/ImprintBand'
 import { FixturesPage } from './components/FixturesPage'
 import { TablePage } from './components/TablePage'
 import { StalenessBanner } from './components/StalenessBanner'
@@ -22,8 +22,9 @@ const OFFLINE_TABS: ReadonlyArray<{ key: Tab; label: string }> = [
 
 /**
  * Fixtures and Table only. `?tab=moments` renders Fixtures and does not rewrite the URL.
- * The "Offline snapshot" line sits outside the band. The tab list is the only
- * difference: Moments is not on this page.
+ * The "Offline snapshot" line sits outside the band, under the old-data warning, in the route that
+ * goes inert under an open book. Both stand outside the boundary, so a view that fails keeps them.
+ * The tab list is the only other difference: Moments is not on this page.
  */
 export function OfflineApp() {
   const { today } = useNow()
@@ -49,11 +50,12 @@ export function OfflineApp() {
       motionLabel={motion === 'off' ? 'Start motion' : 'Stop motion'}
     />
     <div className="page-measure" data-measure={shown === 'table' ? 'register' : 'poster'} data-ground={shown === 'table' ? 'black' : lens === 'ledger' ? 'typescript' : 'pulp'}>
-      <p data-offline-snapshot="" className="label-caps mb-4 text-xs text-ink-muted">Offline snapshot</p>
+      <PageSync version={__APP_VERSION__} tab={shown} lens={lens} />
       <div data-moments-background="route">
+        <StalenessBanner strip />
+        <p data-offline-snapshot="" className="label-caps mb-4 text-xs text-ink-muted">Offline snapshot</p>
         <ViewBoundary key={`${shown}:${lens}`}>
-          <StalenessBanner />
-          {shown === 'table' ? <TablePage /> : <FixturesPage today={today} lens={lens} motion={motion} toggleMotion={toggleMotion} onRegister={() => setTab('table')} version={__APP_VERSION__} />}
+          {shown === 'table' ? <TablePage version={__APP_VERSION__} /> : <FixturesPage today={today} lens={lens} motion={motion} toggleMotion={toggleMotion} onRegister={() => setTab('table')} version={__APP_VERSION__} />}
         </ViewBoundary>
       </div>
     </div>

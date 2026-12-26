@@ -34,3 +34,50 @@ export function restNear(rests: readonly number[], from: number, aim: number): n
   const ahead = rests.filter(rest => (rest - from) * way > 1)
   return ahead.length ? way > 0 ? Math.min(...ahead) : Math.max(...ahead) : near
 }
+
+/** A part of the sheet, measured from the head of what the sheet scrolls. */
+export interface Span { top: number; bottom: number }
+
+/** The warning's last line with the padding under it, as a short window trims it, at 100% type. */
+const WARNING_LINE = 22
+
+/**
+ * How many matches the sheet showed whole when it opened under the header this one replaced. Focus brought
+ * the day's heading into view there: not at all where it was in view at the sheet's top, as far as its
+ * foot where part of it was, and to the middle of the sheet where none of it was. The heading and the
+ * rows are where that header's page had them, `port` is the height it left the sheet, and `room` the
+ * height it left as focus took place, where that was less.
+ */
+export function matchesBefore({ port, room = port, heading, rows }: { port: number; room?: number; heading: Span; rows: readonly Span[] }): number {
+  const at = heading.top < room ? Math.max(0, heading.bottom - room) : (heading.top + heading.bottom - room) / 2
+  // Whole pixels, as a sheet scrolls, and one more: a match cut by less still counts.
+  return rows.filter(row => row.bottom <= Math.round(at) + port + 1).length
+}
+
+/**
+ * Where the sheet stands once it has opened. Focus has left it `at`, with the day's heading and the
+ * first two matches in view. A warning is above them, and a short sheet that opens there has gone
+ * past it. So the sheet goes back until the warning stands under its Back line, where it can be read
+ * on entry, wherever that leaves in view as many whole matches as the sheet showed `before` this
+ * header (design ruling, 23 Dec 2026). That holds where it showed none, and where a match more would
+ * fit without the warning. Where the two do not both fit, the sheet goes back only as far as leaves
+ * those matches whole.
+ *
+ * With no warning the sheet stays where focus left it, unless no match is whole there, as at larger
+ * type: then it goes on to the foot of the first.
+ *
+ * `port` is the height the sheet shows and `back` the Back line that holds over it.
+ */
+export function sheetOpening({ at, port, back, before, warning, rows }: {
+  at: number; port: number; back: number; before: number; warning?: Span; rows: readonly Span[]
+}): number {
+  const first = rows[0]
+  if (!first) return at
+  if (!warning) return first.bottom > at + port && first.bottom - first.top <= port - back ? first.bottom - port : at
+  const whole = (from: number) => rows.filter(row => row.top >= from + back - 1 && row.bottom <= from + port + 1).length
+  const under = Math.max(0, Math.min(at, warning.top - back))
+  if (whole(under) >= before) return under
+  const top = Math.max(under, rows[before - 1]!.bottom - port)
+  // Going back pays for itself with a line of the warning. Where not one would show, a match is worth more.
+  return warning.bottom - top - back < WARNING_LINE && whole(at) > whole(top) ? at : top
+}

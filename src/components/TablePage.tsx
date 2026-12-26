@@ -127,7 +127,7 @@ function ZoneDivider({
 
 /* -------------------------------------- the page -------------------------------------- */
 
-export function TablePage() {
+export function TablePage({ version }: { version?: string }) {
   const [league, setLeague] = useUrlState<CompetitionKey>(
     'league', 'laliga',
     encodeLeague, parseLeague,
@@ -160,7 +160,7 @@ export function TablePage() {
   const picker = <LeagueTabs league={league} onPick={pickLeague} />
   if (!rows.length) {
     return <div className="register">
-      <RegisterCover league={comp.name} asOf={null} showPhotograph={false} />
+      <RegisterCover league={comp.name} asOf={null} version={version} showPhotograph={false} />
       {picker}
       <p className="register-note" data-voice="ink" data-empty-table="">
         No table in the snapshot for {comp.name} — {META.standingsDegraded?.includes(league)
@@ -174,6 +174,7 @@ export function TablePage() {
     <div className="register">
       <RegisterCover
         league={comp.name}
+        version={version}
         showPhotograph={!photographFailed}
         onPhotographError={() => setPhotographFailed(true)}
         asOf={progress ? `As of matchday ${progress.played} of ${progress.of}${meta.phase ? ` · ${meta.phase}` : ''}` : null}

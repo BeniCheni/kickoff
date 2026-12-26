@@ -1,4 +1,4 @@
-import { COMPETITIONS, type CompetitionKey } from './competitions'
+import type { CompetitionKey } from './competitions'
 import { upcoming } from './fixtures'
 import type { Fixture } from './schema'
 import { brooklynDate, fixtureTimes } from './time'
@@ -12,7 +12,6 @@ export type NextLineText = {
   clock: string
   /** The stadium's own clock, or null where the venue's zone is not known. */
   local: string | null
-  competition: string
 }
 
 /**
@@ -33,6 +32,5 @@ export function nextLine(
     weekday: brooklynDate(first.kickoffUtc) === today ? null : brooklyn.weekday.toUpperCase(),
     clock: brooklyn.time,
     local: local ? local.clock24 + ' local' : null,
-    competition: COMPETITIONS[first.competition].name,
   }
 }

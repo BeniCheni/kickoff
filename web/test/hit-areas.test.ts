@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { DESKTOP_TABLE_CONTROLS, DESKTOP_TABLE_SORTS, TABLE_FOOT_LAST, TABLE_LEAGUE_KEYS, bandFaults, dotFaults, firstFrameFaults, focusFaults, handoffFaults, heldResults, hitAreaFaults, leagueFaults, rackControlFaults, typeFloorFaults, longestLeague, momentsPaintFaults, nextCellFaults, pinFaults, revealFaults, ringDepth, ringPaintFaults, ringPixels, sortFaults, sortOrder, sweepFaults, tabFaults, columnFaults, tableHitFaults, tableStateFaults } from '../scripts/evidence.mjs'
+import { DESKTOP_TABLE_CONTROLS, DESKTOP_TABLE_SORTS, TABLE_FOOT_LAST, TABLE_LEAGUE_KEYS, bandFaults, dotFaults, firstFrameFaults, focusFaults, handoffFaults, heldResults, hitAreaFaults, largeTextFaults, leagueFaults, rackControlFaults, typeFloorFaults, longestLeague, momentsPaintFaults, nextCellFaults, pinFaults, revealFaults, ringDepth, ringPaintFaults, ringPixels, sortFaults, sortOrder, sweepFaults, tabFaults, columnFaults, entryFaults, tableHitFaults, tableStateFaults } from '../scripts/evidence.mjs'
 
 const box = (name: string, left: number, top: number, w: number, h = 44) => ({ name, left, top, right: left + w, bottom: top + h, w, h })
 
@@ -23,13 +23,14 @@ test('H1 is 44, not 43.5, and H2 has no half-pixel of grace', () => {
 })
 
 const PITCH = 'rgb(86, 192, 131)'
-const UNDERLINE = `${PITCH} 0px -2.5px 0px 0px inset`
+const UNDERLINE = `${PITCH} 0px -2px 0px 0px inset`
 
-/** A tab's hit area with the tab drawn inside it: 22 tall at its centre, as wide as its label. */
+/** A tab's hit area with the tab drawn inside it: a 13px label on a 1.2 line and 4px over and
+ *  under it, 23.6 tall at its centre and as wide as its label. */
 function tabBox(name: string, left: number, current: boolean) {
   return {
-    ...box(name, left, 44, 80), row: 'tabs', current, shadow: 'none',
-    drawn: { ...box('', left + 12, 55, 56, 22), label: 56, underline: current ? UNDERLINE : 'none' },
+    ...box(name, left, 10, 80), row: 'tabs', current, shadow: 'none',
+    drawn: { ...box('', left + 12, 20.2, 56, 23.6), label: 56, size: 13, underline: current ? UNDERLINE : 'none' },
   }
 }
 
@@ -43,106 +44,155 @@ function lower(control: Control, by: number) {
   if (control.drawn) { control.drawn.top += by; control.drawn.bottom += by }
 }
 
-/** The band as measured at 360: 133 tall, the provenance wrapped under the tab row. */
+/** The band as measured at 1440: 64 tall, one row, with the sync line between the tabs and the controls. */
 function band(tabs = ['Fixtures', 'Table', 'Moments']) {
-  let left = 16
+  let left = 169
   const tabBoxes = tabs.map((name, i) => { const tab = tabBox(name, left, i === 0); left += 84; return tab })
   return {
-    landmark: true, pitch: PITCH, className: 'imprint-band', box: { left: 0, top: 0, width: 360, height: 133 }, innerWidth: 360, height: 133,
-    rows: [{ name: 'controls', top: 0, bottom: 44, h: 44 }, { name: 'tabs', top: 44, bottom: 88, h: 44 }],
+    landmark: true, pitch: PITCH, className: 'imprint-band', box: { left: 0, top: 0, width: 1440, height: 64 }, innerWidth: 1440, innerHeight: 900, bookOpen: false, height: 64,
+    rows: [{ name: 'tabs', top: 10, bottom: 54, h: 44 }, { name: 'controls', top: 10, bottom: 54, h: 44 }],
     controls: [
-      { ...box('Stop motion', 116, 0, 44), row: 'controls' }, { ...box('Dark mode', 160, 0, 44), row: 'controls' },
-      { ...box('Poster', 204, 0, 57), row: 'controls' }, { ...box('Ledger', 261, 0, 57), row: 'controls' },
       ...tabBoxes,
+      { ...box('Stop motion', 1031, 10, 138), row: 'controls' }, { ...box('Dark mode', 1173, 10, 44), row: 'controls' },
+      { ...box('Poster', 1280, 10, 68), row: 'controls' }, { ...box('Ledger', 1348, 10, 68), row: 'controls' },
     ] as Control[],
-    provenance: { top: 88, bottom: 133 },
-    strap: { transform: 'uppercase', tracking: 1.2, size: 10, lines: 1, right: 90 },
+    provenance: { top: 33, bottom: 49 } as { top: number; bottom: number } | null,
+    strap: { transform: 'uppercase', tracking: 1.44, size: 12, lines: 1, right: 112 },
     data: [
-      { name: 'wordmark', rects: [box('', 16, 8, 67, 22)] },
-      { name: 'strap', rects: [box('', 16, 31, 62, 10)] },
-      { name: 'provenance line', rects: [box('', 16, 96, 150, 15), box('', 16, 111, 190, 15)] },
+      { name: 'wordmark', rects: [box('', 24, 16, 82, 22)] },
+      { name: 'strap', rects: [box('', 24, 38, 88, 12)] },
+      { name: 'sync line', rects: [box('', 531, 33, 374, 16)] },
     ],
   }
 }
 
+/** The band as measured at 390: 56 tall, no +5, both controls as discs, the sync line in the page. */
+function phoneBand() {
+  const phone = band()
+  Object.assign(phone, { innerWidth: 390, innerHeight: 844, height: 56, box: { left: 0, top: 0, width: 390, height: 56 }, provenance: null })
+  phone.rows = [{ name: 'tabs', top: 6, bottom: 50, h: 44 }, { name: 'controls', top: 0, bottom: 56, h: 56 }]
+  phone.controls.splice(3, 4, { ...box('Stop motion', 298, 10, 44), row: 'controls' }, { ...box('Display', 342, 10, 44), row: 'controls' })
+  for (const [i, left, w] of [[0, 101, 66], [1, 167, 46], [2, 213, 66]] as const) {
+    const label = w - 14
+    Object.assign(phone.controls[i]!, { left, right: left + w, w, drawn: { ...box('', left + 7, 20.8, label, 22.4), label, size: 12, underline: i ? 'none' : UNDERLINE } })
+  }
+  for (const control of phone.controls) lower(control, -4)
+  phone.data = [{ name: 'wordmark', rects: [box('', 10, 12, 82, 22)] }, { name: 'strap', rects: [box('', 10, 34, 88, 12)] }]
+  return phone
+}
+
 test('the band passes whole, with three tabs online and two offline', () => {
   expect(bandFaults(band())).toEqual([])
+  expect(bandFaults(phoneBand())).toEqual([])
   expect(bandFaults(band(['Fixtures', 'Table']), { tabs: ['Fixtures', 'Table'] })).toEqual([])
   // The offline file holds two tabs, and the online shell is not excused a third.
-  expect(bandFaults(band(['Fixtures', 'Table']))).toEqual(['controls are [Stop motion, Dark mode, Poster, Ledger, Fixtures, Table], expected [Stop motion | Start motion, Dark mode | Light mode, Poster, Ledger, Fixtures, Table, Moments]'])
-  expect(bandFaults(band(), { tabs: ['Fixtures', 'Table'] })[0]).toContain('expected [Stop motion | Start motion, Dark mode | Light mode, Poster, Ledger, Fixtures, Table]')
+  expect(bandFaults(band(['Fixtures', 'Table']))).toEqual(['controls are [Fixtures, Table, Stop motion, Dark mode, Poster, Ledger], expected [Fixtures, Table, Moments, Stop motion | Start motion, Dark mode | Light mode, Poster, Ledger]'])
+  expect(bandFaults(band(), { tabs: ['Fixtures', 'Table'] })[0]).toContain('expected [Fixtures, Table, Stop motion | Start motion, Dark mode | Light mode, Poster, Ledger]')
 })
 
 test('a missing band, landmark, row or control is a fault and never a skipped gate', () => {
   expect(bandFaults(null)).toEqual(['the band is missing'])
   expect(bandFaults({ ...band(), landmark: false })).toEqual(['the band has lost its header landmark, data-moments-background="header"'])
   const noTheme = band()
-  noTheme.controls.splice(1, 1)
-  expect(bandFaults(noTheme)).toEqual(['controls are [Stop motion, Poster, Ledger, Fixtures, Table, Moments], expected [Stop motion | Start motion, Dark mode | Light mode, Poster, Ledger, Fixtures, Table, Moments]'])
+  noTheme.controls.splice(4, 1)
+  expect(bandFaults(noTheme)).toEqual(['controls are [Fixtures, Table, Moments, Stop motion, Poster, Ledger], expected [Fixtures, Table, Moments, Stop motion | Start motion, Dark mode | Light mode, Poster, Ledger]'])
   const noRow = band()
   noRow.rows.pop()
-  expect(bandFaults(noRow)).toContain('rows are [controls], expected [controls, tabs]')
+  expect(bandFaults(noRow)).toContain('rows are [tabs], expected [tabs, controls]')
   const swapped = band()
-  ;[swapped.controls[2], swapped.controls[3]] = [swapped.controls[3]!, swapped.controls[2]!]
-  expect(bandFaults(swapped)[0]).toContain('controls are [Stop motion, Dark mode, Ledger, Poster,')
-  expect(bandFaults({ ...band(), box: { left: 20, top: 0, width: 320, height: 133 } })).toEqual(['the band is 320.00 wide at 20.00, and the page is 360'])
+  ;[swapped.controls[5], swapped.controls[6]] = [swapped.controls[6]!, swapped.controls[5]!]
+  expect(bandFaults(swapped)[0]).toContain('controls are [Fixtures, Table, Moments, Stop motion, Dark mode, Ledger, Poster]')
+  expect(bandFaults({ ...band(), box: { left: 20, top: 0, width: 1400, height: 64 } })).toEqual(['the band is 1400.00 wide at 20.00, and the page is 1440'])
 })
 
-test('H3: nine pixels before the tab row breaks the 44px pitch', () => {
-  const pushed = band()
-  pushed.rows[1] = { name: 'tabs', top: 53, bottom: 97, h: 44 }
-  pushed.provenance = { top: 97, bottom: 142 }
-  for (const control of pushed.controls.slice(4)) lower(control, 9)
-  for (const rect of pushed.data[2]!.rects) { rect.top += 9; rect.bottom += 9 }
-  expect(bandFaults(pushed)).toEqual(['the tab row sits 53.00 below the control row, expected a 44px pitch'])
+test('under 1280 px Theme and Layout are Display’s, and a band that draws both sets, or neither, is a fault', () => {
+  const both = phoneBand()
+  both.controls.splice(4, 0, { ...box('Dark mode', 254, 6, 44), row: 'controls' })
+  expect(bandFaults(both)[0]).toBe('controls are [Fixtures, Table, Moments, Stop motion, Dark mode, Display], expected [Fixtures, Table, Moments, Stop motion | Start motion, Display]')
+  const neither = phoneBand()
+  neither.controls.pop()
+  expect(bandFaults(neither)).toEqual(['controls are [Fixtures, Table, Moments, Stop motion], expected [Fixtures, Table, Moments, Stop motion | Start motion, Display]'])
+  // The same six controls at 1280 are not this window's.
+  expect(bandFaults({ ...band(), innerWidth: 1279, box: { left: 0, top: 0, width: 1279, height: 64 } })[0]).toContain('expected [Fixtures, Table, Moments, Stop motion | Start motion, Display]')
 })
 
-test('H4: tabs moved thirty pixels down cover the provenance line', () => {
-  const moved = band()
-  moved.rows[1] = { name: 'tabs', top: 74, bottom: 118, h: 44 }
-  for (const control of moved.controls.slice(4)) lower(control, 30)
-  expect(bandFaults(moved)).toEqual([
-    'the tab row sits 74.00 below the control row, expected a 44px pitch',
-    "the provenance line starts at 88.00, above the tab row's foot at 118.00",
-    'Fixtures covers the provenance line',
-    'Table covers the provenance line',
-    'Moments covers the provenance line',
-  ])
+test('H3: the row is 64 tall, or 56 on a phone, in a short window and over an open book', () => {
+  // The band this replaced, at 1440: two rows and a line under them.
+  expect(bandFaults({ ...band(), height: 118, box: { left: 0, top: 0, width: 1440, height: 118 } })).toEqual(['the band is 118.00 tall in one row, expected 64'])
+  const shortRow = (over: object) => {
+    const short = band()
+    Object.assign(short, { height: 56, box: { left: 0, top: 0, width: 1440, height: 56 }, provenance: { top: 29, bottom: 45 } }, over)
+    return bandFaults(short)
+  }
+  expect(shortRow({ innerHeight: 600 })).toEqual([])
+  expect(shortRow({ bookOpen: true })).toEqual([])
+  expect(shortRow({ innerHeight: 601 })).toEqual(['the band is 56.00 tall in one row, expected 64'])
+  // Tabs off the controls' centre line are in no row.
+  const off = band()
+  off.rows[0] = { name: 'tabs', top: 13, bottom: 57, h: 44 }
+  for (const control of off.controls.slice(0, 3)) lower(control, 3)
+  expect(bandFaults(off)).toEqual(["the tabs sit 3.00 off the controls' centre line"])
+  // Under 360 px, or at larger type, the tabs have a row of their own.
+  const wrapped = phoneBand()
+  Object.assign(wrapped, { height: 100, box: { left: 0, top: 0, width: 390, height: 100 } })
+  wrapped.rows[0] = { name: 'tabs', top: 56, bottom: 100, h: 44 }
+  for (const control of wrapped.controls.slice(0, 3)) lower(control, 50)
+  expect(bandFaults(wrapped)).toEqual(['the tabs have wrapped under the controls at 390'])
+  expect(bandFaults(wrapped, { wraps: true })).toEqual([])
+  const small = { ...wrapped.strap, size: 11, tracking: 0.605 }
+  expect(bandFaults({ ...wrapped, innerWidth: 359, box: { left: 0, top: 0, width: 359, height: 100 }, strap: small })).toEqual([])
+  // Under 360 px they must have it, and larger type does not excuse one row (#515 cold read, finding 2).
+  const flat = { ...phoneBand(), innerWidth: 359, box: { left: 0, top: 0, width: 359, height: 56 }, strap: small }
+  expect(bandFaults(flat)).toEqual(["the tabs share the controls' row at 359, expected a row of their own below"])
+  expect(bandFaults(flat, { wraps: true })).toEqual(["the tabs share the controls' row at 359, expected a row of their own below"])
+  expect(bandFaults({ ...flat, innerWidth: 360, box: { left: 0, top: 0, width: 360, height: 56 } })).toEqual([])
+})
+
+test('H4: nothing covers the sync line, which is in the band from 820 px and in the page under it', () => {
+  const wide = band()
+  wide.data[2]!.rects = [box('', 700, 33, 374, 16)]
+  expect(bandFaults(wide)).toEqual(['Stop motion covers the sync line'])
+  expect(bandFaults({ ...band(), provenance: null })).toEqual(['the band has no sync line'])
+  expect(bandFaults({ ...band(), provenance: { top: 49, bottom: 65 } })).toEqual(['the sync line at 49.00 to 65.00 leaves the band, which ends at 64.00'])
+  expect(bandFaults({ ...phoneBand(), provenance: { top: 30, bottom: 46 } })).toEqual(['the band prints the sync line at 390, where the page has it'])
   // A tab that slides alone leaves its row and is caught without the row moving.
   const one = band()
-  lower(one.controls[4]!, 30)
-  expect(bandFaults(one)).toEqual(['Fixtures at 74.00 to 118.00 leaves the tabs row', 'Fixtures covers the provenance line'])
+  lower(one.controls[0]!, 30)
+  expect(bandFaults(one)).toEqual(['Fixtures at 40.00 to 84.00 leaves the tabs row'])
 })
 
-test('the drawn contract: a disc is 44 wide and a lens segment 57', () => {
+test('the drawn contract: a disc is 44 wide, and every hit area is 44 tall', () => {
   const thin = band()
-  Object.assign(thin.controls[2]!, { w: 50, right: 254 })
-  expect(bandFaults(thin)).toEqual(['Poster hit area is 50.00×44.00, expected 57×44'])
+  Object.assign(thin.controls[4]!, { w: 57, right: 1230 })
+  expect(bandFaults(thin)).toEqual(['Dark mode hit area is 57.00×44.00, expected 44×44'])
   const short = band()
-  Object.assign(short.controls[5]!, { h: 40, bottom: 84 })
+  Object.assign(short.controls[1]!, { top: 12, h: 40, bottom: 52 })
   // The drawing stays at the centre of the shorter hit area, so the fault is the hit area's alone.
-  Object.assign(short.controls[5]!.drawn!, { top: 53, bottom: 75 })
   expect(bandFaults(short)).toEqual(['Table hit area is 80.00×40.00, expected at least 44×44', 'Table 80.00×40.00'])
 })
 
 test('the strap is a caps label tracked .12em on one line, and a band without one is a fault', () => {
   // As built before the ruling: sentence case at 0.6px.
-  expect(bandFaults({ ...band(), strap: { transform: 'none', tracking: 0.6, size: 10, lines: 1, right: 75.44 } })).toEqual([
+  expect(bandFaults({ ...band(), strap: { transform: 'none', tracking: 0.6, size: 12, lines: 1, right: 75.44 } })).toEqual([
     'the strap is set as typed, expected caps',
-    'the strap is tracked 0.60px at 10px, expected .12em (1.20px)',
+    'the strap is tracked 0.60px at 12px, expected .12em (1.44px)',
   ])
   // The handoff's range runs to .18em; the ruling is its low end.
-  expect(bandFaults({ ...band(), strap: { transform: 'uppercase', tracking: 1.8, size: 10, lines: 1, right: 97.8 } }))
-    .toEqual(['the strap is tracked 1.80px at 10px, expected .12em (1.20px)'])
-  expect(bandFaults({ ...band(), strap: { transform: 'uppercase', tracking: 1.2, size: 10, lines: 2, right: 60 } })).toEqual(['the strap runs to 2 lines'])
+  expect(bandFaults({ ...band(), strap: { transform: 'uppercase', tracking: 2.16, size: 12, lines: 1, right: 97.8 } }))
+    .toEqual(['the strap is tracked 2.16px at 12px, expected .12em (1.44px)'])
+  // Under 375 px it is 11 px at .055em, and nowhere else.
+  const small = { transform: 'uppercase', tracking: 0.605, size: 11, lines: 1, right: 80 }
+  expect(bandFaults({ ...phoneBand(), innerWidth: 360, box: { left: 0, top: 0, width: 360, height: 56 }, strap: small })).toEqual([])
+  expect(bandFaults({ ...phoneBand(), strap: small })).toEqual(['the strap is tracked 0.60px at 11px, expected .12em (1.32px)'])
+  expect(bandFaults({ ...band(), strap: { transform: 'uppercase', tracking: 1.44, size: 12, lines: 2, right: 60 } })).toEqual(['the strap runs to 2 lines'])
   expect(bandFaults({ ...band(), strap: null })).toEqual(['the band has no strap'])
-  // Tracked wide enough to reach the first control, the strap is under its hit area: H4.
+  // Tracked wide enough to reach the first tab, the strap is under its hit area: H4.
   const wide = band()
-  wide.data[1]!.rects[0] = box('', 16, 31, 104, 10)
-  expect(bandFaults(wide)).toEqual(['Stop motion covers the strap'])
+  wide.data[1]!.rects[0] = box('', 24, 38, 150, 12)
+  expect(bandFaults(wide)).toEqual(['Fixtures covers the strap'])
 })
 
-test('a tab is drawn 22px tall at the centre of its 44px hit area, underlined at its label’s width', () => {
+test('a tab is drawn as its label at the centre of its 44px hit area, underlined at the label’s width', () => {
   const on = tabBox('Fixtures', 16, true)
   const off = tabBox('Table', 100, false)
   expect(tabFaults(on, PITCH)).toEqual([])
@@ -151,31 +201,33 @@ test('a tab is drawn 22px tall at the centre of its 44px hit area, underlined at
   expect(tabFaults({ ...on, drawn: null, shadow: UNDERLINE }, PITCH)).toEqual(['Fixtures has no drawn tab inside its hit area'])
   expect(tabFaults({ ...on, shadow: UNDERLINE }, PITCH)).toEqual([`Fixtures draws on its hit area: ${UNDERLINE}`])
   // A drawing that fills the hit area puts the underline back at the row's foot.
-  expect(tabFaults({ ...on, drawn: { ...on.drawn, ...box('', 28, 44, 56, 44) } }, PITCH)).toEqual(['Fixtures is drawn 44.00 tall, expected 22'])
-  expect(tabFaults({ ...on, drawn: { ...on.drawn, ...box('', 28, 50, 56, 22) } }, PITCH))
-    .toEqual(['Fixtures is drawn at 50.00 to 72.00, off the centre of its hit area at 44.00 to 88.00'])
+  expect(tabFaults({ ...on, drawn: { ...on.drawn, ...box('', 28, 10, 56, 44) } }, PITCH)).toEqual(['Fixtures is drawn 44.00 tall, expected 23.60'])
+  expect(tabFaults({ ...on, drawn: { ...on.drawn, ...box('', 28, 16, 56, 23.6) } }, PITCH))
+    .toEqual(['Fixtures is drawn at 16.00 to 39.60, off the centre of its hit area at 10.00 to 54.00'])
+  // A layout unit of rounding, as Chrome draws the 12px label at 360, is not off the centre.
+  expect(tabFaults({ ...on, drawn: { ...on.drawn, ...box('', 28, 20.2 - 1 / 128, 56, 23.6) } }, PITCH)).toEqual([])
   // As wide as the hit area's content box and no wider than the label.
-  expect(tabFaults({ ...on, drawn: { ...on.drawn, ...box('', 16, 55, 80, 22) } }, PITCH)).toEqual(['Fixtures is drawn 80.00 wide, and its label is 56.00'])
+  expect(tabFaults({ ...on, drawn: { ...on.drawn, ...box('', 16, 20.2, 80, 23.6) } }, PITCH)).toEqual(['Fixtures is drawn 80.00 wide, and its label is 56.00'])
   expect(tabFaults({ ...on, drawn: { ...on.drawn, label: 56 + 1 / 64 } }, PITCH)).toEqual([])
   expect(tabFaults({ ...on, drawn: { ...on.drawn, underline: 'none' } }, PITCH))
-    .toEqual(['Fixtures is the current tab, and the foot of its drawn tab reads none, expected a 2.5px underline'])
+    .toEqual(['Fixtures is the current tab, and the foot of its drawn tab reads none, expected a 2px underline'])
   expect(tabFaults({ ...on, drawn: { ...on.drawn, underline: 'rgb(86, 192, 131) 0px -1px 0px 0px inset' } }, PITCH))
-    .toEqual(['Fixtures is the current tab, and the foot of its drawn tab reads rgb(86, 192, 131) 0px -1px 0px 0px inset, expected a 2.5px underline'])
-  expect(tabFaults({ ...on, drawn: { ...on.drawn, underline: 'rgb(110, 75, 0) 0px -2.5px 0px 0px inset' } }, PITCH))
+    .toEqual(['Fixtures is the current tab, and the foot of its drawn tab reads rgb(86, 192, 131) 0px -1px 0px 0px inset, expected a 2px underline'])
+  expect(tabFaults({ ...on, drawn: { ...on.drawn, underline: 'rgb(110, 75, 0) 0px -2px 0px 0px inset' } }, PITCH))
     .toEqual(["Fixtures's underline is rgb(110, 75, 0), expected the band's pitch rgb(86, 192, 131)"])
   expect(tabFaults({ ...off, drawn: { ...off.drawn, underline: UNDERLINE } }, PITCH)).toEqual(['Table is not the current tab and is underlined'])
 })
 
 test('the gate reads every tab’s drawing, and exactly one tab is the current page', () => {
   const none = band()
-  none.controls[4]!.current = false
-  none.controls[4]!.drawn!.underline = 'none'
+  none.controls[0]!.current = false
+  none.controls[0]!.drawn!.underline = 'none'
   expect(bandFaults(none)).toEqual(['0 tabs are marked as the current page'])
   const filled = band()
-  Object.assign(filled.controls[5]!.drawn!, { top: 44, bottom: 88, h: 44 })
-  expect(bandFaults(filled)).toEqual(['Table is drawn 44.00 tall, expected 22'])
+  Object.assign(filled.controls[1]!.drawn!, { top: 10, bottom: 54, h: 44 })
+  expect(bandFaults(filled)).toEqual(['Table is drawn 44.00 tall, expected 23.60'])
   const bare = band()
-  bare.controls[6]!.drawn = null
+  bare.controls[2]!.drawn = null
   expect(bandFaults(bare)).toEqual(['Moments has no drawn tab inside its hit area'])
 })
 
@@ -191,33 +243,33 @@ function markCurrent(shown: ReturnType<typeof band>, from: number, to: number) {
 test('the current tab is the tab the cell asked for: the mark and the underline on another are a fault', () => {
   // The Fixtures page with aria-current and the underline moved to Table. One tab is
   // current, it is underlined in the band's pitch, and the reviewed head found no fault.
-  const onTable = markCurrent(band(), 4, 5)
+  const onTable = markCurrent(band(), 0, 1)
   expect(bandFaults(onTable, { current: 'Fixtures' })).toEqual(['Table is marked as the current page, and the cell asked for Fixtures'])
   // That band is what a Table cell has to show, and the untouched one is not.
   expect(bandFaults(onTable, { current: 'Table' })).toEqual([])
   expect(bandFaults(band(), { current: 'Table' })).toEqual(['Fixtures is marked as the current page, and the cell asked for Table'])
-  expect(bandFaults(markCurrent(band(), 4, 6), { current: 'Moments' })).toEqual([])
-  expect(bandFaults(markCurrent(band(), 4, 6), { current: 'Table' })).toEqual(['Moments is marked as the current page, and the cell asked for Table'])
+  expect(bandFaults(markCurrent(band(), 0, 2), { current: 'Moments' })).toEqual([])
+  expect(bandFaults(markCurrent(band(), 0, 2), { current: 'Table' })).toEqual(['Moments is marked as the current page, and the cell asked for Table'])
   // A cell that names no tab asked for the shell's first, which is what a URL without one shows.
   expect(bandFaults(onTable)).toEqual(['Table is marked as the current page, and the cell asked for Fixtures'])
   // The offline file's two tabs are held the same way.
   const two = ['Fixtures', 'Table']
   expect(bandFaults(band(two), { tabs: two, current: 'Table' })).toEqual(['Fixtures is marked as the current page, and the cell asked for Table'])
-  expect(bandFaults(markCurrent(band(two), 4, 5), { tabs: two, current: 'Table' })).toEqual([])
+  expect(bandFaults(markCurrent(band(two), 0, 1), { tabs: two, current: 'Table' })).toEqual([])
   // A tab the shell does not hold cannot be the current one.
   expect(bandFaults(band(two), { tabs: two, current: 'Moments' })).toEqual(['Fixtures is marked as the current page, and the cell asked for Moments'])
   // The mark on the tab that was asked for and the underline on another: each tab is named.
   const split = band()
-  split.controls[4]!.drawn!.underline = 'none'
-  split.controls[5]!.drawn!.underline = UNDERLINE
+  split.controls[0]!.drawn!.underline = 'none'
+  split.controls[1]!.drawn!.underline = UNDERLINE
   expect(bandFaults(split, { current: 'Fixtures' })).toEqual([
-    'Fixtures is the current tab, and the foot of its drawn tab reads none, expected a 2.5px underline',
+    'Fixtures is the current tab, and the foot of its drawn tab reads none, expected a 2px underline',
     'Table is not the current tab and is underlined',
   ])
   // Two marks, one of them right, is still two.
   const both = band()
-  Object.assign(both.controls[5]!, { current: true })
-  both.controls[5]!.drawn!.underline = UNDERLINE
+  Object.assign(both.controls[1]!, { current: true })
+  both.controls[1]!.drawn!.underline = UNDERLINE
   expect(bandFaults(both, { current: 'Fixtures' })).toEqual(['2 tabs are marked as the current page'])
 })
 
@@ -950,31 +1002,66 @@ test('the empty page’s hit areas are its six tabs and nothing else', () => {
   expect(tableHitFaults([...tabs, at('row', '160', 0, 520, 360, 91)], { layout: 'empty', clubs: 0 })).toEqual(['1 row hit area, expected 0'])
 })
 
-/** The band at a desktop width: the same rows and controls, in a 1000 px page. */
-function wideBand() {
-  const wide = band()
-  wide.box = { ...wide.box, width: 1000 }
-  wide.innerWidth = 1000
-  return wide
-}
-
-test('the motion control widens to print its name from 600 px, and is 44 × 44 below it', () => {
-  // From 600 px "Stop motion" is printed beside the disc: the hit area is the label's width.
-  const labelled = wideBand()
-  labelled.controls[0] = { ...box('Stop motion', 100, 0, 150), row: 'controls' }
-  for (const [i, left] of [[1, 250], [2, 294], [3, 351]] as const) labelled.controls[i] = { ...labelled.controls[i]!, left, right: left + labelled.controls[i]!.w }
-  expect(bandFaults(labelled)).toEqual([])
-  const narrow = wideBand()
-  narrow.controls[0] = { ...box('Stop motion', 116, 0, 40), row: 'controls' }
-  expect(bandFaults(narrow)).toContain('Stop motion 40.00×44.00')
+test('Motion prints its name from 1100 px and Display from 600, and each is a 44 × 44 disc below that', () => {
+  const at = (width: number, motion: number, display: number) => {
+    const shown = band()
+    Object.assign(shown, { innerWidth: width, box: { left: 0, top: 0, width, height: 64 } })
+    shown.controls.splice(3, 4, { ...box('Stop motion', width - 160 - motion, 10, motion), row: 'controls' }, { ...box('Display', width - 148, 10, display), row: 'controls' })
+    // The sync line's own place is not what this asks: it is in the band from 820, clear of both.
+    if (width < 820) shown.provenance = null
+    // Without the +5 the tabs start 56 px further left.
+    if (width < 820) for (const tab of shown.controls.slice(0, 3)) for (const drawing of [tab, tab.drawn!]) { drawing.left -= 56; drawing.right -= 56 }
+    shown.data = shown.data.slice(0, 2)
+    return bandFaults(shown)
+  }
+  expect(at(1100, 138, 132)).toEqual([])
+  expect(at(1099, 44, 132)).toEqual([])
+  expect(at(1099, 138, 132)).toEqual(['Stop motion hit area is 138.00×44.00, expected 44×44'])
+  expect(at(600, 44, 132)).toEqual([])
+  expect(at(1100, 40, 132)).toContain('Stop motion 40.00×44.00')
   // Below 600 the disc is the hit area: Pass 1 #17 widened only it to 56 px at 390.
-  const phone = band()
-  phone.box = { ...phone.box, width: 390 }
-  phone.innerWidth = 390
-  phone.controls[0] = { ...box('Stop motion', 104, 0, 56), row: 'controls' }
-  expect(bandFaults(phone)).toContain('Stop motion hit area is 56.00×44.00, expected 44×44')
-  phone.controls[0] = { ...box('Stop motion', 116, 0, 44), row: 'controls' }
-  expect(bandFaults(phone)).toEqual([])
+  const phone = phoneBand()
+  Object.assign(phone.controls[3]!, { w: 56, left: 286 })
+  expect(bandFaults(phone)).toEqual(['Stop motion hit area is 56.00×44.00, expected 44×44'])
+})
+
+// #515 cold read, finding 3. As measured at 390 × 970 and 200% type, at 1e54bf4 and since.
+test('at 200% type the taller bar costs a book no match and no room', () => {
+  expect(largeTextFaults({ whole: 2, room: 479 }, { whole: 2, room: 479 }, 124)).toEqual([])
+  expect(largeTextFaults({ whole: 1, room: 459 }, { whole: 2, room: 479 }, 124)).toEqual(['1 matches are whole, and the old header left 2', 'the matches have 459.00 px, and the old header left 479.00'])
+  expect(largeTextFaults({ whole: 0, room: 479 }, { whole: 0, room: 479 }, 124)).toEqual(['no match is whole'])
+  expect(largeTextFaults({ whole: 2, room: 479 }, { whole: 2, room: 479 }, 56)).toEqual(['the bar is 56.00 tall, so this window asks nothing'])
+})
+
+// #515 cold read, findings 1 and 9. As measured at 700 × 400, 25 hours after the last sync.
+test('a book opened over old data shows the warning, the heading, the way back and a match', () => {
+  const view = { top: 100, bottom: 400 }
+  const at = (scroll: number, over: object = {}) => {
+    const part = (top: number, bottom: number) => ({ top: 56 + top - scroll, bottom: 56 + bottom - scroll })
+    const lines = [part(197, 212), part(219, 234)]
+    return { layout: 'sheet', band: 56, back: { top: 56, bottom: 100 }, focused: true, heading: { ...part(360.2, 385.4), view }, warning: { ...part(192, 239.8), plane: 'amber', lines, view },
+      rows: [part(408.4, 476.1), part(476.1, 543.9)], view, ...over }
+  }
+  expect(entryFaults(at(148), 'amber')).toEqual([])
+  expect(entryFaults(null, 'amber')).toEqual(['no book is open'])
+  // Where the sheet stood at 1e54bf4: two matches, and the warning scrolled away.
+  expect(entryFaults(at(252), 'amber')).toEqual(["0 of the warning's 2 lines can be read"])
+  expect(entryFaults(at(170), 'amber')).toEqual(["1 of the warning's 2 lines can be read"])
+  // At its top the sheet shows the warning and no match.
+  expect(entryFaults(at(0), 'amber')).toEqual(['the day heading is out of view', 'whole matches: 0, and the old header left 1'])
+  // Both are asked for in every window: the old header's count, which can be two here or none, and the warning.
+  expect(entryFaults(at(148), 'amber', { matches: 2 })).toEqual(['whole matches: 1, and the old header left 2'])
+  expect(entryFaults(at(0), 'amber', { matches: 0 })).toEqual(['the day heading is out of view'])
+  expect(entryFaults(at(252), 'amber', { matches: 0 })).toEqual(["0 of the warning's 2 lines can be read"])
+  expect(entryFaults(at(148), 'alarm')).toEqual(['the warning is amber, expected alarm'])
+  expect(entryFaults(at(148, { focused: false, back: { top: 12, bottom: 56 }, warning: null }), 'amber')).toEqual(['the day heading does not have focus', 'the way back is out of view', 'the book has no warning'])
+  // A window 40 px shorter cannot hold the two together, and keeps the match. Only a cell that says so may.
+  const short = { top: 100, bottom: 360 }
+  const kept = at(188, { view: short, heading: { top: 228.2, bottom: 253.4, view: short } })
+  Object.assign(kept.warning, { view: short })
+  expect(entryFaults(kept, 'amber')).toEqual(["0 of the warning's 2 lines can be read"])
+  expect(entryFaults(kept, 'amber', { matchOnly: true })).toEqual([])
+  expect(entryFaults(kept, 'amber', { matches: 2, matchOnly: true })).toEqual(['whole matches: 1, and the old header left 2'])
 })
 
 test('the Rack’s Pause, arrows and markers are each 44 × 44, and none overlaps another', () => {
@@ -1008,6 +1095,9 @@ test('no text under 12 px, and the data glyphs at 13 px on a phone and 15 px on 
   // Pass 1 #7: the empty Register's command, 12 px inherited and then .92em.
   expect(typeFloorFaults({ width: 390, under: [{ name: 'code', size: 11.04, text: '?league=' }], glyphs: glyphs(13) }))
     .toEqual(['code "?league=" is 11.04px, under the 12px floor'])
+  // Two lines are held to 11 px instead (Beni, 22 Dec 2026), and no lower.
+  expect(typeFloorFaults({ width: 360, under: [{ name: 'wordmark-strap', size: 10.5, text: 'Brooklyn · ET', floor: 11 }], glyphs: glyphs(13) }))
+    .toEqual(['wordmark-strap "Brooklyn · ET" is 10.5px, under the 11px floor'])
   // Pass 1 #8: the glyphs left at 12 px while their data took the step.
   expect(typeFloorFaults({ width: 1440, under: [], glyphs: { score: [15], move: [12], 'form letter': [12, 15] } }))
     .toEqual(['move at 12px, expected 15px at 1440', 'form letter at 12px, expected 15px at 1440'])

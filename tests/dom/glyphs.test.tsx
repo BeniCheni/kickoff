@@ -27,10 +27,10 @@ it('sets the +5 in the wordmark as the imprint’s mark, never among the control
   )
   const mark = container.querySelector('.plus-five')!
   expect(mark.closest('.wordmark')).toBeTruthy()
-  expect(mark.closest('.imprint-tools, button, a, [tabindex]')).toBeNull()
+  expect(mark.closest('.imprint-controls, button, a, [tabindex]')).toBeNull()
   expect(mark.getAttribute('aria-hidden')).toBe('true')
   expect(mark.getAttribute('focusable')).toBe('false')
-  expect(container.querySelector('.imprint-tools .plus-five')).toBeNull()
+  expect(container.querySelector('.imprint-controls .plus-five')).toBeNull()
   // The tile keeps its black ground and loses the outline that drew it as a button.
   const css = readFileSync('src/shell.css', 'utf8')
   const ground = css.match(/^\.plus-five-ground \{([^}]*)\}/m)?.[1] ?? ''

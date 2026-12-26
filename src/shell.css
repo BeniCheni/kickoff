@@ -214,7 +214,8 @@
 }
 
 /* The Drift sits on the wall's black plate in both themes, so its tokens, its focus ring's
-   green among them, are the black stock's (finding 9 of the gallery PR 2 cold read). So are
+   green among them, are the black stock's (finding 9 of the gallery PR 2 cold read). So is the
+   warning's strip, whose ground is the bright amber in both. So are
    the Rack's controls, under the Rack and under either wall: they stand on cover black in
    both themes at every width, the templates draw them in the black stock, and on a phone
    they carry the provenance line, where the paper's amber would read at 2.5 to 1 (G5a).
@@ -224,6 +225,7 @@
 :root[data-theme='dark'] [data-stock='paper'],
 :root[data-theme='dark'] [data-stock='black'],
 .poster-rack .rack-controls,
+.staleness[data-strip],
 .the-drift {
   --fb-pulp: #0E1420;
   --fb-typescript: #0E1420;
@@ -239,24 +241,43 @@
 }
 
 /*
- * Imprint band. Stock voices come from the rule above: paper on the Ledger,
- * black everywhere else, and black voices on a dark page either way.
- * 44 + 44 + 30 = 118. The provenance row grows when it wraps.
+ * Imprint band: one opaque row, pinned to the top (Beni approved it on 22 Dec 2026). It is
+ * 64px tall, and 56px in a window under 600px wide or 600px high or less, and wherever a book
+ * is open. Stock voices come from the rule above: paper on the Ledger, black everywhere else,
+ * and black voices on a dark page either way. The row wraps, and the band grows, only where a
+ * reader's text size leaves it no room. On a phone with a top safe area the ground runs up
+ * behind it and the row starts below it.
+ *
+ * The markup is the same at every width. These rules draw what each has room for:
+ *   from 1280  everything: the sync line in the middle, Theme and Layout beside Stop motion
+ *   1100–1279  the sync line on one line, Stop motion with its name, Display
+ *    820–1099  the sync line on two lines, Stop motion as a disc
+ *    600–819   no +5, and the sync line is in the page (.page-sync)
+ *   under 600  the same, with Display as a disc
  */
 .imprint-band {
   position: sticky;
   top: 0;
   z-index: 20;
+  box-sizing: border-box;
   width: 100%;
+  min-height: calc(var(--band-row) + var(--safe-top));
+  padding: var(--safe-top) 16px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+  box-shadow: inset 0 -1px 0 var(--fb-rule);
   color: var(--band-ink);
 }
 /*
  * The band is pinned, so whatever pins below it starts at the band's foot, and
  * a control the keyboard brings into view stops there too. The band publishes
- * its measured height (src/lib/useBandHeight.ts): 118px, or more once the
- * provenance wraps. Where the server renders the band, a script directly after
- * it measures it before the app runs, so 118px is only what a page reads
- * before its band exists. The Table's label row and its deep-zone divider are
+ * its measured height (src/lib/useBandHeight.ts): the row's, and more under a
+ * top safe area or once larger text wraps it. Where the server renders the
+ * band, a script directly after it measures it before the app runs, so the
+ * height here is only what a page reads before its band exists. The Table's
+ * label row and its deep-zone divider are
  * the Table's markup, so their offsets are written here. 44px is that label
  * row's height in both layouts: on the desktop it holds the sort controls,
  * and a control's hit area is 44px. tests/bandPins.test.ts holds the two
@@ -264,8 +285,23 @@
  * untouched.
  */
 html {
-  --band-height: 118px;
+  --band-row: 64px;
+  --band-height: 64px;
+  /* The device's own insets: 0 wherever the browser keeps the page clear of its bars. The
+     bottom one is the phone wall's controls' foot, and nothing else's. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
   scroll-padding-top: var(--band-height);
+}
+@media (max-width: 599.98px), (max-height: 600px) {
+  html { --band-row: 56px; --band-height: 56px; }
+}
+/* An open book takes the 8px. The page keeps them, so it does not move behind the book and
+   Back finds it where it was. */
+@media (min-width: 600px) and (min-height: 600.02px) {
+  html[data-book-open] .imprint-band { --band-row: 56px; margin-bottom: 8px; }
+  /* The opening cover lands where the book will be, and it is measured before the band gives. */
+  .book-landing { --band-gives: 8px; }
 }
 .imprint-band ~ .page-measure [data-table] > .sticky {
   top: var(--band-height);
@@ -310,35 +346,17 @@ html {
   --band-pitch: var(--fb-pitch);
   --band-amber: var(--fb-amber);
 }
-.imprint-controls,
-.imprint-tabs {
-  box-sizing: border-box;
-  height: 44px;
-  display: flex;
-  align-items: center;
-}
-.imprint-controls {
-  justify-content: space-between;
-  padding-inline: var(--fb-gutter);
-  gap: 8px;
-}
-/* The lockup: the name over its strap, and the +5 beside them as the imprint's mark. */
+/* The lockup: the name over its strap, and the +5 beside them as the imprint's mark. Its room
+   above and below is what larger text takes the first of two rows with. */
 .wordmark {
+  box-sizing: border-box;
+  flex: none;
+  min-height: var(--band-row);
+  padding-block: 5.5px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-width: 0;
+  gap: 7px;
   line-height: 1;
-}
-.wordmark-type {
-  min-width: 0;
-}
-/* At 12 px the strap is 89 px wide. Under 375 px the lockup, the +5 and the controls
-   meet the 44 px row only with tighter gaps: 6 px inside the lockup, 4 px before the
-   controls. Nothing is resized, and the strap stays on one line (F6). */
-@media (max-width: 374.98px) {
-  .imprint-controls { gap: 4px; }
-  .wordmark { gap: 6px; }
 }
 .wordmark-name {
   display: block;
@@ -360,12 +378,23 @@ html {
   font-size: 12px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--band-pitch);
 }
-.imprint-tools {
+/* The middle: the sync line, and over the gallery wall the next kickoff above it. It asks for
+   its longest line, so the row wraps when that no longer fits, and takes what the others leave. */
+.imprint-lines {
+  flex: 1 1 0;
+  min-width: min-content;
+  display: none;
+  text-align: end;
+}
+.imprint-controls {
+  flex: none;
+  margin-inline-start: auto;
   display: flex;
   align-items: center;
-  flex: none;
+  gap: 4px;
 }
 .imprint-hit {
   position: relative;
@@ -396,10 +425,12 @@ html {
   border: 0;
 }
 .motion-disc,
-.theme-disc {
+.theme-disc,
+.display-disc {
   box-sizing: border-box;
-  width: 26px;
-  height: 26px;
+  flex: none;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   border: 1.5px solid currentColor;
   display: grid;
@@ -409,22 +440,23 @@ html {
   transition: background-color 220ms ease;
 }
 .motion-disc svg,
-.theme-disc svg {
-  width: 14px;
-  height: 14px;
+.theme-disc svg,
+.display-disc svg {
+  width: 16px;
+  height: 16px;
   display: block;
 }
 /*
- * From 600 px the motion control prints its name beside the disc, as the tabs
+ * From 1100 px the motion control prints its name beside the disc, as the tabs
  * print theirs. The word shown is the button's accessible name, "Stop motion"
  * or "Start motion", so the label a reader sees is the name a voice user says
- * (WCAG 2.5.3). Below 600 px the name stays for assistive technology only.
+ * (WCAG 2.5.3). Below 1100 px the name stays for assistive technology only.
  */
-@media (min-width: 600px) {
+@media (min-width: 1100px) {
   .motion-control {
     width: auto;
-    gap: 8px;
-    padding-inline: 9px 12px;
+    gap: 7px;
+    padding: 0 10px 0 7px;
   }
   .motion-control .imprint-name {
     position: static;
@@ -464,43 +496,124 @@ html {
 [data-motion='off'] .motion-when-off { display: inline; }
 [data-theme='dark'] .theme-when-light { display: none; }
 [data-theme='dark'] .theme-when-dark { display: inline; }
-.lens-switch {
-  display: inline-flex;
-  align-items: center;
-  height: 44px;
-}
-.lens-switch button {
-  box-sizing: border-box;
-  width: 57px;
-  height: 44px;
-  padding: 10.5px 0;
-  border: 0;
-  background: transparent;
+/* Poster and Ledger: one pill of two segments, each its own 44px target, the chosen one filled. */
+.lens-label {
+  padding-inline: 8px 4px;
+  font: 600 12px/1 var(--fb-label);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   color: var(--band-muted);
+}
+.lens-switch,
+.display-choice {
+  display: grid;
+  grid-auto-flow: column;
+  border-radius: 22px;
+  box-shadow: inset 0 0 0 1px var(--fb-rule-strong);
+}
+.lens-switch button,
+.display-choice button {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  color: var(--band-ink);
   cursor: pointer;
   font-family: var(--fb-label);
   font-weight: 600;
   font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  transition: color 150ms ease;
+  transition: color 150ms ease, background-color 180ms cubic-bezier(.2, .7, .2, 1);
 }
-.lens-switch button span {
-  display: grid;
-  place-items: center;
-  height: 23px;
-  border-radius: 999px;
-  transition: background-color 180ms cubic-bezier(.2, .7, .2, 1);
-}
-.lens-switch button[aria-checked='true'] {
+.lens-switch button[aria-checked='true'],
+.display-choice button[aria-checked='true'] {
+  background: var(--band-ink);
   color: var(--band-ground);
 }
-.lens-switch button[aria-checked='true'] span {
-  background: var(--band-ink);
+.display-button {
+  box-sizing: border-box;
+  height: 44px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1.5px solid var(--fb-rule-strong);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--band-ink);
+  cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+.display-button > .glyph { width: 14px; height: 14px; }
+@media (min-width: 600px) {
+  .display-button .display-disc { width: 16px; height: 16px; border: 0; border-radius: 0; }
+  .display-button .imprint-name { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto;
+    font: 600 13px/1 var(--fb-label); letter-spacing: 0.1em; text-transform: uppercase; }
+  .display-closes { display: none; }
+  .display-button[aria-expanded='true'] { background: var(--band-ink); color: var(--band-ground); }
+  .display-button[aria-expanded='true'] > .glyph { transform: rotate(180deg); }
+}
+/* On a phone Display is a disc, and an X while its menu is open. */
+@media (max-width: 599.98px) {
+  .display-button { width: 44px; padding: 0; justify-content: center; border: 0; }
+  .display-button > .glyph { display: none; }
+  .display-button[aria-expanded='true'] .display-disc { background: linear-gradient(var(--band-ground) 0 0) center / 12px 1.75px no-repeat,
+    linear-gradient(var(--band-ground) 0 0) center / 1.75px 12px no-repeat, var(--band-ink); transform: rotate(45deg); }
+  .display-button[aria-expanded='true'] .display-disc svg { visibility: hidden; }
+}
+/*
+ * Display's menu: Motion, Theme and Layout under 1280px. It hangs 8px under the band and never
+ * reaches past the window's foot; past that it scrolls inside itself. It is the band's own stock,
+ * a step lighter. On a phone the page dims behind it, and the dim takes the press that closes it.
+ */
+.display-menu {
+  position: absolute;
+  inset: calc(100% + 8px) 16px auto auto;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 360px;
+  max-height: calc(100vh - var(--band-height) - 16px);
+  max-height: calc(100dvh - var(--band-height) - 16px);
+  padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--fb-rule-strong);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--band-ink) 6%, var(--band-ground));
+}
+.display-dim { display: none; }
+/* A label and its two choices. The label goes above them where larger text needs the width. */
+.display-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.display-label { flex: 0 0 58px; font: 600 12px/1.2 var(--fb-label); letter-spacing: 0.12em; text-transform: uppercase; color: var(--band-muted); }
+.display-choice { flex: 1 0 auto; grid-auto-columns: 1fr; }
+.display-choice button { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; }
+.display-choice .glyph { flex: none; width: 14px; height: 14px; }
+.display-choice button:disabled { cursor: default; }
+.display-choice:has(:disabled) { opacity: .6; }
+.display-foot { padding-top: 8px; border-top: 1px solid var(--fb-rule); }
+.display-foot p { margin: 0; }
+.display-foot p:first-child { margin-bottom: 6px; font: 400 13px/1.35 var(--fb-book); color: var(--band-muted); }
+@media (max-width: 599.98px) {
+  .display-menu { inset: calc(var(--band-height) - var(--safe-top) + 8px) 4px auto auto; width: calc(100cqw - 16px); }
+  .display-dim { display: block; position: fixed; inset: var(--band-height) 0 0; background: rgb(10 10 12 / .72); }
+}
+/* From 1280px Theme and Layout stand in the band. Under it they are Display's. */
+@media (min-width: 1280px) {
+  :is(.display-button, .display-menu) { display: none; }
+}
+@media (max-width: 1279.98px) {
+  .imprint-controls > :is(.theme-toggle, .lens-label, .lens-switch) { display: none; }
 }
 .plus-five {
   display: block;
   flex: none;
+  width: 29px;
+  height: 37px;
 }
 /* No outline: a framed tile read as a button. The lamp keeps its own black ground. */
 .plus-five-ground {
@@ -521,14 +634,15 @@ html {
   stroke-linejoin: round;
 }
 .imprint-tabs {
-  padding-inline: var(--fb-gutter);
+  flex: none;
+  display: flex;
+  align-items: center;
   gap: 4px;
-  box-shadow: inset 0 -1.5px 0 var(--fb-rule);
 }
 .imprint-tabs button {
   box-sizing: border-box;
   min-width: 44px;
-  height: 44px;
+  min-height: 44px;
   padding: 0 12px;
   border: 0;
   background: transparent;
@@ -536,51 +650,69 @@ html {
   cursor: pointer;
   font-family: var(--fb-label);
   font-weight: 600;
-  font-size: 12px;
-  letter-spacing: 0.12em;
+  font-size: 13px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   transition: color 150ms ease;
 }
 /*
- * The tab as drawn is 22px tall inside its 44px hit area (handoff 5): the
- * label, and for the current tab the pitch underline along the foot of those
- * 22px, as wide as the label. The hit area is made by the button around it
- * and draws nothing of its own.
+ * The tab as drawn is its label, and for the current tab the pitch underline
+ * under it, as wide as the label. The 44px hit area is made by the button
+ * around it and draws nothing of its own.
  */
 .imprint-tabs button span {
   display: inline-block;
-  height: 22px;
-  line-height: 22px;
+  padding-block: 4px;
+  line-height: 1.2;
   transition: box-shadow 150ms ease;
 }
 .imprint-tabs button[aria-current='page'] {
   color: var(--band-ink);
 }
 .imprint-tabs button[aria-current='page'] span {
-  box-shadow: inset 0 -2.5px 0 var(--band-pitch);
+  box-shadow: inset 0 -2px 0 var(--band-pitch);
+}
+/* Focus. A tab and a disc draw the ring just inside their 44px targets. A segment and Display
+   are filled in the ink the ring would be lost on, so theirs stands 2px outside. */
+.imprint-band button:focus-visible {
+  outline: 2px solid var(--band-pitch);
+  outline-offset: -2px;
+  border-radius: 3px;
+  color: var(--band-ink);
+}
+.imprint-band :is(.lens-switch, .display-choice) button:focus-visible,
+.imprint-band .display-button:focus-visible {
+  z-index: 1;
+  outline-offset: 2px;
+  border-radius: 22px;
+}
+.imprint-band :is([aria-checked='true'], .display-button[aria-expanded='true']):focus-visible {
+  color: var(--band-ground);
 }
 /*
  * Hover and pressed are ink shifts in 150 ms (handoff 5). Nothing scales or
  * glows and no ink is mixed: the band's three voices trade places. A disc
  * rests in ink, so it goes to pitch under the pointer and to muted ink while
- * held. A lens or a tab that is not the current one rests in muted ink, so it
- * goes to ink, then to pitch. Each property has one duration: ink and the
- * tab's underline are 150, the lens thumb's fill 180, the theme disc's fill
- * 220. Hover is for pointers that hover, so a tap leaves nothing behind.
+ * held, and so do Display and a choice that is not the chosen one. A tab that
+ * is not the current one rests in muted ink, so it goes to ink, then to pitch.
+ * Each property has one duration: ink, the tab's underline and Display's fill
+ * are 150, a chosen segment's fill 180, the theme disc's fill 220. Hover is for pointers that hover, so a tap leaves nothing behind.
  */
 @media (hover: hover) {
-  .imprint-hit:hover {
+  .imprint-hit:hover,
+  .display-button[aria-expanded='false']:hover,
+  :is(.lens-switch, .display-choice) button[aria-checked='false']:enabled:hover {
     color: var(--band-pitch);
   }
-  .lens-switch button[aria-checked='false']:hover,
   .imprint-tabs button:not([aria-current='page']):hover {
     color: var(--band-ink);
   }
 }
-.imprint-hit:active {
+.imprint-hit:active,
+.display-button[aria-expanded='false']:active,
+:is(.lens-switch, .display-choice) button[aria-checked='false']:enabled:active {
   color: var(--band-muted);
 }
-.lens-switch button[aria-checked='false']:active,
 .imprint-tabs button:not([aria-current='page']):active {
   color: var(--band-pitch);
 }
@@ -594,11 +726,47 @@ html {
   .imprint-hit,
   .theme-disc,
   .lens-switch button,
-  .lens-switch button span,
+  .display-choice button,
+  .display-button,
   .imprint-tabs button,
   .imprint-tabs button span {
     transition: none;
   }
+}
+/* What each width draws (the table at the head of this section). */
+@media (min-width: 820px) {
+  .imprint-lines { display: block; }
+}
+@media (max-width: 819.98px) {
+  .imprint-band .plus-five { display: none; }
+}
+@media (min-width: 1280px) {
+  .imprint-band { padding-inline: 24px; column-gap: 20px; }
+  .imprint-lines { text-align: center; }
+}
+@media (max-width: 599.98px) {
+  /* The buttons keep the top right corner, level with the lockup, whether the tabs share its row
+     or larger text has sent them to a second: 74px is that first row at 200% text. */
+  .imprint-band { padding-inline: 10px 94px; column-gap: 9px; }
+  .imprint-controls { position: absolute; inset: var(--safe-top) 4px auto auto; height: calc(100% - var(--safe-top)); max-height: 74px; gap: 0; }
+  .imprint-tabs { gap: 0; margin-inline-start: -7px; }
+  .imprint-tabs button { padding: 0 7px; font-size: 12px; letter-spacing: 0.067em; }
+}
+/* The type floor's first exception (Beni, 22 Dec 2026, "11 px, as drawn"): the strap here. */
+@media (max-width: 374.98px) {
+  .imprint-band { padding-inline-start: 8px; column-gap: 8px; }
+  .wordmark-name { font-size: 20px; letter-spacing: 0.02em; }
+  .wordmark-strap { font-size: 11px; letter-spacing: 0.055em; }
+  .imprint-tabs { margin-inline-start: -6px; }
+  .imprint-tabs button { padding: 0 6px; letter-spacing: 0.05em; }
+}
+/* Under 360px the tabs always have the second row. */
+@media (max-width: 359.98px) {
+  .imprint-tabs { flex-basis: 100%; }
+  .imprint-controls { max-height: 56px; }
+  /* The old header was 104 px here over an open book. What two rows of larger type take past that
+     comes from the sheet's photograph, as the drawn layouts give back theirs (--band-over). */
+  .opened-book:not([data-layout]) .opened-photograph { height: calc(128px - max(0px, var(--band-height) - var(--safe-top) - 104px)); }
 }
 .provenance {
   box-sizing: border-box;
@@ -630,6 +798,45 @@ html {
   flex: none;
 }
 .glyph { display: block; }
+.provenance-dot { display: contents; }
+/* The band's, the page's and Display's copies are one run of text, without the foot's flex row. */
+:is(.imprint-lines, .page-sync, .display-foot) .provenance { display: block; min-height: 0; padding: 0; font-size: 12px; line-height: 16px; letter-spacing: 0; text-transform: none; }
+:is(.imprint-lines, .page-sync, .display-foot) .provenance > span { display: inline; white-space: inherit; }
+:is(.imprint-lines, .page-sync, .display-foot) .provenance-chunk { text-transform: uppercase; }
+.imprint-lines .provenance { white-space: nowrap; }
+.imprint-lines svg, .display-foot svg { display: none; }
+.display-foot .provenance > .provenance-sync { display: block; }
+.display-foot .provenance-dot { display: none; }
+@media (max-width: 1099.98px) {
+  .imprint-lines .provenance > .provenance-sync { display: block; margin-top: 2px; }
+  .imprint-lines .provenance-dot { display: none; }
+}
+/*
+ * The sync line in the page, under 820px: 28px on the band's stock, directly under the band, and
+ * it scrolls away. On the Table it is the foot of the Register's cover. The phone wall prints its
+ * own under the day markers, so this one stands in only where the window is 600px high or less.
+ * It is 11px, the type floor's second exception (Beni, 22 Dec 2026, "11 px, as drawn").
+ */
+.page-sync { display: none; }
+@media (max-width: 819.98px) {
+  .page-sync { box-sizing: border-box; width: 100cqw; margin: calc(-1 * var(--page-top)) 0 var(--page-top) calc(50% - 50cqw); min-height: 28px; padding: 6px 16px;
+    display: block; background: var(--fb-cover-black); }
+  .page-sync[data-stock='paper'] { background: var(--fb-typescript); }
+  .register-cover .page-sync { width: auto; margin: 0; }
+  .page-sync .provenance { font-size: 11px; }
+  .page-sync .provenance-sync { white-space: nowrap; }
+  .page-sync svg { display: inline-block; width: 13px; height: 13px; margin-inline-end: 5px; vertical-align: -3px; }
+}
+@media (max-width: 599.98px) { .page-sync { padding-inline: 12px; } }
+@media (max-width: 374.98px) {
+  .page-sync { padding-inline: 16px 8px; }
+  .page-sync .provenance { letter-spacing: -0.3px; }
+  .page-sync svg { display: none; }
+}
+@media (max-width: 599.98px) and (min-height: 600.02px) { html[data-band='wall'] .page-sync { display: none; } }
+@media (max-width: 599.98px) and (max-height: 600px) { .poster-rack[data-wall='phone'] .rack-controls .provenance { display: none; } }
+/* An open book covers it, so it is not read out from behind one either. */
+html[data-book-open] .page-sync { visibility: hidden; }
 
 /*
  * Content column. Poster and Ledger are 640px, the Table 780. The padding
@@ -639,10 +846,11 @@ html {
  */
 .page-measure {
   --page-gutter: 20px;
+  --page-top: 28px;
   box-sizing: border-box;
   width: min(100%, calc(var(--fb-measure) + 2 * var(--page-gutter)));
   margin-inline: auto;
-  padding: 28px var(--page-gutter) 64px;
+  padding: var(--page-top) var(--page-gutter) 64px;
 }
 .page-measure[data-measure='register'] {
   width: min(100%, calc(var(--fb-measure-register) + 2 * var(--page-gutter)));
@@ -753,8 +961,8 @@ body:has(.page-measure[data-measure='register']) {
 /*
  * The Register's short cover. Full width: it outdents the column by the page
  * gutter, as the black foot does, so a phone sees it edge to edge. It starts
- * at the band's foot, so the page gives up its top padding unless a staleness
- * banner or the offline file's label comes first. The art window is flat
+ * at the band's foot, or the warning strip's, so the page gives up its top
+ * padding unless the offline file's label comes first. The art window is flat
  * stock at 150px, the short end of the handoff's 150 to 250: its photograph
  * is a later PR's, which sizes the window to the crop, and nothing decorative
  * stands in for it meanwhile. The label is an Oswald caps label, the title is the
@@ -764,8 +972,8 @@ body:has(.page-measure[data-measure='register']) {
  * the title is Georgia, the fallback the stack names; no face is inlined for
  * it. Black stock has its own two inks, so the cover names them.
  */
-.page-measure[data-measure='register']:not(:has(.staleness, [data-offline-snapshot])) {
-  padding-top: 0;
+.page-measure[data-measure='register']:not(:has([data-offline-snapshot])) {
+  --page-top: 0px;
 }
 .register-cover {
   margin-inline: calc(-1 * var(--page-gutter));
@@ -1462,6 +1670,29 @@ button.register-row {
 [data-ground='typescript'] .staleness {
   background: var(--fb-typescript);
 }
+/*
+ * Under the band it is a strip as wide as the window, filled in its own hue, and it scrolls away
+ * with the page. Its height is its text's. Where the sync line is directly under the band, the
+ * strip is under that, and the offline file's label is under the strip.
+ */
+.staleness[data-strip] {
+  box-sizing: border-box;
+  width: 100cqw;
+  margin: calc(-1 * var(--page-top)) 0 var(--page-top) calc(50% - 50cqw);
+  padding: 12px 16px 11px;
+  border: 0;
+  background: var(--fb-amber);
+  color: var(--fb-cover-black);
+  font: 400 13px/1.35 var(--fb-mono);
+}
+.staleness[data-strip][data-plane='alarm'] { background: var(--fb-blood); color: var(--fb-cover-ink); }
+.staleness[data-strip] b { display: block; margin-bottom: 2px; font: 600 15px/1.33 var(--fb-label); letter-spacing: 0.02em; }
+.staleness[data-strip] code { font-size: 1em; }
+@media (min-width: 1280px) {
+  .staleness[data-strip] { padding: 10px 24px; line-height: 20px; }
+  .staleness[data-strip] b { display: inline; margin: 0 10px 0 0; line-height: 1; }
+}
+@media (max-width: 599.98px) { .staleness[data-strip] { padding-inline: 12px; font-size: 12px; line-height: 1.42; } }
 .staleness code {
   font-family: var(--fb-mono);
   font-size: 0.92em;
@@ -1702,7 +1933,10 @@ button.register-row {
 .band-summary, .band-unset { margin-block-start: 4px; }
 
 /* The body’s content width excludes a space-taking browser scrollbar. */
-body:has(.poster-rack) { container-type: inline-size; }
+body:has(.poster-rack, .page-measure) { container-type: inline-size; }
+/* A contained body keeps its ground to its own height, so the window takes the page's ground here. */
+html:has(.page-measure) { background: var(--bg); }
+html:has(.page-measure:is([data-measure='moments'], [data-measure='register'])) { background: var(--fb-pulp); }
 .poster-rack { container: poster-rack / inline-size; width: 100cqw; margin-inline-start: calc(50% - 50cqw); margin-block-end: 12px; overflow: clip; }
 .rack-faces { --face: min(calc(100cqw - 60px), 360px); --neighbour-offset: calc(var(--face) + 8px); touch-action: pan-y; position: relative; height: 413px; overflow: hidden; }
 .rack-slide { width: var(--face); height: 100%; position: absolute; left: 50%; --offset: 0px; --turn: 0deg; --scale: 1;
@@ -2070,6 +2304,11 @@ html[data-book-open] { overflow: hidden; }
 /* The heading takes focus when the book opens. Its ring is drawn round the whole frame, where
    it cannot cross the label above the day. */
 .this-volume h2:focus-visible { outline: none; }
+/* The sheet scrolls to the heading when it opens. The heading asks for the first two matches under
+   it as well (160 px from 600 px wide, 225 where they wrap under 360) and for room under Back, but
+   never for more than the sheet has. Where a warning is over them the page then goes back to it
+   (sheetOpening, src/lib/plaqueScroller.ts). */
+.opened-book:not([data-layout]) .this-volume h2 { scroll-margin-block: 52px min(clamp(160px, 585px - 100vw, 225px), 100vh - var(--band-height) - 84px); }
 .this-volume:has(h2:focus-visible) { outline: 2px solid var(--accent-lead-strong); outline-offset: 2px; }
 .plaque-head .matchday-line { margin: -6px 0 10px; }
 .plaque-scroll { flex: 1 0 auto; padding: 0 16px; border-top: 1px solid var(--fb-rule); }
@@ -2080,8 +2319,8 @@ html[data-book-open] { overflow: hidden; }
 .book-plaque .book-imprint { align-items: center; margin: 0; padding: 7px 16px; font: 600 12px/1.3 var(--fb-label); letter-spacing: .14em; }
 .book-plaque .book-imprint span { font: 400 12px/1.3 var(--fb-mono); letter-spacing: 0; }
 .opened-book .staleness, html[data-band='wall'] .opened-book .staleness { margin: 0 0 12px; background: none; }
-/* Where the opening cover lands: the head of the sheet. */
-.book-landing { position: fixed; inset: var(--band-height) 0 auto; height: 0; pointer-events: none; }
+/* Where the opening cover lands: the head of the sheet, under the band an open book has. */
+.book-landing { position: fixed; inset: calc(var(--band-height) - var(--band-gives, 0px)) 0 auto; height: 0; pointer-events: none; }
 /*
  * B3's open book (Living Editions slice 1), drawn where the page names a layout on it
  * (src/lib/bookLayout.ts): the phone leaf from 360 to 599 px (FnhFt, YysYa, F6BMp P4 and P5),
@@ -2101,8 +2340,18 @@ html[data-book-open] { overflow: hidden; }
  * a phone whose register has no room for a single match, where the leaf itself scrolls (below).
  */
 .opened-book[data-layout], .book-landing[data-layout] {
-  --book-top: calc(var(--band-height) + 15px);
-  --book-foot: max(24px, 3.5vh);
+  /* Larger type makes the band taller than the header it replaced, and the book gives back the
+     difference, so its matches have the room they had. On a phone the picture gives it. From 820 px
+     the foot under the leaf does, down to 4 px of it, then 8 px of the gap under the band, and the
+     page's picture the rest. That header was 104 px over a phone's book at every size of type, 154
+     over the wall, and elsewhere 118 at 100% and 137 at 200%. Past 181% it also ran past the
+     window's edge, so a tablet or a wide phone drew its page smaller and the book up to 12 px
+     taller. The figures below are lower than it stood by that much. At 100% there is nothing to give. */
+  --band-was: 118px;
+  --band-over: max(0px, var(--band-height) - var(--band-gives, 0px) - var(--safe-top) - var(--band-was));
+  --book-top: calc(var(--band-height) - var(--band-gives, 0px) + 15px - clamp(0px, var(--band-over) - 20px, 8px));
+  --page-foot: calc(24px - min(20px, var(--band-over)));
+  --book-foot: calc(max(24px, 3.5vh) - min(max(24px, 3.5vh) - 4px, var(--band-over)));
   /* The spread: B3's width for the window (1212 at 1440, 1508 at 1920, 1120 at 1280), never
      under 1072 and never past the window less its margins. B3 narrows it in a short window
      (1092 at 1440 × 780), but the week's rows wrap at that measure and the window loses rows
@@ -2112,8 +2361,9 @@ html[data-book-open] { overflow: hidden; }
   --book-outer: clamp(30px, 2.4vw, 72px);
   --page-width: min(100vw - 56px, 820px);
   /* 27vh, less what the register asks for first: the heading with a warning, two rows and the
-     counterfoil are 388 px of the leaf, which ends 24 px above the window's foot. */
-  --page-picture: clamp(156px, min(27vh, 100vh - var(--book-top) - 412px), 320px);
+     counterfoil are 388 px of the leaf, which ends 24 px above the window's foot. The 62 px the
+     one-row band gave up are the register's too, so the picture is as tall as it was. */
+  --page-picture: calc(clamp(156px, min(27vh, 100vh - var(--book-top) - 474px), 320px) - max(0px, var(--band-over) - 28px));
   /* The ticket as it prints at 100%; the page sets the first two to the size its text gives it
      (src/lib/useTicketRoom.ts). The tail is how far the ribbon hangs below the paper. */
   --ticket-width: 197px;
@@ -2124,8 +2374,9 @@ html[data-book-open] { overflow: hidden; }
    100%, the picture grows to hold it, and a title drawn there keeps to the column beside it. The picture
    never takes so much of the leaf that the register has no room for a match. */
 .opened-book[data-layout='page'] { --ticket-beside: clamp(0px, (var(--ticket-height) - 112px) * 99, var(--ticket-width) + 16px); }
-/* Over the wall's band the book starts 4 px under it, as B3 hangs it at 158 under a band of 154. */
-html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]) { --book-top: calc(var(--band-height) + 4px); }
+/* Over the wall the book starts 4 px under the band, as B3 hangs it at 158 under a band of 154. */
+html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]) { --book-top: calc(var(--band-height) - var(--band-gives, 0px) + 4px); --band-was: 154px; }
+.opened-book[data-layout='phone'], html[data-band='wall'] .opened-book[data-layout='phone'] { --band-was: calc(104px - clamp(0px, (100vw - 439px) * 99, 8px)); }
 .opened-book:is([data-layout='page'], [data-layout='spread']) { inset: 0; overflow: hidden; box-shadow: none;
   background: radial-gradient(120vh 90vh at 50% 108%, rgb(86 192 131 / .08), transparent 70%), var(--fb-cover-black); }
 .opened-book[data-layout] .book-leaf { color: var(--fb-pulp-ink); }
@@ -2209,7 +2460,7 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book[data-layout='phone'] .book-leaf { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; background: var(--fb-pulp); }
 /* The picture is 130 px at 360 (YysYa) and 148 at 390 (FnhFt), and keeps that step to 160. It
    gives way, down to 84 px, while the heading, a warning and two rows need their 346. */
-.opened-book[data-layout='phone'] .book-front { flex: none; box-sizing: border-box; height: clamp(84px, 100% - 346px, clamp(130px, 60vw - 86px, 160px)); border-bottom: 4px solid var(--fb-blood); }
+.opened-book[data-layout='phone'] .book-front { flex: none; box-sizing: border-box; height: clamp(84px - var(--band-over), 100% - 346px, clamp(130px, 60vw - 86px, 160px) - var(--band-over)); border-bottom: 4px solid var(--fb-blood); }
 .opened-book[data-layout='phone'] .front-title { padding: 0 16px 8px; text-align: center; }
 .opened-book[data-layout='phone'] .front-title .book-title { font-size: clamp(28px, 8vw, 34px); }
 /* Under the picture, the register: the box that scrolls where the list alone cannot. */
@@ -2252,7 +2503,7 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book[data-layout='phone']:has([data-scroller='leaf']) .ticket-week { flex: 1; min-width: 0; margin: 0; text-align: right; }
 
 /* One page: a picture header with the title and the ticket, then the register. */
-.opened-book[data-layout='page'] .book-leaf { position: absolute; top: var(--book-top); bottom: 24px; left: calc(50% - var(--page-width) / 2); width: var(--page-width);
+.opened-book[data-layout='page'] .book-leaf { position: absolute; top: var(--book-top); bottom: var(--page-foot); left: calc(50% - var(--page-width) / 2); width: var(--page-width);
   display: flex; flex-direction: column;
   background: var(--fb-pulp); box-shadow: 0 0 0 1px rgb(242 235 221 / .14), 0 24px 60px rgb(0 0 0 / .6); }
 .opened-book[data-layout='page'] .book-front { flex: none; min-height: max(var(--page-picture), var(--ticket-height) + 4px); max-height: 55%; border-bottom: 4px solid var(--fb-blood); }
@@ -2309,7 +2560,7 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book[data-layout][data-title='alone']:not(:has(.photograph-picture)) .disclose-title,
 .opened-book:is([data-layout='page'], [data-layout='spread']):not([data-title='alone']):not(:has(.photograph-picture)) .disclose-tagline { display: inline; }
 .opened-book[data-layout] .book-leaf .book-front:has(.photograph-picture) { display: grid; grid-template: minmax(24px, 1fr) auto / minmax(0, 1fr); gap: 0; padding: 0; }
-.opened-book[data-layout='phone'] .book-leaf:not([data-scroller]) .book-front:has(.photograph-picture) { height: auto; min-height: var(--phone-front, clamp(84px, 100% - 346px, clamp(130px, 60vw - 86px, 160px))); }
+.opened-book[data-layout='phone'] .book-leaf:not([data-scroller]) .book-front:has(.photograph-picture) { height: auto; min-height: var(--phone-front, clamp(84px - var(--band-over), 100% - 346px, clamp(130px, 60vw - 86px, 160px) - var(--band-over))); }
 .opened-book[data-layout='phone'] .book-leaf[data-scroller='leaf'] .book-front:has(.photograph-picture) { grid-template-rows: minmax(84px, 1fr) auto; }
 /* Both ends are named: an absolutely placed box's unnamed end is the grid's edge, under the line. */
 /* Both ends are named: an absolutely placed box's unnamed end is the grid's edge, under the line. In a
@@ -2333,7 +2584,7 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
   .opened-book[data-layout='phone'] .book-front { height: auto; min-height: 60px; }
   .opened-book[data-layout='phone'] .book-pass { padding-top: 4px; }
   .opened-book[data-layout='phone'] .book-ticket { min-height: 52px; }
-  .opened-book[data-layout='phone'] .book-plaque .staleness { margin-bottom: 6px; padding-block: 4px; }
+  .opened-book:is([data-layout='phone'], :not([data-layout])) .book-plaque .staleness { margin-bottom: 6px; padding-block: 4px; }
   .opened-book:is([data-layout='phone'], [data-layout='page']) .book-front { flex-flow: row wrap; align-items: center; align-content: center; justify-content: flex-start; gap: 2px 12px; max-height: 45%; }
   .opened-book:is([data-layout='phone'], [data-layout='page']) .opened-photograph { display: contents; }
   .opened-book:is([data-layout='phone'], [data-layout='page']) .front-title { flex: 1 1 140px; padding: 0 16px 0 0; }
@@ -2373,58 +2624,21 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .book-landing[data-layout='page'] { inset: var(--book-top) auto auto calc(50% - var(--page-width) / 2); width: var(--page-width); height: var(--page-picture); }
 .book-landing[data-layout='spread'] { inset: var(--book-top) auto auto calc(50% - var(--book-width) / 2 + 16px); width: calc(var(--book-width) / 2 - 16px);
   height: calc(100vh - var(--book-top) - var(--book-foot) - 18px); }
-/* An open book has the wall's band over its photograph, wherever the page was scrolled to. */
-html[data-book-open][data-band='wall'] .imprint-band { background: none; }
-html[data-book-open][data-band='wall'] .imprint-band::before, html[data-book-open][data-band='wall'] .imprint-tools,
-html[data-book-open][data-band='wall'] .next-line { background: var(--fb-scrim); }
-html[data-book-open][data-band='wall'] .imprint-band::after { content: none; }
-
+/* Over the gallery wall, which starts at the band's foot or the warning strip's. */
+.poster-rack[data-wall] { position: relative; margin-block-start: calc(-1 * var(--page-top)); }
+[data-offline-snapshot] ~ .poster-rack[data-wall] { margin-block-start: 0; }
 /*
- * The band over the gallery wall (boards G1 and G1b). The page says so on <html>
- * (FixturesPage). Over the wall the band has no ground of its own: the lockup, the tabs and
- * the provenance sit on one plate of the cover scrim, 436 × 130, and the tools on another,
- * 346 × 52, both 12 px down and inset by the hang margin. The band takes no room, so the
- * wall starts at the top of the page. Once the wall has scrolled away it settles to cover
- * black, 154 px tall, with a 26 px smoke edge. The band-height hook measures the 154 px,
- * so everything that pins under the band moves with it. Its parts keep their shipped
- * type and their 44 px targets.
- */
-@media (min-width: 1280px) {
-  html[data-band='wall'] .imprint-band { height: 154px; margin-bottom: -154px; background: none; pointer-events: none; }
-  html[data-band='wall'] .imprint-band > *, html[data-band='wall'] .imprint-controls > * { pointer-events: auto; }
-  html[data-band='wall'] .imprint-band::before { content: ''; position: absolute; inset: 12px auto auto var(--wall-inset, 24px); width: 436px; height: 130px; background: var(--fb-scrim); pointer-events: auto; }
-  html[data-band='wall'] .imprint-controls { display: contents; }
-  html[data-band='wall'] .wordmark { position: absolute; inset: 18px auto auto calc(var(--wall-inset, 24px) + 16px); height: 44px; }
-  html[data-band='wall'] .imprint-tools { position: absolute; inset: 12px var(--wall-inset, 24px) auto auto; box-sizing: border-box; width: 346px; height: 52px; padding: 4px 10px; justify-content: flex-end; gap: 6px; background: var(--fb-scrim); }
-  html[data-band='wall'] .imprint-tabs { position: absolute; inset: 62px auto auto var(--wall-inset, 24px); width: 436px; padding-inline: 4px; }
-  html[data-band='wall'] .provenance { position: absolute; inset: 106px auto auto var(--wall-inset, 24px); width: 436px; padding-inline: 16px; }
-  html[data-band='wall'] .poster-rack[data-wall] { margin-block-start: -28px; }
-  /* A staleness banner is never under the band: it stands below the settled band, on the
-     page, and the wall follows it. */
-  html[data-band='wall'] .staleness { margin-block: 142px 44px; }
-  html[data-band='wall'][data-band-settled] .imprint-band { background: var(--fb-cover-black); }
-  html[data-band='wall'][data-band-settled] .imprint-band::before { background: none; }
-  html[data-band='wall'][data-band-settled] .imprint-tools { background: none; }
-  html[data-band='wall'][data-band-settled] .imprint-band::after { content: ''; position: absolute; inset: 100% 0 auto; height: 26px; pointer-events: none;
-    background: linear-gradient(var(--fb-cover-black), rgb(10 10 12 / 0)); }
-}
-/* The next-kickoff line, in the band over the wall only: one line on the scrim, 42 px tall
-   and 16 px down, as wide as its words (544 px for the board's fixture). It sits between
-   the two groups under 1512 px, where it would meet the lockup's plate, and is centred on
-   the window from there. It never reaches a plate: a part with no room wraps to a second
-   line that the 42 px cuts away, the competition first and then the stadium clock, and
-   only then do the names shorten. */
-/*
- * The Drift (TheDrift, G8): Creep · Roll · Rush on its own plate, the band's second row over
- * the wall, right-aligned under the tools: 266 × 44, 4 px under the tools' plate (G8 at
- * 1440). Each setting is drawn 40 px tall in a 44 px target, the plate's own height. It shows where the wall shows: not on a settled band, and not behind an open book.
+ * The Drift (TheDrift, G8): Creep · Roll · Rush on its own plate at the wall's top right, 8 px
+ * under the band and 24 px in. Each setting is drawn 40 px tall in a 44 px target, the plate's
+ * own height. It is the wall's, so it scrolls away with it and an open book covers it.
  * On a phone it sits beside Pause under the wall, in its compact form (below).
  */
-.the-drift { display: none; }
+.wall-drift { display: none; }
 @media (min-width: 1280px) {
-  html[data-band='wall']:not([data-band-settled], [data-book-open]) .the-drift { position: absolute; inset: 68px var(--wall-inset, 24px) auto auto;
-    box-sizing: border-box; min-width: 266px; height: 44px; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    background: var(--fb-scrim); pointer-events: auto; }
+  .wall-drift { display: block; position: absolute; inset: 8px 24px auto auto; z-index: 2; }
+  .wall-drift .the-drift { box-sizing: border-box; min-width: 270px; height: 44px; padding-inline-start: 14px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    background: var(--fb-scrim); }
+  .wall-drift .the-drift[data-still] { padding-inline-end: 12px; }
 }
 @media (min-width: 1280px), (max-width: 599.98px) {
   .drift-label { font: 600 12px/1 var(--fb-label); letter-spacing: .14em; text-transform: uppercase; color: var(--fb-cover-muted); white-space: nowrap; }
@@ -2449,45 +2663,35 @@ html[data-book-open][data-band='wall'] .imprint-band::after { content: none; }
   .the-drift[data-still] .drift-settings button span { box-shadow: none; border: 1px dashed var(--fb-cover-muted); background: none; color: var(--fb-cover-muted); }
   .drift-reason { font: italic 400 13px/1.3 var(--fb-book); color: var(--fb-cover-muted); white-space: nowrap; }
 }
+/*
+ * The next kickoff, in the band above the sync line, over the desk wall only. The names keep one
+ * line, and end in an ellipsis past the band's middle; a pair too long to share it sends both
+ * clocks to a second line, and the band stays 64 px. It asks for no width of its own, so it
+ * never wraps the band. The dots between its parts are drawn on their spaces (NextLine).
+ */
 .next-line { display: none; }
 @media (min-width: 1280px) {
-  html[data-band='wall'] .next-line { position: absolute; inset: 16px auto auto 50%; box-sizing: border-box;
-    width: fit-content; max-width: calc(100% - 2 * var(--wall-inset, 24px) - 806px); height: 42px; margin: 0; padding: 0 14px;
-    transform: translateX(calc(-50% + 45px)); display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; column-gap: 9px;
-    background: var(--fb-scrim); color: var(--band-ink); white-space: nowrap; overflow: hidden; }
-  html[data-band='wall'][data-band-settled] .next-line { background: none; }
-  .next-line > * { flex: none; height: 42px; display: flex; align-items: center; gap: 9px; }
-  .next-line > .next-lead { flex: 0 1 auto; min-width: 0; }
-  .next-lead > * { flex: none; }
-  .next-line i, .next-line > :not(.next-lead)::before { font: 400 14px/1 var(--fb-mono); font-style: normal; color: var(--band-muted); }
-  .next-line > :not(.next-lead)::before { content: '·'; }
-  .next-label { font: 600 12px/1 var(--fb-label); letter-spacing: .14em; text-transform: uppercase; color: var(--band-pitch); }
-  .next-lead > .next-names { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 400 15px/1.4 var(--fb-book); }
-  .next-clock { font: 500 14px/1 var(--fb-mono); color: var(--band-pitch); }
-  .next-local { font: 400 12px/1 var(--fb-mono); color: var(--band-muted); }
-  .next-comp { font: 600 12px/1 var(--fb-label); letter-spacing: .08em; text-transform: uppercase; color: var(--band-muted); }
-}
-@media (min-width: 1512px) {
-  html[data-band='wall'] .next-line { max-width: calc(100% - 2 * var(--wall-inset, 24px) - 896px); transform: translateX(-50%); }
+  html[data-band='wall']:not([data-book-open]) .imprint-lines { display: flex; flex-direction: column; justify-content: center; gap: 1px; }
+  html[data-band='wall']:not([data-book-open]) .next-line { order: -1; display: block; width: 0; min-width: 100%; margin: 0; font: 400 15px/18px var(--fb-book); }
+  .next-lead { display: inline-flex; align-items: baseline; max-width: 100%; gap: 8px; vertical-align: bottom; white-space: nowrap; }
+  .next-label { font: 600 12px/18px var(--fb-label); letter-spacing: .12em; text-transform: uppercase; color: var(--band-pitch); }
+  .next-names { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .next-times { white-space: nowrap; }
+  .next-clock { font: 500 13px/18px var(--fb-mono); color: var(--band-pitch); }
+  .next-local { font: 400 12px/18px var(--fb-mono); color: var(--band-muted); }
+  .next-gap { letter-spacing: 16px; background: radial-gradient(circle, var(--band-muted) 1px, transparent 1.5px) center / 20px 20px no-repeat; }
 }
 
 /*
  * The wall on a phone (boards G5a to G5e; handoff 15.3, "The wall on a phone"). Under 600 px,
- * in a week of five slides, the Poster's first screen is the wall, full-bleed under the top
- * safe area: 498 px tall at 390 and 402 (75 svh of the 664 px Safari shows at 390 x 844, and
- * never more), 486 under 375 px. The cover is 304 x 380, 106 px down, and each neighbour a
- * 274 x 342 sliver at the window's edge, 10 px off it (src/lib/wallGeometry.ts). The band is
- * four plates in two 44 px rows over the sky (G5-3): the lockup and the tools, then the tabs
- * and the lens switch, 12 px in and 8 px under the safe area. There is no next-kickoff line,
- * and the provenance line moves under the markers. Once the wall has gone under it the band
- * settles to cover black, 104 px under the safe area (G5d). `--safe-top` is the device's top
- * inset and `--safe-bottom` its bottom one (a home indicator): each 0 wherever the browser keeps
- * the page clear of its own bars. The bottom one is the controls' foot, and nothing else's.
+ * in a week of five slides, the Poster's first screen is the wall, full-bleed under the band:
+ * 400 px tall at 390 and 402 and 388 under 375 px. The cover is 304 x 380, 8 px down, and each
+ * neighbour a 274 x 342 sliver at the window's edge, 10 px off it (src/lib/wallGeometry.ts).
+ * There is no next-kickoff line, and the provenance line moves under the markers.
  */
-html { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); }
-.gallery-wall[data-size='phone'] { height: clamp(486px, 75svh, 498px); }
-@media (max-width: 374.98px) { .gallery-wall[data-size='phone'] { height: 486px; } }
-.poster-rack[data-wall='phone'] { padding-top: var(--safe-top); background: var(--fb-cover-black); }
+.gallery-wall[data-size='phone'] { height: clamp(388px, 75svh - 98px, 400px); }
+@media (max-width: 374.98px) { .gallery-wall[data-size='phone'] { height: 388px; } }
+.poster-rack[data-wall='phone'] { background: var(--fb-cover-black); }
 /* A sliver is scenery: 18 to 33 px of it shows, too narrow for a target. Swipe and the
    markers step the wall; the cover opens its book. */
 .gallery-wall[data-size='phone'] .wall-book:not([data-position='center']) > .rack-face-hit { display: none; }
@@ -2533,47 +2737,13 @@ html { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-i
 .drift-reason-title { font: 600 12px/1 var(--fb-label); font-style: normal; letter-spacing: .14em; text-transform: uppercase; }
 .poster-rack[data-wall='phone'] .rack-controls[data-markers]:has(> .the-drift) .rack-hint { flex-basis: 100%; margin: -2px 0 0; text-align: center; }
 @media (max-width: 374.98px) {
-  html[data-band='wall'] .imprint-band .imprint-tabs button:not(:last-child) { margin-right: 6px; }
   .poster-rack[data-wall='phone'] .rack-controls[data-markers] { padding-top: 4px; }
   .poster-rack[data-wall='phone'] .rack-controls[data-markers] .provenance { padding: 2px 0 4px; }
 }
-@media (max-width: 599.98px) {
-  html[data-band='wall'] .imprint-band { box-sizing: border-box; height: calc(var(--safe-top) + 104px); margin-bottom: calc(-1 * (var(--safe-top) + 104px));
-    background: none; pointer-events: none; }
-  html[data-band='wall'] .imprint-band :is(.imprint-controls, .imprint-tools) { display: contents; }
-  html[data-band='wall'] .imprint-band > .provenance { display: none; }
-  html[data-band='wall'] .imprint-band :is(.wordmark, .imprint-tabs, .lens-switch, .motion-control, .theme-toggle) { position: absolute; box-sizing: border-box;
-    height: 44px; background: var(--fb-scrim); pointer-events: auto; }
-  html[data-band='wall'] .imprint-band :is(.wordmark, .imprint-tabs, .lens-switch) { padding: 0 8px; }
-  html[data-band='wall'] .imprint-band .wordmark { inset: calc(var(--safe-top) + 8px) auto auto 12px; }
-  html[data-band='wall'] .imprint-band .motion-control { inset: calc(var(--safe-top) + 8px) 56px auto auto; }
-  html[data-band='wall'] .imprint-band .theme-toggle { inset: calc(var(--safe-top) + 8px) 12px auto auto; }
-  html[data-band='wall'] .imprint-band .imprint-tabs { inset: calc(var(--safe-top) + 52px) auto auto 12px; gap: 0; box-shadow: none; }
-  html[data-band='wall'] .imprint-band .imprint-tabs button { padding: 0 8px 0 0; margin-right: 8px; }
-  /* The plate ends 8 px after its last tab, as it starts. With the shipped tabs' .12em the
-     two lower plates would meet at 360 px, so under 375 px the tabs stand 6 px apart. */
-  html[data-band='wall'] .imprint-band .imprint-tabs button:last-child { margin-right: 0; }
-  html[data-band='wall'] .imprint-band .lens-switch { inset: calc(var(--safe-top) + 52px) 12px auto auto; }
-  html[data-band='wall'] .poster-rack[data-wall='phone'] { margin-block-start: -28px; }
-  /* A staleness banner stands 16 px under the settled band, on the page, and the wall follows. */
-  html[data-band='wall'] .staleness { margin-block: calc(var(--safe-top) + 92px) 44px; }
-  html[data-band='wall'][data-band-settled] .imprint-band,
-  html[data-band='wall'][data-book-open] .imprint-band { background: var(--fb-cover-black); }
-  html[data-band='wall'][data-band-settled] .imprint-band :is(.wordmark, .imprint-tabs, .lens-switch, .motion-control, .theme-toggle) { background: none; }
-  html[data-band='wall'][data-band-settled]:not([data-book-open]) .imprint-band::after { content: ''; position: absolute; inset: 100% 0 auto; height: 26px; pointer-events: none;
-    background: linear-gradient(var(--fb-cover-black), rgb(10 10 12 / 0)); }
-}
-/* Under 360 px, which no template draws: from 360 up nothing here applies. The lower row's two
-   plates, the tabs (201.63 px) and the lens switch (130), would meet at 355.63 px and overlap
-   by 19.63 at 320, and the third row the band has no room for would cover the cover at 106
-   px. So the lens switch and the tools trade rows, the lockup and the lens switch above, the
-   tabs and the tools below, 6.37 px apart at 320. Eight 44 px markers fit one row from 360
-   (4 px each side); under it they take two rows of four across the same width, 4 px from
-   each edge, so the Register's stays whole instead of running out of the window. */
+/* Under 360 px, which no template draws. Eight 44 px markers fit one row from 360 (4 px each
+   side); under it they take two rows of four across the same width, 4 px from each edge, so the
+   Register's stays whole instead of running out of the window. */
 @media (max-width: 359.98px) {
-  html[data-band='wall'] .imprint-band .lens-switch { inset: calc(var(--safe-top) + 8px) 12px auto auto; }
-  html[data-band='wall'] .imprint-band .motion-control { inset: calc(var(--safe-top) + 52px) 56px auto auto; }
-  html[data-band='wall'] .imprint-band .theme-toggle { inset: calc(var(--safe-top) + 52px) 12px auto auto; }
   .poster-rack[data-wall='phone'] .rack-controls[data-markers='8'] .rack-markers { flex-basis: calc(100% + 16px); display: grid; grid-template-columns: repeat(4, 44px); justify-content: space-between; }
 }
 
@@ -2598,8 +2768,6 @@ html { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-i
  */
 @media (min-width: 1280px) {
   .page-measure[data-measure='poster'][data-ground='pulp'] { --fb-measure: 960px; }
-  /* The stale-data banner sits over the wall or the Rack, not in the column: it keeps 640. */
-  .page-measure[data-measure='poster'][data-ground='pulp'] [data-moments-background='route'] > .staleness { max-width: 640px; margin-inline: auto; }
   .poster-week .poster-part:not(:first-child) { margin-top: 48px; }
   .poster-week .part-plate { height: 200px; padding: 0 24px 22px; }
   .poster-week .part-plate h2 { margin-top: 2px; font-size: 56px; }
@@ -2701,7 +2869,9 @@ html { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-i
 /* Online Poster decoration ends. */
 
 /*
- * The type floor (F6, 7 Dec 2026). No text is set under 12 px at any width; on a
+ * The type floor (F6, 7 Dec 2026). No text is set under 12 px at any width, but for
+ * the band's strap under 375 px and the sync line in the page under 820 px, which are
+ * 11 px as drawn (Beni's ruling, 22 Dec 2026); on a
  * phone the fixture meta line, the stadium clocks, the cover band, the book date
  * line and the Register's cells are 13 px or more. From 1024 px a desk is farther
  * from the eye, so reading and data text take one step, about 2 px; labels keep

@@ -1,5 +1,8 @@
 import { useLayoutEffect, type RefObject } from 'react'
-import { plaqueScroller, SCROLLER } from './plaqueScroller'
+import { matchesBefore, plaqueScroller, SCROLLER, sheetOpening } from './plaqueScroller'
+
+/** What the sheet's warning gives up in a window 640 px tall or less (src/shell.css). */
+const WARNING_TRIM = 18
 
 /** The box that scrolls, as the page has marked the book. */
 export function scrollingBox(plaque: HTMLElement, list: HTMLElement): HTMLElement {
@@ -22,7 +25,7 @@ export function scrollingBox(plaque: HTMLElement, list: HTMLElement): HTMLElemen
  * as far as that match needs. A book that has just opened, or another volume opened in the
  * same plaque, starts at the top and has no place to keep.
  *
- * On the phone larger type can leave the register less room than its shortest match. There the
+ * On the phone larger type can leave the register less room than the match it opens on. There the
  * leaf scrolls instead, the picture with it, and only the ticket holds (Beni ruled "Scroll",
  * 18 Dec 2026). It opens on the first match, with the picture above. Whether it comes to that is
  * always asked of the book with its picture held, so that answer does not move either.
@@ -73,8 +76,8 @@ export function usePlaqueScroller(plaque: RefObject<HTMLElement | null>, list: R
       const next = plaqueScroller(box.clientHeight, rest, whole, pair)
       if (next === 'plaque') { if (box.getAttribute(SCROLLER) !== next) box.setAttribute(SCROLLER, next) }
       else if (box.hasAttribute(SCROLLER)) box.removeAttribute(SCROLLER)
-      const tall = leaf && next === 'plaque' ? matches().map(match => match.getBoundingClientRect().height) : []
-      if (leaf && next === 'plaque' && tall.length && Math.min(...tall) > box.clientHeight) {
+      const opening = leaf && next === 'plaque' ? matches()[0] : undefined
+      if (leaf && opening && opening.getBoundingClientRect().height > box.clientHeight) {
         leaf.setAttribute(SCROLLER, 'leaf')
         if (at !== undefined) leaf.scrollTop = at
       }
@@ -104,4 +107,77 @@ export function usePlaqueScroller(plaque: RefObject<HTMLElement | null>, list: R
       leaf?.removeAttribute(SCROLLER)
     }
   }, [plaque, list, day])
+}
+
+/**
+ * The header this one replaced, over an open sheet: how tall it was, how tall it was `at` the moment focus
+ * took place, and how far it reached past the window's edge, which made the page and the sheet as much
+ * wider. It was 98 px and its sync line, and the page's foot still prints that line in the same type, so
+ * the line is laid out there at the header's width and read. Over the wall under 360 px wide the header
+ * had no sync line, and was 104 px at any size of type, but a page that opened a book as it arrived
+ * (`early`) had not yet measured it without.
+ */
+function headerBefore(narrow: boolean, early: boolean): { height: number; at: number; past: number } {
+  const walled = narrow && !!document.querySelector('.gallery-wall')
+  if (walled && !early) return { height: 104, at: 104, past: 0 }
+  const sync = document.querySelector<HTMLElement>('.page-foot .provenance')
+  if (!sync) return { height: 118, at: 118, past: 0 }
+  sync.style.width = `${document.documentElement.clientWidth - 32}px`
+  const at = 98 + sync.getBoundingClientRect().height
+  sync.style.width = ''
+  // The stamp never breaks, so it is one line tall, 18 px at 100% type. Past 181% the header's buttons
+  // reached out of the window, by a line fitted to that header at every percent up to 233, in whole
+  // pixels as Chrome counts a page's width.
+  const type = sync.lastElementChild!.getBoundingClientRect().height / 18
+  return { height: walled ? 104 : at, at, past: narrow ? 0 : Math.max(0, Math.ceil(36.3 * type - 65.95)) }
+}
+
+/** Puts the sheet where `sheetOpening` says, once `day`, its heading, has taken focus. A book in one
+ *  of B3's layouts is left alone. `early` is a book the page opened as it arrived. */
+export function openSheet(day: HTMLElement, early = false): (() => void) | undefined {
+  const sheet = day.closest<HTMLElement>('.opened-book:not([data-layout])')
+  if (!sheet) return
+  const at = sheet.scrollTop
+  // Asked of the stylesheet's own widths and heights: a phone that draws a wide page smaller reports a larger window.
+  const is = (query: string) => window.matchMedia?.(query).matches ?? false
+  const stand = () => {
+    const { top: bar, bottom: foot, width } = sheet.getBoundingClientRect(), port = sheet.clientHeight, narrow = is('(max-width: 359.98px)')
+    const span = (part: Element, down = 0) => {
+      const { top, bottom } = part.getBoundingClientRect(), head = bar - sheet.scrollTop - down
+      return { top: top - head, bottom: bottom - head }
+    }
+    const matches = [...sheet.querySelectorAll('[data-fixture-id]')], warning = sheet.querySelector('.staleness')
+    const before = () => {
+      const old = headerBefore(narrow, early)
+      // A page wider than its window is drawn smaller, and is as much taller, to the next whole pixel.
+      const tall = Math.ceil(foot * (1 + old.past / width) - .01)
+      // What stands over the heading was taller too: the warning, and the photograph once the bar is past 104 px.
+      const down = (is('(max-height: 640px)') ? WARNING_TRIM : 0) + (narrow ? Math.max(0, bar - 104) : 0)
+      if (old.past) sheet.style.right = `${-old.past}px`
+      const count = matchesBefore({ port: tall - old.height, room: tall - old.at, heading: span(day, down), rows: matches.map(row => span(row, down)) })
+      sheet.style.right = ''
+      return count
+    }
+    sheet.scrollTop = sheetOpening({ at, port, back: sheet.querySelector<HTMLElement>('.book-back')!.offsetHeight,
+      before: warning ? before() : 0, warning: warning ? span(warning) : undefined, rows: matches.map(row => span(row)) })
+    return sheet.scrollTop
+  }
+  const stood = stand()
+  // Type that arrives once the sheet is open makes a line a few pixels taller, and can put the match
+  // at its foot out of view. The sheet looks once more, unless the reader has scrolled it first, by any
+  // amount. Until then the browser is kept from moving it itself as its lines grow (scroll anchoring),
+  // so that a sheet that stands elsewhere is one the reader has moved.
+  if (document.fonts?.status !== 'loading') return
+  const moved = () => Math.abs(sheet.scrollTop - stood) >= 1
+  const leave = () => {
+    document.fonts.removeEventListener('loadingdone', again)
+    sheet.removeEventListener('scroll', scrolled)
+    sheet.style.removeProperty('overflow-anchor')
+  }
+  const again = () => { if (!moved()) stand(); leave() }
+  const scrolled = () => { if (moved()) leave() }
+  sheet.style.setProperty('overflow-anchor', 'none')
+  document.fonts.addEventListener('loadingdone', again)
+  sheet.addEventListener('scroll', scrolled, { passive: true })
+  return leave
 }

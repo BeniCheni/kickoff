@@ -370,10 +370,11 @@ export function rackControlFaults(rack) {
  * The type floor (F6) as the page draws it: no text under 12 px, and the data's own glyphs
  * (the score, the Register's move and its form letters) at the data step, 13 px on a phone
  * and 15 px from 1024 px. Pass 1 #7 found the empty Register's command at 11.04 px and #8
- * those glyphs at 12 px. `type` comes from readType.
+ * those glyphs at 12 px. `type` comes from readType. Two lines are 11 px as drawn (Beni, 22 Dec
+ * 2026): the band's strap under 375 px, and the sync line in the page under 820.
  */
 export function typeFloorFaults(type) {
-  const faults = type.under.map(({ name, size, text }) => `${name} "${text}" is ${size}px, under the 12px floor`)
+  const faults = type.under.map(({ name, size, text, floor = 12 }) => `${name} "${text}" is ${size}px, under the ${floor}px floor`)
   const step = type.width >= 1024 ? 15 : 13
   for (const [name, sizes] of Object.entries(type.glyphs)) {
     const off = [...new Set(sizes.filter(size => size !== step))]
@@ -394,7 +395,8 @@ export async function readType(page, tab = 'fixtures') {
       const el = node.parentElement, text = node.textContent.trim()
       if (!text || el.closest('.harness-caption') || !el.checkVisibility()) continue
       const size = Number.parseFloat(getComputedStyle(el).fontSize)
-      if (size < 12) under.push({ name: el.className || el.tagName.toLowerCase(), size, text: text.slice(0, 40) })
+      const floor = el.closest('.page-sync') || (innerWidth < 375 && el.closest('.wordmark-strap')) ? 11 : 12
+      if (size < floor) under.push({ name: el.className || el.tagName.toLowerCase(), size, text: text.slice(0, 40), floor })
     }
     const sizes = sel => [...root.querySelectorAll(sel)].filter(el => el.checkVisibility() && el.textContent.trim())
       .map(el => Number.parseFloat(getComputedStyle(el).fontSize))
@@ -422,37 +424,36 @@ export async function rackControls(page) {
   })
 }
 
-/** The control row, then the tab row. `tabs` is the shell's own set: three online, two offline. */
-export function expectedControls(tabs = ['Fixtures', 'Table', 'Moments']) {
+/** The tabs, then the controls a window of `width` draws. `tabs` is the shell's own set: three
+ *  online, two offline. Motion prints its name from 1100 px and Display from 600; a narrower
+ *  window draws each as its 44 × 44 disc. */
+export function expectedControls(tabs = ['Fixtures', 'Table', 'Moments'], width = 1440) {
+  const control = (label, w = null) => ({ name: new RegExp(`^(${label.replaceAll(' | ', '|')})$`), label, row: 'controls', w })
   return [
-    // From 600 px the motion control prints its name beside the disc, so its width is the
-    // label's. Below 600 it is the 44 × 44 disc the handoff draws (bandFaults).
-    { name: /^(Stop|Start) motion$/, label: 'Stop motion | Start motion', row: 'controls', w: null, narrowW: HIT },
-    { name: /^(Dark|Light) mode$/, label: 'Dark mode | Light mode', row: 'controls', w: HIT },
-    { name: /^Poster$/, label: 'Poster', row: 'controls', w: 57 },
-    { name: /^Ledger$/, label: 'Ledger', row: 'controls', w: 57 },
     ...tabs.map((tab) => ({ name: new RegExp(`^${tab}$`), label: tab, row: 'tabs', w: null })),
+    control('Stop motion | Start motion', width < 1100 ? HIT : null),
+    ...(width >= 1280 ? [control('Dark mode | Light mode', HIT), control('Poster'), control('Ledger')] : [control('Display', width < 600 ? HIT : null)]),
   ]
 }
 
-// The tab as drawn (handoff section 5): 22px tall, the label over an underline at the
+// The tab as drawn: its label on a 1.2 line with 4px over and under it, and an underline at the
 // label's width. A box and the range of its text can differ by one layout unit.
-const TAB_DRAWN = 22
 const LAYOUT_UNIT = 1 / 64
-const UNDERLINE = /0px -2\.5px 0px 0px inset/
+const UNDERLINE = /0px -2px 0px 0px inset/
 
 /** One tab's drawing, inside its hit area. The hit area itself draws nothing. */
 export function tabFaults(control, pitch) {
   const { drawn, name } = control
   if (!drawn) return [`${name} has no drawn tab inside its hit area`]
   const faults = []
-  if (!near(drawn.h, TAB_DRAWN)) faults.push(`${name} is drawn ${drawn.h.toFixed(2)} tall, expected ${TAB_DRAWN}`)
-  if (!near(drawn.top - control.top, control.bottom - drawn.bottom)) {
+  const tall = drawn.size * 1.2 + 8
+  if (Math.abs(drawn.h - tall) > LAYOUT_UNIT + EPSILON) faults.push(`${name} is drawn ${drawn.h.toFixed(2)} tall, expected ${tall.toFixed(2)}`)
+  if (Math.abs(drawn.top - control.top - control.bottom + drawn.bottom) > LAYOUT_UNIT + EPSILON) {
     faults.push(`${name} is drawn at ${drawn.top.toFixed(2)} to ${drawn.bottom.toFixed(2)}, off the centre of its hit area at ${control.top.toFixed(2)} to ${control.bottom.toFixed(2)}`)
   }
   if (Math.abs(drawn.w - drawn.label) > LAYOUT_UNIT + EPSILON) faults.push(`${name} is drawn ${drawn.w.toFixed(2)} wide, and its label is ${drawn.label.toFixed(2)}`)
   if (control.current) {
-    if (!UNDERLINE.test(drawn.underline)) faults.push(`${name} is the current tab, and the foot of its drawn tab reads ${drawn.underline}, expected a 2.5px underline`)
+    if (!UNDERLINE.test(drawn.underline)) faults.push(`${name} is the current tab, and the foot of its drawn tab reads ${drawn.underline}, expected a 2px underline`)
     else if (pitch && !drawn.underline.startsWith(pitch)) faults.push(`${name}'s underline is ${drawn.underline.split(' 0px')[0]}, expected the band's pitch ${pitch}`)
   } else if (drawn.underline !== 'none') faults.push(`${name} is not the current tab and is underlined`)
   if (control.shadow !== 'none') faults.push(`${name} draws on its hit area: ${control.shadow}`)
@@ -462,18 +463,20 @@ export function tabFaults(control, pitch) {
 /**
  * Everything the gate requires of one shell's band. A band that is missing, or that has
  * lost a control or a row, is a fault: the gate has nothing to skip.
- *   H1  every hit area at least 44 × 44, and the drawn contract (44, 44, 57, 57; tabs 44 tall,
- *       each drawn 22 tall inside it)
+ *   H1  every hit area at least 44 × 44, and each one 44 tall
  *   H2  no two hit areas overlap
- *   H3  the control row and the tab row are each 44 tall, on a 44 px pitch
- *   H4  no hit area covers the wordmark, the strap or the provenance line
+ *   H3  one row, 64 tall, or 56 on a phone, in a window 600 px high or less and over an open
+ *       book, with the tabs and the controls on one centre line. Under 360 px, or where
+ *       `wraps` says the cell's type is larger, the tabs take a row of their own below.
+ *   H4  no hit area covers the wordmark, the strap or the sync line, which the band prints
+ *       from 820 px and the page prints under it
  * `current` is the tab the cell asked for, and the one tab that may be marked as the page
  * and underlined. A cell that names none asked for the shell's first, which is what a URL
  * without a tab shows; a caller that leaves it out for another tab fails, and is not excused.
  *
- * @param {{ tabs?: string[], current?: string }} [cell]
+ * @param {{ tabs?: string[], current?: string, wraps?: boolean }} [cell]
  */
-export function bandFaults(band, { tabs, current } = {}) {
+export function bandFaults(band, { tabs, current, wraps } = {}) {
   if (!band) return ['the band is missing']
   const faults = []
   if (!band.landmark) faults.push('the band has lost its header landmark, data-moments-background="header"')
@@ -483,19 +486,24 @@ export function bandFaults(band, { tabs, current } = {}) {
   }
 
   const rowNames = band.rows.map((row) => row.name)
-  const [controlRow, tabRow] = band.rows
-  if (rowNames.join(',') !== 'controls,tabs') faults.push(`rows are [${rowNames.join(', ')}], expected [controls, tabs]`)
-  else {
-    for (const row of band.rows) if (!near(row.h, HIT)) faults.push(`the ${row.name} row is ${row.h.toFixed(2)} tall, expected ${HIT}`)
-    const pitch = tabRow.top - controlRow.top
-    if (!near(pitch, HIT)) faults.push(`the tab row sits ${pitch.toFixed(2)} below the control row, expected a ${HIT}px pitch`)
-    if (!band.provenance) faults.push('the band has no provenance line')
-    else if (band.provenance.top < tabRow.bottom - EPSILON) {
-      faults.push(`the provenance line starts at ${band.provenance.top.toFixed(2)}, above the tab row's foot at ${tabRow.bottom.toFixed(2)}`)
-    }
+  const [tabRow, controlRow] = band.rows
+  if (rowNames.join(',') !== 'tabs,controls') faults.push(`rows are [${rowNames.join(', ')}], expected [tabs, controls]`)
+  // The controls' box can reach past the first row, so a tab row under their centre line has wrapped.
+  else if (tabRow.top < (controlRow.top + controlRow.bottom) / 2) {
+    if (band.innerWidth < 360) faults.push(`the tabs share the controls' row at ${band.innerWidth}, expected a row of their own below`)
+    const tall = band.innerWidth < 600 || band.innerHeight <= 600 || band.bookOpen ? 56 : 64
+    if (!near(band.height, tall)) faults.push(`the band is ${band.height.toFixed(2)} tall in one row, expected ${tall}`)
+    const off = (tabRow.top + tabRow.bottom - controlRow.top - controlRow.bottom) / 2
+    if (!near(off, 0)) faults.push(`the tabs sit ${off.toFixed(2)} off the controls' centre line`)
+  } else if (!wraps && band.innerWidth >= 360) faults.push(`the tabs have wrapped under the controls at ${band.innerWidth}`)
+  const inBand = band.innerWidth >= 820
+  if (!inBand && band.provenance) faults.push(`the band prints the sync line at ${band.innerWidth}, where the page has it`)
+  else if (inBand && !band.provenance) faults.push('the band has no sync line')
+  else if (band.provenance && (band.provenance.top < band.box.top - EPSILON || band.provenance.bottom > band.box.top + band.height + EPSILON)) {
+    faults.push(`the sync line at ${band.provenance.top.toFixed(2)} to ${band.provenance.bottom.toFixed(2)} leaves the band, which ends at ${(band.box.top + band.height).toFixed(2)}`)
   }
 
-  const expected = expectedControls(tabs)
+  const expected = expectedControls(tabs, band.innerWidth)
   const names = band.controls.map((control) => control.name)
   const ordered = names.length === expected.length && expected.every((want, i) => want.name.test(names[i]))
   if (!ordered) faults.push(`controls are [${names.join(', ')}], expected [${expected.map((want) => want.label).join(', ')}]`)
@@ -507,9 +515,8 @@ export function bandFaults(band, { tabs, current } = {}) {
       else if (row && (control.top < row.top - EPSILON || control.bottom > row.bottom + EPSILON)) {
         faults.push(`${control.name} at ${control.top.toFixed(2)} to ${control.bottom.toFixed(2)} leaves the ${want.row} row`)
       }
-      const w = want.w ?? (band.innerWidth < 600 ? want.narrowW ?? null : null)
-      if (!near(control.h, HIT) || (w !== null && !near(control.w, w))) {
-        faults.push(`${control.name} hit area is ${control.w.toFixed(2)}×${control.h.toFixed(2)}, expected ${w ?? 'at least 44'}×${HIT}`)
+      if (!near(control.h, HIT) || (want.w !== null && !near(control.w, want.w))) {
+        faults.push(`${control.name} hit area is ${control.w.toFixed(2)}×${control.h.toFixed(2)}, expected ${want.w ?? 'at least 44'}×${HIT}`)
       }
       const before = band.controls[i - 1]
       if (before && before.row === control.row && control.left < before.left) faults.push(`${control.name} is drawn before ${before.name}`)
@@ -523,12 +530,13 @@ export function bandFaults(band, { tabs, current } = {}) {
     else if (marked[0] !== asked) faults.push(`${marked[0]} is marked as the current page, and the cell asked for ${asked}`)
   }
 
-  // The strap as ruled: a caps label tracked .12em, on one line.
+  // The strap as ruled: a caps label on one line, tracked .12em, or .055em at its 11px under 375.
   if (!band.strap) faults.push('the band has no strap')
   else {
     const { transform, tracking, size, lines } = band.strap
     if (transform !== 'uppercase') faults.push(`the strap is set ${transform === 'none' ? 'as typed' : transform}, expected caps`)
-    if (!near(tracking, 0.12 * size)) faults.push(`the strap is tracked ${tracking.toFixed(2)}px at ${size}px, expected .12em (${(0.12 * size).toFixed(2)}px)`)
+    const em = band.innerWidth < 375 ? 0.055 : 0.12
+    if (!near(tracking, em * size)) faults.push(`the strap is tracked ${tracking.toFixed(2)}px at ${size}px, expected ${String(em).slice(1)}em (${(em * size).toFixed(2)}px)`)
     if (lines !== 1) faults.push(`the strap runs to ${lines} lines`)
   }
 
@@ -554,7 +562,8 @@ async function bandGeometry(page) {
       }
       return text.replace(/\s+/g, ' ').trim()
     }
-    const controls = [...header.querySelectorAll('button')].map((el) => {
+    // What this window draws: the markup holds every width's controls (src/components/ImprintBand.tsx).
+    const controls = [...header.querySelectorAll('button')].filter((el) => el.checkVisibility()).map((el) => {
       const name = el.getAttribute('aria-label') || shownText(el)
       const row = el.closest('[data-imprint-row]')?.getAttribute('data-imprint-row') ?? null
       const control = { name, row, ...box(el.getBoundingClientRect()) }
@@ -567,7 +576,7 @@ async function bandGeometry(page) {
         ...control,
         current: el.getAttribute('aria-current') === 'page',
         shadow: getComputedStyle(el).boxShadow,
-        drawn: span ? { ...box(span.getBoundingClientRect()), label: text.getBoundingClientRect().width, underline: getComputedStyle(span).boxShadow } : null,
+        drawn: span ? { ...box(span.getBoundingClientRect()), label: text.getBoundingClientRect().width, size: Number.parseFloat(getComputedStyle(span).fontSize), underline: getComputedStyle(span).boxShadow } : null,
       }
     })
     const voice = header.appendChild(document.createElement('i'))
@@ -585,7 +594,7 @@ async function bandGeometry(page) {
       range.selectNodeContents(el)
       return [{ name, rects: [...range.getClientRects()].filter((rect) => rect.width >= 1 && rect.height >= 1).map(box) }]
     }
-    const provenance = header.querySelector('[data-provenance]')
+    const provenance = [...header.querySelectorAll('.imprint-lines [data-provenance]')].find((el) => el.checkVisibility()) ?? null
     const rect = header.getBoundingClientRect()
     const strapEl = header.querySelector('.wordmark-strap')
     const strapStyle = strapEl && getComputedStyle(strapEl)
@@ -602,14 +611,14 @@ async function bandGeometry(page) {
       pitch,
       className: header.className,
       box: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
-      innerWidth,
+      innerWidth, innerHeight, bookOpen: document.documentElement.hasAttribute('data-book-open'),
       height: rect.height,
       controls, rows,
       provenance: provenance ? { top: provenance.getBoundingClientRect().top, bottom: provenance.getBoundingClientRect().bottom } : null,
       data: [
         ...lines('wordmark', header.querySelector('.wordmark-name')),
         ...lines('strap', header.querySelector('.wordmark-strap')),
-        ...lines('provenance line', provenance),
+        ...lines('sync line', provenance),
       ],
     }
   })
@@ -618,7 +627,8 @@ async function bandGeometry(page) {
 /**
  * The band's lockup before and without its web fonts (Pass 1 #10): fonts held as a slow
  * network holds them, then refused, at 360 and 375 in both themes. The band gate as a whole
- * applies, with the strap on one line inside the 44px row and clear of the +5.
+ * applies, with the strap on one line and clear of the tabs. A fallback face can be wider, so
+ * the tabs may wrap; nothing may overlap or run out of the window.
  */
 export async function proveFallbackLockup(browser, origins) {
   const rows = []
@@ -643,15 +653,16 @@ export async function proveFallbackLockup(browser, origins) {
         const band = await bandGeometry(page)
         const lockup = await page.evaluate(() => {
           const rects = sel => { const r = document.createRange(); r.selectNodeContents(document.querySelector(sel)); return [...r.getClientRects()] }
-          const mark = document.querySelector('.plus-five').getBoundingClientRect()
           const text = [...rects('.wordmark-name'), ...rects('.wordmark-strap')]
+          const beside = [...document.querySelectorAll('.imprint-band button')].filter(el => el.checkVisibility()).map(el => el.getBoundingClientRect())
+            .filter(box => text.some(line => box.top < line.bottom && box.bottom > line.top))
           return { oswald: document.fonts.check('600 12px Oswald') && [...document.fonts].some(f => f.family === 'Oswald' && f.status === 'loaded'),
-            intoMark: Math.max(...text.map(r => r.right)) - mark.left, strapLines: rects('.wordmark-strap').length,
+            into: Math.max(...text.map(r => r.right)) - Math.min(...beside.map(box => box.left)), strapLines: rects('.wordmark-strap').length,
             scroll: document.documentElement.scrollWidth - innerWidth }
         })
         assert.equal(lockup.oswald, false, `${id}: Oswald was drawn, so this is not the fallback`)
-        const faults = bandFaults(band)
-        if (lockup.intoMark > EPSILON) faults.push(`the lockup runs ${lockup.intoMark.toFixed(2)}px into the +5`)
+        const faults = bandFaults(band, { wraps: true })
+        if (lockup.into > EPSILON) faults.push(`the lockup runs ${lockup.into.toFixed(2)}px into the next control`)
         if (lockup.scroll) faults.push(`the page is ${lockup.scroll}px wider than the window`)
         assert.deepEqual(faults, [], `${id} ${faults.join('; ')}`)
         rows.push({ id, held: held.length, strapLines: lockup.strapLines, bandHeight: band.height })
@@ -2810,7 +2821,7 @@ const BUNDLED_TABLE_SITES = [
 const BUNDLED_CHROME_SITES = [
   ['band and foot provenance', '[data-provenance]', 'monoText'],
   ['foot copy', '.page-foot-copy', 'caslon'],
-  ['staleness', '.staleness', 'caslon'],
+  ['staleness', '.staleness', 'monoText'],
   ['staleness command', '.staleness code', 'monoText'],
 ]
 
@@ -3200,8 +3211,8 @@ export function bannerFaults(expected, seen, rows) {
   return faults
 }
 
-/** Amber at 25 hours and alarm at 73, on pulp (Poster) and typescript (Ledger), in both
- *  themes and both apps. The clock is the page's own, moved before any script runs; the
+/** Amber at 25 hours and alarm at 73, each on its own colour as the strip under the band, on
+ *  Poster and Ledger, in both themes and both apps. The clock is the page's own, moved before any script runs; the
  *  Next server renders inside 24 hours and the browser's clock brings the banner in. */
 export async function proveBanner(browser, origins, out) {
   const { lastSyncAt } = JSON.parse(readFileSync(path.join(root, 'src/data/meta.json'), 'utf8'))
@@ -3224,11 +3235,11 @@ export async function proveBanner(browser, origins, out) {
         await page.goto(`${origin}/?lens=${lens}`, { waitUntil: 'networkidle0', timeout: 30_000 })
         await page.evaluate(() => { window.dispatchEvent(new Event('focus')); return document.fonts.ready })
         await page.waitForSelector('.staleness', { timeout: 15_000 }).catch(() => null)
-        const seen = await page.evaluate((ground) => {
+        const seen = await page.evaluate(() => {
           const banner = document.querySelector('.staleness')
           if (!banner) return null
           const probe = banner.appendChild(document.createElement('i'))
-          probe.style.color = `var(${ground})`
+          probe.style.color = banner.dataset.plane === 'alarm' ? 'var(--fb-blood)' : 'var(--fb-amber)'
           const expectedGround = getComputedStyle(probe).color
           probe.remove()
           const style = getComputedStyle(banner)
@@ -3239,7 +3250,7 @@ export async function proveBanner(browser, origins, out) {
             ink: style.color, ground: style.backgroundColor, expectedGround,
             scrollWidth: document.documentElement.scrollWidth, innerWidth,
           }
-        }, lens === 'ledger' ? '--fb-typescript' : '--fb-pulp')
+        })
         const shown = seen ? await shoot(page, path.join(out, `${id}.png`), 390) : null
         const sampled = seen ? (await measureContrast(page, id, 390, shown, '.staleness')).minimums : []
         const faults = bannerFaults(age, seen, sampled)
@@ -3252,12 +3263,217 @@ export async function proveBanner(browser, origins, out) {
   return rows
 }
 
+// The windows an old-data warning is asked for on entry (#515 cold read, findings 1 and 9): the short
+// sheets, a tall one, the phone's layouts, and at larger type four sheets, a page and a spread.
+// `matches` is how many a live build of 4133838, the header before this one, showed whole there on 26
+// December's book, 25 and 73 hours after the last sync, opened by Tab and Enter and by a click. At 359 ×
+// 360 the warning's four lines and one match need 380 px of a sheet that shows 216, and at 200% type
+// they need 793 of 480 at 600 × 648 and 656 of 392 at 700 × 560. The page and the spread come to rest on
+// a match and nowhere else, and in so short a window that match has all the room. In those five the
+// warning may be out of view. Each is named here and not worked out from the page: a warning 2 px too
+// tall for 700 × 400 would excuse itself, and so would a match lost. A window with `hours` is asked for
+// at that age alone: at 73 hours the red warning is a line shorter, and at 700 × 560 the old header then
+// showed no whole match.
+const ENTRY_WINDOWS = [
+  { width: 700, height: 400, matches: 1 }, { width: 600, height: 400, matches: 1 }, { width: 819, height: 400, matches: 1 },
+  { width: 359, height: 360, matches: 1, matchOnly: true }, { width: 359, height: 550, matches: 1 },
+  { width: 359, height: 570, matches: 0 }, { width: 340, height: 560, matches: 0 },
+  { width: 700, height: 1000, matches: 6 }, { width: 390, height: 844, matches: 3 }, { width: 360, height: 800, matches: 3 }, { width: 390, height: 400, matches: 1 },
+  { width: 359, height: 760, text: 150, matches: 0 }, { width: 600, height: 848, text: 200, matches: 0 },
+  { width: 600, height: 648, text: 200, matches: 1, matchOnly: true }, { width: 700, height: 560, text: 200, hours: 25, matches: 1, matchOnly: true },
+  { width: 1119, height: 435, text: 200, matches: 1, matchOnly: true }, { width: 1120, height: 405, text: 200, matches: 1, matchOnly: true },
+]
+
+/** What an opened book has in view, with nothing pressed since. Rectangles are the window's own. */
+export async function readEntry(page) {
+  return page.evaluate(() => {
+    const book = document.querySelector('.opened-book')
+    if (!book) return null
+    const span = node => { const { top, bottom } = node.getBoundingClientRect(); return { top, bottom } }
+    const band = span(document.querySelector('.imprint-band')).bottom
+    const sheet = !book.hasAttribute('data-layout'), back = book.querySelector(sheet ? '.book-back' : '.book-ticket')
+    // What the boxes that clip a part leave of it, under the band and the sheet's Back line.
+    const view = (from) => {
+      let top = sheet ? Math.max(band, span(back).bottom) : band, bottom = innerHeight
+      for (let el = from; el && el !== document.body; el = el.parentElement) {
+        if (getComputedStyle(el).overflowY === 'visible') continue
+        const box = span(el)
+        top = Math.max(top, box.top)
+        bottom = Math.min(bottom, box.bottom)
+      }
+      return { top, bottom }
+    }
+    const list = book.querySelector('.plaque-scroll'), heading = book.querySelector('.this-volume h2'), warning = book.querySelector('.staleness')
+    const lines = []
+    if (warning) {
+      const range = document.createRange()
+      range.selectNodeContents(warning)
+      for (const { top, bottom } of range.getClientRects()) if (!lines.some(line => Math.abs(line.top + line.bottom - top - bottom) < 10)) lines.push({ top, bottom })
+    }
+    return {
+      layout: book.dataset.layout ?? 'sheet', band, back: span(back), focused: document.activeElement === heading,
+      heading: { ...span(heading), view: view(heading.parentElement) },
+      warning: warning && { ...span(warning), plane: warning.dataset.plane, lines, view: view(warning.parentElement) },
+      rows: [...list.querySelectorAll('[data-fixture-id]')].map(span), view: view(list),
+      scrollWidth: document.documentElement.scrollWidth, innerWidth,
+    }
+  })
+}
+
+const inView = (part, view) => part.top >= view.top - 1 && part.bottom <= view.bottom + 1
+
+/** The matches an opened book shows whole, top to bottom. */
+export const wholeMatches = seen => seen.rows.filter(row => inView(row, seen.view)).length
+
+/**
+ * What the gate requires of a book opened over old data: the day's heading in focus, the way back, as many
+ * whole `matches` as the old header left, and every line of the warning, unless `matchOnly` says the window
+ * cannot hold both. The heading is in view too, wherever it and the first match fit: a phone 400 px tall
+ * opens on the match.
+ */
+export function entryFaults(seen, plane, { matches = 1, matchOnly = false } = {}) {
+  if (!seen) return ['no book is open']
+  const faults = []
+  if (!seen.focused) faults.push('the day heading does not have focus')
+  const fits = seen.rows[0] && seen.rows[0].bottom - seen.heading.top <= seen.view.bottom - seen.view.top + 1
+  if (!inView(seen.heading, seen.heading.view) && fits) faults.push('the day heading is out of view')
+  if (seen.back.top < seen.band - 1 || seen.back.top >= seen.view.bottom + 1 && seen.layout === 'sheet') faults.push('the way back is out of view')
+  if (wholeMatches(seen) < matches) faults.push(`whole matches: ${wholeMatches(seen)}, and the old header left ${matches}`)
+  if (!seen.warning) return [...faults, 'the book has no warning']
+  if (seen.warning.plane !== plane) faults.push(`the warning is ${seen.warning.plane}, expected ${plane}`)
+  const read = seen.warning.lines.filter(line => inView(line, seen.warning.view)).length, of = seen.warning.lines.length
+  if (!of || read < of && !matchOnly) faults.push(`${read} of the warning's ${of} lines can be read`)
+  return faults
+}
+
+/** A page whose clock stands `hours` after the last sync, with its first book opened by a press. */
+async function openAged(browser, url, width, height, hours, { text = 0 } = {}) {
+  const context = await browser.createBrowserContext()
+  const page = await context.newPage()
+  const { lastSyncAt } = JSON.parse(readFileSync(path.join(root, 'src/data/meta.json'), 'utf8'))
+  await page.setViewport({ width, height, deviceScaleFactor: 1, isMobile: !!text, hasTouch: !!text })
+  await page.evaluateOnNewDocument((offset, size) => {
+    localStorage.setItem('kickoff-motion', 'off')
+    const Real = Date
+    window.Date = class extends Real {
+      constructor(...args) { if (args.length) super(...args); else super(Real.now() + offset) }
+      static now() { return Real.now() + offset }
+    }
+    // Chrome's own text size on a phone, which a page cannot set for itself.
+    if (size) new MutationObserver((_, observer) => {
+      if (!document.head) return
+      observer.disconnect()
+      document.head.append(Object.assign(document.createElement('style'), { textContent: `html { text-size-adjust: ${size}% !important }` }))
+    }).observe(document, { childList: true, subtree: true })
+  }, Date.parse(lastSyncAt) + hours * 3_600_000 - Date.now(), text)
+  await page.goto(url, { waitUntil: 'networkidle0', timeout: 30_000 })
+  await page.evaluate(() => { window.dispatchEvent(new Event('focus')); return document.fonts.ready })
+  if (hours >= 24) await page.waitForSelector('.staleness[data-strip]', { timeout: 15_000 })
+  return { context, page }
+}
+
+/** Opens the book in the middle, by a click or, with `keys`, as a keyboard does: Tab to it, then Enter. */
+async function openFirstBook(page, keys = false) {
+  const cover = '[data-position="center"] .rack-face-hit'
+  if (keys) {
+    for (let press = 0; !await page.evaluate(cover => document.activeElement?.matches(cover), cover); press += 1) {
+      assert.ok(press < 40, 'Tab does not reach the book in the middle')
+      await page.keyboard.press('Tab')
+    }
+    await page.keyboard.press('Enter')
+  } else await page.$eval(cover, el => el.click())
+  await page.waitForSelector('.opened-book .this-volume h2')
+  await page.evaluate(async () => { await document.fonts.ready; await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))) })
+}
+
+/** Amber and alarm in an opened book, in each window above, by keyboard and by click, in both apps: `entryFaults`. */
+export async function proveBookEntry(browser, origins) {
+  const rows = []
+  for (const [app, origin] of Object.entries(origins)) for (const age of BANNER_AGES) for (const way of ['keys', 'click']) await Promise.all(ENTRY_WINDOWS.filter(cell => (cell.hours ?? age.hours) === age.hours).map(async (cell) => {
+    const id = `entry-${app}-${cell.width}x${cell.height}${cell.text ? `-${cell.text}%` : ''}-${age.hours}h-${way}`
+    const { context, page } = await openAged(browser, `${origin}/`, cell.width, cell.height, age.hours, { text: cell.text })
+    try {
+      await openFirstBook(page, way === 'keys')
+      const seen = await readEntry(page), faults = entryFaults(seen, age.plane, cell)
+      assert.deepEqual(faults, [], `${id} ${faults.join('; ')}`)
+      assert.equal(seen.scrollWidth, seen.innerWidth, id)
+      rows.push({ id, layout: seen.layout, whole: wholeMatches(seen), before: cell.matches, warning: `${seen.warning.lines.filter(line => inView(line, seen.warning.view)).length} of ${seen.warning.lines.length} lines` })
+    } finally { await context.close() }
+  }))
+  return rows
+}
+
+/** Only the top inset changes, as when a phone is turned (#515 cold read, finding 4). The band grows by
+ *  47 px, and so must the height it publishes and what hangs from it: Display's menu, 8 px below. */
+export async function proveInset(browser, origins) {
+  const rows = []
+  for (const [app, origin] of Object.entries(origins)) {
+    const id = `inset-${app}-390x400`
+    const { context, page } = await openAged(browser, `${origin}/`, 390, 400, 1)
+    try {
+      await page.click('.display-button')
+      const read = () => page.evaluate(async () => {
+        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+        return { band: document.querySelector('.imprint-band').getBoundingClientRect().height,
+          published: Number.parseFloat(document.documentElement.style.getPropertyValue('--band-height')),
+          menu: document.querySelector('.display-menu').getBoundingClientRect().top }
+      })
+      const flat = await read()
+      await page.evaluate(() => document.documentElement.style.setProperty('--safe-top', '47px'))
+      const inset = await read()
+      assert.deepEqual(flat, { band: 56, published: 56, menu: 64 }, `${id} without an inset`)
+      assert.deepEqual(inset, { band: 103, published: 103, menu: 111 }, `${id} with one`)
+      rows.push({ id, flat, inset })
+    } finally { await context.close() }
+  }
+  return rows
+}
+
+/**
+ * What the gate requires of a book at 200% type: under its taller bar it shows as many whole matches as
+ * the old header left, in as much room as it has when told the bar is the 104 px that header was. `bar`
+ * is the drawn one.
+ */
+export function largeTextFaults(now, old, bar) {
+  const faults = []
+  if (bar <= OLD_PHONE_BAND) faults.push(`the bar is ${bar.toFixed(2)} tall, so this window asks nothing`)
+  if (now.whole < old.whole) faults.push(`${now.whole} matches are whole, and the old header left ${old.whole}`)
+  if (now.room < old.room - 0.5) faults.push(`the matches have ${now.room.toFixed(2)} px, and the old header left ${old.room.toFixed(2)}`)
+  if (!now.whole) faults.push('no match is whole')
+  return faults
+}
+const OLD_PHONE_BAND = 104
+
+/** The phone at 200% type, in both apps, at heights where 20 px less costs a match (#515 cold read,
+ *  finding 3): 970 over fresh data and 1150 over old. 1180 is the window the read named for old data.
+ *  `matches` is again what a live build of 4133838 showed. */
+export async function proveLargeText(browser, origins) {
+  const rows = []
+  for (const [app, origin] of Object.entries(origins)) for (const [width, height, hours, matches] of [[390, 970, 1, 2], [390, 1150, 25, 2], [390, 1180, 25, 2]]) {
+    const id = `large-text-${app}-${width}x${height}-${hours}h`
+    const { context, page } = await openAged(browser, `${origin}/`, width, height, hours, { text: 200 })
+    try {
+      await openFirstBook(page)
+      const read = async () => { const seen = await readEntry(page); return { whole: wholeMatches(seen), room: seen.view.bottom - seen.view.top, band: seen.band } }
+      const now = await read()
+      await page.evaluate(async (height) => {
+        document.documentElement.style.setProperty('--band-height', `${height}px`)
+        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+      }, OLD_PHONE_BAND)
+      const old = { whole: matches, room: (await read()).room }, faults = largeTextFaults(now, old, now.band)
+      assert.deepEqual(faults, [], `${id} ${faults.join('; ')}`)
+      rows.push({ id, bar: now.band, whole: now.whole, room: now.room, before: { whole: old.whole, room: old.room } })
+    } finally { await context.close() }
+  }
+  return rows
+}
+
 // The band's state transitions, read after real presses. `property duration` for every
 // transition that would actually run; an element at rest under reduced motion lists none.
 const CHROME_PARTS = {
   'theme disc': '.theme-disc',
-  'lens thumb': '.lens-switch button span',
-  'lens label': '.lens-switch button',
+  segment: '.lens-switch button',
+  display: '.display-button',
   'disc hit area': '.imprint-hit',
   tab: '.imprint-tabs button',
   'tab underline': '.imprint-tabs button span',
@@ -3294,7 +3510,8 @@ export async function proveChrome(browser, origins) {
     const context = await browser.createBrowserContext()
     const page = await context.newPage()
     try {
-      await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 })
+      // Theme and Layout stand in the band from 1280 px; under it they are in Display's menu.
+      await page.setViewport({ width: 1280, height: 844, deviceScaleFactor: 1 })
       if (reduced) await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
       await page.evaluateOnNewDocument(() => localStorage.setItem('kickoff-theme', 'light'))
       await page.goto(`${origin}/`, { waitUntil: 'networkidle0', timeout: 30_000 })
@@ -3316,7 +3533,8 @@ export async function proveChrome(browser, origins) {
       } else {
         assert.ok(transitions.tab?.includes('color 0.15s'), `${id} tab ink is not 150 ms: ${transitions.tab}`)
         assert.ok(transitions['tab underline']?.includes('box-shadow 0.15s'), `${id} tab underline is not 150 ms: ${transitions['tab underline']}`)
-        assert.ok(transitions['lens thumb']?.includes('background-color 0.18s'), `${id} lens thumb is not 180 ms: ${transitions['lens thumb']}`)
+        assert.ok(transitions.segment?.includes('background-color 0.18s'), `${id} a chosen segment is not 180 ms: ${transitions.segment}`)
+        assert.ok(transitions.display?.includes('background-color 0.15s'), `${id} Display is not 150 ms: ${transitions.display}`)
         assert.ok(transitions['theme disc']?.includes('background-color 0.22s'), `${id} theme disc is not 220 ms: ${transitions['theme disc']}`)
       }
       rows.push({ id, app, reduced, transitions })
@@ -3326,12 +3544,12 @@ export async function proveChrome(browser, origins) {
 }
 
 // Hover and pressed, sampled as a reader makes them: the pointer rests on the control,
-// then the button is held. A disc rests in ink; a lens or tab that is not current rests
+// then the button is held. A disc and a lens rest in ink; a tab that is not current rests
 // in muted ink. Each state is named by the band voice its ink equals.
 const FEEDBACK_CONTROLS = [
   { name: 'motion', selector: '.motion-control', states: ['ink', 'pitch', 'muted'] },
   { name: 'theme', selector: '.theme-toggle', states: ['ink', 'pitch', 'muted'] },
-  { name: 'inactive lens', selector: '.lens-switch button[aria-checked="false"]', states: ['muted', 'ink', 'pitch'] },
+  { name: 'inactive lens', selector: '.lens-switch button[aria-checked="false"]', states: ['ink', 'pitch', 'muted'] },
   { name: 'inactive tab', selector: '.imprint-tabs button:not([aria-current])', states: ['muted', 'ink', 'pitch'] },
 ]
 
@@ -3358,7 +3576,7 @@ export async function proveFeedback(browser, origins) {
   const settle = () => new Promise((resolve) => setTimeout(resolve, 260))
   for (const [app, origin] of Object.entries(origins)) for (const lens of ['poster', 'ledger']) for (const theme of ['light', 'dark']) {
     const id = `${app}-${lens}-${theme}`
-    const { context, page } = await openPage(browser, `${origin}/?lens=${lens}`, theme, 1000)
+    const { context, page } = await openPage(browser, `${origin}/?lens=${lens}`, theme, 1280)
     try {
       for (const control of FEEDBACK_CONTROLS) {
         const read = () => page.evaluate((selector) => {
@@ -4433,7 +4651,7 @@ async function main() {
   const matrix = emptyMatrix()
   const weekRun = { cells: [], contrast: [] }
   const tableRun = { cells: [], contrast: [] }
-  const steps = { motion: null, chrome: null, feedback: null, banner: null, pins: null, focus: null, rings: null, verifiers: null, first: null, requests: null, offline: null, harness: null, tableStates: null }
+  const steps = { motion: null, chrome: null, feedback: null, banner: null, bookEntry: null, largeText: null, inset: null, pins: null, focus: null, rings: null, verifiers: null, first: null, requests: null, offline: null, harness: null, tableStates: null }
   const receipt = () => {
     const contrastCells = [...matrix.contrast, ...weekRun.contrast, ...tableRun.contrast]
     return {
@@ -4480,6 +4698,9 @@ async function main() {
     steps.fallbackLockup = await proveFallbackLockup(browser, origins)
     steps.feedback = await proveFeedback(browser, origins)
     steps.banner = await proveBanner(browser, origins, out)
+    steps.bookEntry = await proveBookEntry(browser, origins)
+    steps.largeText = await proveLargeText(browser, origins)
+    steps.inset = await proveInset(browser, origins)
     steps.pins = await proveTablePins(browser, origins, anchor)
     steps.focus = await proveFocus(browser, origins, out)
     steps.rings = await proveRings(browser, origins)

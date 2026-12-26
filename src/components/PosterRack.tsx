@@ -17,7 +17,7 @@ import { Photograph } from './Photograph'
 import { DriftSeat, handDriftFocus, RACK_HEIRS } from './TheDrift'
 import { WallPlacard } from './WallPlacard'
 import { getWallBook, getWallPhotograph, type PhotographFiles } from '../lib/photographs'
-import { useWallWindow } from '../lib/useWallWindow'
+import { deskWindow, useWallWindow } from '../lib/useWallWindow'
 import { WALL_SLIDES } from '../lib/wallGeometry'
 
 function lane(slide: number, center: number, count: number) {
@@ -37,6 +37,10 @@ function wallLane(slide: number, center: number, count: number, phone: boolean):
   // A phone hangs three: the cover and a sliver of each neighbour (G5a).
   return phone && (lane === 'far-left' || lane === 'far-right') ? 'outside' : lane
 }
+const PHONE_DRIFT = '.rack-controls .the-drift [role="radio"][tabindex="0"]'
+const leftDesk = () => !deskWindow()
+/** The desk wall's Drift sets the smoke, not the Rack: focus there does not hold the Rack still. */
+const onWallDrift = (target: EventTarget) => !!(target as Element).closest('.wall-drift')
 /** Trackpad travel, in CSS pixels, that steps one book, and the quiet that ends a gesture. */
 const WHEEL_THRESHOLD = 40
 const WHEEL_SETTLE = 180
@@ -51,8 +55,9 @@ type RackProps = {
   opening?: boolean
   onOpen?: (book: MatchdayBook, source: HTMLButtonElement) => void
   onRegister?: () => void
-  /** The phone wall's own parts of the controls: The Drift beside Pause (G8 at 390 and 360)
-   *  and the ProvenanceLine under the markers (G5-3). The desktop wall keeps both in the band. */
+  /** The Drift: on the desk wall at its top right, and beside Pause under a phone's (G8 at 390
+   *  and 360). The ProvenanceLine is the phone wall's too, under the markers (G5-3); the desk
+   *  wall's is in the band. */
   drift?: ReactNode
   provenance?: ReactNode
 }
@@ -390,20 +395,21 @@ export function PosterRack({
       window.removeEventListener('scroll', look)
     }
   }, [hung])
-  // On a phone The Drift sits in the controls beside Pause (G8); from 600 px it is the band's or
-  // nowhere, so a window widening past 599 px takes it away, and focus on one of its settings
-  // would fall to the page. It goes to Pause instead, or, where Pause cannot be pressed, to the
-  // resting marker: the nearest live control, in the controls the reader was in. The page moves
-  // only if that control would be wholly hidden. `DriftSeat` says whether focus was in The Drift
-  // as it left; a reader who had left it by then, by a press, a Tab or a blur, is not moved.
+  // The Drift is on the desk wall, beside Pause under a phone's (G8), and nowhere between, so a
+  // window that changes size can take it away, and focus on one of its settings would fall to
+  // the page. It goes to the same setting where The Drift has only moved, or to Pause, or, where
+  // Pause cannot be pressed, to the resting marker: the nearest live control, in the Rack's own.
+  // The page moves only if that control would be wholly hidden. `DriftSeat` says whether focus
+  // was in The Drift as it left; a reader who had left it by then, by a press, a Tab or a blur,
+  // is not moved.
   const driftTookFocus = useRef(false)
   useLayoutEffect(() => {
     const took = driftTookFocus.current
     driftTookFocus.current = false
     const lost = !document.activeElement || document.activeElement === document.body
     if (!took || !lost) return
-    if (root.current) handDriftFocus(RACK_HEIRS, root.current)
-  }, [phone])
+    if (root.current) handDriftFocus([PHONE_DRIFT, ...RACK_HEIRS], root.current)
+  }, [wall?.size])
   const names = slides.map((book, i) => book
     ? `${COVER_LIBRARY[book.closed ? 'closed' : book.slot][0]}, ${bookCalendar(book.date).longDate}, ${i + 1} of ${slides.length}`
     : `The Register, ${COMPETITIONS[league].name} table`)
@@ -412,8 +418,8 @@ export function PosterRack({
   }} onPointerLeave={() => setHovered(false)}
     onPointerDownCapture={event => { touchInput.current = event.pointerType === 'touch' }}
     onTouchStart={touchStart} onTouchEnd={event => { if (!event.touches.length) touchEnd() }} onTouchCancel={touchEnd}
-    onFocusCapture={event => setFocused(!touchInput.current || event.target.matches(':focus-visible'))}
-    onKeyDownCapture={() => { touchInput.current = false; setFocused(true) }}
+    onFocusCapture={event => setFocused(!onWallDrift(event.target) && (!touchInput.current || event.target.matches(':focus-visible')))}
+    onKeyDownCapture={event => { touchInput.current = false; setFocused(!onWallDrift(event.target)) }}
     onKeyDown={event => {
       // ← and → step one book while focus is inside the Rack. Modified keys are the browser's.
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
@@ -429,6 +435,10 @@ export function PosterRack({
     }}
     onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}
     className="poster-rack" data-wall={wall?.size} role="region" aria-roledescription="carousel" aria-label="The Rack">
+    {/* First, so Tab reaches it straight after the band (G8). */}
+    {wall?.size === 'desk' && <div className="wall-drift">
+      <DriftSeat tookFocus={driftTookFocus} within=".wall-drift" left={leftDesk}>{drift}</DriftSeat>
+    </div>}
     <div className="rack-controls" data-many={slides.length > 4 || undefined} data-markers={slides.length}>
       {/* With motion on, Pause and Play stop and restart this Rack. With motion off, the
           button is the band's own Start motion, so a reader at the Rack can start it. The

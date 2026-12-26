@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COMPETITION_KEYS, COMPETITIONS, type CompetitionKey } from '../src/lib/competitions'
+import { COMPETITION_KEYS, type CompetitionKey } from '../src/lib/competitions'
 import { upcoming } from '../src/lib/fixtures'
 import { nextLine } from '../src/lib/nextLine'
 import type { Fixture } from '../src/lib/schema'
@@ -34,7 +34,7 @@ describe('the band’s next-kickoff line', () => {
     const times = fixtureTimes(next.kickoffUtc, next.venueTz!)
     expect(line).toEqual({
       id: next.id, names: 'Venezia v Sassuolo', weekday: null, clock: times.brooklyn.time,
-      local: times.local.clock24 + ' local', competition: COMPETITIONS.seriea.name,
+      local: times.local.clock24 + ' local',
     })
     // The board's own line: 12:30 PM in Brooklyn is 18:30 in Venice.
     expect([line.clock, line.local]).toEqual(['12:30 PM', '18:30 local'])

@@ -13,45 +13,33 @@ afterEach(() => { cleanup(); for (const step of undo.reverse()) step(); undo = [
 
 /**
  * Finding 5 of the cold read: after Next week the band kept reading the wall it was bound to,
- * which React had removed. A removed node measures as nothing, as a browser's does, so the
- * band stayed settled over the new wall and The Drift was hidden until a reload.
+ * which React had removed. The band no longer changes over the wall, so there is no reading to go
+ * stale. What still follows the wall is the next kickoff and The Drift, across a change of week.
  */
-it('settles against the wall that hangs now, across a change of week', () => {
+it('keeps the next kickoff and The Drift with the wall that hangs now, across a change of week', () => {
   undo.push(wideWindow(1440, 900))
   undo.push(primeClock(new Date(SPECIMEN_MONDAY + 'T12:00:00.000Z')))
-  const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect')
-  undo.push(() => rect.mockRestore())
-  let wall = { top: 0, bottom: 792 }
-  rect.mockImplementation(function (this: Element) {
-    const hung = this.classList.contains('gallery-wall') && this.isConnected
-    return (hung ? { ...wall, height: wall.bottom - wall.top } : { top: 0, bottom: 0, height: 0 }) as DOMRect
-  })
   window.history.replaceState(null, '', '/')
   render(<App />)
   const root = document.documentElement
-  const settled = () => root.hasAttribute('data-band-settled')
-  const first = document.querySelector('.gallery-wall')
+  const band = document.querySelector<HTMLElement>('.imprint-band')!
+  const wall = () => document.querySelector('.gallery-wall')
+  const first = wall()
+  const own = band.getAttribute('style')
+  const hung = () => {
+    expect(root.dataset.band).toBe('wall')
+    expect(band.querySelectorAll('.imprint-lines > .next-line')).toHaveLength(1)
+    expect(document.querySelectorAll('.the-drift')).toHaveLength(1)
+    expect(wall()!.closest('.poster-rack')!.querySelector('.wall-drift > .the-drift')).not.toBeNull()
+  }
   expect(first).not.toBeNull()
-  expect(settled()).toBe(false)
-  expect(document.querySelector('.the-drift')).not.toBeNull()
-  // Read to the foot of the week: the wall passes under the band, which settles.
-  wall = { top: -639, bottom: 153 }
+  hung()
+  // Scrolling changes nothing on the band: it is opaque, and the same over the wall and past it.
   fireEvent.scroll(window)
-  expect(settled()).toBe(true)
-  // Next week hangs a new wall at the top of the window. The band is over it at once.
-  wall = { top: 0, bottom: 792 }
+  expect(band.getAttribute('style')).toBe(own)
+  expect([...root.attributes].map(({ name }) => name).filter(name => name.startsWith('data-band'))).toEqual(['data-band'])
   fireEvent.click(screen.getByRole('button', { name: 'Next' }))
-  const second = document.querySelector('.gallery-wall')
-  expect(second).not.toBeNull()
-  expect(second).not.toBe(first)
-  expect(settled()).toBe(false)
-  // And it keeps reading the new wall as the reader scrolls.
-  wall = { top: -639, bottom: 153 }
-  fireEvent.scroll(window)
-  expect(settled()).toBe(true)
-  wall = { top: 0, bottom: 792 }
-  fireEvent.scroll(window)
-  expect(settled()).toBe(false)
-  expect(root.dataset.band).toBe('wall')
-  expect(document.querySelector('.the-drift')).not.toBeNull()
+  expect(wall()).not.toBeNull()
+  expect(wall()).not.toBe(first)
+  hung()
 })

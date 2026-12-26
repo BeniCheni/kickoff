@@ -2,7 +2,6 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import App from '../../src/App'
 import { FIXTURES } from '../../src/lib/fixtures'
-import { COMPETITIONS } from '../../src/lib/competitions'
 import { fixtureTimes } from '../../src/lib/time'
 import { SPECIMEN_MONDAY } from './specimenSnapshot'
 import { primeClock, wideWindow } from './rig'
@@ -34,12 +33,15 @@ it('prints the next kickoff in the band over the wall, both clocks from its one 
   const first = FIXTURES.find(f => f.kickoffUtc > '2030-01-08T11:00:00.000Z')!
   const times = fixtureTimes(first.kickoffUtc, first.venueTz!)
   expect(document.documentElement.dataset.band).toBe('wall')
-  expect(line()!.parentElement).toBe(band)
+  // Above the sync line in the band's middle, by the stylesheet's order.
+  expect(line()!.parentElement).toBe(band.querySelector('.imprint-lines'))
   expect(line()!.dataset.nextFixture).toBe(first.id)
-  expect([...line()!.querySelectorAll('.next-label, .next-names, .next-clock, .next-local, .next-comp')].map(part => part.textContent)).toEqual([
-    'Next', first.home.name + ' v ' + first.away.name, times.brooklyn.time + ' ET', times.local.clock24 + ' local', COMPETITIONS[first.competition].name,
+  expect([...line()!.querySelectorAll('.next-label, .next-names, .next-clock, .next-local')].map(part => part.textContent)).toEqual([
+    'Next', first.home.name + ' v ' + first.away.name, times.brooklyn.time + ' ET', times.local.clock24 + ' local',
   ])
   expect(line()!.querySelector('.next-clock')!.textContent).toBe('7:00 AM ET')
+  // The dots between the parts are drawn: what is read is the words and the spaces between them.
+  expect(line()!.textContent!.replace(/\s+/g, ' ')).toBe('Next ' + first.home.name + ' v ' + first.away.name + ' 7:00 AM ET ' + times.local.clock24 + ' local')
   // The line is read, not operated: the band's Tab stops are what they were.
   expect(line()!.querySelector('button, a, [tabindex]')).toBeNull()
 })
@@ -70,7 +72,6 @@ it('leaves the band as it shipped under 1280 px, on the Ledger, on the Table and
   const tuesday = '2030-01-08T11:00:00.000Z'
   const plain = () => {
     expect(document.documentElement.dataset.band).toBeUndefined()
-    expect(document.documentElement.style.getPropertyValue('--wall-inset')).toBe('')
     expect(document.querySelector('.next-line')).toBeNull()
   }
   app(tuesday, { width: 1279, height: 800 })
@@ -85,28 +86,4 @@ it('leaves the band as it shipped under 1280 px, on the Ledger, on the Table and
     fireEvent.click([...document.querySelectorAll('nav[aria-label="Primary"] button')].find(button => button.textContent === tab)!)
     plain()
   }
-})
-
-it('settles to its own ground once the wall is no longer behind it', () => {
-  const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect')
-  undo.push(() => rect.mockRestore())
-  const at = (top: number, bottom: number) => rect.mockImplementation(function (this: Element) {
-    return (this.classList.contains('gallery-wall') ? { top, bottom, height: bottom - top } : { top: 0, bottom: 0, height: 0 }) as DOMRect
-  })
-  at(0, 792)
-  app('2030-01-08T11:00:00.000Z')
-  const settled = () => document.documentElement.hasAttribute('data-band-settled')
-  expect(settled()).toBe(false)
-  // The hang margin at 1440 is 16 px; the plates are never closer to the edge than 24.
-  expect(document.documentElement.style.getPropertyValue('--wall-inset')).toBe('24px')
-  at(-637, 155)
-  fireEvent.scroll(window)
-  expect(settled()).toBe(false)
-  at(-639, 153)
-  fireEvent.scroll(window)
-  expect(settled()).toBe(true)
-  // A staleness banner stands above the wall: the band is on its own ground until the wall arrives.
-  at(96, 888)
-  fireEvent.scroll(window)
-  expect(settled()).toBe(true)
 })

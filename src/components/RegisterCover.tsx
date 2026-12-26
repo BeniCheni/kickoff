@@ -1,5 +1,7 @@
 import { getPhotograph } from '../lib/photographs'
+import { useSyncInPage } from '../lib/useWallWindow'
 import { Photograph } from './Photograph'
+import { ProvenanceLine } from './ProvenanceLine'
 
 /**
  * The Register's short cover: full width, black stock, with an art window of 150 to 250px
@@ -7,12 +9,14 @@ import { Photograph } from './Photograph'
  *
  * The line is the app's own: the league being read and "As of matchday N of M", with the
  * phase where the competition has one. It breaks at a middot only. When the page was synced
- * is the band's provenance line, directly above, and the foot's: the standings and the
- * fixtures are written by one sync run, so one stamp serves both (tests/tableProvenance.test.ts).
+ * is the sync line in the band, or under 820 px at this cover's foot, and the page foot's: the
+ * standings and the fixtures are written by one sync run, so one stamp serves both
+ * (tests/tableProvenance.test.ts).
  */
-export function RegisterCover({ league, asOf, showPhotograph = true, onPhotographError }: {
-  league: string; asOf: string | null; showPhotograph?: boolean; onPhotographError?: () => void
+export function RegisterCover({ league, asOf, version, showPhotograph = true, onPhotographError }: {
+  league: string; asOf: string | null; version?: string; showPhotograph?: boolean; onPhotographError?: () => void
 }) {
+  const syncInPage = useSyncInPage()
   const photograph = showPhotograph ? getPhotograph('registerShort') : undefined
   return (
     <div className="register-cover" data-stock="black">
@@ -27,6 +31,7 @@ export function RegisterCover({ league, asOf, showPhotograph = true, onPhotograp
           {asOf && <> · <span>{asOf}</span></>}
         </p>
       </div>
+      {version !== undefined && syncInPage && <div className="page-sync"><ProvenanceLine version={version} /></div>}
     </div>
   )
 }

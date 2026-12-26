@@ -27,7 +27,7 @@ function phone(width: number, url = URL, lens: 'poster' | 'ledger' = 'poster', m
   // The shell's band: the page prints parts into it over the wall.
   const band = document.createElement('header')
   band.className = 'imprint-band'
-  band.innerHTML = '<div class="imprint-tools"><button type="button">Stop motion</button></div>'
+  band.innerHTML = '<div class="imprint-lines"></div><div class="imprint-controls"><button type="button">Stop motion</button></div>'
   document.body.prepend(band)
   undo.push(() => band.remove())
   // With motion on the band's toggle is there, as the app always passes it, so Pause is live.
@@ -50,7 +50,7 @@ it('hangs the cover and a sliver each side under 600 px, where the phone templat
   expect(view.container.querySelector('.poster-rack')!.getAttribute('data-wall')).toBe('phone')
   expect(view.container.querySelector('.rack-faces')).toBeNull()
   expect(document.documentElement.dataset.band).toBe('wall')
-  // The stylesheet sets the wall's height on a phone: 75 svh, held between 486 and 498.
+  // The stylesheet sets the wall's height on a phone: 75 svh less the old band, between 388 and 400.
   expect(wall.style.height).toBe('')
   const geometry = phoneWallGeometry(390)
   for (const position of ['left', 'center', 'right'] as const) {
@@ -301,7 +301,7 @@ it('keeps a cover fixture\'s names on one 13 px line, ending in an ellipsis, wit
   }
 })
 
-it('under 360 px trades the lens switch and the tools between the band\'s rows, and hangs eight markers in two rows of four', () => {
+it('under 360 px wraps the band\'s tabs under the name and its buttons, and hangs eight markers in two rows of four', () => {
   // The strip's rule keys on its count: the specimen week hangs seven slides, which fit one row
   // of 44 px targets down to 316 px; the week of 7 December hangs eight, which need 360.
   const { view } = phone(359)
@@ -309,22 +309,15 @@ it('under 360 px trades the lens switch and the tools between the band\'s rows, 
   // jsdom has no layout: this reads the rules; the measured boxes at 320, 344, 359, 360 and 375
   // are in the PR's receipts (no overlap and no clipped target under 360, no change from 360).
   const css = readFileSync('src/shell.css', 'utf8')
-  const at = css.indexOf('@media (max-width: 359.98px) {')
-  expect(at).toBeGreaterThan(-1)
-  const narrow = css.slice(at, css.indexOf('\n}\n', at))
-  // The band: the lockup and the lens switch above, the tabs and the tools below, so the tabs
-  // (201.63 px) and the lens switch (130) never share a row they cannot fit.
-  expect(narrow).toContain("html[data-band='wall'] .imprint-band .lens-switch { inset: calc(var(--safe-top) + 8px) 12px auto auto; }")
-  expect(narrow).toContain("html[data-band='wall'] .imprint-band .motion-control { inset: calc(var(--safe-top) + 52px) 56px auto auto; }")
-  expect(narrow).toContain("html[data-band='wall'] .imprint-band .theme-toggle { inset: calc(var(--safe-top) + 52px) 12px auto auto; }")
+  const narrow = css.split('@media (max-width: 359.98px) {').slice(1).map(part => part.slice(0, part.indexOf('\n}\n'))).join('')
+  // The band: the name and the two round buttons above, and the tabs on a row of their own.
+  expect(narrow).toContain('.imprint-tabs { flex-basis: 100%; }')
+  expect(narrow).toContain('.imprint-controls { max-height: 56px; }')
   // The strip: eight 44 px targets need 360 px with 4 px each side; under it, two rows of four
   // from 4 px to 4 px of the edges.
   expect(narrow).toContain(".poster-rack[data-wall='phone'] .rack-controls[data-markers='8'] .rack-markers { flex-basis: calc(100% + 16px); display: grid; grid-template-columns: repeat(4, 44px); justify-content: space-between; }")
-  // From 360 px the shipped rows stand: the lens switch on the lower row, the tools on the upper.
-  expect(css).toContain("html[data-band='wall'] .imprint-band .lens-switch { inset: calc(var(--safe-top) + 52px) 12px auto auto; }")
-  expect(css).toContain("html[data-band='wall'] .imprint-band .motion-control { inset: calc(var(--safe-top) + 8px) 56px auto auto; }")
   // Nothing else is scoped under 360 px.
-  expect(css.match(/@media \(max-width: 35\d(\.\d+)?px\)/g)).toEqual(['@media (max-width: 359.98px)'])
+  expect(css.match(/@media \(max-width: 35\d(\.\d+)?px\)/g)).toEqual(['@media (max-width: 359.98px)', '@media (max-width: 359.98px)'])
 })
 
 it('an arrow key in The Drift moves the setting and leaves the book where it is', async () => {
@@ -359,17 +352,17 @@ it('an arrow key in The Drift moves the setting and leaves the book where it is'
   }
 })
 
-it('hands focus on the band\'s Drift setting on when the desk wall narrows, and leaves a reader who had left it', () => {
-  // #474 review, finding 16: the band's Drift is there only over the desk wall, so 1280 to
+it('hands focus on the desk wall\'s Drift setting on when the desk wall narrows, and leaves a reader who had left it', () => {
+  // #474 review, finding 16: the desk Drift is there only on the desk wall, so 1280 to
   // 1279, 1440 to 1279 and 1440 to 390 took a focused setting away and focus fell to the page.
-  const bandSetting = (band: HTMLElement) => band.querySelector<HTMLButtonElement>('.the-drift button[tabindex="0"]')!
+  const wallSetting = ({ view }: ReturnType<typeof phone>) => view.container.querySelector<HTMLButtonElement>('.wall-drift .the-drift button[tabindex="0"]')!
   for (const from of [1280, 1440]) {
     // To the Rack, which has no Drift: Pause takes it, the next control after it in the page.
-    const { view, band } = phone(from, URL, 'poster', 'on')
-    act(() => bandSetting(band).focus())
-    expect(document.activeElement).toBe(bandSetting(band))
+    const hung = phone(from, URL, 'poster', 'on'), { view } = hung
+    act(() => wallSetting(hung).focus())
+    expect(document.activeElement).toBe(wallSetting(hung))
     resizeTo(1279)
-    expect(band.querySelector('.the-drift')).toBeNull()
+    expect(view.container.querySelector('.the-drift')).toBeNull()
     expect(view.container.querySelector('.gallery-wall')).toBeNull()
     expect(document.activeElement).toBe(view.container.querySelector('.rack-controls .rack-stop'))
     cleanup()
@@ -377,17 +370,17 @@ it('hands focus on the band\'s Drift setting on when the desk wall narrows, and 
   // Where Pause cannot be pressed, the resting marker.
   const still = phone(1280)
   expect(still.view.container.querySelector<HTMLButtonElement>('.rack-controls .rack-stop')!.disabled).toBe(true)
-  act(() => bandSetting(still.band).focus())
+  act(() => wallSetting(still).focus())
   resizeTo(1279)
   expect(document.activeElement).toBe(still.view.container.querySelector('.rack-controls .rack-marker[aria-current]'))
   cleanup()
   // To the phone's wall, which has a Drift of its own: the same setting there.
   document.documentElement.dataset.drift = 'rush'
   const narrow = phone(1440)
-  expect(bandSetting(narrow.band).getAttribute('aria-label')).toBe('Rush: fast')
-  act(() => bandSetting(narrow.band).focus())
+  expect(wallSetting(narrow).getAttribute('aria-label')).toBe('Rush: fast')
+  act(() => wallSetting(narrow).focus())
   resizeTo(390)
-  expect(narrow.band.querySelector('.the-drift')).toBeNull()
+  expect(narrow.view.container.querySelector('.wall-drift')).toBeNull()
   const compact = narrow.view.container.querySelector<HTMLButtonElement>('.rack-controls .the-drift button[tabindex="0"]')!
   expect(compact.getAttribute('aria-label')).toBe('Rush: fast')
   expect(document.activeElement).toBe(compact)
@@ -395,18 +388,18 @@ it('hands focus on the band\'s Drift setting on when the desk wall narrows, and 
   delete document.documentElement.dataset.drift
   // A reader who took focus off the setting first is left alone, and so is one elsewhere.
   const left = phone(1440, URL, 'poster', 'on')
-  act(() => bandSetting(left.band).focus())
-  act(() => bandSetting(left.band).blur())
+  act(() => wallSetting(left).focus())
+  act(() => wallSetting(left).blur())
   resizeTo(1279)
   expect(document.activeElement).toBe(document.body)
   resizeTo(1440)
-  const tools = left.band.querySelector<HTMLButtonElement>('.imprint-tools button')!
+  const tools = left.band.querySelector<HTMLButtonElement>('.imprint-controls button')!
   act(() => tools.focus())
   resizeTo(390)
   expect(document.activeElement).toBe(tools)
 })
 
-it('still hands focus on when the stylesheet hides the band\'s Drift before the page renders again', () => {
+it('still hands focus on when the stylesheet hides the desk wall\'s Drift before the page renders again', () => {
   // Measured on the built reader, one resize in six from 1280 to 1279 with motion on: the
   // media query stops drawing the setting first, and the browser blurs a control it no longer
   // draws before React has taken it out. jsdom draws nothing, so the browser's answer is set here.
@@ -418,7 +411,7 @@ it('still hands focus on when the stylesheet hides the band\'s Drift before the 
     else delete (Element.prototype as { checkVisibility?: unknown }).checkVisibility
   })
   const { view, band } = phone(1280, URL, 'poster', 'on')
-  const setting = () => band.querySelector<HTMLButtonElement>('.the-drift button[tabindex="0"]')!
+  const setting = () => view.container.querySelector<HTMLButtonElement>('.wall-drift .the-drift button[tabindex="0"]')!
   act(() => setting().focus())
   // The window narrows; the stylesheet and the browser act before the resize is heard.
   undo.push(wideWindow(1279, 844))
@@ -426,7 +419,7 @@ it('still hands focus on when the stylesheet hides the band\'s Drift before the 
   act(() => setting().blur())
   expect(document.activeElement).toBe(document.body)
   act(() => { window.dispatchEvent(new Event('resize')) })
-  expect(band.querySelector('.the-drift')).toBeNull()
+  expect(view.container.querySelector('.the-drift')).toBeNull()
   expect(document.activeElement).toBe(view.container.querySelector('.rack-controls .rack-stop'))
 
   // A reader's own blur is not that: the setting is still drawn, or the window is still wide.
@@ -441,7 +434,7 @@ it('still hands focus on when the stylesheet hides the band\'s Drift before the 
   drawn.value = false
   act(() => setting().blur())
   drawn.value = true
-  act(() => (band.querySelector<HTMLButtonElement>('.imprint-tools button')!).focus())
+  act(() => (band.querySelector<HTMLButtonElement>('.imprint-controls button')!).focus())
   resizeTo(1279)
-  expect(document.activeElement).toBe(band.querySelector('.imprint-tools button'))
+  expect(document.activeElement).toBe(band.querySelector('.imprint-controls button'))
 })

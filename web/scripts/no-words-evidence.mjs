@@ -6,9 +6,9 @@
 //
 // Usage, from web/, against a server of this checkout (Vite or Next):
 //   node scripts/no-words-evidence.mjs http://127.0.0.1:5173 [receipt.json]
-// Env: CHROME_PATH; NO_WORDS_CLOCK, an instant to pin Date.now to (the band draws its next-match
-// line, and so stands over a picture, only some hours of the day). Exits 1 when any word is
-// painted over a photograph and is not on the list below.
+// Env: CHROME_PATH; NO_WORDS_CLOCK, an instant to pin Date.now to (which book hangs in the centre
+// follows the clock). Exits 1 when any word is painted over a photograph and is not on the list
+// below.
 //
 // Every surface with a photograph, in both themes and ten windows: two weeks' Poster (the Rack, the
 // phone's wall and the desk's wall, with their Parts), the book opened from each in all four layouts
@@ -34,10 +34,8 @@
 // photograph at all):
 //   · the open book's dated ticket and its Close (`.book-ticket`), over the open book's picture,
 //     which it hangs over on the page and on a spread whose register scrolls, as B3 draws it;
-//   · the band (`.imprint-band`, and its next-match line), over the open book's picture and the
-//     wall's landscape, which both run under it;
-//   · on the desk's wall the provenance line, which stands on the band's own panel there, over the
-//     wall's landscape;
+//   · The Drift (`.wall-drift`), on its own plate at the desk wall's top right, over the wall's
+//     landscape. The band is opaque and stands above every photograph, so it is not on the list;
 //   · the desk wall's placards (`.wall-placard`), over the wall's landscape behind them, which Beni
 //     kept ("Keep them", 21 Dec 2026).
 import assert from 'node:assert/strict'
@@ -51,9 +49,7 @@ import { chooseWeeks, matrixAnchor, readSnapshot } from '../../scripts/evidence-
 const BOOK = '.opened-book', WALL = '.wall-photographs'
 export const ALLOWED = [
   ['.book-ticket', BOOK],
-  ['.imprint-band', `${BOOK}, ${WALL}`],
-  ['.next-line', `${BOOK}, ${WALL}`],
-  ["html[data-band='wall'] .provenance", WALL],
+  ['.wall-drift', WALL],
   ['.wall-placard', WALL],
 ]
 export const SIZES = [[360, 800], [390, 844], [390, 400], [700, 900], [1000, 900], [1000, 400], [1280, 800], [1440, 900], [1440, 560], [1920, 1080]]

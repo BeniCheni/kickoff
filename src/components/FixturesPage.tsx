@@ -23,11 +23,11 @@ import { posterDecoration } from '../lib/decorationFrames'
 import { FilterBar } from './FilterBar'
 import { WeekView } from './WeekView'
 import { NextLine } from './NextLine'
-import { DriftSeat, handDriftFocus, RACK_HEIRS, TheDrift } from './TheDrift'
+import { TheDrift } from './TheDrift'
 import { ProvenanceLine } from './ProvenanceLine'
 import { markSmokeOff } from '../lib/drift'
-import { deskWindow, useWallWindow } from '../lib/useWallWindow'
-import { WALL_SLIDES, type WallGeometry } from '../lib/wallGeometry'
+import { useWallWindow } from '../lib/useWallWindow'
+import { WALL_SLIDES } from '../lib/wallGeometry'
 
 /**
  * An open book is one history entry and no URL parameter (G4-1). The entry's state names the
@@ -49,63 +49,28 @@ function here() { return window.location.pathname + window.location.search + win
 
 /** `centre` is the book on the wall or Rack when the reader opened this one: Back returns the
  *  page to it, so the back line names it. Null when that cannot be known (a book opened from its
- *  history entry, or from the Register), and the line says only "Back to the week". */
-type Reading = { date: string; source: HTMLButtonElement | null; bounds: DOMRect | null; opening: boolean; centre: string | null }
-
-/** The settled band's height: the two plates' 130 px between 12 px margins (board G1b). On a
- *  phone it is the two rows' 88 px between 8 px margins, under the top safe area (G5d); the
- *  band's own measured height is what the page reads, and this is only the fallback. */
-const SETTLED_BAND = 154
-
-const leftDesk = () => !deskWindow()
+ *  history entry, or from the Register), and the line says only "Back to the week". `early` is a
+ *  book the page opened as it arrived: a reload, or a return from the Table. */
+type Reading = { date: string; source: HTMLButtonElement | null; bounds: DOMRect | null; opening: boolean; centre: string | null; early?: boolean }
 
 /**
- * Over the gallery wall the band has no ground: its parts sit on plates, inset by the hang
- * margin from 1512 px and by 24 px under it (`WallGeometry.inset`). Once the wall has scrolled away under it, the band
- * settles to cover black. The band belongs to the shell, so the page says so on <html>,
- * where the stylesheet reads it, and hands back the band's element for the parts that this
- * page prints inside it.
+ * Over the gallery wall the band also prints the next kickoff, and an open book hangs closer
+ * under it. The band belongs to the shell, so the page says a wall hangs on <html>, where the
+ * stylesheet reads it, and hands back the band's place for the line it prints there.
  */
-function useBandOverWall(wall: WallGeometry | null, hang: string) {
-  const [band, setBand] = useState<HTMLElement | null>(null)
-  const settled = useRef<() => void>(undefined)
+function useBandOverWall(hung: boolean) {
+  const [lines, setLines] = useState<HTMLElement | null>(null)
   useLayoutEffect(() => {
-    if (!wall) return
+    if (!hung) return
     const root = document.documentElement
     root.dataset.band = 'wall'
-    root.style.setProperty('--wall-inset', wall.inset + 'px')
-    // The plates need the wall behind them. Before the wall reaches the top of the window
-    // (the stale-data banner stands above it) and after its foot has passed under the band,
-    // the band is on its own ground. A new week or filter rehangs the wall under the same
-    // window, so each settle reads the wall that hangs now, never one that has gone.
-    // On a phone the wall hangs under the top safe area, the Rack's own top padding, so it
-    // has arrived when it stands that far down.
-    const settle = () => {
-      const hung = document.querySelector('.gallery-wall')
-      const rect = hung?.getBoundingClientRect()
-      const safe = hung?.parentElement ? Number.parseFloat(getComputedStyle(hung.parentElement).paddingTop) || 0 : 0
-      const foot = document.querySelector<HTMLElement>('.imprint-band')?.offsetHeight || SETTLED_BAND
-      root.toggleAttribute('data-band-settled', !rect || rect.top > safe || rect.bottom < foot)
-    }
-    settled.current = settle
-    settle()
-    window.addEventListener('scroll', settle, { passive: true })
-    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(settle)
-    watch?.observe(document.body)
-    setBand(document.querySelector<HTMLElement>('.imprint-band'))
+    setLines(document.querySelector<HTMLElement>('.imprint-band .imprint-lines'))
     return () => {
-      settled.current = undefined
-      window.removeEventListener('scroll', settle)
-      watch?.disconnect()
       delete root.dataset.band
-      root.removeAttribute('data-band-settled')
-      root.style.removeProperty('--wall-inset')
-      setBand(null)
+      setLines(null)
     }
-  }, [wall])
-  // The wall a new week or filter hangs settles the band at once, before any scroll.
-  useLayoutEffect(() => { settled.current?.() }, [hang])
-  return band
+  }, [hung])
+  return lines
 }
 
 // Kept out of both disk entry graphs. Wait through a paint before even loading WebGL.
@@ -218,28 +183,14 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister, ve
   const rackNote = !quiet && !books.length ? 'Filters hide every matchday book this week.'
     : nothingAhead ? `No further kickoffs in the snapshot through ${niceDate(META.window.to)}.` : null
   const resting = restingBook(books, weekStart, today, nowUtcIso)
-  // The wall hangs on the Poster's Fixtures tab from 1280 px, in a week whose Rack has five
-  // slides or more (the books and the Register). A shorter week keeps the band as 1279 px has it.
+  // The wall hangs on the Poster's Fixtures tab from 1280 px, and under 600 px as the phone's
+  // (G5), in a week whose Rack has five slides or more (the books and the Register).
   const wall = useWallWindow()
   const hang = weekStart + ':' + books.map(book => book.date).join(',')
   const hung = lens === 'poster' && !quiet && books.length + 1 >= WALL_SLIDES ? wall : null
-  const band = useBandOverWall(hung, hang)
-  // Under 600 px the wall is the phone's (G5): its band is four plates with no next-kickoff
-  // line (G5-3), and The Drift and the ProvenanceLine sit in the controls under the wall.
+  const band = useBandOverWall(!!hung)
+  // A phone's band has no room for the next kickoff (G5-3), and its Drift is the compact one.
   const desk = hung?.size === 'desk'
-  // The band's Drift is there only over the desk wall. Narrowing the window takes it away:
-  // to the Rack under 1280 px, or to the phone's wall under 600, where The Drift sits beside
-  // Pause. A reader whose focus was on one of its settings keeps it on the same setting there,
-  // or on Pause where there is no Drift (the resting marker where Pause cannot be pressed).
-  // Anyone who had left it by then is not moved (`DriftSeat`).
-  const bandDrift = !!band && desk
-  const bandDriftTookFocus = useRef(false)
-  useLayoutEffect(() => {
-    const took = bandDriftTookFocus.current
-    bandDriftTookFocus.current = false
-    const lost = !document.activeElement || document.activeElement === document.body
-    if (took && lost) handDriftFocus(['.rack-controls .the-drift [role="radio"][tabindex="0"]', ...RACK_HEIRS])
-  }, [bandDrift])
   const book = books.find(item => item.date === reading?.date)
   const opened = book && !reading?.opening ? book : undefined
   // The layout B3 draws at this width, or the sheet where it draws none (src/lib/bookLayout.ts).
@@ -268,7 +219,7 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister, ve
     if (target !== was.target) target.focus({ preventScroll: true })
     else if (reveal) target.scrollIntoView?.({ block: 'nearest' })
   })
-  const follow = useEffectEvent(() => {
+  const follow = useEffectEvent((early = false) => {
     const date = entryBook()
     if (leaving.current) {
       leaving.current = false
@@ -282,12 +233,12 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister, ve
     if (date === null) {
       if (reading) { returnFocus.current = reading; setReading(null) }
     } else if (date !== reading?.date) {
-      if (books.some(item => item.date === date)) setReading({ date, source: null, bounds: null, opening: false, centre: null })
+      if (books.some(item => item.date === date)) setReading({ date, source: null, bounds: null, opening: false, centre: null, early })
       else window.history.replaceState(entryState(null), '', here())
     }
   })
   useEffect(() => {
-    follow()
+    follow(true)
     const onPop = () => follow()
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
@@ -368,9 +319,6 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister, ve
     <>
       {posterDecoration && lens === 'poster' && motion === 'on' && <PosterDecoration />}
       {band && desk && createPortal(<NextLine today={today} now={nowUtcIso} active={active} />, band)}
-      {/* After the band's own controls in the document, so Tab reaches it next (G8). */}
-      {band && desk && createPortal(<DriftSeat tookFocus={bandDriftTookFocus} within=".imprint-band .the-drift" left={leftDesk}>
-        <TheDrift motion={motion ?? 'off'} /></DriftSeat>, band)}
       {/* The hero is the one lens axis that changes the tree: Ledger's Next-up strip,
           and the Poster's anchored week of books. */}
       {quiet ? <QuietWeek start={weekStart} today={today} active={active} now={nowUtcIso}
@@ -378,7 +326,7 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister, ve
         <PosterRack key={hang}
           books={books} resting={resting} now={nowUtcIso} motion={motion} toggleMotion={toggleMotion}
           opening={reading?.opening} locked={!!opened} onOpen={open} onRegister={onRegister}
-          drift={<TheDrift motion={motion ?? 'off'} compact />}
+          drift={<TheDrift motion={motion ?? 'off'} compact={!desk} />}
           provenance={version === undefined ? undefined : <ProvenanceLine version={version} />} />
       ) : lens === 'ledger' ? (
         <NextUpStrip today={today} active={active} />
@@ -396,7 +344,7 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister, ve
           <OpeningShell key={book.date} book={book} now={nowUtcIso} bounds={reading.bounds}
             target={landing} finish={() => setReading({ ...reading, opening: false })} />
         </>}
-        {opened ? <OpenedBook book={opened} back={books.find(item => item.date === reading?.centre)} now={nowUtcIso} today={today} layout={bookLayout} close={close} />
+        {opened ? <OpenedBook book={opened} back={books.find(item => item.date === reading?.centre)} now={nowUtcIso} today={today} layout={bookLayout} early={reading?.early} close={close} />
           : <WeekView weekStart={weekStart} active={active} today={today} lens={lens} />}
       </div> : <WeekView weekStart={weekStart} active={active} today={today} lens={lens} />)}
 

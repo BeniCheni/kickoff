@@ -6,7 +6,7 @@ import { FIXTURES, totalOn } from '../lib/fixtures'
 import { getOpenedPhotograph } from '../lib/photographs'
 import { SCROLLER } from '../lib/plaqueScroller'
 import { useBookGestures } from '../lib/useBookGestures'
-import { usePlaqueScroller } from '../lib/usePlaqueScroller'
+import { openSheet, usePlaqueScroller } from '../lib/usePlaqueScroller'
 import { useTicketRoom } from '../lib/useTicketRoom'
 import { BookCover } from './BookCover'
 import { BookDateLine } from './BookDateLine'
@@ -136,8 +136,8 @@ function Counterfoil({ catalogue, total, box, list }: {
  * Every line is the cover's or the day's own: the date line, the hidden count, the matchday
  * line and the rows are the components the week prints, fed the same book.
  */
-export function OpenedBook({ book, back, now, today, layout = 'sheet', close }: {
-  book: MatchdayBook; back?: MatchdayBook; now: string; today: string; layout?: BookLayout; close: () => void
+export function OpenedBook({ book, back, now, today, layout = 'sheet', early = false, close }: {
+  book: MatchdayBook; back?: MatchdayBook; now: string; today: string; layout?: BookLayout; early?: boolean; close: () => void
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
   const plaque = useRef<HTMLElement>(null), list = useRef<HTMLDivElement>(null)
@@ -148,7 +148,11 @@ export function OpenedBook({ book, back, now, today, layout = 'sheet', close }: 
   usePlaqueScroller(plaque, list, book.date + ' ' + layout)
   useBookGestures(root, plaque, list, layout)
   // Where the phone's leaf is what scrolls it has opened on the first match, and stays there.
-  useLayoutEffect(() => { heading.current?.focus({ preventScroll: !!heading.current.closest(`[${SCROLLER}='leaf']`) }) }, [book.date])
+  useLayoutEffect(() => {
+    const day = heading.current
+    day?.focus({ preventScroll: !!day.closest(`[${SCROLLER}='leaf']`) })
+    return day ? openSheet(day, early) : undefined
+  }, [book.date, early])
   // A window that crosses a width B3 draws redraws the book, and the heading it held focus on
   // goes with it. Focus that fell to the page's body comes back to the new heading.
   useLayoutEffect(() => {

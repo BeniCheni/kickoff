@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalSto
 import { posterDecoration } from '../lib/decorationFrames'
 import { DRIFTS, driftStill, driftStorageKey, parseDrift, readBootDrift, smokeState, writeStoredDrift, type Drift } from '../lib/drift'
 import type { Motion } from '../lib/motion'
+import { Tick } from './glyphs'
 
 const WORD: Record<Drift, string> = { creep: 'Creep', roll: 'Roll', rush: 'Rush' }
 // Each name starts with its visible word (WCAG 2.5.3).
@@ -21,14 +22,14 @@ function watchSmoke(notify: () => void) {
 }
 
 /**
- * The Drift's place on the page: `within` is the selector of the copy seated here, the band's
- * or the phone controls'. As it leaves, it notes in `tookFocus` whether the reader's focus was on
+ * The Drift's place on the page: `within` is the selector of the copy seated here, the desk
+ * wall's or the phone controls'. As it leaves, it notes in `tookFocus` whether the reader's focus was on
  * one of its settings at that moment. React runs this cleanup before it takes the settings out
  * of the page, so the focused element is still the reader's own. Nothing later can tell: focus
  * is on the page by then, and Chrome reports a focused control's removal with the same
  * `focusout` as an explicit `blur()`, while another browser may report nothing.
  *
- * The stylesheet can be first. The band's Drift is drawn only from 1280 px, by a media query,
+ * The stylesheet can be first. The desk wall's Drift is drawn only from 1280 px, by a media query,
  * so a window that narrows hides a focused setting before React has rendered again, and the
  * browser takes focus off a control it no longer draws (measured: one resize in six from 1280
  * to 1279 with motion on). That blur goes to no other control, and it finds the setting
@@ -124,7 +125,7 @@ export function TheDrift({ motion, compact = false }: { motion: Motion; compact?
           tabIndex={name === drift ? 0 : -1} onClick={() => choose(name)}>
           <span>
             {/* Chosen by shape as well as by colour. */}
-            {chosen && <svg className="glyph drift-tick" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6.2l2.3 2.3 4.7-5" /></svg>}
+            {chosen && <Tick />}
             {WORD[name]}
           </span>
         </button>
