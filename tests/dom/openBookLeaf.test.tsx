@@ -303,7 +303,8 @@ for (const more of [0, 20]) it(`the register gives way to the leaf and back unde
   expect([scrolls(), register.scrollTop]).toEqual(['plaque', from + 31])
   if (more) drag(more, 4)
   lift()
-  expect([register.scrollTop, register.style.scrollSnapType]).toEqual([from, ''])
+  // jsdom does not snap. A browser has rested the register on a match by the time it is let go.
+  expect([register.scrollTop, register.style.scrollSnapType]).toEqual([from + 31, ''])
 })
 
 // Issue 498, finding 19. A browser that has begun to pan the leaf stops when the register takes the scroll, so

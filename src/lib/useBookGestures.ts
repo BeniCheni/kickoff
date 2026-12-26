@@ -63,9 +63,9 @@ export function useBookGestures(book: RefObject<HTMLElement | null>, box: RefObj
         return to === leaf && own.height > room ? [own.top - top, own.bottom - top - room] : [own.bottom - top - room]
       }).map(rest => Math.min(to.scrollHeight - room, Math.max(0, rest)))
     }
-    const settle = (aim: number) => {
+    const rest = (at: number) => {
       const to = hold()
-      goal = restNear(rests(to), from, aim)
+      goal = at
       if (Math.abs(to.scrollTop - goal) < 1) release()
       else if (document.documentElement.dataset.motion === 'on') {
         to.scrollTo({ top: goal, behavior: 'smooth' })
@@ -75,6 +75,7 @@ export function useBookGestures(book: RefObject<HTMLElement | null>, box: RefObj
         release()
       }
     }
+    const settle = (aim: number) => { const to = hold(); rest(restNear(rests(to), from, aim)) }
     const arrived = () => { if (held && goal !== undefined && Math.abs(held.scrollTop - goal) < 1) release() }
 
     const onWheel = (event: WheelEvent) => {
@@ -108,12 +109,13 @@ export function useBookGestures(book: RefObject<HTMLElement | null>, box: RefObj
     let finger: { id: number; x: number; y: number; last: number; moving?: boolean; top?: number; given?: boolean; trail: [at: number, y: number][] } | undefined
     let dragged = false
     /** Ends a drag that was moving at `speed`. What is left of one after a handover is neither a throw nor
-     *  a push on to the next match: a little of it leaves the matches where they were given, and more
+     *  a push on to the next match: a little of it leaves the matches just where they were given, and more
      *  takes them to the match nearest where it ends. */
     const leave = (drag: NonNullable<typeof finger>, speed = 0) => {
       const to = hold()
-      if (drag.given && Math.abs(drag.y - drag.last) > LEFTOVER) from = to.scrollTop
-      settle(drag.given ? from : to.scrollTop + speed * 300)
+      if (!drag.given) settle(to.scrollTop + speed * 300)
+      else if (Math.abs(drag.y - drag.last) <= LEFTOVER) rest(from)
+      else settle(from = to.scrollTop)
     }
     /** The window has handed the scroll to another box and put the reader's place in it, this moment
      *  (src/lib/usePlaqueScroller.ts). A settle that was on its way goes with the box it was for. A finger
