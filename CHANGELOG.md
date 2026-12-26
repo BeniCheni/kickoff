@@ -114,15 +114,17 @@ releases.
 
 ### Fixed
 
-- **An open book keeps your place when the window's height changes under your hand** (Fri 25 Dec
-  2026, issue #498). On a phone with large type a new height, such as Safari's toolbar can make,
-  moves the scroll between the list, the register around it and the whole leaf. A wheel, a drag
-  or a lift that was under way then lost its place: the matches jumped back to the top, stopped
-  following the finger, or came to rest a match further on. Now each carries on from the place
-  the change left you in. A lift within 24 px of the change rests right there, and a longer drag
-  rests on the match nearest where it ends. An up or down drag that starts on the photograph or
-  the day's heading keeps moving the matches too, and a swipe sideways and a pinch there work as
-  before.
+- **An open book keeps your match when the window's height changes** (Sat 26 Dec 2026, issues
+  #498 and #522). A new height, such as Safari's toolbar can make, can move the scroll between
+  the list, the register around it and the whole leaf, most often on a phone with large type.
+  The book then often came to rest a match further on or a match back, and a wheel, a drag or a
+  lift that was under way lost its place. Now the first whole match you were on stays whole, with
+  a hand on the book or not, until you scroll. A match too tall for its new space shows from its
+  top (Beni, "At its top", Sat 26 Dec 2026). A wheel or a drag carries on from there. A drag that
+  lifts within 24 px of where the finger was at the change leaves the book there, and a longer
+  one rests on the match nearest where it ends. An up or down drag that starts on the photograph
+  or the day's heading keeps moving the matches too, and a swipe sideways and a pinch there work
+  as before. A quick flick there can go further than it did.
 
 ## [0.7.0] — 2026-12-16
 
