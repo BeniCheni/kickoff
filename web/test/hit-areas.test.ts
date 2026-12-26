@@ -1,5 +1,5 @@
-import { expect, test } from 'vitest'
-import { DESKTOP_TABLE_CONTROLS, DESKTOP_TABLE_SORTS, TABLE_FOOT_LAST, TABLE_LEAGUE_KEYS, bandFaults, dotFaults, firstFrameFaults, focusFaults, handoffFaults, handoverFaults, heldResults, hitAreaFaults, largeTextFaults, leagueFaults, rackControlFaults, typeFloorFaults, longestDay, longestLeague, momentsPaintFaults, nextCellFaults, pinFaults, revealFaults, ringDepth, ringPaintFaults, ringPixels, sortFaults, sortOrder, sweepFaults, tabFaults, columnFaults, entryFaults, tableHitFaults, tableStateFaults } from '../scripts/evidence.mjs'
+import { describe, expect, test } from 'vitest'
+import { DESKTOP_TABLE_CONTROLS, DESKTOP_TABLE_SORTS, TABLE_FOOT_LAST, TABLE_LEAGUE_KEYS, alikeFaults, bandFaults, dotFaults, firstFrameFaults, focusFaults, handoffFaults, handoverFaults, heldResults, hitAreaFaults, largeTextFaults, leagueFaults, rackControlFaults, typeFloorFaults, longestDay, longestLeague, momentsPaintFaults, nextCellFaults, pinFaults, proveBookHandover, revealFaults, ringDepth, ringPaintFaults, ringPixels, sortFaults, sortOrder, sweepFaults, tabFaults, columnFaults, entryFaults, tableHitFaults, tableStateFaults } from '../scripts/evidence.mjs'
 
 const box = (name: string, left: number, top: number, w: number, h = 44) => ({ name, left, top, right: left + w, bottom: top + h, w, h })
 
@@ -1034,26 +1034,78 @@ test('at 200% type the taller bar costs a book no match and no room', () => {
 })
 
 // #515 cold read, findings 1 and 9. As measured at 700 × 400, 25 hours after the last sync.
-test('a book whose scroll changes hands under a wheel or a finger keeps the place it was given', () => {
-  const at = (at: number, whole: number[], more = {}) => ({ box: 'leaf', at, across: 0, snap: '', whole, covered: false, ...more })
-  const rests = { box: 'leaf', given: at(310, [2]), after: at(310, [2]) }
-  expect(handoverFaults(rests)).toEqual([])
-  expect(handoverFaults({ ...rests, after: at(311, [2]) })).toEqual([])
-  // Finding 17, at 390 px and 200% on 8cb49e0: back on the picture, with no match whole.
-  expect(handoverFaults({ ...rests, after: at(0, []) }))
-    .toEqual(['given 310, and at rest at 0', 'it does not rest on a match', 'match 2 is no longer whole'])
-  // Finding 18: a finger that goes on moves the matches by as much, and rests wherever that takes it.
-  const drags = { ...rests, after: at(543, [3]), moved: 170, least: 160 }
-  expect(handoverFaults(drags)).toEqual([])
-  expect(handoverFaults({ ...drags, moved: 0 })).toEqual(['the matches moved 0 px of 160'])
-  // Finding 19: the browser keeps a finger it was panning with, and the matches stop.
-  expect(handoverFaults({ ...drags, moved: 0, taken: true })).toEqual(['the browser took the finger', 'the matches moved 0 px of 160'])
-  // A match taller than its box fills it and is never whole. Between two matches is no place to rest.
-  expect(handoverFaults({ ...rests, given: at(399, [], { covered: true }), after: at(399, [], { covered: true }) })).toEqual([])
-  expect(handoverFaults({ ...rests, given: at(399, []), after: at(399, []) })).toEqual(['it does not rest on a match'])
-  // A height that crosses nothing proves nothing, and a snap left off is a box that no longer rests.
-  expect(handoverFaults({ ...rests, box: 'plaque' })).toEqual(['the leaf scrolls, and the window was to hand it to the plaque'])
-  expect(handoverFaults({ ...rests, after: at(310, [2], { snap: 'none' }) })).toEqual(['the snap is still let go'])
+describe('a book whose scroll changes hands keeps the reader on their match', () => {
+  // Matches 100 px tall in a box of 250, so at 150, 250 and 350 it rests on the foot of the fourth, fifth and sixth.
+  const rows = (at: number, tall = 100) => Array.from({ length: 9 }, (_, i) => [i * tall - at, (i + 1) * tall - at] as const)
+  const at = (at: number, more = {}, tall = 100) => {
+    const own = rows(at, tall), whole = own.flatMap(([top, foot], i) => top >= -1 && foot <= 251 ? [i + 1] : [])
+    return { box: 'leaf', at, across: 0, snap: '', whole, covered: own.some(([top, foot]) => top <= 1 && foot >= 249), match: whole[0] ?? own.findIndex(([, foot]) => foot > 125) + 1,
+      room: 250, rows: own, rests: Array.from({ length: 9 }, (_, i) => Math.max(0, (i + 1) * tall - 250)), ...more }
+  }
+  const stop = (px: number, more = {}, tall = 100) => ({ to: 'leaf', ...at(px, more, tall) })
+  // A finger has taken the matches to 180, where the third is the first whole one. The window gives 150.
+  const rests = { before: at(180, { box: 'plaque' }), stops: [stop(150)], after: at(150) }
+
+  test('it rests where the window put it, on the match that was whole before', () => {
+    expect(rests.before.match).toBe(3)
+    expect(handoverFaults(rests)).toEqual([])
+    expect(handoverFaults({ ...rests, after: at(151) })).toEqual([])
+    // Finding 17, on 8cb49e0: back on the picture, with no match whole.
+    expect(handoverFaults({ ...rests, after: at(0, { whole: [], covered: false }) }))
+      .toEqual(['given 150, and at rest at 0', 'match 3 is no longer whole', 'it does not rest on a match'])
+    // Between two matches is no place to rest, and a snap left off is a box that no longer rests.
+    expect(handoverFaults({ ...rests, after: at(150, { whole: [], covered: false }) })).toContain('it does not rest on a match')
+    expect(handoverFaults({ ...rests, after: at(150, { snap: 'none' }) })).toEqual(['the snap is still let go'])
+  })
+
+  test('a finger that goes on moves the matches by as much, the same way, to the nearest place', () => {
+    const drags = { ...rests, want: 170, ended: at(320), after: at(350) }
+    expect(handoverFaults(drags)).toEqual([])
+    expect(handoverFaults({ ...drags, ended: at(150), after: at(150) })).toEqual(['the matches moved 0 px of 170'])
+    // Finding 19: the browser keeps a finger it was panning with, and the matches stop.
+    expect(handoverFaults({ ...drags, ended: at(150), after: at(150), taken: true })).toEqual(['the browser took the finger', 'the matches moved 0 px of 170'])
+    // #521 cold read, finding 2: twice as far passed, as more than the least it asked. The other way is no better.
+    expect(handoverFaults({ ...drags, ended: at(490), after: at(450) })).toContain('the matches moved 340 px of 170')
+    expect(handoverFaults({ ...drags, ended: at(-20), after: at(0) })).toContain('the matches moved -170 px of 170')
+    expect(handoverFaults({ ...drags, after: at(450) })).toEqual(['let go at 320, and at rest at 450, not the nearest place'])
+  })
+
+  test('the box the window names has the scroll at every stop, and still has it at rest', () => {
+    // A height that crosses nothing proves nothing.
+    expect(handoverFaults({ ...rests, stops: [stop(150, { box: 'plaque' })] })).toEqual(['the plaque scrolls, and the window was to hand it to the leaf'])
+    // #521 cold read, finding 2: another box at the same place passed.
+    expect(handoverFaults({ ...rests, after: at(150, { box: 'plaque' }) })).toEqual(['it rests in the plaque, not the leaf'])
+  })
+
+  test('a match lost as the window changes is a fault, however still the book is after it', () => {
+    // #521 cold read, finding 1: the way back put a later match first, and the book then stood still on it.
+    expect(handoverFaults({ ...rests, stops: [stop(150), stop(350)], after: at(350) }))
+      .toEqual(['the reader was on match 3, and the window left 5, 6 whole', 'match 3 is no longer whole'])
+    // Lost on the way there and found again on the way back.
+    expect(handoverFaults({ ...rests, stops: [stop(350), stop(150)] })).toEqual(['the reader was on match 3, and the window left 5, 6 whole'])
+    // And under a hand that then goes on, which is on another match by the time it lifts.
+    expect(handoverFaults({ ...rests, stops: [stop(350)], want: 100, ended: at(450), after: at(450) })).toEqual(['the reader was on match 3, and the window left 5, 6 whole'])
+  })
+
+  test('a match too tall for its box is shown from its top', () => {
+    // 300 px tall in 250: at 300 the second is at its top, and fills the box.
+    const tall = { before: at(290, { box: 'plaque' }, 300), stops: [stop(300, {}, 300)], after: at(300, {}, 300) }
+    expect([tall.before.match, tall.after.whole]).toEqual([2, []])
+    expect(handoverFaults(tall)).toEqual([])
+    // Its foot fills the box too, but is not where the ruling puts it.
+    expect(handoverFaults({ ...tall, stops: [stop(350, {}, 300)], after: at(350, {}, 300) }))
+      .toEqual(['the reader was on match 2, and the window left none whole', 'match 2 is no longer whole'])
+  })
+
+  test('two lifts, or two drags, that should end alike are held to each other', () => {
+    expect(alikeFaults(['a lift at once', at(150)], ['one 20 px on', at(151)])).toEqual([])
+    expect(alikeFaults(['a lift at once', at(150)], ['one 20 px on', at(250)])).toEqual(['a lift at once rests in the leaf at 150, and one 20 px on in the leaf at 250'])
+    expect(alikeFaults(['one move', at(150)], ['four', at(150, { box: 'plaque' })])).toEqual(['one move rests in the leaf at 150, and four in the plaque at 150'])
+  })
+
+  test('a run that opened no book proves nothing', async () => {
+    await expect(proveBookHandover(undefined, {}, '2026-12-05')).rejects.toThrow('no open book was tried, so nothing is proved')
+  })
 })
 
 test('the handover is proved on the longest day of the week, by Brooklyn’s calendar', () => {
