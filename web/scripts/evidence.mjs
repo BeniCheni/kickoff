@@ -3296,16 +3296,27 @@ const ENTRY_WINDOWS = [
   { width: 1119, height: 435, text: 200, matches: 1, matchOnly: true }, { width: 1120, height: 405, text: 200, matches: 1, matchOnly: true },
 ]
 
-/** The book those counts were taken on, and those of proveLargeText: each match the snapshot held for
- *  it, by id, with its kickoff. The proofs open it by its date, whatever day the page's clock says. */
+/** The book those counts were taken on, and those of proveLargeText: each match the snapshot held for it,
+ *  by id, with its kickoff and its two teams. The proofs open its `week` and then the book, whatever day the
+ *  page's clock says. */
 export const ENTRY_BOOK = {
   date: '2026-12-26',
-  kickoffs: {
-    'pl:401878737': '2026-12-26T12:30:00.000Z', 'pl:401878731': '2026-12-26T15:00:00.000Z', 'pl:401878734': '2026-12-26T15:00:00.000Z',
-    'pl:401879196': '2026-12-26T15:00:00.000Z', 'pl:401879197': '2026-12-26T15:00:00.000Z', 'pl:401878733': '2026-12-26T17:30:00.000Z',
-    'pl:401878732': '2026-12-26T20:00:00.000Z',
+  week: '2026-12-21',
+  matches: {
+    'pl:401878737': ['2026-12-26T12:30:00.000Z', 'Aston Villa', 'Leeds United'],
+    'pl:401878731': ['2026-12-26T15:00:00.000Z', 'Tottenham Hotspur', 'AFC Bournemouth'],
+    'pl:401878734': ['2026-12-26T15:00:00.000Z', 'Fulham', 'Brighton & Hove Albion'],
+    'pl:401879196': ['2026-12-26T15:00:00.000Z', 'Ipswich Town', 'Brentford'],
+    'pl:401879197': ['2026-12-26T15:00:00.000Z', 'Everton', 'Sunderland'],
+    'pl:401878733': ['2026-12-26T17:30:00.000Z', 'Hull City', 'Liverpool'],
+    'pl:401878732': ['2026-12-26T20:00:00.000Z', 'Newcastle United', 'Manchester City'],
   },
 }
+
+/** The page the entry book is opened from. It names the book's week by its Monday and not the book by its day:
+ *  the app drops a date that is today (`canonicalSearch`), and on Next today is the server's until the page's
+ *  own clock takes over. On the book's own day that left the week to the page's clock, 73 hours on. */
+export const entryAddress = origin => `${origin}/?date=${ENTRY_BOOK.week}`
 
 /** Thrown by a proof whose specimen the snapshot no longer holds. That proof has neither passed nor failed. */
 export class NotMeasured extends Error {}
@@ -3316,11 +3327,18 @@ export class NotMeasured extends Error {}
 export function entryBookChange(fixtures, book = ENTRY_BOOK) {
   const held = fixtures.filter(f => brooklynDate(f.kickoffUtc) === book.date)
   if (!held.length) return `the snapshot holds no book for ${book.date}`
-  const ids = Object.keys(book.kickoffs), said = `the ${ids.length} its counts were measured on`
-  const gone = ids.filter(id => !held.some(f => f.id === id)), added = held.filter(f => !(f.id in book.kickoffs)).map(f => f.id)
-  if (gone.length || added.length) return `the matches of ${book.date} are not ${said}: ${[...gone.map(id => `${id} is gone`), ...added.map(id => `${id} is new`)].join(', ')}`
-  const changed = held.filter(f => f.status !== 'scheduled' || f.timeConfidence !== 'exact' || Date.parse(f.kickoffUtc) !== Date.parse(book.kickoffs[f.id]))
-  return changed.length ? `the matches of ${book.date} are not as they were when its counts were measured: ${changed.map(f => `${f.id} is ${f.status}, ${f.kickoffUtc}`).join(', ')}` : null
+  const ids = Object.keys(book.matches), copies = id => fixtures.filter(f => f.id === id).length
+  const off = [
+    ...ids.filter(id => !held.some(f => f.id === id)).map(id => `${id} is gone`),
+    ...ids.filter(id => copies(id) > 1).map(id => `${id} is there ${copies(id)} times`),
+    ...held.filter(f => !(f.id in book.matches)).map(f => `${f.id} is new`),
+  ]
+  if (off.length) return `the matches of ${book.date} are not the ${ids.length} its counts were measured on: ${off.join(', ')}`
+  const changed = held.filter((f) => {
+    const [kickoff, home, away] = book.matches[f.id]
+    return f.status !== 'scheduled' || f.timeConfidence !== 'exact' || Date.parse(f.kickoffUtc) !== Date.parse(kickoff) || f.home.name !== home || f.away.name !== away
+  })
+  return changed.length ? `the matches of ${book.date} are not as they were when its counts were measured: ${changed.map(f => `${f.id} is ${f.home.name} v ${f.away.name}, ${f.status}, ${f.kickoffUtc}, its time ${f.timeConfidence}`).join(', ')}` : null
 }
 
 /** What an opened book has in view, with nothing pressed since. Rectangles are the window's own. */
@@ -3433,6 +3451,11 @@ async function openEntryBook(page, keys = false) {
   await page.evaluate(async () => { await document.fonts.ready; await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))) })
 }
 
+/** What `run` gives, or its failure with the cell it is about named in front. */
+async function inCell(id, run) {
+  try { return await run() } catch (error) { throw String(error.message).startsWith(id) ? error : new Error(`${id}: ${error.message}`, { cause: error }) }
+}
+
 /** Stops a proof that counts matches on ENTRY_BOOK once the snapshot no longer holds it as it was. */
 function holdEntryBook() {
   const change = entryBookChange(readSnapshot(root).fixtures)
@@ -3446,9 +3469,9 @@ export async function proveBookEntry(browser, origins) {
   // Every window is asked, and every page closed, before the first fault is thrown.
   for (const [app, origin] of Object.entries(origins)) for (const age of BANNER_AGES) for (const way of ['keys', 'click']) failed.push(...(await Promise.allSettled(ENTRY_WINDOWS.filter(cell => (cell.hours ?? age.hours) === age.hours).map(async (cell) => {
     const id = `entry-${app}-${cell.width}x${cell.height}${cell.text ? `-${cell.text}%` : ''}-${age.hours}h-${way}`
-    const { context, page } = await openAged(browser, `${origin}/?date=${ENTRY_BOOK.date}`, cell.width, cell.height, age.hours, { text: cell.text })
+    const { context, page } = await openAged(browser, entryAddress(origin), cell.width, cell.height, age.hours, { text: cell.text })
     try {
-      await openEntryBook(page, way === 'keys')
+      await inCell(id, () => openEntryBook(page, way === 'keys'))
       const seen = await readEntry(page), faults = entryFaults(seen, age.plane, cell)
       assert.deepEqual(faults, [], `${id} ${faults.join('; ')}`)
       assert.equal(seen.scrollWidth, seen.innerWidth, id)
@@ -3508,9 +3531,9 @@ export async function proveLargeText(browser, origins) {
   const rows = []
   for (const [app, origin] of Object.entries(origins)) for (const [width, height, hours, matches] of [[390, 970, 1, 2], [390, 1150, 25, 2], [390, 1180, 25, 2]]) {
     const id = `large-text-${app}-${width}x${height}-${hours}h`
-    const { context, page } = await openAged(browser, `${origin}/?date=${ENTRY_BOOK.date}`, width, height, hours, { text: 200 })
+    const { context, page } = await openAged(browser, entryAddress(origin), width, height, hours, { text: 200 })
     try {
-      await openEntryBook(page)
+      await inCell(id, () => openEntryBook(page))
       const read = async () => { const seen = await readEntry(page); return { whole: wholeMatches(seen), room: seen.view.bottom - seen.view.top, band: seen.band } }
       const now = await read()
       await page.evaluate(async (height) => {

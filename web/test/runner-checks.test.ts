@@ -1,9 +1,11 @@
 import { expect, test } from 'vitest'
 import {
-  ENTRY_BOOK, NotMeasured, bannerFaults, clockEdge, entryBookChange, feedbackFaults, heaviestWholeWeek, hiddenHeightWeek, hiddenWeekFaults, markerFaults,
+  ENTRY_BOOK, NotMeasured, bannerFaults, clockEdge, entryAddress, entryBookChange, feedbackFaults, heaviestWholeWeek, hiddenHeightWeek, hiddenWeekFaults, markerFaults,
   motionFaults, openEnds, rackWeek, rackWidth, reducedChromeFaults, runProofs, serverMotionFaults, sevenHiddenDays, weekDayCounts,
 } from '../scripts/evidence.mjs'
 import { cropRgb, rackFrame } from '../scripts/decoration-evidence.mjs'
+import { addDays, startOfWeek } from '../../scripts/evidence-weeks.mjs'
+import { canonicalSearch } from '../../src/lib/urlCodecs'
 
 test('reduced motion: a control with no running transition passes, one that keeps a duration is named', () => {
   const still = { 'theme disc': [], segment: [], display: [], 'disc hit area': [], tab: [], 'tab underline': [] }
@@ -147,17 +149,45 @@ test('motion: the clock edge is a lone kickoff with a later book in its week, on
   expect(() => clockEdge([at('20'), at('27')])).toThrow('No scheduled single-match day followed by another book this week')
 })
 
+// The seven matches as the counts were taken on them, written out here and not read from ENTRY_BOOK.
+const entryMatches = ([
+  ['pl:401878737', '12:30', 'Aston Villa', 'Leeds United'], ['pl:401878731', '15:00', 'Tottenham Hotspur', 'AFC Bournemouth'],
+  ['pl:401878734', '15:00', 'Fulham', 'Brighton & Hove Albion'], ['pl:401879196', '15:00', 'Ipswich Town', 'Brentford'],
+  ['pl:401879197', '15:00', 'Everton', 'Sunderland'], ['pl:401878733', '17:30', 'Hull City', 'Liverpool'],
+  ['pl:401878732', '20:00', 'Newcastle United', 'Manchester City'],
+] as const).map(([id, time, home, away]) => ({ id, kickoffUtc: `2026-12-26T${time}:00.000Z`, home: { name: home as string }, away: { name: away as string }, status: 'scheduled', timeConfidence: 'exact' }))
+
 test('the entry counts are asked for on the book they were taken on, and not on another', () => {
-  const book = Object.entries(ENTRY_BOOK.kickoffs).map(([id, kickoffUtc]) => ({ id, kickoffUtc, status: 'scheduled', timeConfidence: 'exact' }))
-  const other = { id: 'pl:1', kickoffUtc: '2026-12-27T14:00:00.000Z', status: 'scheduled', timeConfidence: 'exact' }
-  expect(book).toHaveLength(7)
-  expect(entryBookChange([other, ...book])).toBeNull()
+  const [villa, ...rest] = entryMatches as [typeof entryMatches[number], ...typeof entryMatches]
+  const other = { ...villa, id: 'pl:1', kickoffUtc: '2026-12-27T14:00:00.000Z' }
+  const off = 'the matches of 2026-12-26 are not the 7 its counts were measured on: '
+  const changed = 'the matches of 2026-12-26 are not as they were when its counts were measured: '
+  expect(entryBookChange([other, ...entryMatches])).toBeNull()
   expect(entryBookChange([other])).toBe('the snapshot holds no book for 2026-12-26')
-  expect(entryBookChange(book.slice(1))).toBe('the matches of 2026-12-26 are not the 7 its counts were measured on: pl:401878737 is gone')
-  expect(entryBookChange([...book, { ...other, kickoffUtc: '2026-12-26T21:00:00.000Z' }])).toBe('the matches of 2026-12-26 are not the 7 its counts were measured on: pl:1 is new')
-  // Moved within its day.
-  expect(entryBookChange([{ ...book[0]!, kickoffUtc: '2026-12-26T13:00:00.000Z' }, ...book.slice(1)]))
-    .toBe('the matches of 2026-12-26 are not as they were when its counts were measured: pl:401878737 is scheduled, 2026-12-26T13:00:00.000Z')
+  expect(entryBookChange(rest)).toBe(`${off}pl:401878737 is gone`)
+  expect(entryBookChange([...entryMatches, { ...other, kickoffUtc: '2026-12-26T21:00:00.000Z' }])).toBe(`${off}pl:1 is new`)
+  // Moved within its day, and finished.
+  expect(entryBookChange([{ ...villa, kickoffUtc: '2026-12-26T13:00:00.000Z' }, ...rest]))
+    .toBe(`${changed}pl:401878737 is Aston Villa v Leeds United, scheduled, 2026-12-26T13:00:00.000Z, its time exact`)
+  expect(entryBookChange([{ ...villa, status: 'finished' }, ...rest]))
+    .toBe(`${changed}pl:401878737 is Aston Villa v Leeds United, finished, 2026-12-26T12:30:00.000Z, its time exact`)
+})
+
+test('the entry counts are asked for on each match once, between the two teams it was measured with', () => {
+  const [villa, ...rest] = entryMatches as [typeof entryMatches[number], ...typeof entryMatches]
+  const off = 'the matches of 2026-12-26 are not the 7 its counts were measured on: '
+  expect(entryBookChange([...entryMatches, villa])).toBe(`${off}pl:401878737 is there 2 times`)
+  expect(entryBookChange([...entryMatches, { ...villa, kickoffUtc: '2026-12-27T12:30:00.000Z' }])).toBe(`${off}pl:401878737 is there 2 times`)
+  const swapped = { ...villa, home: villa.away, away: villa.home }, replaced = { ...villa, away: { name: 'Leicester City' } }
+  for (const match of [swapped, replaced]) expect(entryBookChange([match, ...rest])).toContain(`pl:401878737 is ${match.home.name} v ${match.away.name}, scheduled`)
+})
+
+test('the entry book’s address keeps its week on the book’s own day, and on every day after it', () => {
+  const search = new URL(entryAddress('http://127.0.0.1')).search
+  // As the app reads it: a date that is today is dropped, and the week is then the clock's to choose.
+  expect(canonicalSearch(`?date=${ENTRY_BOOK.date}`, ENTRY_BOOK.date)).toBe('')
+  for (let day = 0; day < 14; day += 1) expect(canonicalSearch(search, addDays(ENTRY_BOOK.date, day))).toBe(search)
+  expect(search).toBe(`?date=${startOfWeek(ENTRY_BOOK.date)}`)
 })
 
 test('every proof runs after one fails, and none that needs it is recorded as passed', async () => {
