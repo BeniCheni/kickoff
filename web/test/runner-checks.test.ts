@@ -301,6 +301,35 @@ test('a rejection fails the proof that started the work, though a later proof is
   expect(openEnds(ends)).toContain('failed: outside every proof: from before the run')
 })
 
+test('an error that comes after the run has ended still fails its proof, and the ends are handed over again', async () => {
+  const events = ['unhandledRejection', 'uncaughtException'] as const, before = events.map(event => process.listeners(event as 'uncaughtException'))
+  const said: string[] = [], handed: Awaited<ReturnType<typeof runProofs>>[] = []
+  let end = () => {}
+  const ended = new Promise<void>(resolve => { end = resolve }), results = (ends: object) => Object.entries(ends).map(([name, { result, why }]) => [name, result, why])
+  try {
+    const ends = await runProofs([
+      { name: 'owner', run: async () => { void ended.then(() => { throw new Error('rejected after the end') }) } },
+      { name: 'leaned', needs: ['owner'], run: async () => {} },
+      { name: 'leaned on that', needs: ['leaned'], run: async () => {} },
+      { name: 'timer', run: async () => { void ended.then(() => { setTimeout(() => { throw new Error('thrown after the end') }, 20) }) } },
+      { name: 'other', run: async () => {} },
+    ], { open: (async () => standIn) as never, say: (line: string) => said.push(line), settle: 0, late: ((ends: (typeof handed)[number]) => handed.push(ends)) as never })
+    expect(results(ends).map(([name, result]) => [name, result])).toEqual([['owner', 'passed'], ['leaned', 'passed'], ['leaned on that', 'passed'], ['timer', 'passed'], ['other', 'passed']])
+    end()
+    await later(100)
+    const leaned = (on: string) => `it had run on what ${on} gave it, which did not pass after all`
+    const first = [['owner', 'failed', 'rejected after the end'], ['leaned', 'not measured', leaned('owner')], ['leaned on that', 'not measured', leaned('leaned')]]
+    expect(handed.map(results)).toEqual([
+      [...first, ['timer', 'passed', undefined], ['other', 'passed', undefined]],
+      [...first, ['timer', 'failed', 'thrown after the end'], ['other', 'passed', undefined]],
+    ])
+    expect(said.slice(-2)).toEqual(['failed late: owner: rejected after the end', 'failed late: timer: thrown after the end'])
+  } finally {
+    // With `late` the runner listens until its process ends, and this one has more tests to run.
+    events.forEach((event, i) => { for (const listener of process.listeners(event as 'uncaughtException')) if (!before[i]!.includes(listener)) process.off(event, listener) })
+  }
+})
+
 test('a request whose answer is refused fails its proof with that error, and was never left without a handler', async () => {
   // Three stand-in pages: a request comes while each loads, and Chrome refuses the proof's answer to it.
   const refused = async () => { throw new Error('Request is already handled!') }

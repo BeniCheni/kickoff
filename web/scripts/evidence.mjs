@@ -20,6 +20,7 @@
 // Every proof runs, whatever became of the ones before it. receipt.json holds how each ended by its
 // name: passed, failed, not run (a proof it needs did not pass) or not measured (the snapshot no
 // longer holds its specimen). The run prints those that did not pass at its end, and exits 1 if one failed.
+// An error that comes after that, until the process ends, has the receipt and those lines written again.
 //
 // Contrast records today's ratios and fails nothing. --enforce adds two gates, for the flash rules
 // and for contrast: it fails below 4.5, or 3 for large text, and on text whose colour could not be read.
@@ -4885,11 +4886,13 @@ export const UNOWNED = 'outside every proof'
  * `needs` did not pass. Each proof has a browser of its own, so what one leaves open or breaks is not
  * the next one's, and a proof whose browser is gone before this closes it has failed.
  *
- * A rejection nobody awaited fails the proof that started the work, by the async context it ran in,
- * however late it comes: `rejections` holds each one. The run waits `settle` ms for the last of them. A
- * proof that had already run on what a late failure gave it says so, and is `not measured` if it had passed.
+ * An error nobody caught, a rejection or one thrown from a timer or an event, fails the proof that started
+ * the work, by the async context it ran in: `rejections` holds each one. The run waits `settle` ms for the
+ * last of them. With `late` it goes on listening until the process ends, and hands `late` the ends again
+ * after each one more. A proof that had already run on what a late failure gave it says so, and is `not
+ * measured` if it had passed.
  */
-export async function runProofs(proofs, { open = launchBrowser, say = console.log, settle = 1000 } = {}) {
+export async function runProofs(proofs, { open = launchBrowser, say = console.log, settle = 1000, late = null } = {}) {
   const names = proofs.map(proof => proof.name), ends = {}, owner = new AsyncLocalStorage()
   proofs.forEach(({ name, needs = [] }, i) => {
     assert.equal(names.indexOf(name), i, `two proofs are named ${name}`)
@@ -4899,13 +4902,27 @@ export async function runProofs(proofs, { open = launchBrowser, say = console.lo
   const text = error => String(error?.message ?? error)
   const fail = (end, error) => Object.assign(end, { result: 'failed', why: text(error), stack: String(error?.stack ?? error) })
   const unowned = { result: 'passed' }
+  /** Each end as it stands now, with what had run on a proof that did not pass after all. */
+  const judged = () => {
+    const now = {}
+    for (const { name, needs = [] } of proofs) {
+      const end = now[name] = { ...ends[name] }, lost = needs.filter(need => now[need].result !== 'passed')
+      if (!lost.length || end.result === 'not run') continue
+      const why = `it had run on what ${lost.join(', ')} gave it, which did not pass after all`
+      Object.assign(end, end.result === 'passed' ? { result: 'not measured', why } : { why: `${end.why}; ${why}` })
+    }
+    return unowned.rejections ? { ...now, [UNOWNED]: unowned } : now
+  }
+  let done = false
   const note = (error) => {
     const name = owner.getStore(), end = name === undefined ? unowned : ends[name]
     ;(end.rejections ??= []).push(text(error))
     if (end.result !== 'failed') fail(end, error)
     if (end !== unowned && end.seconds !== undefined) say(`failed late: ${name}: ${text(error)}`)
+    if (done) late(judged())
   }
-  process.on('unhandledRejection', note)
+  const uncaught = ['unhandledRejection', 'uncaughtException']
+  for (const event of uncaught) process.on(event, note)
   try {
     for (const { name, needs = [], run } of proofs) {
       const start = performance.now(), missing = needs.filter(need => ends[need].result !== 'passed')
@@ -4930,14 +4947,9 @@ export async function runProofs(proofs, { open = launchBrowser, say = console.lo
       say(`${end.result}: ${name}, ${end.seconds} s`)
     }
     await new Promise(resolve => setTimeout(resolve, settle))
-  } finally { process.off('unhandledRejection', note) }
-  for (const { name, needs = [] } of proofs) {
-    const end = ends[name], lost = needs.filter(need => ends[need].result !== 'passed')
-    if (!lost.length || end.result === 'not run') continue
-    const why = `it had run on what ${lost.join(', ')} gave it, which did not pass after all`
-    Object.assign(end, end.result === 'passed' ? { result: 'not measured', why } : { why: `${end.why}; ${why}` })
-  }
-  return unowned.rejections ? { ...ends, [UNOWNED]: unowned } : ends
+  } finally { if (!late) for (const event of uncaught) process.off(event, note) }
+  done = true
+  return judged()
 }
 
 /** Every proof that did not pass, a line or more each, for the end of the run, with any rejection its reason does not give. */
@@ -5051,34 +5063,37 @@ async function main() {
       } },
     ] : []),
   ]
-  const ends = await runProofs(proofs)
-  const contrast = contrastSummary(contrastCells())
-  writeFileSync(path.join(out, 'receipt.json'), JSON.stringify({
-    origins, anchor: chosen(anchor), rack: chosen(rack), window, weeks, enforce,
-    proofs: ends,
-    matrix: { cells: matrix.cells.length, legacy: matrix.legacy, measurements: matrix.measurements },
-    weeksCaptured: weekRun.cells.length,
-    table: tableRun.cells,
-    contrast: { mode: enforce ? 'enforce' : 'report', summary: contrast, cells: contrastCells() },
-    ...steps,
-  }, null, 2))
+  // Written again, with the count and the exit code, for an error that comes after the summary.
+  const report = (ends) => {
+    writeFileSync(path.join(out, 'receipt.json'), JSON.stringify({
+      origins, anchor: chosen(anchor), rack: chosen(rack), window, weeks, enforce,
+      proofs: ends,
+      matrix: { cells: matrix.cells.length, legacy: matrix.legacy, measurements: matrix.measurements },
+      weeksCaptured: weekRun.cells.length,
+      table: tableRun.cells,
+      contrast: { mode: enforce ? 'enforce' : 'report', summary: contrastSummary(contrastCells()), cells: contrastCells() },
+      ...steps,
+    }, null, 2))
+    const results = Object.values(ends).map(end => end.result)
+    console.log(`${results.filter(result => result === 'passed').length} of ${Object.keys(ends).filter(name => name !== UNOWNED).length} proofs passed`)
+    for (const line of openEnds(ends)) console.error(line)
+    if (results.includes('failed')) process.exitCode = 1
+  }
+  const ends = await runProofs(proofs, { late: report })
   console.log(JSON.stringify({
     cells: matrix.cells.length,
     weeks,
     weeksCaptured: weekRun.cells.length,
     table: tableRun.cells.length,
     tableStates: steps.tableStates.length,
-    contrast,
+    contrast: contrastSummary(contrastCells()),
     requests: steps.requests.map((row) => ({ id: row.id, bytes: row.bytes, hosts: row.hosts.map((host) => host.host) })),
     offline: steps.offline.sizes,
     harness: steps.harness.map((cell) => cell.id),
     belowFloor: belowFloor(contrastCells()).length,
     flashFailures: steps.flashFailures ?? 'not judged',
   }, null, 2))
-  const results = Object.values(ends).map(end => end.result)
-  console.log(`${results.filter(result => result === 'passed').length} of ${Object.keys(ends).filter(name => name !== UNOWNED).length} proofs passed`)
-  for (const line of openEnds(ends)) console.error(line)
-  if (results.includes('failed')) process.exitCode = 1
+  report(ends)
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
