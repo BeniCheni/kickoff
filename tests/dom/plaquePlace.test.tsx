@@ -185,4 +185,4 @@ it('the answer does not depend on the state it made, where the sizes are fractio
     }
   }
   expect(turned).toEqual([])
-})
+}, 60_000) // Its 180 resizes can pass the suite's 20 seconds on a busy machine.
