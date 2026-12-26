@@ -180,6 +180,14 @@ test('the full-week proofs: the first whole week inside the window, not one the 
   expect(() => fullShelfWeek([...week(2, 'pl'), ...week(16, 'pl')], window)).toThrow('No whole week with seven spines and a next volume inside the snapshot window')
 })
 
+test('the full shelf: the next volume begins inside the window too', () => {
+  const days = (first: number, count: number) => Array.from({ length: count }, (_, i) => ({ competition: 'pl', kickoffUtc: `2026-11-${String(first + i).padStart(2, '0')}T17:00:00Z` }))
+  // Seven books in the week of 2 November, and one more on Monday the 9th.
+  const fixtures = [...days(2, 7), ...days(9, 1)]
+  expect(fullShelfWeek(fixtures, { from: '2026-11-02', to: '2026-11-09' })).toBe('2026-11-02')
+  expect(() => fullShelfWeek(fixtures, { from: '2026-11-02', to: '2026-11-08' })).toThrow('No whole week with seven spines and a next volume inside the snapshot window 2026-11-02 to 2026-11-08')
+})
+
 test('motion: the clock edge is a lone kickoff with a later book in its week, on a phone’s Rack if one has it', () => {
   const at = (day: string, extra = {}) => ({ id: day, kickoffUtc: `2026-11-${day}T17:00:00Z`, status: 'scheduled', timeConfidence: 'exact', ...extra })
   const full = ['09', '10', '11', '12'].map(day => at(day))
@@ -322,6 +330,20 @@ test('markers that fit only by lying over one another are named, and markers in 
   expect(markerFaults(squeezed, 345)).toHaveLength(7)
   expect(markerFaults(squeezed, 345)[0]).toBe('marker 1 overlaps marker 2, from 40 to 44')
   expect(markerFaults([box(0), box(44), box(0, 744), box(44, 744)], 345)).toEqual([])
+})
+
+test('in a row too narrow for 44 px each, a marker wider than its share is named', () => {
+  const row = (...widths: number[]) => widths.map((width, i) => {
+    const left = widths.slice(0, i).reduce((sum, w) => sum + w, 0)
+    return { left, right: left + width, top: 700, bottom: 744, width, height: 44 }
+  })
+  // Eight that fill 345 px, whole and side by side, the first wider than its eighth.
+  expect(markerFaults(row(43.234375, ...Array(7).fill(43.109375)), 345)).toEqual(['marker 1 is 43.234375 px wide, and an equal share of 345 is 43.125'])
+  // As Chrome lays out eight equal shares, each to a 64th of a pixel.
+  expect(markerFaults(row(...Array(8).fill(43.125)), 345)).toEqual([])
+  expect(markerFaults(row(...Array(8).fill(43.109375)), 345)).toEqual([])
+  // With room for 44 px each, a wider one takes nothing from the others.
+  expect(markerFaults(row(60, 44, 44, 44), 345)).toEqual([])
 })
 
 test('the hidden week: seven hidden sections in each lens, or the fault is named', () => {

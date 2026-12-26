@@ -4187,14 +4187,18 @@ export async function provePosterScrollbar(origins, fullShelf, rack, results) {
 }
 
 /** Every marker is whole inside the page's own width, a scrollbar's gutter taken off, and none overlaps
- *  another: 44 px each way, or an equal share of the width where 44 px each do not fit. */
+ *  another: 44 px each way, or every one an equal share of the width where 44 px each do not fit. */
 export function markerFaults(boxes, client) {
-  const least = Math.min(HIT, client / boxes.length) - .02
+  const share = client / boxes.length, least = Math.min(HIT, share) - .02
   const cut = boxes.flatMap((box, i) => box.left >= 0 && box.right <= client && box.width >= least && box.height === HIT ? []
     : [`marker ${i + 1} is ${box.width} × ${box.height} from ${box.left} to ${box.right}, and the page shows 0 to ${client}`])
   const over = boxes.flatMap((box, i) => boxes.slice(i + 1).flatMap((other, j) => overlaps(box, other)
     ? [`marker ${i + 1} overlaps marker ${i + j + 2}, from ${other.left} to ${box.right}`] : []))
-  return [...cut, ...over]
+  // In a row too narrow for 44 px each, a wider marker takes its room from the others. A row that is cut or
+  // overlaps says so, and not this too.
+  const uneven = share >= HIT || cut.length || over.length ? [] : boxes.flatMap((box, i) => Math.abs(box.width - share) < .02 ? []
+    : [`marker ${i + 1} is ${box.width} px wide, and an equal share of ${client} is ${share}`])
+  return [...cut, ...over, ...uneven]
 }
 
 /** A press starts at the painted position, before the browser sends hover, touch or focus. */
@@ -4569,7 +4573,8 @@ function fullWeek(fixtures, window, missing, also) {
 export const fullUefaWeek = (fixtures, window) => fullWeek(fixtures, window, 'No whole UEFA week with seven books', (monday, weeks) => weeks.get(monday).some(f => f.competition === 'ucl'))
 export const fullStoryWeek = (fixtures, window) => fullWeek(fixtures, window, `No whole UEFA week with seven books, one of ${STORIES} matches or more,`,
   (monday, weeks) => weeks.get(monday).some(f => f.competition === 'ucl') && weekDayCounts(fixtures, monday).some(day => day.count >= STORIES))
-export const fullShelfWeek = (fixtures, window) => fullWeek(fixtures, window, 'No whole week with seven spines and a next volume', (monday, weeks) => weeks.has(addDays(monday, 7)))
+export const fullShelfWeek = (fixtures, window) => fullWeek(fixtures, window, 'No whole week with seven spines and a next volume',
+  (monday, weeks) => addDays(monday, 7) <= window.to && weeks.has(addDays(monday, 7)))
 
 /**
  * The Poster's proofs, each under its own name for runProofs. Each chooses its week as it runs, so
