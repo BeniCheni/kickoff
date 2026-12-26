@@ -27,6 +27,7 @@
 // offline file. Any other http(s) request the page emits fails the run. A WebSocket
 // the page opens is not one of those requests.
 import assert from 'node:assert/strict'
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
@@ -648,19 +649,20 @@ export async function proveFallbackLockup(browser, origins) {
       const id = `lockup-${app}-${state}-${theme}-${width}`
       const context = await browser.createBrowserContext()
       const page = await context.newPage()
-      const held = []
+      const held = [], answers = []
       try {
         await page.setViewport({ width, height: 844 })
         await page.setRequestInterception(true)
         page.on('request', request => {
-          if (request.resourceType() !== 'font') request.continue()
+          if (request.resourceType() !== 'font') answers.push(request.continue())
           else if (state === 'held') held.push(request)
-          else request.abort()
+          else answers.push(request.abort())
         })
         await page.evaluateOnNewDocument(t => localStorage.setItem('kickoff-theme', t), theme)
         await page.goto(`${origin}/`, { waitUntil: 'domcontentloaded', timeout: 30_000 })
         await page.waitForSelector('.wordmark-strap')
         await new Promise(resolve => setTimeout(resolve, 400))
+        await Promise.all(answers)
         const band = await bandGeometry(page)
         const lockup = await page.evaluate(() => {
           const rects = sel => { const r = document.createRange(); r.selectNodeContents(document.querySelector(sel)); return [...r.getClientRects()] }
@@ -2367,11 +2369,12 @@ export async function provePhotographFallback(browser, origins, anchor, quietDat
         const page = await context.newPage()
         await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 })
         let requests = 0
+        const answers = []
         await page.setRequestInterception(true)
         page.on('request', request => {
-          if (!new URL(request.url()).pathname.startsWith('/photographs/')) return request.continue()
+          if (!new URL(request.url()).pathname.startsWith('/photographs/')) { answers.push(request.continue()); return }
           requests += 1
-          return mode === '404' ? request.respond({ status: 404, body: 'Not found' }) : request.abort()
+          answers.push(mode === '404' ? request.respond({ status: 404, body: 'Not found' }) : request.abort())
         })
         await page.goto(origin + search, { waitUntil: 'networkidle0', timeout: 30_000 })
         await page.waitForSelector('.page-foot')
@@ -2381,6 +2384,7 @@ export async function provePhotographFallback(browser, origins, anchor, quietDat
           await Promise.all(images.map(image => image.decode().catch(() => {})))
         })
         await page.waitForNetworkIdle()
+        await Promise.all(answers)
         const state = await page.evaluate(() => ({
           pictures: document.querySelectorAll('.photograph-picture').length,
           artHidden: document.querySelector('.quiet-art, .register-cover-art')?.getAttribute('aria-hidden'),
@@ -4810,51 +4814,74 @@ export async function proveBookStates(browser, out, results, contrasts) {
   }
 }
 
+/** What a rejection is filed under when no proof started the work it came from. */
+export const UNOWNED = 'outside every proof'
+
 /**
  * Runs every proof in order, whatever became of the ones before it, and gives how each ended by its
  * name: `passed`, `failed`, `not measured` where it threw NotMeasured, or `not run` where a proof it
  * `needs` did not pass. Each proof has a browser of its own, so what one leaves open or breaks is not
- * the next one's. A rejection nobody awaited fails the proof that was running and not the whole run.
+ * the next one's, and a proof whose browser is gone before this closes it has failed.
+ *
+ * A rejection nobody awaited fails the proof that started the work, by the async context it ran in,
+ * however late it comes: `rejections` holds each one. The run waits `settle` ms for the last of them. A
+ * proof that passed on what a late failure had given it is `not measured`, and says so.
  */
-export async function runProofs(proofs, { open = launchBrowser, say = console.log } = {}) {
-  const names = proofs.map(proof => proof.name), ends = {}
+export async function runProofs(proofs, { open = launchBrowser, say = console.log, settle = 1000 } = {}) {
+  const names = proofs.map(proof => proof.name), ends = {}, owner = new AsyncLocalStorage()
   proofs.forEach(({ name, needs = [] }, i) => {
     assert.equal(names.indexOf(name), i, `two proofs are named ${name}`)
+    assert.notEqual(name, UNOWNED, `no proof may be named ${name}`)
     for (const need of needs) assert.ok(names.slice(0, i).includes(need), `${name} needs ${need}, which does not come before it`)
   })
-  let stray = []
-  const note = error => stray.push(error)
+  const text = error => String(error?.message ?? error)
+  const fail = (end, error) => Object.assign(end, { result: 'failed', why: text(error), stack: String(error?.stack ?? error) })
+  const unowned = { result: 'passed' }
+  const note = (error) => {
+    const name = owner.getStore(), end = name === undefined ? unowned : ends[name]
+    ;(end.rejections ??= []).push(text(error))
+    if (end.result !== 'failed') fail(end, error)
+    if (end !== unowned && end.seconds !== undefined) say(`failed late: ${name}: ${text(error)}`)
+  }
   process.on('unhandledRejection', note)
   try {
     for (const { name, needs = [], run } of proofs) {
       const start = performance.now(), missing = needs.filter(need => ends[need].result !== 'passed')
-      let end = { result: 'passed' }
-      if (missing.length) end = { result: 'not run', why: `it needs ${missing.join(', ')}` }
-      else {
-        const fail = error => { end = { result: 'failed', why: String(error?.message ?? error), stack: String(error?.stack ?? error) } }
+      const end = ends[name] = { result: 'passed' }
+      if (missing.length) Object.assign(end, { result: 'not run', why: `it needs ${missing.join(', ')}` })
+      else await owner.run(name, async () => {
         let browser
         try {
           browser = await open()
           await run(browser)
         } catch (error) {
-          if (error instanceof NotMeasured) end = { result: 'not measured', why: error.message }
-          else fail(error)
+          // A rejection that came first outranks NotMeasured. What the proof threw outranks both.
+          if (!(error instanceof NotMeasured)) fail(end, error)
+          else if (end.result !== 'failed') Object.assign(end, { result: 'not measured', why: error.message })
         }
+        // One question more of the browser: one that has crashed cannot answer, though nothing else asked.
+        if (browser && end.result !== 'failed') await browser.version().catch(error => fail(end, new Error(`its browser was gone before the proof ended: ${text(error)}`)))
         await browser?.close().catch(note)
         await new Promise(resolve => setImmediate(resolve))
-        if (stray.length && end.result === 'passed') fail(stray[0])
-        stray = []
-      }
-      ends[name] = { ...end, seconds: Math.round((performance.now() - start) / 100) / 10 }
-      say(`${end.result}: ${name}, ${ends[name].seconds} s`)
+      })
+      end.seconds = Math.round((performance.now() - start) / 100) / 10
+      say(`${end.result}: ${name}, ${end.seconds} s`)
     }
+    await new Promise(resolve => setTimeout(resolve, settle))
   } finally { process.off('unhandledRejection', note) }
-  return ends
+  for (const { name, needs = [] } of proofs) {
+    const lost = needs.filter(need => ends[need].result !== 'passed')
+    if (ends[name].result === 'passed' && lost.length) Object.assign(ends[name], { result: 'not measured', why: `it had passed on what ${lost.join(', ')} gave it, which did not pass after all` })
+  }
+  return unowned.rejections ? { ...ends, [UNOWNED]: unowned } : ends
 }
 
-/** Every proof that did not pass, a line or more each, for the end of the run. */
+/** Every proof that did not pass, a line or more each, for the end of the run, with any rejection its reason does not give. */
 export function openEnds(ends) {
-  return Object.entries(ends).filter(([, end]) => end.result !== 'passed').map(([name, end]) => `${end.result}: ${name}: ${end.why}`)
+  return Object.entries(ends).filter(([, end]) => end.result !== 'passed').map(([name, end]) => {
+    const more = (end.rejections ?? []).filter(why => why !== end.why)
+    return `${end.result}: ${name}: ${end.why}${more.length ? `; and nobody awaited: ${more.join('; ')}` : ''}`
+  })
 }
 
 // On a phone a Rack holds three books at most. These three hang each of the seven photographs, and
@@ -4985,7 +5012,7 @@ async function main() {
     flashFailures: steps.flashFailures ?? 'not judged',
   }, null, 2))
   const results = Object.values(ends).map(end => end.result)
-  console.log(`${results.filter(result => result === 'passed').length} of ${results.length} proofs passed`)
+  console.log(`${results.filter(result => result === 'passed').length} of ${Object.keys(ends).filter(name => name !== UNOWNED).length} proofs passed`)
   for (const line of openEnds(ends)) console.error(line)
   if (results.includes('failed')) process.exitCode = 1
 }

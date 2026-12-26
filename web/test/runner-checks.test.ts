@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import {
-  ENTRY_BOOK, NotMeasured, bannerFaults, clockEdge, entryAddress, entryBookChange, feedbackFaults, heaviestWholeWeek, hiddenHeightWeek, hiddenWeekFaults, markerFaults,
+  ENTRY_BOOK, NotMeasured, UNOWNED, bannerFaults, clockEdge, entryAddress, entryBookChange, feedbackFaults, heaviestWholeWeek, hiddenHeightWeek, hiddenWeekFaults, markerFaults,
   motionFaults, openEnds, rackWeek, rackWidth, reducedChromeFaults, runProofs, serverMotionFaults, sevenHiddenDays, weekDayCounts,
 } from '../scripts/evidence.mjs'
 import { cropRgb, rackFrame } from '../scripts/decoration-evidence.mjs'
@@ -190,10 +190,13 @@ test('the entry book’s address keeps its week on the book’s own day, and on 
   expect(search).toBe(`?date=${startOfWeek(ENTRY_BOOK.date)}`)
 })
 
+// A stand-in browser: runProofs opens one, hands it over, asks its version and closes it.
+const standIn = { version: async () => 'stand-in', close: async () => {} }
+const later = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+
 test('every proof runs after one fails, and none that needs it is recorded as passed', async () => {
   const ran: string[] = [], said: string[] = [], opened: number[] = [], closed: number[] = []
-  // A stand-in browser: runProofs only opens one, hands it over and closes it.
-  const open = (async () => { const id = opened.push(opened.length); return { id, close: async () => { closed.push(id) } } }) as never
+  const open = (async () => { const id = opened.push(opened.length); return { ...standIn, id, close: async () => { closed.push(id) } } }) as never
   const proof = (name: string, needs?: string[], run = async () => {}) => ({ name, needs, run: async (browser: { id: number }) => { ran.push(`${name} ${browser.id}`); await run() } })
   const ends = await runProofs([
     proof('first'),
@@ -204,7 +207,7 @@ test('every proof runs after one fails, and none that needs it is recorded as pa
     // A rejection nobody awaited, as a page closed under a pending wait leaves behind.
     proof('stray', [], async () => { void Promise.reject(new Error('Target closed')) }),
     proof('last', ['first']),
-  ], { open, say: (line: string) => said.push(line) })
+  ], { open, say: (line: string) => said.push(line), settle: 0 })
   expect(Object.entries(ends).map(([name, end]) => [name, end.result])).toEqual([
     ['first', 'passed'], ['broken', 'failed'], ['leans', 'not run'], ['leans again', 'not run'], ['moved on', 'not measured'], ['stray', 'failed'], ['last', 'passed'],
   ])
@@ -218,6 +221,45 @@ test('every proof runs after one fails, and none that needs it is recorded as pa
   ])
   await expect(runProofs([proof('a'), proof('a')], { open })).rejects.toThrow('two proofs are named a')
   await expect(runProofs([proof('a', ['b']), proof('b')], { open })).rejects.toThrow('a needs b, which does not come before it')
+})
+
+test('a rejection fails the proof that started the work, though a later proof is running when it comes', async () => {
+  const said: string[] = [], open = (async () => standIn) as never
+  const reject = (ms: number, why: string) => { void later(ms).then(() => { throw new Error(why) }) }
+  reject(20, 'from before the run')
+  const ends = await runProofs([
+    { name: 'owner', run: async () => { reject(25, 'late one'); reject(35, 'late two') } },
+    { name: 'leaned', needs: ['owner'], run: async () => {} },
+    { name: 'leaned on that', needs: ['leaned'], run: async () => {} },
+    { name: 'running', run: async () => { await later(80) } },
+    { name: 'leans', needs: ['owner'], run: async () => {} },
+    // Its rejection outranks the specimen it did not have, and comes after the last proof.
+    { name: 'skipped', run: async () => { reject(30, 'behind the skip'); throw new NotMeasured('the snapshot holds no book') } },
+    { name: 'last', run: async () => {} },
+  ], { open, say: (line: string) => said.push(line), settle: 80 })
+  expect(Object.entries(ends).map(([name, end]) => [name, end.result, end.why])).toEqual([
+    ['owner', 'failed', 'late one'],
+    ['leaned', 'not measured', 'it had passed on what owner gave it, which did not pass after all'],
+    ['leaned on that', 'not measured', 'it had passed on what leaned gave it, which did not pass after all'],
+    ['running', 'passed', undefined], ['leans', 'not run', 'it needs owner'], ['skipped', 'failed', 'behind the skip'], ['last', 'passed', undefined],
+    [UNOWNED, 'failed', 'from before the run'],
+  ])
+  expect(ends).toHaveProperty('owner.rejections', ['late one', 'late two'])
+  expect(said).toContain('failed late: owner: late one')
+  expect(openEnds(ends)).toContain('failed: owner: late one; and nobody awaited: late two')
+  expect(openEnds(ends)).toContain('failed: outside every proof: from before the run')
+})
+
+test('a proof whose browser is gone before it is closed has failed, though the proof gave no error', async () => {
+  const gone = { version: async () => { throw new Error('Connection closed.') }, close: async () => {} }
+  const browsers = [gone, gone, standIn], open = (async () => browsers.shift()) as never
+  const ends = await runProofs([
+    { name: 'crashed', run: async () => {} },
+    { name: 'crashed and skipped', run: async () => { throw new NotMeasured('the snapshot holds no book') } },
+    { name: 'next', run: async () => {} },
+  ], { open, say: () => {}, settle: 0 })
+  const why = 'its browser was gone before the proof ended: Connection closed.'
+  expect(Object.entries(ends).map(([name, end]) => [name, end.result, end.why])).toEqual([['crashed', 'failed', why], ['crashed and skipped', 'failed', why], ['next', 'passed', undefined]])
 })
 
 test('beside a classic scrollbar every marker is whole, and the one it cuts is named', () => {
