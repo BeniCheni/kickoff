@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import {
   ENTRY_BOOK, NotMeasured, UNOWNED, bannerFaults, clockEdge, entryAddress, entryBookChange, feedbackFaults, fullShelfWeek, fullStoryWeek, fullUefaWeek, heaviestWholeWeek, hiddenHeightWeek, hiddenWeekFaults, markerFaults, markerRowFaults,
-  motionFaults, needMouse, openEnds, rackWeek, rackWidth, readType, reducedChromeFaults, runProofs, serverMotionFaults, sevenHiddenDays, weekDayCounts,
+  motionFaults, needMouse, openEnds, proveFallbackLockup, provePhotographFallback, rackWeek, rackWidth, readType, reducedChromeFaults, runProofs, serverMotionFaults, sevenHiddenDays, weekDayCounts,
 } from '../scripts/evidence.mjs'
 import { cropRgb, rackFrame } from '../scripts/decoration-evidence.mjs'
 import { addDays, startOfWeek } from '../../scripts/evidence-weeks.mjs'
@@ -299,6 +299,33 @@ test('a rejection fails the proof that started the work, though a later proof is
   expect(said).toContain('failed late: owner: late one')
   expect(openEnds(ends)).toContain('failed: owner: late one; and nobody awaited: late two')
   expect(openEnds(ends)).toContain('failed: outside every proof: from before the run')
+})
+
+test('a request whose answer is refused fails its proof with that error, and was never left without a handler', async () => {
+  // Three stand-in pages: a request comes while each loads, and Chrome refuses the proof's answer to it.
+  const refused = async () => { throw new Error('Request is already handled!') }
+  const requests = { page: { url: () => 'http://127.0.0.1/app.js', resourceType: () => 'script', continue: refused }, photograph: { url: () => 'http://127.0.0.1/photographs/sat.jpg', respond: refused } }
+  const browser = (request: object) => {
+    let asked = (_: object) => {}
+    const step = () => later(0), page = { setViewport: step, setRequestInterception: step, evaluateOnNewDocument: step, waitForSelector: step, waitForNetworkIdle: step, $$eval: step,
+      on: (_: string, handler: typeof asked) => { asked = handler }, goto: async () => { asked(request); await later(5) }, evaluate: async () => ({ oswald: false }) }
+    return { ...standIn, createBrowserContext: async () => ({ newPage: async () => page, close: step }) }
+  }
+  const browsers = [requests.page, requests.photograph, requests.page].map(browser), late: unknown[] = [], handled = (promise: unknown) => late.push(promise)
+  const origins = { vite: 'http://127.0.0.1' }
+  process.on('rejectionHandled', handled)
+  try {
+    const ends = await runProofs([
+      { name: 'photographs, a script', run: (b: never) => provePhotographFallback(b, origins, '2026-11-30', null) },
+      { name: 'photographs, a photograph', run: (b: never) => provePhotographFallback(b, origins, '2026-11-30', null) },
+      { name: 'lockup', run: (b: never) => proveFallbackLockup(b, origins) },
+    ], { open: (async () => browsers.shift()) as never, say: () => {}, settle: 20 })
+    for (const end of Object.values(ends)) {
+      expect(end).toMatchObject({ result: 'failed', why: 'Request is already handled!' })
+      expect(end).not.toHaveProperty('rejections')
+    }
+    expect(late).toEqual([])
+  } finally { process.off('rejectionHandled', handled) }
 })
 
 test('a proof whose browser is gone before it is closed has failed, though the proof gave no error', async () => {

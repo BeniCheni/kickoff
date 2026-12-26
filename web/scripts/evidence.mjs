@@ -639,6 +639,13 @@ async function bandGeometry(page) {
   })
 }
 
+/** An answer to a request a proof holds up, handled from the moment it is given. The proof reads its
+ *  answers once it has measured, and fails with the first one refused. */
+function answered(answer) {
+  answer.catch(() => {})
+  return answer
+}
+
 /**
  * The band's lockup before and without its web fonts (Pass 1 #10): fonts held as a slow
  * network holds them, then refused, at 360 and 375 in both themes. The band gate as a whole
@@ -657,15 +664,14 @@ export async function proveFallbackLockup(browser, origins) {
         await page.setViewport({ width, height: 844 })
         await page.setRequestInterception(true)
         page.on('request', request => {
-          if (request.resourceType() !== 'font') answers.push(request.continue())
+          if (request.resourceType() !== 'font') answers.push(answered(request.continue()))
           else if (state === 'held') held.push(request)
-          else answers.push(request.abort())
+          else answers.push(answered(request.abort()))
         })
         await page.evaluateOnNewDocument(t => localStorage.setItem('kickoff-theme', t), theme)
         await page.goto(`${origin}/`, { waitUntil: 'domcontentloaded', timeout: 30_000 })
         await page.waitForSelector('.wordmark-strap')
         await new Promise(resolve => setTimeout(resolve, 400))
-        await Promise.all(answers)
         const band = await bandGeometry(page)
         const lockup = await page.evaluate(() => {
           const rects = sel => { const r = document.createRange(); r.selectNodeContents(document.querySelector(sel)); return [...r.getClientRects()] }
@@ -676,6 +682,7 @@ export async function proveFallbackLockup(browser, origins) {
             into: Math.max(...text.map(r => r.right)) - Math.min(...beside.map(box => box.left)), strapLines: rects('.wordmark-strap').length,
             scroll: document.documentElement.scrollWidth - innerWidth }
         })
+        await Promise.all(answers)
         assert.equal(lockup.oswald, false, `${id}: Oswald was drawn, so this is not the fallback`)
         const faults = bandFaults(band, { wraps: true })
         if (lockup.into > EPSILON) faults.push(`the lockup runs ${lockup.into.toFixed(2)}px into the next control`)
@@ -2375,9 +2382,9 @@ export async function provePhotographFallback(browser, origins, anchor, quietDat
         const answers = []
         await page.setRequestInterception(true)
         page.on('request', request => {
-          if (!new URL(request.url()).pathname.startsWith('/photographs/')) { answers.push(request.continue()); return }
+          if (!new URL(request.url()).pathname.startsWith('/photographs/')) { answers.push(answered(request.continue())); return }
           requests += 1
-          answers.push(mode === '404' ? request.respond({ status: 404, body: 'Not found' }) : request.abort())
+          answers.push(answered(mode === '404' ? request.respond({ status: 404, body: 'Not found' }) : request.abort()))
         })
         await page.goto(origin + search, { waitUntil: 'networkidle0', timeout: 30_000 })
         await page.waitForSelector('.page-foot')
@@ -2387,13 +2394,13 @@ export async function provePhotographFallback(browser, origins, anchor, quietDat
           await Promise.all(images.map(image => image.decode().catch(() => {})))
         })
         await page.waitForNetworkIdle()
-        await Promise.all(answers)
         const state = await page.evaluate(() => ({
           pictures: document.querySelectorAll('.photograph-picture').length,
           artHidden: document.querySelector('.quiet-art, .register-cover-art')?.getAttribute('aria-hidden'),
           disclosure: /generated photographs?|photograph\b[^.]*\bis generated/i.test(document.querySelector('.page-foot')?.textContent ?? ''),
           overflow: document.documentElement.scrollWidth !== innerWidth,
         }))
+        await Promise.all(answers)
         rows.push({ app, mode, view, requests, ...state })
       } finally { await context.close() }
     }
