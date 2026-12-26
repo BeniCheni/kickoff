@@ -104,8 +104,9 @@ it('where the leaf scrolls, the ticket is all that holds, and the reader can sto
   // Held at the left alone, the picture still scrolls up and away with the matches.
   expect(rule(drawn, inside + ' .book-front')).toMatch(/position: sticky; left: 0;/)
   expect(rule(drawn, inside + ' .book-front')).not.toMatch(/[ ;](top|bottom|inset):/)
-  // A finger on the picture is the browser's there, and the ticket is one line, still 44 px to press.
-  expect(rule(drawn, inside + ' .book-front')).toContain('touch-action: auto')
+  // A finger's up and down on the picture is the page's there too (issue 498, finding 19), so nothing here
+  // gives it back to the browser. The ticket is one line, still 44 px to press.
+  expect(rule(drawn, inside + ' .book-front')).not.toContain('touch-action')
   expect(rule(drawn, around + ' .book-ticket')).toContain('min-height: 44px')
   expect(rule(drawn, around + ' :is(.pass-stub, .ticket-close)')).toContain('display: none')
   // Its words never wrap: the page measures how wide they are, and prints the line at the size that fits.
@@ -199,10 +200,12 @@ it('a gesture ends at the nearest match, and always past the one it left', () =>
   expect(restNear([], 0, 40)).toBe(40)
 })
 
-it('the parts that do not scroll leave a finger\'s up and down to the book, and keep a pinch', () => {
-  const parts = drawn.match(/\n\.opened-book\[data-layout\], \.opened-book\[data-layout\] :is\(\.book-front, \.book-ticket, \.book-pass\),\n([^{]*)\{ touch-action: pan-x pinch-zoom; \}/)
-  // The heading, the warning and the counterfoil only while they hold: in a register that scrolls they scroll with it.
-  expect(parts?.[1]).toBe(`.opened-book[data-layout]:not(:has([${SCROLLER}='plaque'])) :is(.plaque-head, .staleness, .book-counterfoil) `)
+it('every part but the matches leaves a finger\'s up and down to the book, and keeps a pinch and a swipe sideways', () => {
+  const parts = drawn.match(/\n\.opened-book\[data-layout\], ([^{]*)\{ touch-action: pan-x pinch-zoom; \}/)
+  // Whichever box scrolls (issue 498, finding 19): a browser settles it when the finger lands, and the scroll
+  // can change boxes before it lifts. So it is one rule, and the only one the book has.
+  expect(parts?.[1]).toBe('.opened-book[data-layout] :is(.book-front, .book-ticket, .book-pass, .plaque-head, .staleness, .book-counterfoil) ')
+  expect(drawn.match(/touch-action/g)).toHaveLength(1)
   expect(css.match(/\.(?:plaque-scroll|book-plaque)[^{}]*\{[^}]*touch-action/)).toBeNull()
 })
 

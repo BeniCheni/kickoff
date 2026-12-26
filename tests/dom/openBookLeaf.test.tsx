@@ -306,6 +306,52 @@ for (const more of [0, 20]) it(`the register gives way to the leaf and back unde
   expect([register.scrollTop, register.style.scrollSnapType]).toEqual([from, ''])
 })
 
+// Issue 498, finding 19. A browser that has begun to pan the leaf stops when the register takes the scroll, so
+// a finger on the picture or the heading is moved here in both. That the stylesheet leaves it to the page is
+// the browser check's to show: `proveBookHandover` in web/scripts/evidence.mjs.
+for (const selector of ['.book-front', '.this-volume h2', '.plaque-head']) it(`a finger on ${selector} moves the leaf, and goes on moving the register once the window has grown`, () => {
+  const { part, resize, scrolls } = open(), on = part(selector), leaf = part('.book-leaf'), register = part('.book-plaque')
+  vi.spyOn(Event.prototype, 'timeStamp', 'get').mockReturnValue(1000)
+  const finger = (clientY: number, clientX = 200) => ({ pointerId: 1, pointerType: 'touch', isPrimary: true, clientX, clientY })
+  const rest = () => act(() => { vi.advanceTimersByTime(1000) })
+  leaf.scrollTop = 0
+  fireEvent.pointerDown(on, finger(400))
+  fireEvent.pointerMove(on, finger(390))
+  fireEvent.pointerMove(on, finger(330))
+  expect([scrolls(), leaf.scrollTop]).toEqual(['leaf', 60])
+  fireEvent.scroll(leaf)
+  resize({ under: 740 })
+  const given = register.scrollTop
+  expect(scrolls()).toBe('plaque')
+  fireEvent.pointerMove(on, finger(185))
+  expect(register.scrollTop).toBe(given + 145)
+  fireEvent.pointerUp(on, finger(185))
+  rest()
+  expect([leaf.style.scrollSnapType, register.style.scrollSnapType]).toEqual(['', ''])
+  expect(register.scrollTop).toBeGreaterThan(given)
+})
+
+it('a swipe further across than down, and a finger on a match, are left to the browser in the leaf and the register', () => {
+  const { part, resize, scrolls } = open()
+  const swipe = (on: HTMLElement, across: number, up: number) => {
+    const finger = (clientX: number, clientY: number) => ({ pointerId: 1, pointerType: 'touch', isPrimary: true, clientX, clientY })
+    fireEvent.pointerDown(on, finger(300, 400))
+    fireEvent.pointerMove(on, finger(300 - across / 2, 400 - up / 2))
+    fireEvent.pointerMove(on, finger(300 - across, 400 - up))
+    fireEvent.pointerCancel(on, finger(0, 0))
+    act(() => { vi.advanceTimersByTime(1000) })
+  }
+  for (const [under, box] of [[296, 'leaf'], [740, 'plaque']] as const) {
+    resize({ under })
+    expect(scrolls()).toBe(box)
+    const from = { ...at }
+    swipe(part('.book-front'), 120, 40)
+    swipe(part('.this-volume h2'), 60, 55)
+    swipe(part('[data-fixture-id]'), 0, 120)
+    expect(at).toEqual(from)
+  }
+})
+
 // #484 third read, finding 14: the week was let pass once it was no taller than "Back to week", and
 // two small lines of it are no taller than one large one.
 it('prints the ticket\'s line at the largest size its words fit without wrapping, and only there', () => {
