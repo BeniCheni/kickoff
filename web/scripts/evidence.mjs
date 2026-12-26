@@ -3525,14 +3525,27 @@ async function handoverHeight(page, cell) {
 const showsMatch = ({ room, rows, whole }, match) => whole.includes(match) || (([top, foot]) => foot - top > room + 1 && Math.abs(top) <= 1)(rows[match - 1])
 
 /**
+ * Where a box that stands `at` a place may come to rest: the resting place nearest it, or both where two are as
+ * near, to the pixel that rounding `at` can put between them. One case has more: a match taller than the box
+ * may rest anywhere inside itself while it fills the box, as `scroll-snap-type: y mandatory` allows, so there the
+ * nearest point of that stretch will do as well.
+ */
+const nearestRests = ({ at, room, rows, rests }) => {
+  const near = Math.min(...rests.map(rest => Math.abs(rest - at)))
+  const inside = rows.filter(([top, foot]) => foot - top > room).map(([top, foot]) => at + Math.max(top, Math.min(foot - room, 0)))
+  return [...rests, ...inside].filter(rest => Math.abs(rest - at) <= near + 1)
+}
+
+/**
  * What the gate requires once the scroll has changed hands. The reader was on a match `before` the window
  * changed. At each of its `stops` the box named by `to` has the scroll and shows that match whole, or its top
  * where it is too tall. If the hand then goes `want` px up, the matches go as far the same way, to where they
  * `ended`, and rest `after` it at the nearest place there is. If it does not, the book rests at the last stop,
- * on that same match. It rests in the same box, with its snap its own. `taken` is a finger the browser took.
+ * on that same match. Either way it stops on a resting place, never between two, in the same box and with its
+ * snap its own. `taken` is a finger the browser took.
  */
 export function handoverFaults({ before, stops, want = 0, after, ended = after, taken = false }) {
-  const faults = [], given = stops.at(-1)
+  const faults = [], given = stops.at(-1), restsBy = place => nearestRests(place).some(rest => Math.abs(rest - after.at) <= 1)
   for (const stop of stops) {
     if (stop.box !== stop.to) faults.push(`the ${stop.box} scrolls, and the window was to hand it to the ${stop.to}`)
     if (!showsMatch(stop, before.match)) faults.push(`the reader was on match ${before.match}, and the window left ${stop.whole.join(', ') || 'none'} whole`)
@@ -3540,14 +3553,15 @@ export function handoverFaults({ before, stops, want = 0, after, ended = after, 
   if (after.box !== given.to) faults.push(`it rests in the ${after.box}, not the ${given.to}`)
   if (taken) faults.push('the browser took the finger')
   if (want) {
-    const moved = ended.at - given.at, near = Math.min(...ended.rests.map(rest => Math.abs(rest - ended.at)))
+    const moved = ended.at - given.at
     if (Math.abs(moved - want) > 2) faults.push(`the matches moved ${moved} px of ${want}`)
-    if (Math.abs(after.at - ended.at) > near + 1) faults.push(`let go at ${ended.at}, and at rest at ${after.at}, not the nearest place`)
+    if (restsBy(after) && !restsBy(ended)) faults.push(`let go at ${ended.at}, and at rest at ${after.at}, not the nearest place`)
   } else {
     if (Math.abs(after.at - given.at) > 1) faults.push(`given ${given.at}, and at rest at ${after.at}`)
     if (!showsMatch(after, before.match)) faults.push(`match ${before.match} is no longer whole`)
   }
   if (!after.whole.length && !after.covered) faults.push('it does not rest on a match')
+  if (!restsBy(after)) faults.push(`it stops at ${after.at}, between two resting places`)
   if (after.snap) faults.push('the snap is still let go')
   return faults
 }

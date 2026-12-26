@@ -1037,12 +1037,12 @@ test('at 200% type the taller bar costs a book no match and no room', () => {
 describe('a book whose scroll changes hands keeps the reader on their match', () => {
   // Matches 100 px tall in a box of 250, so at 150, 250 and 350 it rests on the foot of the fourth, fifth and sixth.
   const rows = (at: number, tall = 100) => Array.from({ length: 9 }, (_, i) => [i * tall - at, (i + 1) * tall - at] as const)
-  const at = (at: number, more = {}, tall = 100) => {
-    const own = rows(at, tall), whole = own.flatMap(([top, foot], i) => top >= -1 && foot <= 251 ? [i + 1] : [])
-    return { box: 'leaf', at, across: 0, snap: '', whole, covered: own.some(([top, foot]) => top <= 1 && foot >= 249), match: whole[0] ?? own.findIndex(([, foot]) => foot > 125) + 1,
-      room: 250, rows: own, rests: Array.from({ length: 9 }, (_, i) => Math.max(0, (i + 1) * tall - 250)), ...more }
+  const at = (at: number, more = {}, tall = 100, room = 250) => {
+    const own = rows(at, tall), whole = own.flatMap(([top, foot], i) => top >= -1 && foot <= room + 1 ? [i + 1] : [])
+    return { box: 'leaf', at, across: 0, snap: '', whole, covered: own.some(([top, foot]) => top <= 1 && foot >= room - 1), match: whole[0] ?? own.findIndex(([, foot]) => foot > room / 2) + 1,
+      room, rows: own, rests: Array.from({ length: 9 }, (_, i) => Math.max(0, (i + 1) * tall - room)), ...more }
   }
-  const stop = (px: number, more = {}, tall = 100) => ({ to: 'leaf', ...at(px, more, tall) })
+  const stop = (px: number, more = {}, tall = 100, room = 250) => ({ to: 'leaf', ...at(px, more, tall, room) })
   // A finger has taken the matches to 180, where the third is the first whole one. The window gives 150.
   const rests = { before: at(180, { box: 'plaque' }), stops: [stop(150)], after: at(150) }
 
@@ -1070,6 +1070,27 @@ describe('a book whose scroll changes hands keeps the reader on their match', ()
     expect(handoverFaults({ ...drags, after: at(450) })).toEqual(['let go at 320, and at rest at 450, not the nearest place'])
   })
 
+  // #521 re-read, finding 4: in a box of 340 the feet rest at 460 and 560. A finger that let go at 480 could leave
+  // the book standing there, or 20 px on, as neither is further from it than 460 is.
+  test('a finger leaves the book on a resting place, not between two', () => {
+    const tall = (px: number) => at(px, {}, 100, 340)
+    const drag = (ended: number, after: number) => handoverFaults({ before: tall(ended - 170), stops: [stop(ended - 170, {}, 100, 340)], want: 170, ended: tall(ended), after: tall(after) })
+    expect(tall(480).rests.slice(-2)).toEqual([460, 560])
+    expect([460, 461, 459].map(after => drag(480, after))).toEqual([[], [], []])
+    expect(drag(480, 462)).toEqual(['it stops at 462, between two resting places'])
+    expect(drag(480, 480)).toEqual(['it stops at 480, between two resting places'])
+    expect(drag(480, 500)).toEqual(['it stops at 500, between two resting places'])
+    expect(drag(480, 560)).toEqual(['let go at 480, and at rest at 560, not the nearest place'])
+    // Halfway, either side is the nearest, and staying there is still neither.
+    expect([460, 560].map(after => drag(510, after))).toEqual([[], []])
+    expect(drag(510, 510)).toEqual(['it stops at 510, between two resting places'])
+  })
+
+  test('the window leaves the book on a resting place too, with no finger to move it on', () => {
+    // Match 3 is whole at 180 and the book stands still there, so nothing else is wrong with it.
+    expect(handoverFaults({ ...rests, stops: [stop(180)], after: at(180) })).toEqual(['it stops at 180, between two resting places'])
+  })
+
   test('the box the window names has the scroll at every stop, and still has it at rest', () => {
     // A height that crosses nothing proves nothing.
     expect(handoverFaults({ ...rests, stops: [stop(150, { box: 'plaque' })] })).toEqual(['the plaque scrolls, and the window was to hand it to the leaf'])
@@ -1095,6 +1116,20 @@ describe('a book whose scroll changes hands keeps the reader on their match', ()
     // Its foot fills the box too, but is not where the ruling puts it.
     expect(handoverFaults({ ...tall, stops: [stop(350, {}, 300)], after: at(350, {}, 300) }))
       .toEqual(['the reader was on match 2, and the window left none whole', 'match 2 is no longer whole'])
+  })
+
+  test('a match taller than its box may rest anywhere inside itself, and nothing else may', () => {
+    // 300 px tall in 250: the feet rest at 50 and 350, and the second fills the box from 300 to 350.
+    const drag = (ended: number, after: number) => handoverFaults({ before: at(ended - 170, {}, 300), stops: [stop(ended - 170, {}, 300)], want: 170, ended: at(ended, {}, 300), after: at(after, {}, 300) })
+      .filter(fault => !fault.startsWith('the reader was on'))
+    // Let go inside it, the book may stay there or go to its foot. A stop elsewhere in it is not the nearest.
+    expect([320, 350].map(after => drag(320, after))).toEqual([[], []])
+    expect(drag(320, 335)).toEqual(['let go at 320, and at rest at 335, not the nearest place'])
+    // Let go short of it, the book may stop where it first fills the box, and not further in.
+    expect(drag(280, 300)).toEqual([])
+    expect(drag(280, 320)).toEqual(['let go at 280, and at rest at 320, not the nearest place'])
+    // Short of it, the first match's foot and the second's top both show, and neither fills the box.
+    expect(drag(280, 280)).toEqual(['it does not rest on a match', 'it stops at 280, between two resting places'])
   })
 
   test('two lifts, or two drags, that should end alike are held to each other', () => {
