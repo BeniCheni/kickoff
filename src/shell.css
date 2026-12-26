@@ -2427,10 +2427,11 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
    it moved the box by the few pixels the lines had changed and left the match it rested on cut. */
 .opened-book[data-layout] :is(.plaque-scroll, [data-scroller='plaque']) { scroll-snap-type: y mandatory; overflow-anchor: none; }
 .opened-book[data-layout] .plaque-scroll [data-fixture-id], .opened-book[data-layout] [data-scroller='plaque'] .book-counterfoil { scroll-snap-align: end; }
-/* A finger on a part that does not scroll is handed to the box that does (src/lib/useBookGestures.ts),
-   so the browser leaves its up and down alone there. A pinch, and a swipe from the edge, are still its own. */
-.opened-book[data-layout], .opened-book[data-layout] :is(.book-front, .book-ticket, .book-pass),
-.opened-book[data-layout]:not(:has([data-scroller='plaque'])) :is(.plaque-head, .staleness, .book-counterfoil) { touch-action: pan-x pinch-zoom; }
+/* A finger on any part but the matches is handed to the box that scrolls (src/lib/useBookGestures.ts), so
+   the browser leaves its up and down alone there. A pinch, a swipe sideways and one from the edge are still
+   its own. That holds for a part inside the box too: a browser settles this when the finger lands, and the
+   window can hand the scroll to another box before it lifts. */
+.opened-book[data-layout], .opened-book[data-layout] :is(.book-front, .book-ticket, .book-pass, .plaque-head, .staleness, .book-counterfoil) { touch-action: pan-x pinch-zoom; }
 .book-counterfoil { flex: none; display: flex; align-items: center; gap: 14px; min-height: 48px; margin: 0; border-top: 1px dashed var(--fb-rule-strong);
   font: 500 14px/1.2 var(--fb-mono); white-space: nowrap; }
 .counterfoil-index { flex: 1; min-width: 0; display: flex; justify-content: center; gap: 4px; overflow: hidden; }
@@ -2489,7 +2490,7 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
    taller than the leaf. */
 .opened-book[data-layout='phone'] .book-leaf[data-scroller='leaf'] { overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; overflow-anchor: none; scrollbar-width: thin; scrollbar-color: var(--fb-rule-strong) transparent; }
 .opened-book[data-layout='phone'] [data-scroller='leaf'] .book-plaque { flex: none; overflow: visible; }
-.opened-book[data-layout='phone'] [data-scroller='leaf'] .book-front { height: auto; min-height: 84px; max-height: none; flex-flow: column; align-items: stretch; justify-content: space-between; gap: 4px; padding: 8px 0; touch-action: auto; position: sticky; left: 0; }
+.opened-book[data-layout='phone'] [data-scroller='leaf'] .book-front { height: auto; min-height: 84px; max-height: none; flex-flow: column; align-items: stretch; justify-content: space-between; gap: 4px; padding: 8px 0; position: sticky; left: 0; }
 .opened-book[data-layout='phone'] [data-scroller='leaf'] .opened-photograph { display: contents; }
 .opened-book[data-layout='phone'] [data-scroller='leaf'] .front-title { flex: none; padding: 0 16px; text-align: center; }
 .opened-book[data-layout='phone'] [data-scroller='leaf'] .front-title::before { inset: -40px 0 -8px; background: linear-gradient(rgb(10 10 12 / 0), var(--fb-scrim) 40px); }
