@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import {
-  bannerFaults, feedbackFaults, heaviestWholeWeek, hiddenHeightWeek, hiddenWeekFaults, motionFaults, reducedChromeFaults,
-  serverMotionFaults, sevenHiddenDays, weekDayCounts,
+  ENTRY_BOOK, NotMeasured, bannerFaults, clockEdge, entryBookChange, feedbackFaults, heaviestWholeWeek, hiddenHeightWeek, hiddenWeekFaults, markerFaults,
+  motionFaults, openEnds, rackWeek, rackWidth, reducedChromeFaults, runProofs, serverMotionFaults, sevenHiddenDays, weekDayCounts,
 } from '../scripts/evidence.mjs'
 import { cropRgb, rackFrame } from '../scripts/decoration-evidence.mjs'
 
@@ -106,12 +106,98 @@ test('the hidden week: the height proof runs on seven hidden dates, never on a s
   // A heavier seven-date week wins over a lighter one, and the heaviest week is used when it has all seven.
   expect(hiddenHeightWeek([...sparse, ...on('2026-11-27', 1)], window).monday).toBe('2026-11-23')
   expect(hiddenHeightWeek([...sparse, ...daily('2026-11-16')], window)).toEqual({ monday: '2026-11-16', why: null })
-  // A seven-date week the window cuts is no specimen, and so the hard-coded week is skipped once it is cut.
+  // A seven-date week the window cuts is no specimen.
   expect(sevenHiddenDays(sparse, { from: '2026-11-10', to: '2026-11-29' }, '2026-11-09')).toBe(false)
   expect(sevenHiddenDays(sparse, window, '2026-10-26')).toBe(false)
   // No whole week with seven dates: the proof stops and names the window.
   expect(() => hiddenHeightWeek(on('2026-11-18', 9), window))
     .toThrow('No whole week with fixtures on seven Brooklyn dates inside the snapshot window 2026-11-02 to 2026-11-29')
+})
+
+test('the Rack proofs: a whole week of three match days, then two, then one, or the lack is named', () => {
+  const on = (...days: string[]) => days.map(day => ({ kickoffUtc: `2026-11-${day}T17:00:00Z` }))
+  const window = { from: '2026-11-03', to: '2026-11-29' }
+  // Monday 2 November is cut by the window. The 9th has four match days, which hang the wall on a phone.
+  const wall = on('03', '04', '05', '09', '10', '11', '12')
+  expect(rackWeek([...wall, ...on('21', '22', '27', '28', '28', '29')], window)).toEqual({ monday: '2026-11-23', days: 3 })
+  expect(rackWeek([...wall, ...on('18', '21', '22', '27', '28', '29')], window)).toEqual({ monday: '2026-11-16', days: 3 })
+  expect(rackWeek([...wall, ...on('18', '28', '29')], window)).toEqual({ monday: '2026-11-23', days: 2 })
+  expect(rackWeek([...wall, ...on('18')], window)).toEqual({ monday: '2026-11-16', days: 1 })
+  // A Friday book has no layer to exercise, so a proof about the layers passes it over.
+  expect(rackWeek([...wall, ...on('18', '27', '28', '29')], window, { fridays: false })).toEqual({ monday: '2026-11-16', days: 1 })
+  expect(() => rackWeek(wall, window)).toThrow('No whole week with one to 3 match days inside the snapshot window 2026-11-03 to 2026-11-29, so none hangs the Rack on a phone')
+  expect(() => rackWeek([...wall, ...on('27')], window, { fridays: false })).toThrow('No whole week with one to 3 match days, none a Friday, inside')
+})
+
+test('the Rack proofs: a week of four match days is opened above the phone’s wall', () => {
+  const on = (...days: string[]) => days.map(day => ({ kickoffUtc: `2026-11-${day}T17:00:00Z` }))
+  const fixtures = on('09', '10', '11', '12', '20', '21', '22')
+  expect(rackWidth(fixtures, '2026-11-22')).toBe(390)
+  expect(rackWidth(fixtures, '2026-11-22', 360)).toBe(360)
+  expect(rackWidth(fixtures, '2026-11-12')).toBe(600)
+})
+
+test('motion: the clock edge is a lone kickoff with a later book in its week, on a phone’s Rack if one has it', () => {
+  const at = (day: string, extra = {}) => ({ id: day, kickoffUtc: `2026-11-${day}T17:00:00Z`, status: 'scheduled', timeConfidence: 'exact', ...extra })
+  const full = ['09', '10', '11', '12'].map(day => at(day))
+  expect(clockEdge(full)).toMatchObject({ date: '2026-11-09', next: '2026-11-10', fixture: { id: '09' }, width: 600 })
+  expect(clockEdge([...full, at('20'), at('21')])).toMatchObject({ date: '2026-11-20', next: '2026-11-21', width: 390 })
+  // Not one whose time is unset, whose day has a second match, or that ends its week.
+  expect(clockEdge([...full, at('20', { timeConfidence: 'date' }), at('21'), at('21'), at('22')])).toMatchObject({ date: '2026-11-09' })
+  expect(() => clockEdge([at('20'), at('27')])).toThrow('No scheduled single-match day followed by another book this week')
+})
+
+test('the entry counts are asked for on the book they were taken on, and not on another', () => {
+  const book = Object.entries(ENTRY_BOOK.kickoffs).map(([id, kickoffUtc]) => ({ id, kickoffUtc, status: 'scheduled', timeConfidence: 'exact' }))
+  const other = { id: 'pl:1', kickoffUtc: '2026-12-27T14:00:00.000Z', status: 'scheduled', timeConfidence: 'exact' }
+  expect(book).toHaveLength(7)
+  expect(entryBookChange([other, ...book])).toBeNull()
+  expect(entryBookChange([other])).toBe('the snapshot holds no book for 2026-12-26')
+  expect(entryBookChange(book.slice(1))).toBe('the matches of 2026-12-26 are not the 7 its counts were measured on: pl:401878737 is gone')
+  expect(entryBookChange([...book, { ...other, kickoffUtc: '2026-12-26T21:00:00.000Z' }])).toBe('the matches of 2026-12-26 are not the 7 its counts were measured on: pl:1 is new')
+  // Moved within its day.
+  expect(entryBookChange([{ ...book[0]!, kickoffUtc: '2026-12-26T13:00:00.000Z' }, ...book.slice(1)]))
+    .toBe('the matches of 2026-12-26 are not as they were when its counts were measured: pl:401878737 is scheduled, 2026-12-26T13:00:00.000Z')
+})
+
+test('every proof runs after one fails, and none that needs it is recorded as passed', async () => {
+  const ran: string[] = [], said: string[] = [], opened: number[] = [], closed: number[] = []
+  // A stand-in browser: runProofs only opens one, hands it over and closes it.
+  const open = (async () => { const id = opened.push(opened.length); return { id, close: async () => { closed.push(id) } } }) as never
+  const proof = (name: string, needs?: string[], run = async () => {}) => ({ name, needs, run: async (browser: { id: number }) => { ran.push(`${name} ${browser.id}`); await run() } })
+  const ends = await runProofs([
+    proof('first'),
+    proof('broken', [], async () => { throw new Error('the wall is upside down') }),
+    proof('leans', ['first', 'broken']),
+    proof('leans again', ['leans']),
+    proof('moved on', [], async () => { throw new NotMeasured('the snapshot holds no book for 2026-12-26') }),
+    // A rejection nobody awaited, as a page closed under a pending wait leaves behind.
+    proof('stray', [], async () => { void Promise.reject(new Error('Target closed')) }),
+    proof('last', ['first']),
+  ], { open, say: (line: string) => said.push(line) })
+  expect(Object.entries(ends).map(([name, end]) => [name, end.result])).toEqual([
+    ['first', 'passed'], ['broken', 'failed'], ['leans', 'not run'], ['leans again', 'not run'], ['moved on', 'not measured'], ['stray', 'failed'], ['last', 'passed'],
+  ])
+  // Each that ran had a browser of its own, and each browser was closed.
+  expect(ran).toEqual(['first 1', 'broken 2', 'moved on 3', 'stray 4', 'last 5'])
+  expect(closed).toEqual([1, 2, 3, 4, 5])
+  expect(said).toHaveLength(7)
+  expect(openEnds(ends)).toEqual([
+    'failed: broken: the wall is upside down', 'not run: leans: it needs broken', 'not run: leans again: it needs leans',
+    'not measured: moved on: the snapshot holds no book for 2026-12-26', 'failed: stray: Target closed',
+  ])
+  await expect(runProofs([proof('a'), proof('a')], { open })).rejects.toThrow('two proofs are named a')
+  await expect(runProofs([proof('a', ['b']), proof('b')], { open })).rejects.toThrow('a needs b, which does not come before it')
+})
+
+test('beside a classic scrollbar every marker is whole, and the one it cuts is named', () => {
+  const at = (width: number, left: number, count: number) => Array.from({ length: count }, (_, i) => ({ left: left + width * i, right: left + width * (i + 1), width, height: 44 }))
+  expect(markerFaults(at(44, 84.5, 4), 345)).toEqual([])
+  // Eight have less than 44 px each in 345, and an equal share is whole.
+  expect(markerFaults(at(43.125, 0, 8), 345)).toEqual([])
+  expect(markerFaults(at(40, 0, 8), 345)).toHaveLength(8)
+  // The phone's wall in a 360 px window, 15 px of it the scrollbar's.
+  expect(markerFaults(at(44, 4, 8), 345)).toEqual(['marker 8 is 44 × 44 from 312 to 356, and the page shows 0 to 345'])
 })
 
 test('the hidden week: seven hidden sections in each lens, or the fault is named', () => {

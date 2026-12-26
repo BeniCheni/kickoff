@@ -17,8 +17,12 @@
 // The harness is a dev-server page. A preview server answers its path with index.html,
 // so the harness cannot share the preview's port.
 //
-// Contrast records today's ratios and fails nothing. --enforce fails below 4.5, or 3
-// for large text, and on text whose colour could not be read, after the receipt is written.
+// Every proof runs, whatever became of the ones before it. receipt.json holds how each ended by its
+// name: passed, failed, not run (a proof it needs did not pass) or not measured (the snapshot no
+// longer holds its specimen). The run prints those that did not pass at its end, and exits 1 if one failed.
+//
+// Contrast records today's ratios and fails nothing. --enforce adds two gates, for the flash rules
+// and for contrast: it fails below 4.5, or 3 for large text, and on text whose colour could not be read.
 // A cold load may ask for its own host. A font host is foreign, online and on the
 // offline file. Any other http(s) request the page emits fails the run. A WebSocket
 // the page opens is not one of those requests.
@@ -29,6 +33,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url'
 import puppeteer from 'puppeteer-core'
 import { flashWindowsCsv } from './flash-gate.mjs'
 import { inspectArtColours, inspectEffectColours } from './decoration-colour.mjs'
+import { captureRackAccessibility, proveRackCrossing } from './rack-crossing.mjs'
 import { effectWindows, harshControl, proveDecorationContrast, proveRegionStops, steppedCrossings, steppedSwipes } from './decoration-evidence.mjs'
 import { decodePng } from '../../scripts/decode-png.mjs'
 import { COMPETITIONS, COMPETITION_KEYS } from '../../src/lib/competitions.ts'
@@ -107,7 +112,8 @@ async function inspect(page) {
     theme: document.documentElement.dataset.theme,
     scrollWidth: document.documentElement.scrollWidth,
     innerWidth,
-    radios: [...document.querySelectorAll('[role=radio]')].map((el) => el.textContent),
+    // Every choice on the page but The Drift's three, which set the wall's smoke and not the lens.
+    radios: [...document.querySelectorAll('[role=radio]')].filter((el) => !el.closest('.the-drift')).map((el) => el.textContent),
     removed: !!document.querySelector('[data-ticker], [data-lens="broadcast"]') || /Where to Watch|📺/.test(document.body.textContent)
       || [...document.querySelectorAll('button')].some((el) => /^(Weekly|Monthly)$/.test(el.textContent ?? '')),
     url: location.pathname + location.search + location.hash,
@@ -345,13 +351,14 @@ const near = (a, b) => Math.abs(a - b) <= EPSILON
  * The Rack's controls as a reader meets them: Pause, the two arrows where a fine pointer
  * shows them, and every marker. Each is a full 44 × 44 hit area, no two overlap, and with a
  * fine pointer both arrows are there. Pass 1 #9 narrowed the arrows to 20 px and the gates
- * passed; they now measure them.
+ * passed; they now measure them. The gallery wall wears the same controls, and under 600 px
+ * it draws no arrows for any pointer (src/shell.css, `[data-wall='phone']`).
  */
 export function rackControlFaults(rack) {
   if (!rack) return []
   const faults = hitAreaFaults(rack.controls)
   const arrows = rack.controls.filter(box => box.kind === 'step').length
-  if (rack.fine && rack.markers > 1 && arrows !== 2) faults.push(`${arrows} arrows shown to a fine pointer, expected 2`)
+  if (rack.fine && rack.markers > 1 && arrows !== 2 && rack.wall !== 'phone') faults.push(`${arrows} arrows shown to a fine pointer, expected 2`)
   if (!rack.fine && arrows) faults.push(`${arrows} arrows shown to a coarse pointer`)
   const markerBoxes = rack.controls.filter(box => box.kind === 'marker')
   if (markerBoxes.length !== rack.markers) faults.push(`${markerBoxes.length} markers measured, ${rack.markers} drawn`)
@@ -395,6 +402,9 @@ export async function readType(page, tab = 'fixtures') {
       const el = node.parentElement, text = node.textContent.trim()
       if (!text || el.closest('.harness-caption') || !el.checkVisibility()) continue
       const size = Number.parseFloat(getComputedStyle(el).fontSize)
+      // The dots written between the parts of a wall placard's date are set at 0 px and clipped
+      // (src/shell.css, `.wall-placard .book-date`): the page draws its own in their place.
+      if (size === 0 && el.matches('.wall-placard .book-date')) continue
       const floor = el.closest('.page-sync') || (innerWidth < 375 && el.closest('.wordmark-strap')) ? 11 : 12
       if (size < floor) under.push({ name: el.className || el.tagName.toLowerCase(), size, text: text.slice(0, 40), floor })
     }
@@ -413,6 +423,7 @@ export async function rackControls(page) {
     const kinds = { 'rack-stop': 'stop', 'rack-step': 'step', 'rack-marker': 'marker' }
     return {
       fine: matchMedia('(hover: hover) and (pointer: fine)').matches,
+      wall: controls.closest('.poster-rack').dataset.wall ?? null,
       markers: controls.querySelectorAll('.rack-marker').length,
       room: controls.getBoundingClientRect().width,
       controls: [...controls.querySelectorAll('.rack-stop, .rack-step, .rack-marker')].filter(el => el.checkVisibility()).map(el => {
@@ -710,9 +721,10 @@ export function pinFaults(state) {
 /** A control that takes focus while it lies behind the band has to be brought out from
  *  under it: at or below the band's foot, and the topmost element at its own centre. A
  *  browser leaves a control it counts as visible where it is, so without the page's
- *  scroll padding the control stays where it was. */
+ *  scroll padding the control stays where it was. The page scrolls by whole pixels and a
+ *  control can stand at a fraction of one, so it may rest less than 1 px under the foot. */
 export function revealFaults(reveal) {
-  if (reveal.top >= reveal.band - EPSILON && reveal.topmost === 'itself') return []
+  if (reveal.band - reveal.top < 1 && reveal.topmost === 'itself') return []
   return [`"${reveal.text}" took focus at ${reveal.before.toFixed(2)} and rests at ${reveal.top.toFixed(2)}, under ${reveal.topmost === 'itself' ? 'the band' : reveal.topmost}; the band ends at ${reveal.band.toFixed(2)}`]
 }
 
@@ -2443,7 +2455,7 @@ export async function capturePhotographs(browser, origins, out, window, result, 
   }
 }
 
-export async function provePhotographShift(browser, origins, anchor, results) {
+export async function provePhotographShift(browser, origins, week, results) {
   for (const [app, origin] of Object.entries(origins)) for (const width of [360, 375, 390]) {
     const id = `${app}-photograph-arrival-${width}`
     const context = await browser.createBrowserContext()
@@ -2470,7 +2482,7 @@ export async function provePhotographShift(browser, origins, anchor, results) {
         if (!released && new URL(request.url()).pathname.includes('/photographs/')) blocked.push(request)
         else void request.continue().catch(() => {})
       })
-      await page.goto(`${origin}/?lens=poster&date=${anchor}`, { waitUntil: 'domcontentloaded' })
+      await page.goto(`${origin}/?lens=poster&date=${week}`, { waitUntil: 'domcontentloaded' })
       await page.waitForSelector('.rack-slide [fetchpriority=high]')
       await page.waitForFunction(() => !document.querySelector('.rack-slide [fetchpriority=high]').complete)
       // Let the cold font swap paint while the image requests are still blocked.
@@ -3265,8 +3277,8 @@ export async function proveBanner(browser, origins, out) {
 
 // The windows an old-data warning is asked for on entry (#515 cold read, findings 1 and 9): the short
 // sheets, a tall one, the phone's layouts, and at larger type four sheets, a page and a spread.
-// `matches` is how many a live build of 4133838, the header before this one, showed whole there on 26
-// December's book, 25 and 73 hours after the last sync, opened by Tab and Enter and by a click. At 359 ×
+// `matches` is how many a live build of 4133838, the header before this one, showed whole there on
+// ENTRY_BOOK, 25 and 73 hours after the last sync, opened by Tab and Enter and by a click. At 359 ×
 // 360 the warning's four lines and one match need 380 px of a sheet that shows 216, and at 200% type
 // they need 793 of 480 at 600 × 648 and 656 of 392 at 700 × 560. The page and the spread come to rest on
 // a match and nowhere else, and in so short a window that match has all the room. In those five the
@@ -3283,6 +3295,33 @@ const ENTRY_WINDOWS = [
   { width: 600, height: 648, text: 200, matches: 1, matchOnly: true }, { width: 700, height: 560, text: 200, hours: 25, matches: 1, matchOnly: true },
   { width: 1119, height: 435, text: 200, matches: 1, matchOnly: true }, { width: 1120, height: 405, text: 200, matches: 1, matchOnly: true },
 ]
+
+/** The book those counts were taken on, and those of proveLargeText: each match the snapshot held for
+ *  it, by id, with its kickoff. The proofs open it by its date, whatever day the page's clock says. */
+export const ENTRY_BOOK = {
+  date: '2026-12-26',
+  kickoffs: {
+    'pl:401878737': '2026-12-26T12:30:00.000Z', 'pl:401878731': '2026-12-26T15:00:00.000Z', 'pl:401878734': '2026-12-26T15:00:00.000Z',
+    'pl:401879196': '2026-12-26T15:00:00.000Z', 'pl:401879197': '2026-12-26T15:00:00.000Z', 'pl:401878733': '2026-12-26T17:30:00.000Z',
+    'pl:401878732': '2026-12-26T20:00:00.000Z',
+  },
+}
+
+/** Thrown by a proof whose specimen the snapshot no longer holds. That proof has neither passed nor failed. */
+export class NotMeasured extends Error {}
+
+/** Why the counts cannot be asked for on this snapshot, or null while it holds ENTRY_BOOK as they were taken
+ *  on it. A finished match is not as it was: with all seven finished, the 359 × 760 window at 150% type shows
+ *  three of the warning's six lines. */
+export function entryBookChange(fixtures, book = ENTRY_BOOK) {
+  const held = fixtures.filter(f => brooklynDate(f.kickoffUtc) === book.date)
+  if (!held.length) return `the snapshot holds no book for ${book.date}`
+  const ids = Object.keys(book.kickoffs), said = `the ${ids.length} its counts were measured on`
+  const gone = ids.filter(id => !held.some(f => f.id === id)), added = held.filter(f => !(f.id in book.kickoffs)).map(f => f.id)
+  if (gone.length || added.length) return `the matches of ${book.date} are not ${said}: ${[...gone.map(id => `${id} is gone`), ...added.map(id => `${id} is new`)].join(', ')}`
+  const changed = held.filter(f => f.status !== 'scheduled' || f.timeConfidence !== 'exact' || Date.parse(f.kickoffUtc) !== Date.parse(book.kickoffs[f.id]))
+  return changed.length ? `the matches of ${book.date} are not as they were when its counts were measured: ${changed.map(f => `${f.id} is ${f.status}, ${f.kickoffUtc}`).join(', ')}` : null
+}
 
 /** What an opened book has in view, with nothing pressed since. Rectangles are the window's own. */
 export async function readEntry(page) {
@@ -3372,9 +3411,16 @@ async function openAged(browser, url, width, height, hours, { text = 0 } = {}) {
   return { context, page }
 }
 
-/** Opens the book in the middle, by a click or, with `keys`, as a keyboard does: Tab to it, then Enter. */
-async function openFirstBook(page, keys = false) {
-  const cover = '[data-position="center"] .rack-face-hit'
+/** Brings ENTRY_BOOK to the middle by its marker, then opens it by a click or, with `keys`, as a keyboard
+ *  does: Tab to it, then Enter. A page at that week has its own book at rest, which the clock chooses. */
+async function openEntryBook(page, keys = false) {
+  const cover = `[data-position="center"][data-date="${ENTRY_BOOK.date}"] .rack-face-hit`
+  if (!await page.$(cover)) {
+    const at = await page.$$eval(':is(.rack-slide, .wall-book)[data-date]', (books, date) => books.findIndex(el => el.dataset.date === date), ENTRY_BOOK.date)
+    assert.ok(at >= 0, `the page has no book for ${ENTRY_BOOK.date}`)
+    await page.$$eval('.rack-marker', (markers, at) => markers[at].click(), at)
+    await page.waitForSelector(cover)
+  }
   if (keys) {
     for (let press = 0; !await page.evaluate(cover => document.activeElement?.matches(cover), cover); press += 1) {
       assert.ok(press < 40, 'Tab does not reach the book in the middle')
@@ -3383,23 +3429,33 @@ async function openFirstBook(page, keys = false) {
     await page.keyboard.press('Enter')
   } else await page.$eval(cover, el => el.click())
   await page.waitForSelector('.opened-book .this-volume h2')
+  assert.equal(await page.$eval('.opened-book [data-week-date]', el => el.dataset.weekDate), ENTRY_BOOK.date, 'another book opened')
   await page.evaluate(async () => { await document.fonts.ready; await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))) })
+}
+
+/** Stops a proof that counts matches on ENTRY_BOOK once the snapshot no longer holds it as it was. */
+function holdEntryBook() {
+  const change = entryBookChange(readSnapshot(root).fixtures)
+  if (change) throw new NotMeasured(change)
 }
 
 /** Amber and alarm in an opened book, in each window above, by keyboard and by click, in both apps: `entryFaults`. */
 export async function proveBookEntry(browser, origins) {
-  const rows = []
-  for (const [app, origin] of Object.entries(origins)) for (const age of BANNER_AGES) for (const way of ['keys', 'click']) await Promise.all(ENTRY_WINDOWS.filter(cell => (cell.hours ?? age.hours) === age.hours).map(async (cell) => {
+  holdEntryBook()
+  const rows = [], failed = []
+  // Every window is asked, and every page closed, before the first fault is thrown.
+  for (const [app, origin] of Object.entries(origins)) for (const age of BANNER_AGES) for (const way of ['keys', 'click']) failed.push(...(await Promise.allSettled(ENTRY_WINDOWS.filter(cell => (cell.hours ?? age.hours) === age.hours).map(async (cell) => {
     const id = `entry-${app}-${cell.width}x${cell.height}${cell.text ? `-${cell.text}%` : ''}-${age.hours}h-${way}`
-    const { context, page } = await openAged(browser, `${origin}/`, cell.width, cell.height, age.hours, { text: cell.text })
+    const { context, page } = await openAged(browser, `${origin}/?date=${ENTRY_BOOK.date}`, cell.width, cell.height, age.hours, { text: cell.text })
     try {
-      await openFirstBook(page, way === 'keys')
+      await openEntryBook(page, way === 'keys')
       const seen = await readEntry(page), faults = entryFaults(seen, age.plane, cell)
       assert.deepEqual(faults, [], `${id} ${faults.join('; ')}`)
       assert.equal(seen.scrollWidth, seen.innerWidth, id)
       rows.push({ id, layout: seen.layout, whole: wholeMatches(seen), before: cell.matches, warning: `${seen.warning.lines.filter(line => inView(line, seen.warning.view)).length} of ${seen.warning.lines.length} lines` })
     } finally { await context.close() }
-  }))
+  }))).filter(({ status }) => status === 'rejected').map(({ reason }) => reason))
+  if (failed.length) throw new AggregateError(failed, failed.map(error => String(error.message).split('\n')[0]).join('\n'))
   return rows
 }
 
@@ -3448,12 +3504,13 @@ const OLD_PHONE_BAND = 104
  *  finding 3): 970 over fresh data and 1150 over old. 1180 is the window the read named for old data.
  *  `matches` is again what a live build of 4133838 showed. */
 export async function proveLargeText(browser, origins) {
+  holdEntryBook()
   const rows = []
   for (const [app, origin] of Object.entries(origins)) for (const [width, height, hours, matches] of [[390, 970, 1, 2], [390, 1150, 25, 2], [390, 1180, 25, 2]]) {
     const id = `large-text-${app}-${width}x${height}-${hours}h`
-    const { context, page } = await openAged(browser, `${origin}/`, width, height, hours, { text: 200 })
+    const { context, page } = await openAged(browser, `${origin}/?date=${ENTRY_BOOK.date}`, width, height, hours, { text: 200 })
     try {
-      await openFirstBook(page)
+      await openEntryBook(page)
       const read = async () => { const seen = await readEntry(page); return { whole: wholeMatches(seen), room: seen.view.bottom - seen.view.top, band: seen.band } }
       const now = await read()
       await page.evaluate(async (height) => {
@@ -3766,18 +3823,7 @@ async function heldLoad(page, scripts, app, navigate, label, expect) {
 export async function proveMotion(browser, origins, out) {
   const cases = []
   const { fixtures } = readSnapshot(root)
-  // A single kickoff makes the clock edge visible on its original slide. A later
-  // eligible date in the same week gives the Rack an independently known destination.
-  const days = Map.groupBy(fixtures, f => brooklynDate(f.kickoffUtc))
-  const dates = [...days.keys()].filter(date => days.get(date).some(f => f.status === 'scheduled')).sort()
-  const index = dates.findIndex((date, i) => {
-    const day = days.get(date)
-    return day.length === 1 && day[0].timeConfidence === 'exact' && dates[i + 1] &&
-      startOfWeek(dates[i + 1]) === startOfWeek(date)
-  })
-  assert.ok(index >= 0, 'No scheduled single-match day followed by another book this week')
-  const fixture = days.get(dates[index])[0]
-  const nextBook = dates[index + 1]
+  const { date: edge, next: nextBook, fixture, width } = clockEdge(fixtures)
   const kickoff = Date.parse(fixture.kickoffUtc)
   for (const [app, origin] of Object.entries(origins)) {
     let server = null
@@ -3792,7 +3838,7 @@ export async function proveMotion(browser, origins, out) {
       const context = await browser.createBrowserContext()
       const page = await context.newPage()
       try {
-        await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 })
+        await page.setViewport({ width, height: 844, deviceScaleFactor: 1 })
         if (spec.reduced) await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
         await page.evaluateOnNewDocument((motion, read) => {
           // Seeded once for the tab: a reload has to read what the press stored.
@@ -3843,13 +3889,13 @@ export async function proveMotion(browser, origins, out) {
             history.replaceState(null, '', url)
             window.dispatchEvent(new PopStateEvent('popstate'))
             window.dispatchEvent(new Event('focus'))
-          }, kickoff - 1000, dates[index])
+          }, kickoff - 1000, edge)
           const entry = '.rack-slide[data-position="center"] [data-band-fixture="' + fixture.id + '"]'
           await page.waitForSelector(entry + ' .band-clocks')
           // Before the kickoff the resting marker prints the book's own weekday.
           const before = await page.evaluate(restingFacts)
           assert.deepEqual([before.date, before.reading, before.legend, before.marker],
-            [dates[index], dates[index], printedWeekday(dates[index]), before.title], `${label} before the kickoff`)
+            [edge, edge, printedWeekday(edge), before.title], `${label} before the kickoff`)
           await page.evaluate(() => document.fonts.ready)
           await page.mouse.move(4, 600)
           await new Promise((resolve) => setTimeout(resolve, 400))
@@ -3870,7 +3916,7 @@ export async function proveMotion(browser, origins, out) {
           // The cover, the reading spine, the printed weekday and the spoken title all move.
           assert.deepEqual([resting.date, resting.reading, resting.legend, resting.marker],
             [nextBook, nextBook, printedWeekday(nextBook), resting.title], label)
-          clockProof = { from: dates[index], before, resting, kickoff: fixture.kickoffUtc, pinned: new Date(kickoff - 1000).toISOString(), elapsedMs: Math.round(elapsed), advanced: 'KICKED OFF' }
+          clockProof = { from: edge, width, before, resting, kickoff: fixture.kickoffUtc, pinned: new Date(kickoff - 1000).toISOString(), elapsedMs: Math.round(elapsed), advanced: 'KICKED OFF' }
           if (spec.id === 'stored-on') {
             writeFileSync(path.join(out, `motion-stopped-${app}-a.png`), first)
             writeFileSync(path.join(out, `motion-stopped-${app}-b.png`), second)
@@ -4068,13 +4114,15 @@ function readBand(slide) {
 
 /** The ordinary matrix uses overlay scrollbars. Reserve a real gutter here so
  * a viewport-width bleed or a wide shelf cannot silently enlarge the document. */
-export async function provePosterScrollbar(origins, week, results) {
+export async function provePosterScrollbar(origins, fullShelf, rack, results) {
   const browser = await puppeteer.launch({
     executablePath: chrome, headless: true, ignoreDefaultArgs: ['--hide-scrollbars'],
   })
+  const faults = []
   try {
-    for (const [app, origin] of Object.entries(origins)) {
-      const id = app + '-poster-classic-scrollbar'
+    // At 360 px the full shelf hangs the wall, and the short week the Rack.
+    for (const [app, origin] of Object.entries(origins)) for (const [hung, week, count] of [['full-shelf', fullShelf, 8], ['rack', rack.monday, rack.days + 1]]) {
+      const id = app + '-poster-classic-scrollbar-' + hung
       const { page, context, errors } = await openPage(browser, origin + '/?date=' + week, 'light', 360)
       try {
         await page.addStyleTag({ content: 'html::-webkit-scrollbar { width: 15px; height: 15px } html::-webkit-scrollbar-thumb { background: gray }' })
@@ -4086,18 +4134,26 @@ export async function provePosterScrollbar(origins, week, results) {
             markerBoxes: [...document.querySelectorAll('.rack-marker')].map(el => el.getBoundingClientRect().toJSON()),
             travel: scrollX, rackLeft: rack.left, rackRight: rack.right, spines: document.querySelectorAll('.book-spine').length }
         })
-        assert.equal(metrics.markerBoxes.length, 8, id)
-        assert.ok(metrics.markerBoxes.every(b => b.left >= 0 && b.right <= metrics.client && b.height === 44 &&
-          Math.abs(b.width - metrics.client / 8) < .02), id + ' complete marker targets')
+        assert.equal(metrics.markerBoxes.length, count, id)
         assert.equal(metrics.gutter, 15, id + ' must reserve the scrollbar')
-        assert.equal(metrics.spines, 8, id + ' must include the full shelf')
+        assert.equal(metrics.spines, count, id + ' must include the whole shelf')
         assert.deepEqual([metrics.width, metrics.travel, metrics.rackLeft, metrics.rackRight],
           [metrics.client, 0, 0, metrics.client], id)
         assert.deepEqual(errors, [], id)
+        faults.push(...markerFaults(metrics.markerBoxes, metrics.client).map(fault => `${id}, ?date=${week} at 360: ${fault}`))
         results.push({ id, ...metrics })
       } finally { await context.close() }
     }
   } finally { await browser.close() }
+  assert.deepEqual(faults, [], faults.join('; '))
+}
+
+/** Every marker is whole inside the page's own width, a scrollbar's gutter taken off: 44 px each way,
+ *  or an equal share of the width where 44 px each do not fit. */
+export function markerFaults(boxes, client) {
+  const least = Math.min(HIT, client / boxes.length) - .02
+  return boxes.flatMap((box, i) => box.left >= 0 && box.right <= client && box.width >= least && box.height === HIT ? []
+    : [`marker ${i + 1} is ${box.width} × ${box.height} from ${box.left} to ${box.right}, and the page shows 0 to ${client}`])
 }
 
 /** A press starts at the painted position, before the browser sends hover, touch or focus. */
@@ -4232,6 +4288,8 @@ export async function proveRackGestures(browser, url) {
       return { lane: el.closest('.rack-slide')?.dataset.position, tabIndex: el.tabIndex,
         shown: document.querySelector('.rack-slide[data-position="center"]').dataset.date }
     })
+    // From the Register, the next slide is the week's first book, however many the week has.
+    await page.click('.rack-marker:last-child')
     await page.focus('.rack-slide[data-position="center"] .rack-face-hit')
     const before = await focus()
     await page.keyboard.press('ArrowRight')
@@ -4307,13 +4365,13 @@ async function rackRoundTrips(page) {
   return trips
 }
 
-async function proveFirstMarker(browser, url) {
+async function proveFirstMarker(browser, url, days) {
   const { context, page } = await openPage(browser, url, 'light', 360, { touch: true })
   try {
     const markers = await page.$$('.rack-marker')
-    assert.equal(markers.length, 4)
-    const box = await pressRackControl(page, markers[3], 'touch')
-    assert.equal(await markers[3].evaluate(el => el.getAttribute('aria-current')), 'true')
+    assert.equal(markers.length, days + 1)
+    const box = await pressRackControl(page, markers[days], 'touch')
+    assert.equal(await markers[days].evaluate(el => el.getAttribute('aria-current')), 'true')
     // Enter keyboard modality, then measure the actual ring ink on every edge.
     await page.keyboard.press('Tab')
     for (const selector of ['.rack-stop', '.rack-marker']) {
@@ -4350,6 +4408,55 @@ export function heaviestWholeWeek(fixtures, window) {
   const whole = wholeWeeks(window).map(week => week.monday)
   assert.ok(whole.length, `No whole Monday-to-Sunday week inside the snapshot window ${window.from} to ${window.to}`)
   return whole.sort((a, b) => (counts.get(b)?.length ?? 0) - (counts.get(a)?.length ?? 0))[0]
+}
+
+// Where the gallery wall hangs in the Rack's place, as src/lib/wallGeometry.ts rules it, read from
+// its text as RACK_HOLD is: a week of WALL_SLIDES or more, the Register counted, in a window under
+// PHONE_WALL_MAX or from 1280 px. So a phone hangs the Rack for three match days at most, and a
+// window from PHONE_WALL_MAX to 1279 px hangs it for any week.
+const wallSource = readFileSync(new URL('../../src/lib/wallGeometry.ts', import.meta.url), 'utf8')
+const [WALL_SLIDES, PHONE_WALL_MAX] = ['WALL_SLIDES', 'PHONE_WALL_MAX'].map((name) => {
+  const value = Number(wallSource.match(new RegExp(`export const ${name} = (\\d+)`))?.[1])
+  assert.ok(value, `src/lib/wallGeometry.ts no longer gives ${name}`)
+  return value
+})
+const RACK_DAYS = WALL_SLIDES - 2
+
+/**
+ * The first whole week that hangs the Rack at every width, by its Monday, and its number of match
+ * days: three where the snapshot has such a week, then two, then one. With `fridays` false it has
+ * no Friday book, whose photograph is kept still (src/lib/posterScene.ts), so any book at rest
+ * carries the Rack's layers. With no such week, this fails and names the window.
+ */
+export function rackWeek(fixtures, window, { fridays = true } = {}) {
+  const weeks = wholeWeeks(window).map(({ monday }) => ({ monday, books: weekDayCounts(fixtures, monday).filter(day => day.count > 0) }))
+    .filter(({ monday, books }) => books.length >= 1 && books.length <= RACK_DAYS && (fridays || books.every(day => day.date !== addDays(monday, 4))))
+    .sort((a, b) => b.books.length - a.books.length)
+  assert.ok(weeks.length, `No whole week with one to ${RACK_DAYS} match days${fridays ? '' : ', none a Friday,'} inside the snapshot window ${window.from} to ${window.to}, so none hangs the Rack on a phone`)
+  return { monday: weeks[0].monday, days: weeks[0].books.length }
+}
+
+/** The width at which the week of `date` hangs the Rack: the phone's own, or the narrowest above the phone's wall. */
+export function rackWidth(fixtures, date, phone = 390) {
+  const days = weekDayCounts(fixtures, startOfWeek(date)).filter(day => day.count > 0).length
+  return days <= RACK_DAYS ? phone : PHONE_WALL_MAX
+}
+
+/**
+ * The day proveMotion holds its clock on. A single kickoff makes the clock edge visible on its
+ * original slide. A later eligible date in the same week gives the Rack an independently known
+ * destination. A week that hangs the Rack on a phone comes first; without one, `width` is wider.
+ */
+export function clockEdge(fixtures) {
+  const days = Map.groupBy(fixtures, f => brooklynDate(f.kickoffUtc))
+  const dates = [...days.keys()].filter(date => days.get(date).some(f => f.status === 'scheduled')).sort()
+  const edges = dates.flatMap((date, i) => {
+    const day = days.get(date), next = dates[i + 1]
+    return day.length === 1 && day[0].timeConfidence === 'exact' && next && startOfWeek(next) === startOfWeek(date)
+      ? [{ date, next, fixture: day[0], width: rackWidth(fixtures, date) }] : []
+  })
+  assert.ok(edges.length, 'No scheduled single-match day followed by another book this week')
+  return edges.find(edge => edge.width < PHONE_WALL_MAX) ?? edges[0]
 }
 
 /** A week's seven Brooklyn dates, each with the number of fixtures the snapshot holds for it. */
@@ -4402,62 +4509,91 @@ export function hiddenWeekFaults(lens, { days, rows }, expected) {
   return faults
 }
 
-export async function provePoster(browser, origins, fixtures, out, results, contrasts) {
-  const { proveRackCrossing, captureRackAccessibility } = await import('./rack-crossing.mjs')
-  const days = Map.groupBy(fixtures, f => brooklynDate(f.kickoffUtc))
+/** The first week with a book on each of its seven dates that `also` accepts, by its Monday. */
+function fullWeek(fixtures, missing, also) {
   const weeks = Map.groupBy(fixtures, f => startOfWeek(brooklynDate(f.kickoffUtc)))
-  const window = readSnapshot(root).window
-  const hiddenWeek = hiddenHeightWeek(fixtures, window)
-  results.push({ id: 'hidden-week-choice', heaviest: heaviestWholeWeek(fixtures, window), ...hiddenWeek })
-  const fullUefa = [...weeks].find(([monday, fs]) => fs.some(f => f.competition === 'ucl') &&
-    Array.from({ length: 7 }, (_, i) => days.has(addDays(monday, i))).every(Boolean))
-  assert.ok(fullUefa, 'No UEFA week with seven books')
-  const heavy = fullUefa[0]
-  const fullShelf = [...weeks.keys()].find(monday => Array.from({ length: 7 }, (_, i) => days.has(addDays(monday, i))).every(Boolean) && weeks.has(addDays(monday, 7)))
-  assert.ok(fullShelf, 'No week with seven spines and a next volume')
-  await provePosterScrollbar(origins, fullShelf, results)
+  const full = [...weeks].find(([monday, rows]) => weekDayCounts(fixtures, monday).every(day => day.count > 0) && also(monday, rows, weeks))
+  assert.ok(full, missing)
+  return full[0]
+}
+const fullUefaWeek = fixtures => fullWeek(fixtures, 'No UEFA week with seven books', (_, rows) => rows.some(f => f.competition === 'ucl'))
+const fullShelfWeek = fixtures => fullWeek(fixtures, 'No week with seven spines and a next volume', (monday, _, weeks) => weeks.has(addDays(monday, 7)))
+
+/**
+ * The Poster's proofs, each under its own name for runProofs. Each chooses its week as it runs, so
+ * a week the snapshot lacks fails the proofs about it and no others.
+ */
+export function posterProofs({ origins, fixtures, window, out, results, contrasts }) {
+  const rack = () => rackWeek(fixtures, window)
+  const inEachApp = (id, prove) => async (browser) => {
+    for (const [app, origin] of Object.entries(origins)) results.push({ id: `${app}-${id}`, ...await prove(browser, `${origin}/?date=${rack().monday}`, app, origin) })
+  }
+  return [
+    { name: 'posterScrollbar', run: () => provePosterScrollbar(origins, fullShelfWeek(fixtures), rack(), results) },
+    { name: 'firstCover', run: inEachApp('first-cover', proveFirstCover) },
+    { name: 'firstMarker', run: inEachApp('first-marker', async (browser, url) => ({ box: await proveFirstMarker(browser, url, rack().days) })) },
+    { name: 'rotationSwitch', run: inEachApp('rotation-switch', async (browser, url) => ({ presses: await proveRackInput(browser, url) })) },
+    { name: 'rackGestures', run: inEachApp('rack-gestures', proveRackGestures) },
+    { name: 'fewMarkers', run: browser => proveFewMarkers(browser, origins, fullUefaWeek(fixtures), results) },
+    { name: 'rackAccessibility', run: inEachApp('accessibility-tree', (browser, _, app, origin) => captureRackAccessibility(browser, origin, rack().monday, app, out)) },
+    { name: 'titleSwap390', run: inEachApp('title-swap-390', (browser, _, app, origin) => proveRackCrossing(browser, origin, rack().monday, 390)) },
+    { name: 'titleSwap1000', run: inEachApp('title-swap-1000', (browser, _, app, origin) => proveRackCrossing(browser, origin, fullUefaWeek(fixtures), 1000)) },
+    { name: 'coverBands', run: browser => proveCoverBands(browser, origins, fixtures, out, results) },
+    { name: 'rackMetrics', run: browser => proveRackMetrics(browser, origins, rack(), fullUefaWeek(fixtures), results) },
+    { name: 'rackNeighbours', run: browser => proveNeighbours(browser, origins, fullShelfWeek(fixtures), results) },
+    { name: 'hiddenWeek', run: browser => proveHiddenWeek(browser, origins, fixtures, window, results) },
+    { name: 'lockedMotion', run: browser => proveLockedMotion(browser, rack().monday, results) },
+    { name: 'posterFiles', run: browser => capturePosterFiles(browser, rack(), fullUefaWeek(fixtures), out, results) },
+    { name: 'bookStates', run: browser => proveBookStates(browser, out, results, contrasts) },
+  ]
+}
+
+async function proveFewMarkers(browser, origins, heavy, results) {
   for (const [app, origin] of Object.entries(origins)) {
-    const fourSlides = [...weeks].find(([, fs]) => new Set(fs.map(f => brooklynDate(f.kickoffUtc))).size === 3)
-    assert.ok(fourSlides, 'No four-slide Rack in the snapshot')
-    const inputUrl = origin + '/?date=' + fourSlides[0]
-    results.push({ id: app + '-first-cover', ...await proveFirstCover(browser, inputUrl) })
-    results.push({ id: app + '-first-marker', box: await proveFirstMarker(browser, inputUrl) })
-    results.push({ id: app + '-rotation-switch', presses: await proveRackInput(browser, inputUrl) })
-    results.push({ id: app + '-rack-gestures', ...await proveRackGestures(browser, origin + '/?date=' + heavy) })
     // One competition's books on the full week: fewer markers, so the arrows flank them at
-    // phone widths too (Pass 1 #6). The full week's eight fall back at 360 and 390.
+    // phone widths too (Pass 1 #6).
     for (const width of [360, 390]) {
       const { context, page } = await openPage(browser, origin + '/?only=ucl&date=' + heavy, 'light', width)
       try {
         const rack = await rackControls(page)
-        assert.ok(rack && rack.markers < 7, `${app} only=ucl ${width}: ${rack?.markers} markers`)
+        assert.ok(rack && rack.markers < 7 && !rack.wall, `${app} only=ucl ${width}: ${rack?.markers} markers, ${rack?.wall ? 'a wall' : 'a Rack'}`)
         const faults = rackControlFaults(rack)
         assert.deepEqual(faults, [], `${app} only=ucl ${width}: ${faults.join('; ')}`)
         results.push({ id: `${app}-rack-few-${width}`, markers: rack.markers, controls: rack.controls.map(({ name, left, top, w, h }) => ({ name, left, top, w, h })) })
       } finally { await context.close() }
     }
-    results.push({ id: app + '-accessibility-tree', ...await captureRackAccessibility(browser, origin, heavy, app, out) })
-    for (const width of [390, 1000]) results.push({ id: app + '-title-swap-' + width,
-      ...await proveRackCrossing(browser, origin, heavy, width) })
+  }
+}
+
+async function proveCoverBands(browser, origins, fixtures, out, results) {
+  const days = Map.groupBy(fixtures, f => brooklynDate(f.kickoffUtc))
+  for (const [app, origin] of Object.entries(origins)) {
     for (const { kind, date, fixtures: day } of selectBandDays(days)) {
       const id = app + '-band-' + kind
       const at = Date.parse(date + 'T05:01:00Z')
-      const { page, context, errors } = await openPage(browser, origin + '/?date=' + date, 'light', 390, { clock: at })
+      const width = rackWidth(fixtures, date)
+      const { page, context, errors } = await openPage(browser, origin + '/?date=' + date, 'light', width, { clock: at })
       try {
         const selector = '.rack-slide[data-date="' + date + '"]'
         const band = await page.$eval(selector, readBand)
         assert.deepEqual(band, bandOracle(day, at), id)
         if (kind === 'mixedTime') {
           assert.equal(await page.$eval(selector, el => el.dataset.position), 'center', id)
-          await shoot(page, path.join(out, id + '.png'), 390)
+          await shoot(page, path.join(out, id + '.png'), width)
         }
         assert.deepEqual(errors, [], id)
-        results.push({ id, date, matches: day.length, ...band })
+        results.push({ id, date, width, matches: day.length, ...band })
       } finally { await context.close() }
     }
-    for (const width of [360, 390, 1000]) {
+  }
+}
+
+async function proveRackMetrics(browser, origins, rack, heavy, results) {
+  for (const [app, origin] of Object.entries(origins)) {
+    // A phone hangs the Rack for the short week alone, so the full week's eight are read at 1000.
+    for (const [width, week, count] of [[360, rack.monday, rack.days + 1], [390, rack.monday, rack.days + 1], [1000, heavy, 8]]) {
       const id = app + '-rack-' + width
-      const { page, context, errors } = await openPage(browser, origin + '/?date=' + heavy, 'light', width, { reduced: true })
+      const { page, context, errors } = await openPage(browser, origin + '/?date=' + week, 'light', width, { reduced: true })
       try {
         const metrics = await page.evaluate(() => {
           const rect = selector => document.querySelector(selector).getBoundingClientRect().toJSON()
@@ -4478,17 +4614,17 @@ export async function provePoster(browser, origins, fixtures, out, results, cont
         assert.deepEqual([metrics.center.width, metrics.center.height], width === 1000 ? [360, 450] : [width - 60, 413], id)
         if (width < 1000) assert.deepEqual([metrics.left.right, width - metrics.right.left, metrics.center.left - metrics.left.right], [22, 22, 8], id)
         else assert.ok(metrics.left.left >= 0 && metrics.right.right <= width && metrics.shelf.width === 640, id)
-        assert.equal(metrics.markers.length, 8, id)
+        assert.equal(metrics.markers.length, count, id)
         assert.ok(metrics.markers.every((m, i) => m.width === 44 && m.height === 44 && m.y === metrics.markers[0].y && m.x === metrics.markers[0].x + 44 * i), id)
-        assert.equal(metrics.markers[7].right - metrics.markers[0].left, 352, id)
-        if (width === 360) assert.equal(metrics.markers[0].left, 4, id)
+        assert.equal(metrics.markers.at(-1).right - metrics.markers[0].left, 44 * count, id)
+        if (width === 360) assert.equal(metrics.markers[0].left, (width - 44 * count) / 2, id)
         assert.deepEqual([metrics.markerArt.width, metrics.markerArt.height, metrics.opener.height, metrics.weekRow.height, metrics.reading.height], [34, 22, 156, 44, 190], id)
         assert.ok(metrics.spines.every(s => s.width >= 44 && [176, 190].includes(s.height)), id)
         const widths = metrics.spines.map(spine => spine.width)
         assert.ok(Math.max(...widths) - Math.min(...widths) <= 1 / 64, id + ' equal-width spines')
         assert.ok(metrics.rows.length && metrics.rows.every(height => height >= 44), id + ' contents rows')
         // With a mouse or trackpad the previous and next arrows flank the markers (F5); on touch they are hidden.
-        const markersInOrder = Array(8).fill('rack-marker')
+        const markersInOrder = Array(count).fill('rack-marker')
         assert.deepEqual(metrics.rackOrder, metrics.fine
           ? ['rack-stop', 'rack-step', ...markersInOrder, 'rack-step', 'rack-face-hit']
           : ['rack-stop', ...markersInOrder, 'rack-face-hit'], id)
@@ -4512,15 +4648,21 @@ export async function provePoster(browser, origins, fixtures, out, results, cont
           assert.equal(await page.$eval('.rack-slide[data-position="center"]', el => el.dataset.date), metrics.cover, id)
         }
         assert.deepEqual(errors, [], id)
-        results.push({ id, week: heavy, ...metrics, bar, after })
+        results.push({ id, week, ...metrics, bar, after })
       } finally { await context.close() }
     }
+  }
+}
+
+async function proveNeighbours(browser, origins, fullShelf, results) {
+  for (const [app, origin] of Object.entries(origins)) {
     for (const width of [360, 900, 921]) {
       const { context, page } = await openPage(browser, origin + '/?date=' + fullShelf, 'light', width)
       try {
         const details = await page.evaluate(() => ({
-          left: document.querySelector('.rack-slide[data-position="left"]').getBoundingClientRect().left,
-          right: document.querySelector('.rack-slide[data-position="right"]').getBoundingClientRect().right,
+          // A phone hangs the wall over the full shelf, and only the wider two are asked for these.
+          left: document.querySelector('.rack-slide[data-position="left"]')?.getBoundingClientRect().left,
+          right: document.querySelector('.rack-slide[data-position="right"]')?.getBoundingClientRect().right,
           spineFont: getComputedStyle(document.querySelector('.spine-next')).fontFamily,
           reading: document.querySelector('.book-spine[data-reading]').getBoundingClientRect().toJSON(),
           footer: [...document.querySelector('.book-spine[data-reading] .spine-foot').childNodes].map(node => {
@@ -4539,10 +4681,14 @@ export async function provePoster(browser, origins, fixtures, out, results, cont
         results.push({ id: app + '-neighbours-' + width, ...details })
       } finally { await context.close() }
     }
-    const hiddenWeeks = new Set([hiddenWeek.monday])
-    // The week the bounds were first measured on, for as long as it can still prove them.
-    if (sevenHiddenDays(fixtures, window, '2026-10-26')) hiddenWeeks.add('2026-10-26')
-    for (const date of hiddenWeeks) for (const lens of ['poster', 'ledger']) for (const width of [360, 390]) {
+  }
+}
+
+async function proveHiddenWeek(browser, origins, fixtures, window, results) {
+  const hiddenWeek = hiddenHeightWeek(fixtures, window), date = hiddenWeek.monday
+  results.push({ id: 'hidden-week-choice', heaviest: heaviestWholeWeek(fixtures, window), ...hiddenWeek })
+  for (const [app, origin] of Object.entries(origins)) {
+    for (const lens of ['poster', 'ledger']) for (const width of [360, 390]) {
       const id = [app, 'hidden', date, lens, width].join('-')
       const { page, context, errors } = await openPage(browser, origin + '/?date=' + date + '&only=&lens=' + lens, 'light', width)
       try {
@@ -4565,16 +4711,23 @@ export async function provePoster(browser, origins, fixtures, out, results, cont
       } finally { await context.close() }
     }
   }
+}
+
+async function proveLockedMotion(browser, week, results) {
   for (const file of ['single', 'offline']) {
-    const url = pathToFileURL(path.join(root, 'dist-' + file, 'index.html')).href + '?date=' + heavy
+    const url = pathToFileURL(path.join(root, 'dist-' + file, 'index.html')).href + '?date=' + week
     results.push({ id: file + '-locked-motion', presses: await proveRackInput(browser, url, true) })
   }
+}
+
+async function capturePosterFiles(browser, rack, heavy, out, results) {
   for (const file of ['single', 'offline']) for (const theme of ['light', 'dark']) for (const width of [360, 375, 390, 1000]) {
     const id = [file, 'poster', theme, width].join('-')
     const url = pathToFileURL(path.join(root, 'dist-' + file, 'index.html')).href
-    const { page, context, escaped, errors } = await openPage(browser, url + '?date=' + heavy + '&lens=poster', theme, width, { offline: true, waitUntil: 'domcontentloaded' })
+    const [week, slides] = width === 1000 ? [heavy, 8] : [rack.monday, rack.days + 1]
+    const { page, context, escaped, errors } = await openPage(browser, url + '?date=' + week + '&lens=poster', theme, width, { offline: true, waitUntil: 'domcontentloaded' })
     try {
-      assert.equal(await page.$$eval('.rack-slide', els => els.length), 8, id)
+      assert.equal(await page.$$eval('.rack-slide', els => els.length), slides, id)
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth), true, id)
       assert.deepEqual(escaped, [], id)
       assert.deepEqual(errors, [], id)
@@ -4587,7 +4740,6 @@ export async function provePoster(browser, origins, fixtures, out, results, cont
       results.push({ id, requests: escaped.length, opened: true })
     } finally { await context.close() }
   }
-  await proveBookStates(browser, out, results, contrasts)
 }
 
 export async function proveBookStates(browser, out, results, contrasts) {
@@ -4635,132 +4787,184 @@ export async function proveBookStates(browser, out, results, contrasts) {
   }
 }
 
+/**
+ * Runs every proof in order, whatever became of the ones before it, and gives how each ended by its
+ * name: `passed`, `failed`, `not measured` where it threw NotMeasured, or `not run` where a proof it
+ * `needs` did not pass. Each proof has a browser of its own, so what one leaves open or breaks is not
+ * the next one's. A rejection nobody awaited fails the proof that was running and not the whole run.
+ */
+export async function runProofs(proofs, { open = launchBrowser, say = console.log } = {}) {
+  const names = proofs.map(proof => proof.name), ends = {}
+  proofs.forEach(({ name, needs = [] }, i) => {
+    assert.equal(names.indexOf(name), i, `two proofs are named ${name}`)
+    for (const need of needs) assert.ok(names.slice(0, i).includes(need), `${name} needs ${need}, which does not come before it`)
+  })
+  let stray = []
+  const note = error => stray.push(error)
+  process.on('unhandledRejection', note)
+  try {
+    for (const { name, needs = [], run } of proofs) {
+      const start = performance.now(), missing = needs.filter(need => ends[need].result !== 'passed')
+      let end = { result: 'passed' }
+      if (missing.length) end = { result: 'not run', why: `it needs ${missing.join(', ')}` }
+      else {
+        const fail = error => { end = { result: 'failed', why: String(error?.message ?? error), stack: String(error?.stack ?? error) } }
+        let browser
+        try {
+          browser = await open()
+          await run(browser)
+        } catch (error) {
+          if (error instanceof NotMeasured) end = { result: 'not measured', why: error.message }
+          else fail(error)
+        }
+        await browser?.close().catch(note)
+        await new Promise(resolve => setImmediate(resolve))
+        if (stray.length && end.result === 'passed') fail(stray[0])
+        stray = []
+      }
+      ends[name] = { ...end, seconds: Math.round((performance.now() - start) / 100) / 10 }
+      say(`${end.result}: ${name}, ${ends[name].seconds} s`)
+    }
+  } finally { process.off('unhandledRejection', note) }
+  return ends
+}
+
+/** Every proof that did not pass, a line or more each, for the end of the run. */
+export function openEnds(ends) {
+  return Object.entries(ends).filter(([, end]) => end.result !== 'passed').map(([name, end]) => `${end.result}: ${name}: ${end.why}`)
+}
+
+// On a phone a Rack holds three books at most. These three hang each of the seven photographs, and
+// among them cross every pair the full Rack crosses at 1000 px.
+const PHONE_FLASH_RACKS = ['sat,sun,mon', 'mon,firstNight,europa', 'europa,fri,midweek']
+
 async function main() {
   const args = process.argv.slice(2)
   const enforce = args.includes('--enforce')
   const out = path.resolve(args.find((arg) => !arg.startsWith('--')) ?? '/tmp/kickoff-evidence')
   mkdirSync(out, { recursive: true })
   const origins = originsFromEnv()
+  const harness = process.env.KICKOFF_HARNESS_ORIGIN ?? 'http://127.0.0.1:5175'
+  const base = process.env.KICKOFF_BASE_VITE_ORIGIN
   const { window, fixtures } = readSnapshot(root)
   const weeks = chooseWeeks(fixtures, window)
-  const anchor = matrixAnchor(window, weeks)
-  console.log(JSON.stringify({ anchor, weeks, enforce }))
-  const browser = await launchBrowser()
-  // Each step's results are filled in place, so the receipt of a run that threw still
-  // holds every step and cell that passed before it.
+  // Asked for inside each proof, so a week the snapshot lacks fails the proofs about it and no others.
+  const anchor = () => matrixAnchor(window, weeks)
+  const rack = () => rackWeek(fixtures, window).monday
+  const layered = () => rackWeek(fixtures, window, { fridays: false }).monday
+  const weekOf = (kind) => { assert.ok(weeks[kind].monday, `Missing ${kind} evidence week: ${weeks[kind].missing}`); return weeks[kind].monday }
+  const chosen = choose => { try { return choose() } catch (error) { return error.message } }
+  console.log(JSON.stringify({ anchor: chosen(anchor), rack: chosen(rack), weeks, enforce }))
+  // Each step's results are filled in place, so the receipt still holds every step and cell that
+  // passed before a proof failed.
   const matrix = emptyMatrix()
   const weekRun = { cells: [], contrast: [] }
   const tableRun = { cells: [], contrast: [] }
-  const steps = { motion: null, chrome: null, feedback: null, banner: null, bookEntry: null, largeText: null, inset: null, pins: null, focus: null, rings: null, verifiers: null, first: null, requests: null, offline: null, harness: null, tableStates: null }
-  const receipt = () => {
-    const contrastCells = [...matrix.contrast, ...weekRun.contrast, ...tableRun.contrast]
-    return {
-      origins, anchor, window, weeks, enforce,
-      matrix: { cells: matrix.cells.length, legacy: matrix.legacy, measurements: matrix.measurements },
-      weeksCaptured: weekRun.cells.length,
-      table: tableRun.cells,
-      contrast: { mode: enforce ? 'enforce' : 'report', summary: contrastSummary(contrastCells), cells: contrastCells },
-      ...steps,
-    }
+  const steps = { swipeFlash: {}, colour: {}, flash: [], bundledFaceMap: [], photographFallback: [], contrastClips: [], photographs: [], photographShift: [], poster: [],
+    requests: [], offline: { sizes: {}, cells: [] }, harness: [], tableStates: [] }
+  const contrastCells = () => [...matrix.contrast, ...weekRun.contrast, ...tableRun.contrast]
+  // A proof whose whole result is one step of the receipt, under the proof's own name.
+  const step = (name, prove) => ({ name, run: async (browser) => { steps[name] = await prove(browser) } })
+  const captureTables = async (browser, options) => {
+    const before = tableRun.cells.length
+    await captureTable(browser, { out, contrast: true, ...options }, tableRun)
+    assert.equal(tableRun.cells.length - before, 72)
   }
-  try {
-    const harness = process.env.KICKOFF_HARNESS_ORIGIN ?? 'http://127.0.0.1:5175'
-    const base = process.env.KICKOFF_BASE_VITE_ORIGIN
-    steps.swipeFlash = {}
-    if (base) steps.swipeFlash.base = await steppedSwipes(browser,base+'/?lens=poster&date='+anchor)
-    steps.swipeFlash.head = await steppedSwipes(browser,origins.vite+'/?lens=poster&date='+anchor)
-    steps.colour = { photographs: await inspectArtColours(), shaders: await inspectEffectColours(browser,harness) }
-    steps.effectWindows = await effectWindows(browser,harness)
-    steps.regionStops = await proveRegionStops(browser, origins.vite, anchor)
-    steps.decorationContrast = await proveDecorationContrast(browser,harness,measureContrast)
-    const control = harshControl()
-    steps.harshFlash = control
-    steps.flash = []
-    for (const width of [390,1000]) {
-      const run = await steppedCrossings(browser,harness+'/tests/harness/states.html?flash=1&lens=poster',{width})
-      steps.flash.push({width,...run})
-    }
-    writeFileSync(path.join(out,'flash-windows.csv'),flashWindowsCsv(steps))
-    steps.bundledFaceMap = []
-    await captureBundledFaceMap(browser, steps.bundledFaceMap)
-    steps.photographFallback = []
-    await provePhotographFallback(browser, origins, anchor, weeks.quiet.monday, steps.photographFallback)
-    steps.contrastClips = []
-    await proveContrastClips(browser, steps.contrastClips)
-    steps.photographs = []
-    await capturePhotographs(browser, origins, out, window, steps.photographs, weekRun.contrast)
-    steps.photographShift = []
-    await provePhotographShift(browser, origins, anchor, steps.photographShift)
-    steps.motion = await proveMotion(browser, origins, out)
-    steps.poster = []
-    await provePoster(browser, origins, fixtures, out, steps.poster, weekRun.contrast)
-    steps.chrome = await proveChrome(browser, origins)
-    steps.fallbackLockup = await proveFallbackLockup(browser, origins)
-    steps.feedback = await proveFeedback(browser, origins)
-    steps.banner = await proveBanner(browser, origins, out)
-    steps.bookEntry = await proveBookEntry(browser, origins)
-    steps.largeText = await proveLargeText(browser, origins)
-    steps.inset = await proveInset(browser, origins)
-    steps.pins = await proveTablePins(browser, origins, anchor)
-    steps.focus = await proveFocus(browser, origins, out)
-    steps.rings = await proveRings(browser, origins)
-    steps.verifiers = await proveVerifiers(browser, origins)
-    steps.first = await proveFirstFrame(browser, origins)
-    await runMatrix(browser, { origins, out, anchor, contrast: true }, matrix)
-    assert.equal(matrix.cells.length, MATRIX_CELLS)
-    await captureWeeks(browser, { origins, out, weeks, contrast: true }, weekRun)
-    steps.weekControls = await proveWeekControls(browser, origins, anchor, out, weekRun.contrast)
-    steps.ledgerCounts = await proveLedgerCounts(browser, origins, weeks.heavy.monday, fixtures)
-    await captureTable(browser, { origins, out, contrast: true }, tableRun)
-    assert.equal(tableRun.cells.length, 72)
-    steps.requests = []
-    await captureRequests(browser, origins, anchor, steps.requests)
-    steps.offline = { sizes: {}, cells: [] }
-    await captureOffline(browser, out, steps.offline)
+  const flashStates = (books, width) => browser => steppedCrossings(browser, `${harness}/tests/harness/states.html?flash=${books}&lens=poster`, { width })
+  const proofs = [
+    ...(base ? [{ name: 'swipeFlashBase', run: async (browser) => { steps.swipeFlash.base = await steppedSwipes(browser, `${base}/?lens=poster&date=${rack()}`) } }] : []),
+    { name: 'swipeFlash', run: async (browser) => { steps.swipeFlash.head = await steppedSwipes(browser, `${origins.vite}/?lens=poster&date=${rack()}`) } },
+    { name: 'photographColours', run: async () => { steps.colour.photographs = await inspectArtColours() } },
+    { name: 'shaderColours', run: async (browser) => { steps.colour.shaders = await inspectEffectColours(browser, harness) } },
+    step('effectWindows', browser => effectWindows(browser, harness, { quiet: weekOf('quiet'), rack: layered() })),
+    step('regionStops', browser => proveRegionStops(browser, origins.vite, layered())),
+    step('decorationContrast', browser => proveDecorationContrast(browser, harness, measureContrast, { quiet: weekOf('quiet'), rack: layered() })),
+    step('harshFlash', async () => harshControl()),
+    { name: 'flash390', run: async (browser) => {
+      const racks = []
+      for (const books of PHONE_FLASH_RACKS) racks.push({ books, ...await flashStates(books, 390)(browser) })
+      steps.flash.push({ width: 390, racks: racks.map(({ results, ...run }) => run), results: racks.flatMap(run => run.results) })
+    } },
+    { name: 'flash1000', run: async (browser) => { steps.flash.push({ width: 1000, ...await flashStates('1', 1000)(browser) }) } },
+    { name: 'flashWindows', needs: [...(base ? ['swipeFlashBase'] : []), 'swipeFlash', 'effectWindows', 'harshFlash', 'flash390', 'flash1000'], run: async () => {
+      writeFileSync(path.join(out, 'flash-windows.csv'), flashWindowsCsv(steps))
+      steps.flashFailures = [
+        ...Object.entries(steps.swipeFlash).flatMap(([build,rows])=>rows.filter(row=>!row.pass).map(row=>build+' release '+row.from+' to '+row.to+' face '+row.maxFaceShare)),
+        ...steps.flash.flatMap(run=>run.results.filter(row=>!row.pass).map(row=>run.width+' auto '+row.from+' to '+row.to)),
+        ...steps.effectWindows.filter(row=>!row.pass || row.redChanges).map(row=>row.surface+' effect, '+row.redChanges+' changed saturated pixels'),
+      ]
+    } },
+    { name: 'bundledFaceMap', run: browser => captureBundledFaceMap(browser, steps.bundledFaceMap) },
+    { name: 'photographFallback', run: browser => provePhotographFallback(browser, origins, anchor(), weekOf('quiet'), steps.photographFallback) },
+    { name: 'contrastClips', run: browser => proveContrastClips(browser, steps.contrastClips) },
+    { name: 'photographs', run: browser => capturePhotographs(browser, origins, out, window, steps.photographs, weekRun.contrast) },
+    { name: 'photographShift', run: browser => provePhotographShift(browser, origins, rack(), steps.photographShift) },
+    step('motion', browser => proveMotion(browser, origins, out)),
+    ...posterProofs({ origins, fixtures, window, out, results: steps.poster, contrasts: weekRun.contrast }),
+    step('chrome', browser => proveChrome(browser, origins)),
+    step('fallbackLockup', browser => proveFallbackLockup(browser, origins)),
+    step('feedback', browser => proveFeedback(browser, origins)),
+    step('banner', browser => proveBanner(browser, origins, out)),
+    step('bookEntry', browser => proveBookEntry(browser, origins)),
+    step('largeText', browser => proveLargeText(browser, origins)),
+    step('inset', browser => proveInset(browser, origins)),
+    step('pins', browser => proveTablePins(browser, origins, anchor())),
+    step('focus', browser => proveFocus(browser, origins, out)),
+    step('rings', browser => proveRings(browser, origins)),
+    step('verifiers', browser => proveVerifiers(browser, origins)),
+    step('first', browser => proveFirstFrame(browser, origins)),
+    { name: 'matrix', run: async (browser) => {
+      await runMatrix(browser, { origins, out, anchor: anchor(), contrast: true }, matrix)
+      assert.equal(matrix.cells.length, MATRIX_CELLS)
+    } },
+    { name: 'weeks', run: browser => captureWeeks(browser, { origins, out, weeks, contrast: true }, weekRun) },
+    step('weekControls', browser => proveWeekControls(browser, origins, anchor(), out, weekRun.contrast)),
+    step('ledgerCounts', browser => proveLedgerCounts(browser, origins, weekOf('heavy'), fixtures)),
+    { name: 'table', run: browser => captureTables(browser, { origins }) },
+    { name: 'requests', run: browser => captureRequests(browser, origins, anchor(), steps.requests) },
+    { name: 'offline', run: browser => captureOffline(browser, out, steps.offline) },
     // The Table's cells again, on the offline and single files, from disk with the network off.
-    await captureTable(browser, { out, contrast: true, files: true }, tableRun)
-    assert.equal(tableRun.cells.length, 144)
-    steps.harness = []
-    await captureHarness(browser, out, steps.harness, weekRun.contrast)
-    steps.tableStates = []
-    await captureTableStates(browser, out, steps.tableStates, tableRun.contrast)
-    const flashFailures = [
-      ...Object.entries(steps.swipeFlash).flatMap(([build,rows])=>rows.filter(row=>!row.pass).map(row=>build+' release '+row.from+' to '+row.to+' face '+row.maxFaceShare)),
-      ...steps.flash.flatMap(run=>run.results.filter(row=>!row.pass).map(row=>run.width+' auto '+row.from+' to '+row.to)),
-      ...steps.effectWindows.filter(row=>!row.pass || row.redChanges).map(row=>row.surface+' effect, '+row.redChanges+' changed saturated pixels'),
-    ]
-    steps.flashFailures = flashFailures
-    if (enforce && flashFailures.length) {
-      console.error('Flash gate failures',flashFailures)
-      process.exitCode = 1
-    }
-    const done = receipt()
-    writeFileSync(path.join(out, 'receipt.json'), JSON.stringify(done, null, 2))
-    const failing = belowFloor(done.contrast.cells)
-    console.log(JSON.stringify({
-      cells: matrix.cells.length,
-      weeks,
-      weeksCaptured: weekRun.cells.length,
-      table: tableRun.cells.length,
-      tableStates: steps.tableStates.length,
-      contrast: done.contrast.summary,
-      requests: steps.requests.map((row) => ({ id: row.id, bytes: row.bytes, hosts: row.hosts.map((host) => host.host) })),
-      offline: steps.offline.sizes,
-      harness: steps.harness.map((cell) => cell.id),
-      belowFloor: failing.length,
-    }, null, 2))
-    // Text whose colour could not be read was not measured, so it cannot pass either.
-    const unread = done.contrast.summary.unread
-    if (enforce && (failing.length || unread)) {
-      console.error(`${failing.length} contrast pairs below the floor, ${unread} samples in a colour the sampler could not read`)
-      process.exitCode = 1
-    }
-  } catch (error) {
-    writeFileSync(path.join(out, 'receipt.json'), JSON.stringify({ ...receipt(), error: String(error?.stack ?? error) }, null, 2))
-    throw error
-  } finally {
-    await browser.close()
-  }
+    { name: 'tableFiles', run: browser => captureTables(browser, { files: true }) },
+    { name: 'harness', run: browser => captureHarness(browser, out, steps.harness, weekRun.contrast) },
+    { name: 'tableStates', run: browser => captureTableStates(browser, out, steps.tableStates, tableRun.contrast) },
+    // The two gates read what the proofs above measured, so they judge nothing unless all of it was.
+    ...(enforce ? [
+      { name: 'flashGate', needs: ['flashWindows'], run: async () => assert.deepEqual(steps.flashFailures, [], `Flash gate failures: ${steps.flashFailures.join('; ')}`) },
+      { name: 'contrastGate', needs: ['photographs', 'bookStates', 'matrix', 'weeks', 'weekControls', 'table', 'tableFiles', 'harness', 'tableStates'], run: async () => {
+        // Text whose colour could not be read was not measured, so it cannot pass either.
+        const failing = belowFloor(contrastCells()).length, { unread } = contrastSummary(contrastCells())
+        assert.ok(!failing && !unread, `${failing} contrast pairs below the floor, ${unread} samples in a colour the sampler could not read`)
+      } },
+    ] : []),
+  ]
+  const ends = await runProofs(proofs)
+  const contrast = contrastSummary(contrastCells())
+  writeFileSync(path.join(out, 'receipt.json'), JSON.stringify({
+    origins, anchor: chosen(anchor), rack: chosen(rack), window, weeks, enforce,
+    proofs: ends,
+    matrix: { cells: matrix.cells.length, legacy: matrix.legacy, measurements: matrix.measurements },
+    weeksCaptured: weekRun.cells.length,
+    table: tableRun.cells,
+    contrast: { mode: enforce ? 'enforce' : 'report', summary: contrast, cells: contrastCells() },
+    ...steps,
+  }, null, 2))
+  console.log(JSON.stringify({
+    cells: matrix.cells.length,
+    weeks,
+    weeksCaptured: weekRun.cells.length,
+    table: tableRun.cells.length,
+    tableStates: steps.tableStates.length,
+    contrast,
+    requests: steps.requests.map((row) => ({ id: row.id, bytes: row.bytes, hosts: row.hosts.map((host) => host.host) })),
+    offline: steps.offline.sizes,
+    harness: steps.harness.map((cell) => cell.id),
+    belowFloor: belowFloor(contrastCells()).length,
+    flashFailures: steps.flashFailures ?? 'not judged',
+  }, null, 2))
+  const results = Object.values(ends).map(end => end.result)
+  console.log(`${results.filter(result => result === 'passed').length} of ${results.length} proofs passed`)
+  for (const line of openEnds(ends)) console.error(line)
+  if (results.includes('failed')) process.exitCode = 1
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
