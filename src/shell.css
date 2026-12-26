@@ -2422,7 +2422,8 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
    Check 3, down to a window 400 px tall). The foot of each row, and of the counterfoil after
    them, is the only place the box that scrolls stops, so it never rests between two tall rows,
    nor, in a short window, on the picture and the heading alone. The list's top is the first
-   row's resting place, so a book opens where it always has. */
+   row's resting place, so a book opens where it always has. A row too tall for the register can also
+   stand at its top there, where a window that changed has put it (Beni ruled "At its top", 26 Dec 2026). */
 /* The browser's own scroll anchoring is off there: when the type arrives after the book is drawn,
    it moved the box by the few pixels the lines had changed and left the match it rested on cut. */
 .opened-book[data-layout] :is(.plaque-scroll, [data-scroller='plaque']) { scroll-snap-type: y mandatory; overflow-anchor: none; }

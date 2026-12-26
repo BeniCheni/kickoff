@@ -83,28 +83,33 @@ function open(room: number, date = sunday) {
   return { layout, spine }
 }
 
-it('the window shrinks: the plaque takes the scroll with the same match the same way down, and gives it back', () => {
+// Issue 522: the box that takes the scroll rests at the last match's foot that still shows the reader's match whole.
+it('the window shrinks: the plaque takes the scroll on a resting place with the same match first, and gives it back', () => {
   const { layout } = open(LIMIT + 60)
   layout.read('list', 2 * ROW + 30)
   expect(layout.view()).toEqual({ matches: [4], down: 68 })
   layout.resize(LIMIT - 1)
   expect(layout.named()).toBe(true)
-  expect(layout.view()).toEqual({ matches: [4, 5, 6, 7], down: 68 })
+  expect(layout.at()).toEqual({ plaque: HEAD + 7 * ROW - (LIMIT - 1), list: 0 })
+  expect(layout.view()).toEqual({ matches: [4, 5, 6, 7], down: 92 })
   layout.resize(LIMIT + 60)
   expect(layout.named()).toBe(false)
-  expect(layout.at()).toEqual({ plaque: 0, list: 2 * ROW + 30 })
+  // The list is 256 px tall there, and the fifth match's foot is the last that leaves the fourth whole.
+  expect(layout.at()).toEqual({ plaque: 0, list: 5 * ROW - 256 })
+  expect(layout.view()).toEqual({ matches: [4, 5], down: 60 })
 })
 
-it('the window grows: the list takes the scroll with the same match the same way down, and gives it back', () => {
+it('the window grows: the list takes the scroll on a resting place with the same match first, and gives it back', () => {
   const { layout } = open(300)
   layout.read('plaque', HEAD + 3 * ROW + 20)
   expect(layout.view()).toEqual({ matches: [5, 6], down: 78 })
   layout.resize(LIMIT + 100)
   expect(layout.named()).toBe(false)
-  expect(layout.view()).toEqual({ matches: [5, 6], down: 78 })
-  expect(layout.at().plaque).toBe(0)
+  expect(layout.at()).toEqual({ plaque: 0, list: 7 * ROW - 296 })
+  expect(layout.view()).toEqual({ matches: [5, 6, 7], down: 2 })
   layout.resize(300)
-  expect(layout.at()).toEqual({ plaque: HEAD + 3 * ROW + 20, list: 0 })
+  expect(layout.at()).toEqual({ plaque: HEAD + 7 * ROW - 300, list: 0 })
+  expect(layout.view()).toEqual({ matches: [5, 6, 7], down: 6 })
 })
 
 it('the place is the one before the resize, not the one the resize left behind', () => {
@@ -127,7 +132,63 @@ it('rows that change height with the window move under the match, and it stays',
   layout.size.row = 73
   layout.resize(300)
   expect(layout.named()).toBe(true)
-  expect(layout.view()).toEqual({ matches: [6, 7, 8], down: 58 })
+  expect(layout.at().plaque).toBe(HEAD + 9 * 73 - 300)
+  expect(layout.view()).toEqual({ matches: [6, 7, 8, 9], down: 8 })
+})
+
+// Issue 522, with no hand on the book. jsdom does not snap, so what is asked is that a snap would have nowhere to
+// go: the place is a match's foot, or the end of what the box scrolls, and the reader's match is whole there.
+it('from every place the list rests, there and back twice, the first whole match stays whole on a resting place', () => {
+  const { layout } = open(LIMIT + 60)
+  const rests = (room: number, over: number) => (at: number) => at === 0 || (at + room - over) % ROW === 0
+  const many = document.querySelectorAll('.book-plaque [data-fixture-id]').length, lost: string[] = []
+  for (let last = 3; last <= many; last++) {
+    layout.resize(LIMIT + 60)
+    layout.read('list', last * ROW - 256)
+    const [first] = layout.view().matches
+    for (const room of [300, LIMIT + 60, 300, LIMIT + 60]) {
+      layout.resize(room)
+      const { plaque, list } = layout.at(), end = plaque === HEAD + many * ROW + FOOT - 300
+      if (!layout.view().matches.includes(first!) || !(layout.named() ? end || rests(300, HEAD)(plaque) : rests(256, 0)(list))) lost.push(`match ${first} at ${room}: ${plaque} and ${list}, ${layout.view().matches}`)
+    }
+  }
+  expect(lost).toEqual([])
+})
+
+it('a taller box that shows an earlier match as well does not make that one the reader\'s, until they scroll to it', () => {
+  // At its end the plaque has room for the last match alone, over the imprint.
+  const { layout } = open(LIMIT - 300), last = document.querySelectorAll('.book-plaque [data-fixture-id]').length
+  layout.read('plaque', 1e6)
+  expect(layout.view().matches).toEqual([last])
+  for (let trip = 0; trip < 2; trip++) {
+    layout.resize(LIMIT + 60)
+    expect(layout.view().matches).toEqual([last - 1, last])
+    // The browser says that it scrolled, which is not the reader's hand.
+    layout.read('list', layout.at().list)
+    layout.resize(LIMIT - 300)
+    expect(layout.view().matches).toEqual([last])
+  }
+  layout.resize(LIMIT + 60)
+  layout.read('list', (last - 1) * ROW - 256)
+  layout.resize(LIMIT - 300)
+  expect(layout.view().matches).toEqual([last - 2])
+})
+
+// Beni ruled "At its top", 26 Dec 2026: for a match too tall for the box that takes the scroll, and no other.
+it('a match too tall for the plaque goes to its top, and is whole again in a taller window', () => {
+  const { layout } = open(LIMIT + 60)
+  layout.read('list', 5 * ROW - 256)
+  expect(layout.view().matches).toEqual([4, 5])
+  layout.resize(ROW - 10)
+  expect([layout.named(), layout.view().matches]).toEqual([true, []])
+  expect(layout.at().plaque).toBe(HEAD + 3 * ROW)
+  layout.resize(LIMIT + 60)
+  expect(layout.view().matches).toEqual([4, 5])
+  // The reader goes on down it, to its foot: it is still the one that fills the plaque.
+  layout.resize(ROW - 10)
+  layout.read('plaque', HEAD + 4 * ROW - (ROW - 10))
+  layout.resize(LIMIT + 60)
+  expect(layout.view().matches).toEqual([4, 5])
 })
 
 it('a list still at its top leaves the plaque at its own, unless that takes the first match out of view', () => {
@@ -139,6 +200,18 @@ it('a list still at its top leaves the plaque at its own, unless that takes the 
   expect(layout.at()).toEqual({ plaque: 0, list: 0 })
   layout.resize(300)
   expect(layout.at().plaque).toBe(HEAD + ROW - 300)
+  expect(layout.view().matches).toEqual([1])
+})
+
+it('a list the window has put at its top is a list at its top, wherever the plaque had been', () => {
+  const { layout } = open(LIMIT - 60)
+  layout.read('plaque', HEAD + 2 * ROW - (LIMIT - 60))
+  expect(layout.view().matches).toEqual([1, 2])
+  layout.resize(LIMIT + 60)
+  expect(layout.at()).toEqual({ plaque: 0, list: 0 })
+  // The heading is in view over the list, and stays in view.
+  layout.resize(LIMIT - 60)
+  expect(layout.at().plaque).toBe(0)
   expect(layout.view().matches).toEqual([1])
 })
 
@@ -246,11 +319,13 @@ describe('the window hands the scroll over under the reader\'s hand', () => {
   it('17: a wheel is let go there and back too', () => {
     const { layout, wheel, rest } = hand(136)
     wheel(30)
+    expect(layout.view().matches).toEqual([3, 4])
     layout.resize(SHORT)
     layout.resize(TALL)
-    expect(layout.at()).toEqual({ plaque: 0, list: 166 })
+    expect(layout.at()).toEqual({ plaque: 0, list: 136 })
+    expect(layout.view().matches).toEqual([3, 4])
     rest()
-    expect(layout.at()).toEqual({ plaque: 0, list: 166 })
+    expect(layout.at()).toEqual({ plaque: 0, list: 136 })
   })
 
   for (const begun of [true, false]) it(`18: one move and four over the same 170 px end alike, by a finger that ${begun ? 'was dragging' : 'had only landed'}`, () => {
@@ -276,25 +351,41 @@ describe('the window hands the scroll over under the reader\'s hand', () => {
 
   for (const more of [0, 20]) it(`20: there and back with the finger still, ${more} px more and a lift do not jump to the next match`, () => {
     const { layout, drag, lift, rest } = dragged(0, 15)
+    expect(layout.view().matches).toEqual([2])
     layout.resize(SHORT)
     layout.resize(TALL)
-    // The place it left, to the pixel: only being told can say that the scroll was handed over.
-    expect(layout.at()).toEqual({ plaque: 0, list: 15 })
-    const { matches } = layout.view()
+    expect(layout.at()).toEqual({ plaque: 0, list: 38 })
     if (more) drag(more, 4)
-    expect(layout.at().list).toBe(15 + more)
+    // The same box again: only being told can say that the finger goes on from here, not from where it set out.
+    expect(layout.at().list).toBe(38 + more)
     lift()
     rest()
-    // jsdom does not snap. A browser has rested the list on a match by the time it is let go.
-    expect([layout.at().list, layout.view().matches]).toEqual([15, matches])
+    expect([layout.at().list, layout.view().matches]).toEqual([38, [2, 3]])
+  })
+
+  // #521 cold read, finding 1: in Chrome, at 375 px and 125%, a drag of 150 px and 699 to 683 to 699 px tall took
+  // the list from match 3 to a place where only match 4 was whole, with the finger still down.
+  for (const px of [15, 45, 80, 110, 150]) it(`a finger held still ${px} px up keeps its first whole match on a resting place, there and back`, () => {
+    const { layout, lift, rest } = dragged(0, px)
+    const [first] = layout.view().matches
+    for (const room of [SHORT, TALL, SHORT, TALL]) {
+      layout.resize(room)
+      const { plaque, list } = layout.at()
+      expect(layout.view().matches).toContain(first)
+      expect(layout.named() ? (plaque + SHORT - HEAD) % ROW : (list + 256) % ROW).toBe(0)
+    }
+    const given = layout.at()
+    lift()
+    rest()
+    expect(layout.at()).toEqual(given)
   })
 
   for (const [way, back] of [['one way', false], ['there and back', true]] as const) it(`21: 20 px more, ${way}, rests where a lift at once does, with the first whole match whole`, () => {
     const ends = [0, 20].map(more => {
       const { layout, drag, lift, rest } = dragged(0, 80)
+      const [first] = layout.view().matches
       layout.resize(SHORT)
       if (back) layout.resize(TALL)
-      const [first] = layout.view().matches
       if (more) drag(more, 4)
       lift()
       rest()
@@ -304,7 +395,7 @@ describe('the window hands the scroll over under the reader\'s hand', () => {
       return end
     })
     expect(ends[1]).toEqual(ends[0])
-    if (back) expect(ends[0]).toEqual({ plaque: 0, list: 80 })
+    if (back) expect(ends[0]).toEqual({ plaque: 0, list: 38 })
   })
 
   it('a drag that no window interrupts still goes on to the next match, however short', () => {

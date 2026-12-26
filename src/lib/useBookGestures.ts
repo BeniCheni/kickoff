@@ -24,8 +24,8 @@ const PARTS = '.book-front, .plaque-head, .staleness, .book-counterfoil'
  * The box snaps from match to match, and a browser snaps it again after every step a script
  * takes, so the snap is let go for as long as the gesture lasts and then settled by the same
  * rule: the foot of the nearest match. A window that changes under the hand can move the scroll to
- * another box. That box's own snap then rests it on the place it was given, and what is left of the
- * gesture starts there. `layout` is the book's. The sheet scrolls as one column,
+ * another box. That box is given a place it can rest at, with the reader's match whole, and what is left
+ * of the gesture starts there. `layout` is the book's. The sheet scrolls as one column,
  * so it needs none of this.
  */
 export function useBookGestures(book: RefObject<HTMLElement | null>, box: RefObject<HTMLElement | null>, list: RefObject<HTMLElement | null>, layout: string): void {

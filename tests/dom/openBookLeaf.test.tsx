@@ -142,12 +142,12 @@ it('keeps the reader\'s match as the window and the type change, and asks the sa
   // A change that leaves the leaf scrolling leaves it where it was.
   resize({})
   expect([scrolls(), match(4)]).toEqual(['leaf', [10, 4]])
-  // A taller window: the picture holds again, and the match is as far down the register.
+  // A taller window: the picture holds again, and the register rests on the match, as the next one is not whole under it.
   resize({ under: 740 })
   expect(scrolls()).toBe('plaque')
-  expect(match(4)[0]).toBe(LARGE.picture + 10)
+  expect(match(4)).toEqual([740 - LARGE.pass - 230, 0])
   resize({ under: 296 })
-  expect([scrolls(), match(4)]).toEqual(['leaf', [10, 4]])
+  expect([scrolls(), match(4)]).toEqual(['leaf', [14, 0]])
   // The answer is the window's, never the state it was asked in.
   const limit = LARGE.pass + LARGE.picture + 230, asked = (from: number) => { resize({ under: from }); resize({ under: limit - 1 }); const below = scrolls(); resize({ under: limit }); return [below, scrolls()] }
   expect([asked(296), asked(900)]).toEqual([['leaf', 'plaque'], ['leaf', 'plaque']])
@@ -196,7 +196,7 @@ for (const [how, steps, lift] of [
     const finger = (clientY: number, pointerId = 1) => ({ pointerId, pointerType: 'touch', isPrimary: pointerId === 1, clientY })
     const rest = () => act(() => { vi.advanceTimersByTime(1000) })
     resize({ under: 740 })
-    // The second match's foot, so the third is the first whole one once the leaf scrolls.
+    // The second match's foot. It is 300 px tall, and the leaf has 244.
     register.scrollTop = LARGE.head + 530 - register.clientHeight
     fireEvent.scroll(register)
     fireEvent.pointerDown(ticket, finger(700))
@@ -205,8 +205,7 @@ for (const [how, steps, lift] of [
     expect([scrolls(), register.style.scrollSnapType]).toEqual(['plaque', 'none'])
     resize({ under: 296 })
     expect(scrolls()).toBe('leaf')
-    // The browser's own snap puts the leaf on a match once it is what scrolls; jsdom has none.
-    leaf.scrollTop += 0 - match(2)[1]!
+    expect(match(2)[0]).toBe(0)
     const placed = leaf.scrollTop
     for (const y of steps) fireEvent.pointerMove(ticket, finger(y))
     // It follows the finger from there, by as much as the finger has moved since, its first move included.
@@ -214,7 +213,7 @@ for (const [how, steps, lift] of [
     if (lift === 'pointerDown') fireEvent.pointerDown(part('.book-front'), finger(300, 2))
     else fireEvent[lift](ticket, finger(steps.at(-1) ?? 655))
     rest()
-    expect([leaf.scrollTop, match(2)[1]]).toEqual([placed, 0])
+    expect([leaf.scrollTop, match(2)[0]]).toEqual([placed, 0])
     for (const box of [leaf, register]) expect(box.style.scrollSnapType).toBe('')
     expect(document.querySelector('.opened-book')).not.toBeNull()
     // The next drag is a drag like any other: a short push turns to what comes next.
@@ -224,20 +223,20 @@ for (const [how, steps, lift] of [
     fireEvent.pointerMove(ticket, finger(666))
     fireEvent.pointerCancel(ticket, finger(666))
     rest()
-    expect(match(3)[1]).toBe(0)
+    expect(match(2)[1]).toBe(0)
   })
 }
 
 it('a drag that goes on after the window changed still moves the matches', () => {
   const { part, resize, match } = open()
-  const ticket = part('.book-ticket'), leaf = part('.book-leaf')
+  const ticket = part('.book-ticket')
   const finger = (clientY: number) => ({ pointerId: 1, pointerType: 'touch', isPrimary: true, clientY })
   resize({ under: 740 })
   fireEvent.pointerDown(ticket, finger(700))
   fireEvent.pointerMove(ticket, finger(686))
   fireEvent.pointerMove(ticket, finger(655))
   resize({ under: 296 })
-  leaf.scrollTop += 0 - match(1)[1]!
+  expect(match(1)[1]).toBe(0)
   for (const y of [650, 500, 360]) fireEvent.pointerMove(ticket, finger(y))
   fireEvent.pointerUp(ticket, finger(360))
   act(() => { vi.advanceTimersByTime(1000) })
@@ -299,12 +298,36 @@ for (const more of [0, 20]) it(`the register gives way to the leaf and back unde
   resize({ under: 296 })
   expect(scrolls()).toBe('leaf')
   resize({ under: 740 })
-  // The same box at the same place, to the pixel: that it was handed over has to be said.
-  expect([scrolls(), register.scrollTop]).toEqual(['plaque', from + 31])
+  // On the second match's foot again, where the drag set out: that it was handed over has to be said.
+  expect([scrolls(), register.scrollTop]).toEqual(['plaque', from])
   if (more) drag(more, 4)
+  expect(register.scrollTop).toBe(from + more)
   lift()
-  // jsdom does not snap. A browser has rested the register on a match by the time it is let go.
-  expect([register.scrollTop, register.style.scrollSnapType]).toEqual([from + 31, ''])
+  expect([register.scrollTop, register.style.scrollSnapType]).toEqual([from, ''])
+})
+
+// Issue 522: with no hand on the book, and Beni's "At its top" (26 Dec 2026) for the 300 px matches, which the
+// leaf's 244 px cannot hold. jsdom does not snap, so the place itself has to be one the leaf or the register rests on.
+it('the register gives way to the leaf and back, from every match, and the reader\'s match goes with it', () => {
+  const { part, match, resize, scrolls } = open(), leaf = part('.book-leaf'), register = part('.book-plaque')
+  const many = register.querySelectorAll('[data-fixture-id]').length
+  for (let n = 2; n <= many; n++) {
+    resize({ under: 740 })
+    register.scrollTop += match(n)[0]! - LARGE.picture
+    // At the register's end an earlier match is the first whole one.
+    const at = [...Array(n).keys()].map(i => i + 1).find(i => match(i)[0]! >= LARGE.picture)!
+    fireEvent.scroll(register)
+    for (let trip = 0; trip < 2; trip++) {
+      resize({ under: 296 })
+      expect([scrolls(), at, match(at)]).toEqual(['leaf', at, at % 3 === 2 ? [0, -56] : [14, 0]])
+      fireEvent.scroll(leaf)
+      resize({ under: 740 })
+      expect([scrolls(), at, match(at)[0]! >= LARGE.picture, match(at)[1]! >= 0]).toEqual(['plaque', at, true, true])
+      // The foot of this match or of the one after it.
+      expect([match(at)[1], match(Math.min(many, at + 1))[1]]).toContain(0)
+      fireEvent.scroll(register)
+    }
+  }
 })
 
 // Issue 498, finding 19. A browser that has begun to pan the leaf stops when the register takes the scroll, so

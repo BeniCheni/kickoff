@@ -18,14 +18,17 @@ export function scrollingBox(plaque: HTMLElement, list: HTMLElement): HTMLElemen
  * `day` is the book's date and its layout: another volume opens in the same plaque, and a
  * window that crosses a width B3 draws lays the book out again, and either is measured again.
  *
- * When a resize hands the scroll from one box to the other, the reader's place goes with it:
- * the first match in view before is put the same distance down the view after, before the
- * page is painted. A list still at its top had the heading in view too, so the plaque stays
- * at its own top unless that would take the first match out of view, and then it moves only
- * as far as that match needs. A book that has just opened, or another volume opened in the
- * same plaque, starts at the top and has no place to keep. Each time it hands the scroll over it says
- * so there and then (`HANDOVER`), so a wheel or a finger that is moving the matches goes on from the
- * place it gave (src/lib/useBookGestures.ts), even where the scroll comes back to the box it left.
+ * When a resize hands the scroll from one box to the other, the reader's match goes with it, before the
+ * page is painted and whether or not a hand is on the book. That is the first match whole in view, or,
+ * where none is, the one that fills it. The box that takes the scroll rests at the last of its resting
+ * places that still shows that match whole, so its snap has nowhere else to take it (issue 522). A match
+ * too tall for that box goes to its top (Beni ruled "At its top", 26 Dec 2026). A box still at its top had
+ * the heading in view too, so there the plaque stays at its own top unless that would take the match out of
+ * view, and then it moves only as far as that match needs. The match stays the reader's until they scroll,
+ * whatever else a taller box shows whole above it on the way. A book that has just opened, or another
+ * volume opened in the same plaque, starts at the top and has no place to keep. Each time it hands the
+ * scroll over it says so there and then (`HANDOVER`), so a wheel or a finger that is moving the matches
+ * goes on from the place it gave (src/lib/useBookGestures.ts), even where the scroll comes back to the box it left.
  *
  * On the phone larger type can leave the register less room than the match it opens on. There the
  * leaf scrolls instead, the picture with it, and only the ticket holds (Beni ruled "Scroll",
@@ -45,22 +48,31 @@ export function usePlaqueScroller(plaque: RefObject<HTMLElement | null>, list: R
       return on !== leaf && getComputedStyle(box).overflowY === 'visible' ? undefined : on
     }
     const size = () => [leaf?.clientHeight, box.clientWidth, box.clientHeight, box.scrollHeight, rows.clientHeight, rows.scrollHeight].join()
-    /** As far as a box scrolls to bring a match's foot to its own, or the top of one too tall for it to its top. */
-    const toShow = (on: HTMLElement, match: DOMRect) => Math.min(match.top - head(on), match.bottom - head(on) - on.clientHeight)
-    let held: HTMLElement | undefined, sized = ''
-    let place: { id?: string; down: number; atTop: boolean } | undefined
+    /** As far as a box scrolls to bring the foot of a part to its own. */
+    const toFoot = (on: HTMLElement, part: DOMRect) => part.bottom - head(on) - on.clientHeight
+    /** The same for a match, or as far as the top of one too tall for the box. */
+    const toShow = (on: HTMLElement, match: DOMRect) => Math.min(match.top - head(on), toFoot(on, match))
+    let sized = ''
+    /** The reader's match, and the box and the scroll they were on it at. */
+    let place: { id?: string; on: HTMLElement; at: number; atTop: boolean } | undefined
     const note = () => {
-      held = scrolling()
+      const on = scrolling()
       sized = size()
-      const view = Math.max(head(held ?? box), head(rows)), all = matches()
-      const first = all.find(match => match.getBoundingClientRect().top >= view - 1) ?? all.at(-1)
-      place = held && first && { id: first.dataset.fixtureId, down: first.getBoundingClientRect().top - view, atTop: held.scrollTop <= 0 }
+      if (place && place.on === on && Math.abs(on.scrollTop - place.at) < 1) return
+      const top = Math.max(head(on ?? box), head(rows)), foot = head(on ?? box) + (on ?? box).clientHeight, all = matches()
+      const find = (is: (match: DOMRect) => boolean) => all.find(match => is(match.getBoundingClientRect()))
+      const first = find(match => match.top >= top - 1 && match.bottom <= foot + 1) ?? find(match => match.bottom > (top + foot) / 2) ?? all.at(-1)
+      place = on && first && { id: first.dataset.fixtureId, on, at: on.scrollTop, atTop: on.scrollTop <= 0 }
     }
     const keep = () => {
       const next = scrolling(), was = place
-      if (!was || !next || next === held) return
+      if (!was || !next || next === was.on) return
       const match = matches().find(row => row.dataset.fixtureId === was.id)?.getBoundingClientRect()
-      if (match) next.scrollTop += next !== rows && was.atTop ? toShow(next, match) : match.top - head(next) - was.down
+      if (match) {
+        const feet = next !== rows && was.atTop ? [] : [...next.querySelectorAll('[data-fixture-id], .book-counterfoil')].map(part => toFoot(next, part.getBoundingClientRect()))
+        next.scrollTop += Math.max(toShow(next, match), ...feet.filter(foot => foot <= match.top - head(next) + .5))
+      }
+      place = match && { id: was.id, on: next, at: next.scrollTop, atTop: next.scrollTop <= 0 }
       box.dispatchEvent(new Event(HANDOVER))
     }
     const settle = () => {
@@ -88,7 +100,7 @@ export function usePlaqueScroller(plaque: RefObject<HTMLElement | null>, list: R
     for (const part of [box, rows]) part.scrollTop = 0
     settle()
     const opening = matches()[0]
-    if (leaf && held === leaf && opening) {
+    if (leaf && place?.on === leaf && opening) {
       leaf.scrollTop = 0
       leaf.scrollTop = toShow(leaf, opening.getBoundingClientRect())
       note()
