@@ -4870,7 +4870,7 @@ export const UNOWNED = 'outside every proof'
  *
  * A rejection nobody awaited fails the proof that started the work, by the async context it ran in,
  * however late it comes: `rejections` holds each one. The run waits `settle` ms for the last of them. A
- * proof that passed on what a late failure had given it is `not measured`, and says so.
+ * proof that had already run on what a late failure gave it says so, and is `not measured` if it had passed.
  */
 export async function runProofs(proofs, { open = launchBrowser, say = console.log, settle = 1000 } = {}) {
   const names = proofs.map(proof => proof.name), ends = {}, owner = new AsyncLocalStorage()
@@ -4915,8 +4915,10 @@ export async function runProofs(proofs, { open = launchBrowser, say = console.lo
     await new Promise(resolve => setTimeout(resolve, settle))
   } finally { process.off('unhandledRejection', note) }
   for (const { name, needs = [] } of proofs) {
-    const lost = needs.filter(need => ends[need].result !== 'passed')
-    if (ends[name].result === 'passed' && lost.length) Object.assign(ends[name], { result: 'not measured', why: `it had passed on what ${lost.join(', ')} gave it, which did not pass after all` })
+    const end = ends[name], lost = needs.filter(need => ends[need].result !== 'passed')
+    if (!lost.length || end.result === 'not run') continue
+    const why = `it had run on what ${lost.join(', ')} gave it, which did not pass after all`
+    Object.assign(end, end.result === 'passed' ? { result: 'not measured', why } : { why: `${end.why}; ${why}` })
   }
   return unowned.rejections ? { ...ends, [UNOWNED]: unowned } : ends
 }

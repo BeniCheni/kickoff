@@ -272,6 +272,7 @@ test('a rejection fails the proof that started the work, though a later proof is
     { name: 'owner', run: async () => { reject(25, 'late one'); reject(35, 'late two') } },
     { name: 'leaned', needs: ['owner'], run: async () => {} },
     { name: 'leaned on that', needs: ['leaned'], run: async () => {} },
+    { name: 'leaned and failed', needs: ['owner'], run: async () => { throw new Error('a fault of its own') } },
     { name: 'running', run: async () => { await later(80) } },
     { name: 'leans', needs: ['owner'], run: async () => {} },
     // Its rejection outranks the specimen it did not have, and comes after the last proof.
@@ -280,8 +281,9 @@ test('a rejection fails the proof that started the work, though a later proof is
   ], { open, say: (line: string) => said.push(line), settle: 80 })
   expect(Object.entries(ends).map(([name, end]) => [name, end.result, end.why])).toEqual([
     ['owner', 'failed', 'late one'],
-    ['leaned', 'not measured', 'it had passed on what owner gave it, which did not pass after all'],
-    ['leaned on that', 'not measured', 'it had passed on what leaned gave it, which did not pass after all'],
+    ['leaned', 'not measured', 'it had run on what owner gave it, which did not pass after all'],
+    ['leaned on that', 'not measured', 'it had run on what leaned gave it, which did not pass after all'],
+    ['leaned and failed', 'failed', 'a fault of its own; it had run on what owner gave it, which did not pass after all'],
     ['running', 'passed', undefined], ['leans', 'not run', 'it needs owner'], ['skipped', 'failed', 'behind the skip'], ['last', 'passed', undefined],
     [UNOWNED, 'failed', 'from before the run'],
   ])
