@@ -300,6 +300,13 @@ test('a control focused behind the band is brought out to the band’s foot', ()
   expect(revealFaults({ text: '2:30 PM Bayern', before: 20, top: 118, band: 118, topmost: 'itself' })).toEqual([])
   expect(revealFaults({ text: '2:30 PM Bayern', before: 20, top: 20, band: 118, topmost: 'the band' }))
     .toEqual(['"2:30 PM Bayern" took focus at 20.00 and rests at 20.00, under the band; the band ends at 118.00'])
+  // The page scrolls by whole pixels, so a control that stands at a fraction can rest under the foot by
+  // less than one. A whole pixel is a fault, and so is any overlap that leaves another element on top.
+  expect(revealFaults({ text: 'Previous', before: 19.73, top: 55.73, band: 56, topmost: 'itself' })).toEqual([])
+  expect(revealFaults({ text: 'Previous', before: 19, top: 55, band: 56, topmost: 'itself' }))
+    .toEqual(['"Previous" took focus at 19.00 and rests at 55.00, under the band; the band ends at 56.00'])
+  expect(revealFaults({ text: 'Previous', before: 19.73, top: 55.73, band: 56, topmost: 'the band' }))
+    .toEqual(['"Previous" took focus at 19.73 and rests at 55.73, under the band; the band ends at 56.00'])
 })
 
 test('a standings row that takes focus under the labels and a divider is a fault', () => {
@@ -1084,6 +1091,11 @@ test('the Rack’s Pause, arrows and markers are each 44 × 44, and none overlap
   // An arrow hidden from a mouse is a fault; on touch there are none to measure.
   expect(rackControlFaults({ ...rack, controls: rack.controls.slice(0, -1) })).toEqual(['1 arrows shown to a fine pointer, expected 2'])
   expect(rackControlFaults({ ...rack, fine: false, controls: [rack.controls[0]!, ...markers] })).toEqual([])
+  // The phone's wall draws no arrows for any pointer, and its Pause and markers are held to the same areas.
+  const wall = { ...rack, wall: 'phone', controls: [rack.controls[0]!, ...markers] }
+  expect(rackControlFaults(wall)).toEqual([])
+  expect(rackControlFaults({ ...wall, wall: 'desk' })).toEqual(['0 arrows shown to a fine pointer, expected 2'])
+  expect(rackControlFaults({ ...wall, controls: [rack.controls[0]!, at('marker', '0', 129, 44, 20), ...markers.slice(1)] })).toEqual(['marker 0 20.00×44.00'])
   expect(rackControlFaults({ ...rack, controls: rack.controls.slice(0, 3) })).toContain('1 markers measured, 3 drawn')
   expect(rackControlFaults(null)).toEqual([])
 })

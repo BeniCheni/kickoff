@@ -394,14 +394,15 @@ export async function proveRegionStops(browser,origin,date) {
   return readings
 }
 
-export async function proveDecorationContrast(browser,harness,measure) {
+/** `dates` is the runner's choice from the snapshot, as effectWindows reads it. */
+export async function proveDecorationContrast(browser,harness,measure,dates) {
   const results=[]
   for(const theme of ['dark','light']) for(const surface of ['rack','quiet','part','shelf',...(theme==='dark'?['torch']:[])]) {
     const page=await browser.newPage()
     try {
       await page.setViewport({width:390,height:844,deviceScaleFactor:1})
       await page.evaluateOnNewDocument(stepClock)
-      const date=surface==='quiet'?'2026-11-09':'2026-11-21'
+      const date=surface==='quiet'?dates.quiet:dates.rack
       await page.goto(harness+'/tests/harness/states.html?watch=frame&candidates=1&lens=poster&date='+date+'&theme='+theme,{waitUntil:'networkidle0'})
       const selector={rack:'.rack-slide[data-position="center"]',quiet:'.quiet-week',part:'.part-plate',shelf:'.book-shelf',torch:'.fixture-poster'}[surface]
       await page.$eval(selector,el=>el.scrollIntoView({block:'center'}))
@@ -436,7 +437,9 @@ export async function proveDecorationContrast(browser,harness,measure) {
 // Measure the page-driven portion of the effects in their actual DOM stacking
 // order. Unlike an area flash, a single *animated* saturated red is significant
 // in these stationary regions. No drag, score update or swipe is involved.
-export async function effectWindows(browser,harness) {
+// `dates` names two weeks of the snapshot by their Mondays: `quiet` has no match, and `rack`
+// hangs the Rack at 390 px. The runner chooses both, so neither can leave the window.
+export async function effectWindows(browser,harness,dates) {
   const results=[]
   const surfaces=[
     ['rack','.rack-slide[data-position="center"]',240],
@@ -450,7 +453,7 @@ export async function effectWindows(browser,harness) {
     try {
       await page.setViewport({width:390,height:844,deviceScaleFactor:1})
       await page.evaluateOnNewDocument(stepClock)
-      const date=surface==='quiet'?'2026-11-09':'2026-11-21'
+      const date=surface==='quiet'?dates.quiet:dates.rack
       await page.goto(harness+'/tests/harness/states.html?watch=frame&candidates=1&lens=poster&theme=dark&date='+date,{waitUntil:'networkidle0'})
       await page.evaluate(()=>document.fonts.ready)
       await page.$eval(selector,el=>el.scrollIntoView({block:'center'}))
