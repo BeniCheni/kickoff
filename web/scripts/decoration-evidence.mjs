@@ -394,14 +394,15 @@ export async function proveRegionStops(browser,origin,date) {
   return readings
 }
 
-export async function proveDecorationContrast(browser,harness,measure) {
+/** `dates` is the runner's choice from the snapshot, as effectWindows reads it. */
+export async function proveDecorationContrast(browser,harness,measure,dates) {
   const results=[]
   for(const theme of ['dark','light']) for(const surface of ['rack','quiet','part','shelf',...(theme==='dark'?['torch']:[])]) {
     const page=await browser.newPage()
     try {
       await page.setViewport({width:390,height:844,deviceScaleFactor:1})
       await page.evaluateOnNewDocument(stepClock)
-      const date=surface==='quiet'?'2026-11-09':'2026-11-21'
+      const date=surface==='quiet'?dates.quiet:dates.rack
       await page.goto(harness+'/tests/harness/states.html?watch=frame&candidates=1&lens=poster&date='+date+'&theme='+theme,{waitUntil:'networkidle0'})
       const selector={rack:'.rack-slide[data-position="center"]',quiet:'.quiet-week',part:'.part-plate',shelf:'.book-shelf',torch:'.fixture-poster'}[surface]
       await page.$eval(selector,el=>el.scrollIntoView({block:'center'}))
@@ -436,7 +437,12 @@ export async function proveDecorationContrast(browser,harness,measure) {
 // Measure the page-driven portion of the effects in their actual DOM stacking
 // order. Unlike an area flash, a single *animated* saturated red is significant
 // in these stationary regions. No drag, score update or swipe is involved.
-export async function effectWindows(browser,harness) {
+// `dates` names two weeks of the snapshot by their Mondays: `quiet` has no match, and `rack`
+// hangs the Rack at 390 px. The runner chooses both, so neither can leave the window.
+// Each frame is the viewport's own capture, cropped here as the Rack's proof does it (rackFrame): a
+// clipped one resized the page on every frame, and the torch it measured could go dark. The crop is
+// taken once, so on every frame the element must still stand where it stood then.
+export async function effectWindows(browser,harness,dates) {
   const results=[]
   const surfaces=[
     ['rack','.rack-slide[data-position="center"]',240],
@@ -450,16 +456,19 @@ export async function effectWindows(browser,harness) {
     try {
       await page.setViewport({width:390,height:844,deviceScaleFactor:1})
       await page.evaluateOnNewDocument(stepClock)
-      const date=surface==='quiet'?'2026-11-09':'2026-11-21'
+      await page.evaluateOnNewDocument(()=>{ window.captureResizes=0; addEventListener('resize',()=>{window.captureResizes++}) })
+      const date=surface==='quiet'?dates.quiet:dates.rack
       await page.goto(harness+'/tests/harness/states.html?watch=frame&candidates=1&lens=poster&theme=dark&date='+date,{waitUntil:'networkidle0'})
       await page.evaluate(()=>document.fonts.ready)
       await page.$eval(selector,el=>el.scrollIntoView({block:'center'}))
       await new Promise(resolve=>setTimeout(resolve,80))
-      const clip=await page.$eval(selector,el=>{
+      const {stood,view}=await page.$eval(selector,el=>{
         const b=el.getBoundingClientRect()
-        return {x:Math.round(b.x+scrollX),y:Math.round(b.y+scrollY),width:Math.floor(b.width),height:Math.floor(b.height)}
+        window.captureResizes=0
+        return {stood:`${b.width} × ${b.height} at ${b.x}, ${b.y}`,
+          view:{x:Math.round(b.x),y:Math.round(b.y),width:Math.floor(b.width),height:Math.floor(b.height)}}
       })
-      const gate=flashGate(clip.width,clip.height,[{position:surface,x:0,y:0,width:clip.width,height:clip.height}])
+      const gate=flashGate(view.width,view.height,[{position:surface,x:0,y:0,width:view.width,height:view.height}])
       const linear=Float64Array.from({length:256},(_,v)=>v<=10.31475?v/3294.6:((v/255+.055)/1.055)**2.4)
       let previous,redChanges=0,first
       let seenCanvas=false,seenFoil=false,seenGlitch=false,seenTorch=false
@@ -469,20 +478,27 @@ export async function effectWindows(browser,harness) {
           const rect=await (await page.$(selector)).boundingBox()
           await page.mouse.move(rect.x+rect.width*(.15+.7*(frame-65)/35),rect.y+rect.height/2)
         }
-        const active=await page.$eval(selector,el=>[!!el.querySelector('canvas'),!!el.querySelector('[data-foil]'),!!el.querySelector('[data-glitch]'),el.hasAttribute('data-torch')])
+        const {active,stands}=await page.$eval(selector,el=>{
+          const b=el.getBoundingClientRect()
+          return {active:[!!el.querySelector('canvas'),!!el.querySelector('[data-foil]'),!!el.querySelector('[data-glitch]'),el.hasAttribute('data-torch')],
+            stands:`${b.width} × ${b.height} at ${b.x}, ${b.y}`}
+        })
+        assert.equal(stands,stood,`${surface}: at frame ${frame} the measured element is ${stands}, and its crop was taken at ${stood}`)
         seenCanvas ||=active[0]; seenFoil ||=active[1]; seenGlitch ||=active[2]; seenTorch ||=active[3]
-        const rgb=rgbOf(await page.screenshot({clip,captureBeyondViewport:true}))
+        const rgb=await rackFrame(page,view)
         gate.push(rgb)
         if(previous) for(let i=0;i<rgb.length;i+=3) {
           if(rgb[i]===previous[i] && rgb[i+1]===previous[i+1] && rgb[i+2]===previous[i+2]) continue
           const saturated=(pixels)=>linear[pixels[i]]>0 && linear[pixels[i]]>=4*(linear[pixels[i+1]]+linear[pixels[i+2]])
           if(saturated(rgb)||saturated(previous)) {
             redChanges++
-            first??={frame,x:(i/3)%clip.width,y:Math.floor(i/3/clip.width),prior:[...previous.slice(i,i+3)],next:[...rgb.slice(i,i+3)]}
+            first??={frame,x:(i/3)%view.width,y:Math.floor(i/3/view.width),prior:[...previous.slice(i,i+3)],next:[...rgb.slice(i,i+3)]}
           }
         }
         previous=rgb
       }
+      const resizes=await page.evaluate(()=>window.captureResizes)
+      assert.equal(resizes,0,surface+': the capture resized the page '+resizes+' times')
       assert.ok(surface==='torch'?seenTorch:seenCanvas,surface+' did not exercise its layer')
       if(surface==='rack') assert.ok(seenFoil)
       if(surface==='shelf') assert.ok(seenGlitch)

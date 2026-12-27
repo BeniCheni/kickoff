@@ -248,6 +248,8 @@ export function Bench() {
 
 // Fixed face order exercises all shipped photo identities even when every match
 // in the pinned snapshot week is settled. Only this harness composes these books.
+// `?flash=1` hangs all seven, which is a Rack from 600 to 1279 px and the gallery wall outside
+// that. `?flash=sat,sun,mon` hangs the books it names: up to three are a Rack on a phone too.
 export function FlashRack() {
   const root = useRef<HTMLDivElement>(null)
   const { motion, toggle } = useMotionController()
@@ -255,7 +257,9 @@ export function FlashRack() {
     if(motion!=='on' || !root.current) return
     return startPoster(root.current)
   },[motion])
-  const slots: MatchdayBook['slot'][] = ['sat','sun','mon','firstNight','europa','fri','midweek']
+  const all: MatchdayBook['slot'][] = ['sat','sun','mon','firstNight','europa','fri','midweek']
+  const named = params.get('flash')!.split(',')
+  const slots = named[0] === '1' ? all : all.filter(slot => named.includes(slot))
   const books = slots.map((slot,i)=>({date:addDays(day,i),slot,closed:false,shown:[edgeFixture({})]}))
   return <div ref={root} data-watch-frame=""><PosterRack books={books} resting={day} now={snapshot.nowUtcIso} motion={motion} toggleMotion={toggle}/></div>
 }
