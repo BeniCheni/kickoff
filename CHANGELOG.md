@@ -112,6 +112,20 @@ releases.
   the 5.5 line, so elenchus still recognises a matching 5.5 ID; a model line meets none of the
   gate's other requirements. The PM chores in `scripts/pm/` now call `claude-sonnet-5-6`.
 
+### Fixed
+
+- **An open book keeps your match when the window's height changes** (Sat 26 Dec 2026, issues
+  #498 and #522). A new height, such as Safari's toolbar can make, can move the scroll between
+  the list, the register around it and the whole leaf, most often on a phone with large type.
+  The book then often came to rest a match further on or a match back, and a wheel, a drag or a
+  lift that was under way lost its place. Now the first whole match you were on stays whole, with
+  a hand on the book or not, until you scroll. A match too tall for its new space shows from its
+  top (Beni, "At its top", Sat 26 Dec 2026). A wheel or a drag carries on from there. A drag that
+  lifts within 24 px of where the finger was at the change leaves the book there, and a longer
+  one rests on the match nearest where it ends. An up or down drag that starts on the photograph
+  or the day's heading keeps moving the matches too, and a swipe sideways and a pinch there work
+  as before. A quick flick there can go further than it did.
+
 ## [0.7.0] — 2026-12-16
 
 The gallery wall: on a desktop and on a phone the Poster's week now hangs as books on a wall over the resting book's photograph, a book opens as a lightbox that Back closes, and a new control, The Drift, sets how fast the smoke moves.

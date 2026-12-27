@@ -3347,13 +3347,13 @@ export function entryFaults(seen, plane, { matches = 1, matchOnly = false } = {}
 }
 
 /** A page whose clock stands `hours` after the last sync, with its first book opened by a press. */
-async function openAged(browser, url, width, height, hours, { text = 0 } = {}) {
+async function openAged(browser, url, width, height, hours, { text = 0, motion = 'off' } = {}) {
   const context = await browser.createBrowserContext()
   const page = await context.newPage()
   const { lastSyncAt } = JSON.parse(readFileSync(path.join(root, 'src/data/meta.json'), 'utf8'))
   await page.setViewport({ width, height, deviceScaleFactor: 1, isMobile: !!text, hasTouch: !!text })
-  await page.evaluateOnNewDocument((offset, size) => {
-    localStorage.setItem('kickoff-motion', 'off')
+  await page.evaluateOnNewDocument((offset, size, motion) => {
+    localStorage.setItem('kickoff-motion', motion)
     const Real = Date
     window.Date = class extends Real {
       constructor(...args) { if (args.length) super(...args); else super(Real.now() + offset) }
@@ -3365,7 +3365,7 @@ async function openAged(browser, url, width, height, hours, { text = 0 } = {}) {
       observer.disconnect()
       document.head.append(Object.assign(document.createElement('style'), { textContent: `html { text-size-adjust: ${size}% !important }` }))
     }).observe(document, { childList: true, subtree: true })
-  }, Date.parse(lastSyncAt) + hours * 3_600_000 - Date.now(), text)
+  }, Date.parse(lastSyncAt) + hours * 3_600_000 - Date.now(), text, motion)
   await page.goto(url, { waitUntil: 'networkidle0', timeout: 30_000 })
   await page.evaluate(() => { window.dispatchEvent(new Event('focus')); return document.fonts.ready })
   if (hours >= 24) await page.waitForSelector('.staleness[data-strip]', { timeout: 15_000 })
@@ -3465,6 +3465,330 @@ export async function proveLargeText(browser, origins) {
       rows.push({ id, bar: now.band, whole: now.whole, room: now.room, before: { whole: old.whole, room: old.room } })
     } finally { await context.close() }
   }
+  return rows
+}
+
+// Issue 498: a window whose height changes while a wheel or a finger is moving an open book's matches can hand
+// the scroll to another box. It does so on a phone between the list and the register around it at 375 px and
+// 125% type and at 430 px and 150%, and between the register and the whole leaf at 390 px and 200%.
+// `handoverHeight` finds the height on the build under test: it moves with anything that gives the book more
+// room or less, and a height written here would then cross nothing and pass.
+const HANDOVERS = [{ width: 375, text: 125, tall: 'list', short: 'plaque' }, { width: 430, text: 150, tall: 'list', short: 'plaque' }, { width: 390, text: 200, tall: 'plaque', short: 'leaf' }]
+// A phone held sideways, at ordinary type: the register scrolls there, so a flick on its heading is the script's too.
+const SIDEWAYS = { width: 844, height: 390, text: 100, up: 120 }
+
+/** The box that scrolls in the open book, where it stands, and the matches whole in it, counted from 1.
+ *  `covered` is a box a taller match fills, where a browser may rest too. `match` is the one the reader is on:
+ *  the first whole one, or, where none is, the one across the middle. `rows` are every match's top and foot
+ *  from the top of the box, `room` px tall, and `rests` the places the stylesheet lets the box stop at. */
+const placeNow = () => {
+  const book = document.querySelector('.opened-book'), box = book.querySelector('[data-scroller]') ?? book.querySelector('.plaque-scroll')
+  const top = box.getBoundingClientRect().top + box.clientTop, room = box.clientHeight, name = box.dataset.scroller ?? 'list'
+  const span = part => { const own = part.getBoundingClientRect(); return [own.top - top, own.bottom - top] }
+  const rows = [...book.querySelectorAll('[data-fixture-id]')].map(span), end = box.scrollHeight - room
+  const whole = rows.flatMap(([head, foot], index) => head >= -1 && foot <= room + 1 ? [index + 1] : [])
+  const middle = (Math.max(0, span(book.querySelector('.plaque-scroll'))[0]) + room) / 2
+  const more = { leaf: '.book-front, .plaque-head, .staleness', plaque: '.book-counterfoil' }[name]
+  const rests = [...rows, ...more ? [...box.querySelectorAll(more)].map(span) : []]
+    .flatMap(([head, foot]) => name === 'leaf' && foot - head > room ? [head, foot - room] : [foot - room]).map(rest => Math.max(0, Math.min(end, rest + box.scrollTop)))
+  return { box: name, at: Math.round(box.scrollTop), across: Math.round(box.scrollLeft), snap: box.style.scrollSnapType, whole,
+    covered: rows.some(([head, foot]) => head <= 1 && foot >= room - 1),
+    match: whole[0] ?? (rows.findIndex(([, foot]) => foot > middle) + 1 || rows.length), room, rows, rests: [...new Set(rests)].sort((a, b) => a - b) }
+}
+const readPlace = page => page.evaluate(placeNow)
+
+/** The window at another height, once the page has been laid out in it and drawn. */
+async function resizeTo(page, { width }, height) {
+  await page.setViewport({ width, height, deviceScaleFactor: 1, isMobile: true, hasTouch: true })
+  await page.evaluate(async () => { for (let frame = 0; frame < 3; frame += 1) await new Promise(done => requestAnimationFrame(done)) })
+}
+
+/** The least height at which `tall` scrolls, one pixel under which `short` does. */
+async function handoverHeight(page, cell) {
+  const at = async (height) => { await resizeTo(page, cell, height); return (await readPlace(page)).box }
+  let high, low
+  for (let height = 1000; height >= 400 && !low; height -= 16) {
+    const box = await at(height)
+    if (box === cell.tall) high = height
+    else if (box === cell.short && high === height + 16) low = height
+  }
+  assert.ok(low, `at ${cell.width} px and ${cell.text}% no height from 1000 to 400 hands the scroll from the ${cell.tall} to the ${cell.short}`)
+  while (high - low > 1) {
+    const middle = Math.floor((high + low) / 2)
+    if (await at(middle) === cell.tall) high = middle
+    else low = middle
+  }
+  return high
+}
+
+/** Whether the book shows a match whole, or, where it is too tall for the box, from its top. */
+const showsMatch = ({ room, rows, whole }, match) => whole.includes(match) || (([top, foot]) => foot - top > room + 1 && Math.abs(top) <= 1)(rows[match - 1])
+
+/**
+ * Where a box that stands `at` a place may come to rest: the resting place nearest it, or both where two are as
+ * near, to the pixel that rounding `at` can put between them. One case has more: a match taller than the box
+ * may rest anywhere inside itself while it fills the box, as `scroll-snap-type: y mandatory` allows, so there the
+ * nearest point of that stretch will do as well.
+ */
+const nearestRests = ({ at, room, rows, rests }) => {
+  const near = Math.min(...rests.map(rest => Math.abs(rest - at)))
+  const inside = rows.filter(([top, foot]) => foot - top > room).map(([top, foot]) => at + Math.max(top, Math.min(foot - room, 0)))
+  return [...rests, ...inside].filter(rest => Math.abs(rest - at) <= near + 1)
+}
+
+/**
+ * What the gate requires once the scroll has changed hands. The reader was on a match `before` the window
+ * changed. At each of its `stops` the box named by `to` has the scroll and shows that match whole, or its top
+ * where it is too tall. If the hand then goes `want` px up, the matches go as far the same way, to where they
+ * `ended`, and rest `after` it at the nearest place there is. If it does not, the book rests at the last stop,
+ * on that same match. Either way it stops on a resting place, never between two, in the same box and with its
+ * snap its own. `taken` is a finger the browser took.
+ */
+export function handoverFaults({ before, stops, want = 0, after, ended = after, taken = false }) {
+  const faults = [], given = stops.at(-1), restsBy = place => nearestRests(place).some(rest => Math.abs(rest - after.at) <= 1)
+  for (const stop of stops) {
+    if (stop.box !== stop.to) faults.push(`the ${stop.box} scrolls, and the window was to hand it to the ${stop.to}`)
+    if (!showsMatch(stop, before.match)) faults.push(`the reader was on match ${before.match}, and the window left ${stop.whole.join(', ') || 'none'} whole`)
+  }
+  if (after.box !== given.to) faults.push(`it rests in the ${after.box}, not the ${given.to}`)
+  if (taken) faults.push('the browser took the finger')
+  if (want) {
+    const moved = ended.at - given.at
+    if (Math.abs(moved - want) > 2) faults.push(`the matches moved ${moved} px of ${want}`)
+    if (restsBy(after) && !restsBy(ended)) faults.push(`let go at ${ended.at}, and at rest at ${after.at}, not the nearest place`)
+  } else {
+    if (Math.abs(after.at - given.at) > 1) faults.push(`given ${given.at}, and at rest at ${after.at}`)
+    if (!showsMatch(after, before.match)) faults.push(`match ${before.match} is no longer whole`)
+  }
+  if (!after.whole.length && !after.covered) faults.push('it does not rest on a match')
+  if (!restsBy(after)) faults.push(`it stops at ${after.at}, between two resting places`)
+  if (after.snap) faults.push('the snap is still let go')
+  return faults
+}
+
+/** Two gestures that have to leave the book in one place: `one` and `other` say how each was made. */
+export function alikeFaults([one, first], [other, second]) {
+  return first.box === second.box && Math.abs(first.at - second.at) <= 1 ? [] : [`${one} rests in the ${first.box} at ${first.at}, and ${other} in the ${second.box} at ${second.at}`]
+}
+
+/**
+ * What the gate requires of a finger that goes `up` px and leaves while it is still moving. The register has the
+ * scroll, the finger was the page's and not the browser's, and the script threw the matches on after it: twice
+ * as far as the finger went, or more, the same way. They rest on a match, at one of the box's own places.
+ */
+export function flickFaults({ before, after, up, taken = false }) {
+  const faults = [], went = after.at - before.at
+  if (before.box !== 'plaque' || after.box !== 'plaque') faults.push(`the ${before.box} scrolls, and then the ${after.box}, not the plaque`)
+  if (taken) faults.push('the browser took the finger')
+  if (went < 2 * up) faults.push(`a flick of ${up} px took the matches ${went}`)
+  if (!after.whole.length || !after.rests.some(rest => Math.abs(rest - after.at) <= 1)) faults.push(`it came to rest at ${after.at}, not on a match`)
+  if (after.snap) faults.push('the snap is still let go')
+  return faults
+}
+
+/** The day of a week with the most matches. */
+export function longestDay(week, fixtures) {
+  const counts = Array.from({ length: 7 }, (_, day) => addDays(week.monday, day)).map(day => [day, fixtures.filter(fixture => brooklynDate(fixture.kickoffUtc) === day).length])
+  return counts.reduce((most, next) => next[1] > most[1] ? next : most)[0]
+}
+
+/** Findings 17 to 21 of issue 498 in both apps, with a real wheel and real fingers, and issue 522 with no hand
+ *  on the book, either side of the height each build changes at. `date` is the day whose book is opened: a long
+ *  one, so that every box can scroll. */
+export async function proveBookHandover(browser, origins, date) {
+  const rows = [], STEP = 16
+  for (const [app, origin] of Object.entries(origins)) for (const cell of [...HANDOVERS, SIDEWAYS]) {
+    const { width, text, tall, short } = cell, name = `handover-${app}-${width}-${text}%`
+    /** A page of its own, `height` tall with the book open, and a finger. */
+    const using = async (height, run, motion = 'off') => {
+      const { context, page } = await openAged(browser, `${origin}/?lens=poster&date=${startOfWeek(date)}`, width, height, 1, { text, motion })
+      try {
+        await page.$eval(`.book-spine[data-date="${date}"]`, el => el.click())
+        await page.waitForSelector('.opened-book[data-layout] [data-fixture-id]')
+        await page.evaluate(async () => { await document.fonts.ready; await new Promise(done => setTimeout(done, 300)) })
+        const client = await page.createCDPSession()
+        const touch = (type, ...points) => client.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) })
+        let x = 0, y = 0
+        return await run(page, {
+          read: () => readPlace(page), touch,
+          /** The window at each height in turn, and the place it left the matches in there. */
+          async change(...heights) {
+            const stops = []
+            for (const next of heights) { await resizeTo(page, cell, next); stops.push({ to: next === high ? tall : short, ...await readPlace(page) }) }
+            return stops
+          },
+          /** Lands on the middle of a part, which has to be what is drawn there. */
+          async down(selector) {
+            const spot = await page.evaluate((selector) => {
+              window.taken = false
+              window.addEventListener('pointercancel', () => { window.taken = true }, { once: true, capture: true })
+              const box = document.querySelector('.opened-book ' + selector).getBoundingClientRect(), at = [box.left + Math.min(box.width, innerWidth) / 2, box.top + box.height / 2]
+              return document.elementFromPoint(...at)?.closest(selector) ? at : null
+            }, selector)
+            assert.ok(spot, `${name}: ${selector} is not in view at ${height} px`)
+            ;[x, y] = spot
+            await touch('touchStart', [x, y])
+            return spot
+          },
+          async move(up, { across = 0, steps = Math.ceil(Math.max(up, across) / 10) } = {}) {
+            for (let step = 1; step <= steps; step += 1) {
+              await touch('touchMove', [x - across * step / steps, y - up * step / steps])
+              await new Promise(done => setTimeout(done, STEP))
+            }
+            x -= across; y -= up
+            await new Promise(done => setTimeout(done, 60))
+          },
+          /** A finger that has been still throws nothing. */
+          async lift() { await new Promise(done => setTimeout(done, 120)); await touch('touchEnd'); await new Promise(done => setTimeout(done, 400)); return readPlace(page) },
+          taken: () => page.evaluate(() => window.taken),
+        })
+      } finally { await context.close() }
+    }
+    // What is kept of a place says where it was. Its rows and resting places are only for the faults.
+    const brief = ({ rows: _, rests, ...place }) => place
+    const note = (what, seen) => {
+      const { before, stops, ended, after } = seen, faults = seen.faults ?? handoverFaults(seen)
+      rows.push({ id: `${name}-${what}`, ...seen, ...before && { before: brief(before) }, ...stops && { stops: stops.map(brief) }, ...ended && { ended: brief(ended) }, ...after && { after: brief(after) }, faults })
+      return seen
+    }
+    // A throw is measured over the finger's last 100 ms, so a run the machine held up is tried again.
+    if (cell === SIDEWAYS) {
+      let seen
+      for (let attempt = 0; attempt < 5 && !(seen?.took < 200); attempt += 1) seen = await using(cell.height, async (page, { read, down, touch, taken }) => {
+        const before = await read(), [x, y] = await down('.this-volume h2'), start = performance.now()
+        for (let step = 1; step <= 6; step += 1) { await touch('touchMove', [x, y - cell.up * step / 6]); await new Promise(done => setTimeout(done, STEP / 2)) }
+        await touch('touchEnd')
+        const took = performance.now() - start
+        await new Promise(done => setTimeout(done, 1_500))
+        return { before, after: await read(), up: cell.up, taken: await taken(), took }
+      })
+      note('flick-heading', { ...seen, faults: seen.took < 200 ? flickFaults(seen) : [`the finger never went ${cell.up} px in 200 ms`] })
+      continue
+    }
+    let high, low
+    const change = await using(1000, page => handoverHeight(page, cell))
+    high = change + 8; low = change - 8
+    const there = [low], thereAndBack = [low, high]
+
+    // 17. A wheel is settled 120 ms after its last push, so the window has to have changed by then.
+    const wheel = async (back) => {
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const seen = await using(high, async (page, { read, change }) => {
+          const [x, y] = await page.$eval('.book-ticket', el => { const box = el.getBoundingClientRect(); return [box.left + box.width / 2, box.top + box.height / 2] })
+          await page.evaluate(() => {
+            window.pushed = window.changed = undefined
+            window.addEventListener('wheel', () => { window.pushed ??= performance.now() }, { capture: true, passive: true })
+            window.addEventListener('resize', () => { window.changed ??= performance.now() })
+          })
+          await page.mouse.move(x, y)
+          await page.mouse.wheel({ deltaY: 38 })
+          const before = await read(), stops = await change(...back ? thereAndBack : there), gap = await page.evaluate(() => window.changed - window.pushed)
+          await new Promise(done => setTimeout(done, 500))
+          return { before, stops, after: await read(), gap }
+        })
+        if (seen.gap < 100) return note(back ? 'wheel-back' : 'wheel', seen)
+      }
+      note(back ? 'wheel-back' : 'wheel', { faults: ['the window never changed within 100 ms of the wheel'] })
+    }
+    // 18. The same 170 px in one move and in four.
+    const drag = async () => {
+      const [one, four] = await Promise.all([1, 4].map(steps => using(high, async (_, { read, change, down, move, lift }) => {
+        await down('.book-ticket'); await move(45)
+        const before = await read(), stops = await change(...there)
+        await move(170, { steps })
+        return { before, stops, want: 170, ended: await read(), after: await lift() }
+      })))
+      note('drag-one-move', one); note('drag-four-moves', four)
+      note('drag-alike', { faults: alikeFaults(['one move', one.after], ['four', four.after]) })
+    }
+    // 20 and 21. A lift, or 20 px more and a lift, one way and there and back.
+    const still = async (first, back) => {
+      const called = back ? '-back' : ''
+      const [none, more] = await Promise.all([0, 20].map(more => using(high, async (_, { read, change, down, move, lift }) => {
+        await down('.book-ticket'); await move(first)
+        const before = await read(), stops = await change(...back ? thereAndBack : there)
+        if (more) await move(more, { steps: 4 })
+        return note(`lift-${first}-${more}${called}`, { before, stops, after: await lift() })
+      })))
+      note(`lift-${first}-alike${called}`, { faults: alikeFaults(['a lift at once', none.after], ['one 20 px on', more.after]) })
+    }
+    // 19. From the picture and the heading, both at the top of the box the scroll is leaving.
+    const from = (selector, called) => using(low, async (page, { read, change, down, move, lift, taken }) => {
+      await page.evaluate(() => { document.querySelector('.opened-book [data-scroller]').scrollTop = 0 })
+      await down(selector); await move(60)
+      const before = await read(), stops = await change(high)
+      await move(145)
+      const ended = await read(), went = await taken()
+      note(`from-${called}`, { before, stops, want: 145, ended, taken: went, after: await lift() })
+    })
+    // Issue 522. No hand on the book: from every place it can rest, there and back.
+    const alone = (start, other) => using(start, async (page, { read, change }) => {
+      const cases = [], { box, rests } = await read()
+      for (const rest of rests) {
+        await page.evaluate((rest) => { (document.querySelector('.opened-book [data-scroller]') ?? document.querySelector('.opened-book .plaque-scroll')).scrollTop = rest }, rest)
+        await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
+        const before = await read(), stops = await change(other, start)
+        cases.push(...handoverFaults({ before, stops, after: await read() }).map(fault => `from ${before.at}, ${fault}`))
+      }
+      note(`alone-from-${box}`, { cases: rests.length, faults: [...rests.length < 4 ? [`the ${box} has ${rests.length} places to rest, too few to prove anything`] : [], ...cases] })
+    })
+    // And what is still the browser's there: the pan sideways, along a row made wider than the phone, and the pinch.
+    const pan = (selector, called) => using(low, async (page, { read, down, move, lift, taken }) => {
+      await page.addStyleTag({ content: '.opened-book [data-fixture-id]:last-child { width: 520px }' })
+      await page.evaluate(() => { document.querySelector('.opened-book [data-scroller]').scrollTop = 0 })
+      const before = await read()
+      await down(selector); await move(12, { across: 120 })
+      const went = await taken(), after = await lift()
+      note(`pan-${called}`, { before, after, faults: [
+        ...went && after.across > before.across + 40 ? [] : [`a swipe of 120 px panned ${after.across - before.across}`],
+        ...after.at === before.at ? [] : [`it moved the matches from ${before.at} to ${after.at}`],
+      ] })
+    })
+    const pinch = (selector, called) => using(low, async (page, { down, touch }) => {
+      await page.evaluate(() => { document.querySelector('.opened-book [data-scroller]').scrollTop = 0 })
+      const [x, y] = await down(selector)
+      for (let spread = 20; spread <= 90; spread += 7) { await touch(spread === 20 ? 'touchStart' : 'touchMove', [x - spread + 20, y], [x + spread, y]); await new Promise(done => setTimeout(done, STEP)) }
+      await touch('touchEnd')
+      await new Promise(done => setTimeout(done, 500))
+      const scale = await page.evaluate(() => visualViewport.scale)
+      note(`pinch-${called}`, { scale, faults: scale > 1.2 ? [] : [`a pinch left the page at ${scale}`] })
+    })
+    // Motion on, and the window changes while the matches are still on their way to rest after a lift.
+    const settling = back => using(high, async (page, { read, change, down, move, touch }) => {
+      const row = await page.$eval('.opened-book [data-fixture-id]', el => el.getBoundingClientRect().height)
+      await down('.book-ticket'); await move(row * .6)
+      await new Promise(done => setTimeout(done, 120))
+      const { at } = await read()
+      // The matches are moving, so where they were is what the last frame before the window changed showed.
+      await page.evaluate(`window.placeNow = ${placeNow}`)
+      await page.evaluate(() => {
+        let next
+        const look = () => { window.lastPlace = window.placeNow(); next = requestAnimationFrame(look) }
+        window.addEventListener('resize', () => cancelAnimationFrame(next), { once: true })
+        look()
+      })
+      await touch('touchEnd')
+      await page.waitForFunction((at) => {
+        const box = document.querySelector('.opened-book [data-scroller]') ?? document.querySelector('.opened-book .plaque-scroll')
+        return Math.abs(box.scrollTop - at) > 2
+      }, { polling: 'raf', timeout: 5_000 }, at)
+      const stops = await change(...back ? thereAndBack : there), before = await page.evaluate(() => window.lastPlace)
+      await new Promise(done => setTimeout(done, 1_100))
+      const seen = { before, stops, after: await read() }
+      note(back ? 'settling-back' : 'settling', { ...seen, faults: [...before.snap === 'none' ? [] : ['the matches had come to rest before the window changed'], ...handoverFaults(seen)] })
+    }, 'on')
+
+    await wheel(false)
+    await wheel(true)
+    await Promise.all([drag(), from('.book-front', 'picture'), from('.this-volume h2', 'heading'), pan('.this-volume h2', 'heading'), pinch('.book-front', 'picture'), pinch('.this-volume h2', 'heading')])
+    // Only the leaf holds the picture, and so pans sideways from it.
+    await Promise.all([settling(false), settling(true), ...short === 'leaf' ? [pan('.book-front', 'picture')] : [], still(45, false), still(150, false), alone(high, low), alone(low, high)])
+    await Promise.all([25, 60, 100, 150].map(first => still(first, true)))
+    rows.push({ id: name, change, faults: [] })
+  }
+  assert.ok(rows.some(row => row.after), 'no open book was tried, so nothing is proved')
+  const faults = rows.flatMap(row => row.faults.map(fault => `${row.id}: ${fault}`))
+  assert.deepEqual(faults, [], `the open book lost the reader's place\n${faults.join('\n')}`)
   return rows
 }
 
@@ -4651,7 +4975,7 @@ async function main() {
   const matrix = emptyMatrix()
   const weekRun = { cells: [], contrast: [] }
   const tableRun = { cells: [], contrast: [] }
-  const steps = { motion: null, chrome: null, feedback: null, banner: null, bookEntry: null, largeText: null, inset: null, pins: null, focus: null, rings: null, verifiers: null, first: null, requests: null, offline: null, harness: null, tableStates: null }
+  const steps = { motion: null, chrome: null, feedback: null, banner: null, bookEntry: null, largeText: null, inset: null, bookHandover: null, pins: null, focus: null, rings: null, verifiers: null, first: null, requests: null, offline: null, harness: null, tableStates: null }
   const receipt = () => {
     const contrastCells = [...matrix.contrast, ...weekRun.contrast, ...tableRun.contrast]
     return {
@@ -4701,6 +5025,7 @@ async function main() {
     steps.bookEntry = await proveBookEntry(browser, origins)
     steps.largeText = await proveLargeText(browser, origins)
     steps.inset = await proveInset(browser, origins)
+    steps.bookHandover = await proveBookHandover(browser, origins, longestDay(weeks.heavy, fixtures))
     steps.pins = await proveTablePins(browser, origins, anchor)
     steps.focus = await proveFocus(browser, origins, out)
     steps.rings = await proveRings(browser, origins)
