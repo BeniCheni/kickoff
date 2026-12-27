@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-27T17:28:12.307Z",
+  "fetchedAt": "2026-12-27T22:33:52.335Z",
   "provider": "espn",
   "season": 2026,
   "leagues": {
@@ -855,13 +855,13 @@
         "abbrev": "ARS",
         "rank": 1,
         "rankChange": 0,
-        "played": 16,
+        "played": 17,
         "w": 11,
-        "d": 4,
+        "d": 5,
         "l": 1,
-        "gf": 28,
-        "ga": 14,
-        "pts": 37
+        "gf": 29,
+        "ga": 15,
+        "pts": 38
       },
       {
         "teamId": "382",
@@ -1035,12 +1035,12 @@
         "abbrev": "NFO",
         "rank": 13,
         "rankChange": 0,
-        "played": 16,
+        "played": 17,
         "w": 4,
         "d": 6,
-        "l": 6,
+        "l": 7,
         "gf": 17,
-        "ga": 21,
+        "ga": 23,
         "pts": 18
       },
       {
@@ -1089,11 +1089,26 @@
         "pts": 16
       },
       {
+        "teamId": "360",
+        "name": "Manchester United",
+        "shortName": "Man Utd",
+        "abbrev": "MAN",
+        "rank": 17,
+        "rankChange": 0,
+        "played": 17,
+        "w": 3,
+        "d": 5,
+        "l": 9,
+        "gf": 23,
+        "ga": 35,
+        "pts": 14
+      },
+      {
         "teamId": "370",
         "name": "Fulham",
         "shortName": "Fulham",
         "abbrev": "FUL",
-        "rank": 17,
+        "rank": 18,
         "rankChange": 0,
         "played": 17,
         "w": 2,
@@ -1104,11 +1119,26 @@
         "pts": 13
       },
       {
+        "teamId": "384",
+        "name": "Crystal Palace",
+        "shortName": "C Palace",
+        "abbrev": "CRY",
+        "rank": 19,
+        "rankChange": 0,
+        "played": 17,
+        "w": 3,
+        "d": 4,
+        "l": 10,
+        "gf": 23,
+        "ga": 39,
+        "pts": 13
+      },
+      {
         "teamId": "373",
         "name": "Ipswich Town",
         "shortName": "Ipswich",
         "abbrev": "IPS",
-        "rank": 18,
+        "rank": 20,
         "rankChange": 0,
         "played": 17,
         "w": 3,
@@ -1117,36 +1147,6 @@
         "gf": 18,
         "ga": 35,
         "pts": 13
-      },
-      {
-        "teamId": "384",
-        "name": "Crystal Palace",
-        "shortName": "C Palace",
-        "abbrev": "CRY",
-        "rank": 19,
-        "rankChange": 0,
-        "played": 16,
-        "w": 3,
-        "d": 3,
-        "l": 10,
-        "gf": 22,
-        "ga": 38,
-        "pts": 12
-      },
-      {
-        "teamId": "360",
-        "name": "Manchester United",
-        "shortName": "Man Utd",
-        "abbrev": "MAN",
-        "rank": 20,
-        "rankChange": 0,
-        "played": 16,
-        "w": 2,
-        "d": 5,
-        "l": 9,
-        "gf": 21,
-        "ga": 35,
-        "pts": 11
       }
     ],
     "seriea": [
