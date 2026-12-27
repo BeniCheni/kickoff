@@ -1,12 +1,30 @@
 // Loaded by runner-process.test.ts ahead of web/scripts/evidence.mjs. The runner's own main() then runs, as a
 // process of its own, the proofs of the case named in RUNNER_CASE on a stand-in browser, in place of its list.
-import { registerHooks } from 'node:module'
+import fs from 'node:fs'
+import { registerHooks, syncBuiltinESMExports } from 'node:module'
+import path from 'node:path'
 
+const receipt = path.join(process.argv[2], 'receipt.json')
 const later = ms => new Promise(resolve => setTimeout(resolve, ms))
 const never = () => new Promise(() => {})
+const until = async (ready) => { while (!ready()) await later(10) }
 const standIn = { version: async () => 'stand-in', close: async () => {}, target: () => ({ createCDPSession: async () => ({ send: async () => {}, on() {} }) }) }
 const thrower = { name: 'thrower', run: () => { setTimeout(() => { throw new Error('thrown in a timer') }, 20); return never() } }
 const next = { name: 'next', run: async () => {} }
+// Rejects once this run has written its result.
+const written = () => fs.existsSync(receipt) && fs.readFileSync(receipt, 'utf8').includes('"late"')
+const late = { name: 'late', run: async () => { void until(written).then(() => { throw new Error('rejected after the end') }) } }
+/** Refuses every write of the receipt from the nth on, under whatever name beside it, as a failing disk does. */
+const refuseFrom = (nth) => {
+  const write = fs.writeFileSync
+  let writes = 0
+  fs.writeFileSync = (file, ...rest) => {
+    if (String(file).startsWith(receipt) && ++writes >= nth) throw new Error('EIO: i/o error, write')
+    return write(file, ...rest)
+  }
+  syncBuiltinESMExports()
+}
+
 const cases = {
   idle: () => ({ proofs: [thrower, next] }),
   rejected: () => ({ proofs: [{ name: 'rejecter', run: () => { void later(20).then(() => { throw new Error('nobody awaited this') }); return never() } }, next] }),
@@ -23,6 +41,8 @@ const cases = {
     return { proofs: [{ name: 'waiter', run: () => { waiting = true; return never() } }, next], options: { limit: 300 } }
   },
   quits: () => ({ proofs: [{ name: 'quitter', run: async () => { process.exit(0) } }, next] }),
+  lateWrite: () => { refuseFrom(2); return { proofs: [late, next] } },
+  firstWrite: () => { refuseFrom(1); return { proofs: [next] } },
 }
 const { proofs, options } = cases[process.env.RUNNER_CASE]()
 globalThis.runnerCase = { proofs, options: { open: async () => standIn, settle: 0, ...options } }

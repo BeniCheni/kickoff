@@ -20,7 +20,8 @@
 // Every proof runs, whatever became of the ones before it. receipt.json holds how each ended by its
 // name: passed, failed, not run (a proof it needs did not pass) or not measured (the snapshot no
 // longer holds its specimen). The run prints those that did not pass at its end, and exits 1 if one failed.
-// It exits 1 too if it ends before that. An error nobody caught stops the proof it came from, not the run.
+// It exits 1 too if it ends before that, or cannot write receipt.json. There is none then, an earlier run's
+// included. An error nobody caught stops the proof it came from, not the run.
 // An error that comes after that, until the process ends, has the receipt and those lines written again.
 //
 // Contrast records today's ratios and fails nothing. --enforce adds two gates, for the flash rules
@@ -30,7 +31,7 @@
 // the page opens is not one of those requests.
 import assert from 'node:assert/strict'
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, renameSync, rmSync, statSync, truncateSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import puppeteer from 'puppeteer-core'
@@ -5311,6 +5312,29 @@ export function openEnds(ends) {
   })
 }
 
+/** Takes `file` away, or throws why not. In a folder that lets nothing go it is emptied first. */
+function discard(file) {
+  try { rmSync(file, { force: true }) } catch (error) {
+    try { truncateSync(file) } catch { error.message += ', and it still holds what it held before' }
+    throw error
+  }
+}
+
+/** Puts what `text` gives at `file`, whole or not at all: what was there goes first, and the new one is written
+ *  beside it and moved into place. Gives why it could not, or null. */
+function publish(file, text) {
+  const beside = `${file}.part`
+  try {
+    discard(file)
+    writeFileSync(beside, text())
+    renameSync(beside, file)
+    return null
+  } catch (error) {
+    try { rmSync(beside, { force: true }) } catch { /* A part of a receipt, and not under its name. */ }
+    return String(error?.message ?? error)
+  }
+}
+
 // On a phone a Rack holds three books at most. These three hang each of the seven photographs, and
 // among them cross every pair the full Rack crosses at 1000 px.
 const PHONE_FLASH_RACKS = ['sat,sun,mon', 'mon,firstNight,europa', 'europa,fri,midweek']
@@ -5324,6 +5348,8 @@ async function main() {
   const enforce = args.includes('--enforce')
   const out = path.resolve(args.find((arg) => !arg.startsWith('--')) ?? '/tmp/kickoff-evidence')
   mkdirSync(out, { recursive: true })
+  const receipt = path.join(out, 'receipt.json')
+  discard(receipt)
   const origins = originsFromEnv()
   const harness = process.env.KICKOFF_HARNESS_ORIGIN ?? 'http://127.0.0.1:5175'
   const base = process.env.KICKOFF_BASE_VITE_ORIGIN
@@ -5419,9 +5445,12 @@ async function main() {
       } },
     ] : []),
   ]
-  // Written again, with the count and the exit code, for an error that comes after the summary.
+  // Written again, with the count and the exit code, for an error that comes after the summary. The exit code
+  // fails before anything is written, and nothing here throws: the listener that heard the error is calling.
   const report = (ends) => {
-    writeFileSync(path.join(out, 'receipt.json'), JSON.stringify({
+    clean = false
+    process.exitCode = 1
+    const unwritten = publish(receipt, () => JSON.stringify({
       origins, anchor: chosen(anchor), rack: chosen(rack), window, weeks, enforce,
       proofs: ends,
       matrix: { cells: matrix.cells.length, legacy: matrix.legacy, measurements: matrix.measurements },
@@ -5433,8 +5462,9 @@ async function main() {
     const results = Object.values(ends).map(end => end.result)
     console.log(`${results.filter(result => result === 'passed').length} of ${Object.keys(ends).filter(name => name !== UNOWNED).length} proofs passed`)
     for (const line of openEnds(ends)) console.error(line)
-    clean = !results.includes('failed')
-    process.exitCode = clean ? 0 : 1
+    if (unwritten) console.error(`the receipt could not be written: ${unwritten}`)
+    clean = !unwritten && !results.includes('failed')
+    if (clean) process.exitCode = 0
     // What an error left running would hold the process open, and no later one can turn a failure into a pass.
     if (Object.values(ends).some(end => end.rejections)) setTimeout(() => process.exit(), 2000).unref()
   }

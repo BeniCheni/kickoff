@@ -46,6 +46,21 @@ test('unowned: an error that belongs to no proof does not leave the running one 
   expect(ended).toMatchObject({ exit: 1, left: ['receipt.json'], ends: [['waiter', 'failed', 'it had not ended after 0.3 s'], ['next', 'passed', undefined], ['outside every proof', 'failed', 'thrown by nobody']] })
 }, 30_000)
 
-test('quits: a run that ends before its result does not exit 0', async () => {
-  expect(await run('quits')).toMatchObject({ exit: 1 })
+test('quits: a run that ends before its result does not exit 0, and leaves no receipt of an earlier run', async () => {
+  expect(await run('quits')).toMatchObject({ exit: 1, left: [], ends: null })
+}, 30_000)
+
+test('lateWrite: when a late failure cannot be written, the receipt that says passed is taken away', async () => {
+  const ended = await run('lateWrite')
+  expect(ended).toMatchObject({ exit: 1, left: [], ends: null })
+  expect(ended.stdout).toContain('2 of 2 proofs passed')
+  expect(ended.stdout).toContain('failed late: late: rejected after the end')
+  // Once: the failed write did not come back as an error of its own.
+  expect(ended.stderr.match(/the receipt could not be written: .*/g)).toEqual(['the receipt could not be written: EIO: i/o error, write'])
+}, 30_000)
+
+test('firstWrite: when the result cannot be written at all, the run says why and exits 1', async () => {
+  const ended = await run('firstWrite')
+  expect(ended).toMatchObject({ exit: 1, left: [], ends: null })
+  expect(ended.stderr).toContain('the receipt could not be written: EIO: i/o error, write')
 }, 30_000)
