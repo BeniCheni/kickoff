@@ -28,6 +28,8 @@ const refuseFrom = (nth) => {
 const cases = {
   idle: () => ({ proofs: [thrower, next] }),
   rejected: () => ({ proofs: [{ name: 'rejecter', run: () => { void later(20).then(() => { throw new Error('nobody awaited this') }); return never() } }, next] }),
+  // What is thrown cannot be made into text.
+  wordless: () => ({ proofs: [{ name: 'wordless', run: () => { setTimeout(() => { throw Object.create(null) }, 20); return never() } }, next] }),
   // Something keeps Node alive for good, and the proof's browser will not close.
   held: () => {
     setInterval(() => {}, 50)

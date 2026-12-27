@@ -5240,8 +5240,9 @@ export async function runProofs(proofs, { open = launchBrowser, say = console.lo
     assert.notEqual(name, UNOWNED, `no proof may be named ${name}`)
     for (const need of needs) assert.ok(names.slice(0, i).includes(need), `${name} needs ${need}, which does not come before it`)
   })
-  const text = error => String(error?.message ?? error)
-  const fail = (end, error) => Object.assign(end, { result: 'failed', why: text(error), stack: String(error?.stack ?? error) })
+  // Anything can be thrown, and some of it has no text. The listener below must not throw over that.
+  const text = (error, part = 'message') => { try { return String(error?.[part] ?? error) } catch { return 'it threw something that has no text' } }
+  const fail = (end, error) => Object.assign(end, { result: 'failed', why: text(error), stack: text(error, 'stack') })
   const unowned = { result: 'passed' }
   /** Each end as it stands now, with what had run on a proof that did not pass after all. */
   const judged = () => {

@@ -26,6 +26,7 @@ async function run(name: string) {
 test.each([
   ['idle', 'thrower', 'thrown in a timer'],
   ['rejected', 'rejecter', 'nobody awaited this'],
+  ['wordless', 'wordless', 'it threw something that has no text'],
 ])('%s: an error nobody caught ends the proof that waits for good, and the run goes on to its result', async (name, proof, why) => {
   const ended = await run(name)
   expect(ended).toMatchObject({ exit: 1, left: ['receipt.json'], ends: [[proof, 'failed', why], ['next', 'passed', undefined]] })
