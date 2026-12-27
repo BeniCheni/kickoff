@@ -25,7 +25,8 @@ releases.
   fails. Only a proof that needs one that did not pass is not run. `receipt.json` holds each proof
   by name as passed, failed, not run or not measured, and the run lists the ones that did not pass
   at its end and exits 1 if any failed. It exits 1 too if it ends before that or cannot write the
-  receipt, and then leaves none. The counts taken on 26 December 2026's book are asked for on that
+  receipt, and then leaves none, except one that the system lets it neither remove nor empty: that
+  one stays, and the run says so. The counts taken on 26 December 2026's book are asked for on that
   book alone, and are "not measured" once the snapshot no longer holds it as it was. One slow test,
   the opened book's plaque at fractions of a pixel, has 60 seconds in place of 20. The app does not
   change.

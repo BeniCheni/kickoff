@@ -21,7 +21,8 @@
 // name: passed, failed, not run (a proof it needs did not pass) or not measured (the snapshot no
 // longer holds its specimen). The run prints those that did not pass at its end, and exits 1 if one failed.
 // It exits 1 too if it ends before that, or cannot write receipt.json. There is none then, an earlier run's
-// included. An error nobody caught stops the proof it came from, not the run.
+// included, except one that the system lets it neither remove nor empty: that one stays, and the run says so.
+// An error nobody caught ends the wait for the proof it came from, not the run.
 // An error that comes after that, until the process ends, has the receipt and those lines written again.
 //
 // Contrast records today's ratios and fails nothing. --enforce adds two gates, for the flash rules
