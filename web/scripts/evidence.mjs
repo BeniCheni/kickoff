@@ -4518,16 +4518,18 @@ export async function provePosterScrollbar(browser, origins, fullShelf, rack, re
 }
 
 /** Every marker is whole inside the page's own width, a scrollbar's gutter taken off, and none overlaps
- *  another: 44 px each way, or every one an equal share of the width where 44 px each do not fit. */
+ *  another: 44 px each way, or every one an equal share of the width where 44 px each do not fit one row. */
 export function markerFaults(boxes, client) {
   const share = client / boxes.length, least = Math.min(HIT, share) - .02
   const cut = boxes.flatMap((box, i) => box.left >= 0 && box.right <= client && box.width >= least && box.height === HIT ? []
     : [`marker ${i + 1} is ${box.width} × ${box.height} from ${box.left} to ${box.right}, and the page shows 0 to ${client}`])
   const over = boxes.flatMap((box, i) => boxes.slice(i + 1).flatMap((other, j) => overlaps(box, other)
     ? [`marker ${i + 1} overlaps marker ${i + j + 2}, from ${other.left} to ${box.right}`] : []))
-  // In a row too narrow for 44 px each, a wider marker takes its room from the others. A row that is cut or
-  // overlaps says so, and not this too.
-  const uneven = share >= HIT || cut.length || over.length ? [] : boxes.flatMap((box, i) => Math.abs(box.width - share) < .02 ? []
+  // In a row too narrow for 44 px each, a wider marker takes its room from the others. Where every one is a
+  // whole 44 px they are in more than one row, and none takes room from another. A row that is cut or overlaps
+  // says so, and not this too.
+  const whole = boxes.every(box => box.width >= HIT - .02)
+  const uneven = share >= HIT || whole || cut.length || over.length ? [] : boxes.flatMap((box, i) => Math.abs(box.width - share) < .02 ? []
     : [`marker ${i + 1} is ${box.width} px wide, and an equal share of ${client} is ${share}`])
   return [...cut, ...over, ...uneven]
 }

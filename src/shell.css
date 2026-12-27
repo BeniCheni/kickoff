@@ -2742,10 +2742,12 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
   .poster-rack[data-wall='phone'] .rack-controls[data-markers] { padding-top: 4px; }
   .poster-rack[data-wall='phone'] .rack-controls[data-markers] .provenance { padding: 2px 0 4px; }
 }
-/* Under 360 px, which no template draws. Eight 44 px markers fit one row from 360 (4 px each
-   side); under it they take two rows of four across the same width, 4 px from each edge, so the
-   Register's stays whole instead of running out of the window. */
-@media (max-width: 359.98px) {
+/* A wall under 360 px wide, which no template draws. Eight 44 px markers fit one row of a 360 px
+   wall (4 px each side); on a narrower one they take two rows of four across the same width, 4 px
+   from each edge, so the Register's stays whole instead of running out of the page. The width is
+   the wall's own, not the window's: a scrollbar that takes room leaves a 360 px window a narrower
+   wall, and a media query does not see it. */
+@container poster-rack (width < 360px) {
   .poster-rack[data-wall='phone'] .rack-controls[data-markers='8'] .rack-markers { flex-basis: calc(100% + 16px); display: grid; grid-template-columns: repeat(4, 44px); justify-content: space-between; }
 }
 
