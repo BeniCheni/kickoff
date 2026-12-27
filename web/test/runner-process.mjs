@@ -1,0 +1,38 @@
+// Loaded by runner-process.test.ts ahead of web/scripts/evidence.mjs. The runner's own main() then runs, as a
+// process of its own, the proofs of the case named in RUNNER_CASE on a stand-in browser, in place of its list.
+import { registerHooks } from 'node:module'
+
+const later = ms => new Promise(resolve => setTimeout(resolve, ms))
+const never = () => new Promise(() => {})
+const standIn = { version: async () => 'stand-in', close: async () => {}, target: () => ({ createCDPSession: async () => ({ send: async () => {}, on() {} }) }) }
+const thrower = { name: 'thrower', run: () => { setTimeout(() => { throw new Error('thrown in a timer') }, 20); return never() } }
+const next = { name: 'next', run: async () => {} }
+const cases = {
+  idle: () => ({ proofs: [thrower, next] }),
+  rejected: () => ({ proofs: [{ name: 'rejecter', run: () => { void later(20).then(() => { throw new Error('nobody awaited this') }); return never() } }, next] }),
+  // Something keeps Node alive for good, and the proof's browser will not close.
+  held: () => {
+    setInterval(() => {}, 50)
+    const stuck = { ...standIn, close: never, process: () => ({ kill: signal => console.log(`its browser had ${signal}`) }) }, browsers = [stuck, standIn]
+    return { proofs: [thrower, next], options: { open: async () => browsers.shift(), closing: 200 } }
+  },
+  // The error belongs to no proof, so the one that is running is not stopped for it, and it waits for good.
+  unowned: () => {
+    let waiting = false
+    const clock = setInterval(() => { if (waiting) { clearInterval(clock); throw new Error('thrown by nobody') } }, 10)
+    return { proofs: [{ name: 'waiter', run: () => { waiting = true; return never() } }, next], options: { limit: 300 } }
+  },
+  quits: () => ({ proofs: [{ name: 'quitter', run: async () => { process.exit(0) } }, next] }),
+}
+const { proofs, options } = cases[process.env.RUNNER_CASE]()
+globalThis.runnerCase = { proofs, options: { open: async () => standIn, settle: 0, ...options } }
+
+registerHooks({
+  load(url, context, nextLoad) {
+    const loaded = nextLoad(url, context)
+    if (!url.endsWith('/web/scripts/evidence.mjs')) return loaded
+    const [before, after, ...more] = String(loaded.source).split('await runProofs(proofs, {')
+    if (after === undefined || more.length) throw new Error('main() no longer hands its list to runProofs in the one place this expects')
+    return { ...loaded, source: `${before}await runProofs(globalThis.runnerCase.proofs, { ...globalThis.runnerCase.options,${after}` }
+  },
+})

@@ -20,6 +20,7 @@
 // Every proof runs, whatever became of the ones before it. receipt.json holds how each ended by its
 // name: passed, failed, not run (a proof it needs did not pass) or not measured (the snapshot no
 // longer holds its specimen). The run prints those that did not pass at its end, and exits 1 if one failed.
+// It exits 1 too if it ends before that. An error nobody caught stops the proof it came from, not the run.
 // An error that comes after that, until the process ends, has the receipt and those lines written again.
 //
 // Contrast records today's ratios and fails nothing. --enforce adds two gates, for the flash rules
@@ -5208,6 +5209,13 @@ async function watchPages(browser, crashed) {
 /** What a rejection is filed under when no proof started the work it came from. */
 export const UNOWNED = 'outside every proof'
 
+/** What `promise` gives, or a rejection that says `why` once `ms` have passed without it. */
+function within(ms, promise, why) {
+  let clock
+  const over = new Promise((_, reject) => { clock = setTimeout(() => reject(new Error(`${why} in ${ms / 1000} s`)), ms) })
+  return Promise.race([promise, over]).finally(() => clearTimeout(clock))
+}
+
 /**
  * Runs every proof in order, whatever became of the ones before it, and gives how each ended by its
  * name: `passed`, `failed`, `not measured` where it threw NotMeasured, or `not run` where a proof it
@@ -5216,13 +5224,16 @@ export const UNOWNED = 'outside every proof'
  * itself. One whose browser is gone before this closes it, or has had a page crash, has failed.
  *
  * An error nobody caught, a rejection or one thrown from a timer or an event, fails the proof that started
- * the work, by the async context it ran in: `rejections` holds each one. The run waits `settle` ms for the
- * last of them. With `late` it goes on listening until the process ends, and hands `late` the ends again
- * after each one more. A proof that had already run on what a late failure gave it says so, and is `not
- * measured` if it had passed.
+ * the work, by the async context it ran in: `rejections` holds each one. If that proof is still running it is
+ * waited for no longer, because what it waits on may never come. Its browser is closed, in `closing` ms or by
+ * a kill, and the next proof starts. A proof that has not ended after `limit` ms, over four times what the
+ * longest one takes, is stopped the same way, so an error filed under another name cannot leave it waiting for
+ * good. The run waits `settle` ms for the last of them. With `late` it goes on listening until the process
+ * ends, and hands `late` the ends again after each one more. A proof that had already run on what a late
+ * failure gave it says so, and is `not measured` if it had passed.
  */
-export async function runProofs(proofs, { open = launchBrowser, say = console.log, settle = 1000, late = null } = {}) {
-  const names = proofs.map(proof => proof.name), ends = {}, owner = new AsyncLocalStorage()
+export async function runProofs(proofs, { open = launchBrowser, say = console.log, settle = 1000, limit = 900_000, closing = 30_000, late = null } = {}) {
+  const names = proofs.map(proof => proof.name), ends = {}, stops = {}, owner = new AsyncLocalStorage()
   proofs.forEach(({ name, needs = [] }, i) => {
     assert.equal(names.indexOf(name), i, `two proofs are named ${name}`)
     assert.notEqual(name, UNOWNED, `no proof may be named ${name}`)
@@ -5248,6 +5259,7 @@ export async function runProofs(proofs, { open = launchBrowser, say = console.lo
     ;(end.rejections ??= []).push(text(error))
     if (end.result !== 'failed') fail(end, error)
     if (end !== unowned && end.seconds !== undefined) say(`failed late: ${name}: ${text(error)}`)
+    stops[name]?.()
     if (done) late(judged())
   }
   const uncaught = ['unhandledRejection', 'uncaughtException']
@@ -5258,23 +5270,28 @@ export async function runProofs(proofs, { open = launchBrowser, say = console.lo
       const end = ends[name] = { result: 'passed' }
       if (missing.length) Object.assign(end, { result: 'not run', why: `it needs ${missing.join(', ')}` })
       else await owner.run(name, async () => {
-        let browser
-        const lost = []
-        try {
-          browser = await open(launch)
+        const lost = [], stopped = new Promise(resolve => { stops[name] = resolve })
+        const clock = setTimeout(() => note(new Error(`it had not ended after ${limit / 1000} s`)), limit)
+        const opening = (async () => open(launch))()
+        const proving = (async () => {
+          const browser = await opening
           await watchPages(browser, why => lost.push(why))
           await run(browser)
-        } catch (error) {
-          // A rejection that came first outranks NotMeasured. What the proof threw outranks both.
+        })()
+        try { await Promise.race([proving, stopped]) } catch (error) {
+          // What it throws after it was stopped is not heard: the error that stopped it is its reason.
           if (!(error instanceof NotMeasured)) fail(end, error)
           else if (end.result !== 'failed') Object.assign(end, { result: 'not measured', why: error.message })
         }
+        clearTimeout(clock)
+        const kill = browser => { browser.process?.()?.kill('SIGKILL') }
+        const browser = await within(closing, opening, 'its browser did not open').catch(() => { opening.then(kill, () => {}) })
         // One question more of the browser: one that has crashed cannot answer, though nothing else asked.
-        await browser?.version().catch(error => lost.push(`its browser was gone before the proof ended: ${text(error)}`))
+        if (browser) await within(closing, browser.version(), 'no answer').catch(error => lost.push(`its browser was gone before the proof ended: ${text(error)}`))
         // Beside a failure of the proof's own, both are given.
         if (lost.length && end.result === 'failed') end.why = `${lost.join('; ')}; ${end.why}`
         else if (lost.length) fail(end, new Error(lost.join('; ')))
-        await browser?.close().catch(note)
+        if (browser) await within(closing, browser.close(), 'its browser did not close').catch(error => { kill(browser); note(error) })
         await new Promise(resolve => setImmediate(resolve))
       })
       end.seconds = Math.round((performance.now() - start) / 100) / 10
@@ -5299,6 +5316,10 @@ export function openEnds(ends) {
 const PHONE_FLASH_RACKS = ['sat,sun,mon', 'mon,firstNight,europa', 'europa,fri,midweek']
 
 async function main() {
+  // Until a report with no failure is written, however the process ends, it does not exit 0.
+  let clean = false
+  process.exitCode = 1
+  process.on('exit', () => { if (!clean) process.exitCode ||= 1 })
   const args = process.argv.slice(2)
   const enforce = args.includes('--enforce')
   const out = path.resolve(args.find((arg) => !arg.startsWith('--')) ?? '/tmp/kickoff-evidence')
@@ -5412,7 +5433,10 @@ async function main() {
     const results = Object.values(ends).map(end => end.result)
     console.log(`${results.filter(result => result === 'passed').length} of ${Object.keys(ends).filter(name => name !== UNOWNED).length} proofs passed`)
     for (const line of openEnds(ends)) console.error(line)
-    if (results.includes('failed')) process.exitCode = 1
+    clean = !results.includes('failed')
+    process.exitCode = clean ? 0 : 1
+    // What an error left running would hold the process open, and no later one can turn a failure into a pass.
+    if (Object.values(ends).some(end => end.rejections)) setTimeout(() => process.exit(), 2000).unref()
   }
   const ends = await runProofs(proofs, { late: report })
   console.log(JSON.stringify({
