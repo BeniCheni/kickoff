@@ -18,8 +18,9 @@ async function run(name: string) {
         (error, stdout, stderr) => resolve({ exit: error ? error.code ?? error.signal : 0, stdout, stderr }))
     })
     const left = readdirSync(out)
-    const proofs: Ends | null = left.includes('receipt.json') ? JSON.parse(readFileSync(path.join(out, 'receipt.json'), 'utf8')).proofs : null
-    return { ...ended, left, ends: proofs && Object.entries(proofs).map(([proof, { result, why }]) => [proof, result, why]) }
+    const receipt = left.includes('receipt.json') ? JSON.parse(readFileSync(path.join(out, 'receipt.json'), 'utf8')) : null
+    const proofs: Ends | null = receipt && receipt.proofs, ids = (cells?: { id: string }[]) => cells?.map(cell => cell.id)
+    return { ...ended, left, table: ids(receipt?.table), contrast: ids(receipt?.contrast?.cells), ends: proofs && Object.entries(proofs).map(([proof, { result, why }]) => [proof, result, why]) }
   } finally { rmSync(out, { recursive: true, force: true }) }
 }
 
@@ -64,4 +65,16 @@ test('firstWrite: when the result cannot be written at all, the run says why and
   const ended = await run('firstWrite')
   expect(ended).toMatchObject({ exit: 1, left: [], ends: null })
   expect(ended.stderr).toContain('the receipt could not be written: EIO: i/o error, write')
+}, 30_000)
+
+test.each([
+  ['tableStopped', 'thrown in a timer'],
+  ['tableFailed', 'a cell failed'],
+])('%s: what a Table capture writes after its end is not counted by the next one, and is not in the receipt', async (name, why) => {
+  const ended = await run(name)
+  expect(ended).toMatchObject({ exit: 1, left: ['receipt.json'], ends: [['table', 'failed', why], ['tableFiles', 'passed', undefined]] })
+  // What it had measured by then is.
+  const held = ['before the end', ...Array.from({ length: 72 }, (_, i) => `file ${i + 1}`)]
+  expect(ended.table).toEqual(held)
+  expect(ended.contrast).toEqual(held)
 }, 30_000)

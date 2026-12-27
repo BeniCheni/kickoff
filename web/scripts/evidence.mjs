@@ -5229,7 +5229,8 @@ function within(ms, promise, why) {
  * waited for no longer, because what it waits on may never come. Its browser is closed, in `closing` ms or by
  * a kill, and the next proof starts. A proof that has not ended after `limit` ms, over four times what the
  * longest one takes, is stopped the same way, so an error filed under another name cannot leave it waiting for
- * good. The run waits `settle` ms for the last of them. With `late` it goes on listening until the process
+ * good. `run` is handed the promise that settles when it is stopped, because its own code may go on after
+ * that. The run waits `settle` ms for the last of them. With `late` it goes on listening until the process
  * ends, and hands `late` the ends again after each one more. A proof that had already run on what a late
  * failure gave it says so, and is `not measured` if it had passed.
  */
@@ -5278,7 +5279,7 @@ export async function runProofs(proofs, { open = launchBrowser, say = console.lo
         const proving = (async () => {
           const browser = await opening
           await watchPages(browser, why => lost.push(why))
-          await run(browser)
+          await run(browser, stopped)
         })()
         try { await Promise.race([proving, stopped]) } catch (error) {
           // What it throws after it was stopped is not heard: the error that stopped it is its reason.
@@ -5373,10 +5374,17 @@ async function main() {
   const contrastCells = () => [...matrix.contrast, ...weekRun.contrast, ...tableRun.contrast]
   // A proof whose whole result is one step of the receipt, under the proof's own name.
   const step = (name, prove) => ({ name, run: async (browser) => { steps[name] = await prove(browser) } })
-  const captureTables = async (browser, options) => {
-    const before = tableRun.cells.length
-    await captureTable(browser, { out, contrast: true, ...options }, tableRun)
-    assert.equal(tableRun.cells.length - before, 72)
+  // Each capture fills lists of its own and counts those. What it holds when it ends, fails or is stopped joins
+  // the run's, and what it writes after that goes nowhere: the next capture may be under way.
+  const captureTables = async (browser, options, stopped) => {
+    const own = { cells: [], contrast: [] }
+    try {
+      await Promise.race([captureTable(browser, { out, contrast: true, ...options }, own), stopped])
+      assert.equal(own.cells.length, 72)
+    } finally {
+      tableRun.cells.push(...own.cells)
+      tableRun.contrast.push(...own.contrast)
+    }
   }
   const flashStates = (books, width) => browser => steppedCrossings(browser, `${harness}/tests/harness/states.html?flash=${books}&lens=poster`, { width })
   const proofs = [
@@ -5429,11 +5437,11 @@ async function main() {
     { name: 'weeks', run: browser => captureWeeks(browser, { origins, out, weeks, contrast: true }, weekRun) },
     step('weekControls', browser => proveWeekControls(browser, origins, anchor(), out, weekRun.contrast)),
     step('ledgerCounts', browser => proveLedgerCounts(browser, origins, weekOf('heavy'), fixtures)),
-    { name: 'table', run: browser => captureTables(browser, { origins }) },
+    { name: 'table', run: (browser, stopped) => captureTables(browser, { origins }, stopped) },
     { name: 'requests', run: browser => captureRequests(browser, origins, anchor(), steps.requests) },
     { name: 'offline', run: browser => captureOffline(browser, out, steps.offline) },
     // The Table's cells again, on the offline and single files, from disk with the network off.
-    { name: 'tableFiles', run: browser => captureTables(browser, { files: true }) },
+    { name: 'tableFiles', run: (browser, stopped) => captureTables(browser, { files: true }, stopped) },
     { name: 'harness', run: browser => captureHarness(browser, out, steps.harness, weekRun.contrast) },
     { name: 'tableStates', run: browser => captureTableStates(browser, out, steps.tableStates, tableRun.contrast) },
     // The two gates read what the proofs above measured, so they judge nothing unless all of it was.
