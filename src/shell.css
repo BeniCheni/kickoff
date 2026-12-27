@@ -2379,6 +2379,27 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book[data-layout='phone'], html[data-band='wall'] .opened-book[data-layout='phone'] { --band-was: calc(104px - clamp(0px, (100vw - 439px) * 99, 8px)); }
 .opened-book:is([data-layout='page'], [data-layout='spread']) { inset: 0; overflow: hidden; box-shadow: none;
   background: radial-gradient(120vh 90vh at 50% 108%, rgb(86 192 131 / .08), transparent 70%), var(--fb-cover-black); }
+/*
+ * What the open book is made of (Pen B3, the material pass): paper, book cloth and thread. Each
+ * surface is a wash of its colour over a small grey tile, so one paper and one cloth serve them
+ * all in both themes. The wash lets through as much shade as B3's shaders add. The tiles are
+ * written by `node scripts/bake-book-materials.ts --write` and are inline because Vite and Next
+ * serve this file from different folders. The sheet has none of this.
+ */
+.opened-book[data-layout] {
+  --tile-paper: url(data:image/png;base64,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);
+  --tile-mottle: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYBAAAAAAA7I8lAAABN0lEQVR42gXBu07CUBgA4P8dTNzVRHegVOOkpbSuWgoSF42U2wY0PYfqJvSU4ga9AHML1BnaQlylSFw18RF8Cb8PShfVnRdepg6y7wOQGdZSBxbWxHABDsViia+N6rNPH6LEPiO1HWv1FhMgKSaVPg96Bo7HgIbl+9zZ3HrahCPAGbqUKMSu56selFybYqV5uT9BHlR8IpR1hZLsHYZ0NbJWnnTSi76mUOh11JXeamjOrgPNitk2Fu2WbEyawAkm+vn+yJF0twJHyp22VTQyyCIC124wXTwro+5V0QS6uP61g/WQcNoQGHVtB+PXED/OEITefGzFJLbyrgS6X1+qyOkTFm/BfxFrdvCnE4bosFH45o26EdAtZ0KUSfJ7p5PGsYy6MBNbrChjjuYFDPlDehkoFP2QtJV/lSaOhOKoH/gAAAAASUVORK5CYII=);
+  --tile-linen: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABAAgAAAADFsjajAAAC4ElEQVR42mWUsYvbSBTGX7VYwdsGFG4h1YKCFyZFFhQ27cKGpDUZs3OkWYFMimvGoHD5c67IhMxWCdy7YuEMFmjAAhsskMAqAlk4Q/QHCPyOJzlwcMU0w/y+ee998w0Q5QnR9itRHRLlL0Dp+dVQrC6PdeENRXoCbmSwnNG+Ciy6JwbhgMyI6sBiHsJQpPKVWF0OxdpXOvWgvmhp+76XXM6IwKKbGCynn3XhK+0CUOiij3ojLe5Y1of6A9E2IcrP2x5Zvx4+3Uj7JT3ydBZdCzCf8lnbVbGLW3IB1B8slrFFd2owi4igeK14Q6cPpV6Mh8+gbfJZS3XYUpO0lIdQxRYzqXTaIRahkEovOo2PejFWGtqugiZsqe4RpdOHb8Q3T2o+m/rg4lvKpt21fy2n/TzOW9wFBlm+DuFazI88fe9LnUql1x5wFdzUMumr4fZPTYc4pXRxAvZPLpoR987i7qxDuJJtjzSQjgdifjR4uonl27Xn3QBRFhncxQar34maF8CSvEreCowBluS1kVJXgWRkOeuby0OiJgR3KvV/EIT0iUH3qEcKX2qgg5GMsKkwEKuXQ7H2BmLueWJ1CeyaCwyWicUiMHdg7n4kjBjMkpbKCORv3+X147Un9UIOxGbMSNPJ8bnnLcEE/4ntH0xnscFyDObLd6lMFTAidRn9H9lIdZN6A7GSr8T6gcfO/UioqROD2bSl7QzK2BoXWCyTPfKz6RFf6cXVSfcOgagKqOEGe9OhCuyNG1nkKhiFwremescbUqc9UocHZNaNcPis8NXjv18qnY6Vvj9mjQNiMA/3CHz7bbPsEIu7CzjWVaAEI/NLpe+HwJL1he3mxc6AxcL/FbOp0i6yuBuBes8dlJFFN1a6+AXYkS5ejDznvPgT5MSur461e3Qt4PYQ0z3W50T1GdRnHEGLfZDvCNYnE9xMVDeLlJEu2Xu+5fAZpKNPtI1+IvIG3OiN2HCf/Wdg/gX2nXDMIQjWowAAAABJRU5ErkJggg==);
+  --paper: var(--tile-paper) 0 0 / 128px, var(--tile-mottle) 0 0 / 1224px;
+  --linen: var(--tile-linen) 0 0 / 64px;
+  --leaf-wash: rgb(246 232 199 / .912);
+  --leaf-stock: #EDE0C2;
+  --leaf-paper: linear-gradient(var(--leaf-wash), var(--leaf-wash)), var(--paper), var(--leaf-stock);
+  --edge-1: #FFF0CA; --edge-2: #B5A283; --edge-3: #E1CEAA; --edge-4: #B29A73; --edge-line: #584935;
+  --gutter-light: rgb(255 253 233 / .19);
+}
+:root[data-theme='dark'] .opened-book[data-layout] { --leaf-wash: rgb(21 27 25 / .912); --leaf-stock: #202524;
+  --edge-1: #7B7565; --edge-2: #333436; --edge-3: #57564C; --edge-4: #454338; --edge-line: #1B1713; --gutter-light: rgb(251 245 204 / .035); }
 .opened-book[data-layout] .book-leaf { color: var(--fb-pulp-ink); }
 .opened-book[data-layout] .book-front { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; color: var(--fb-cover-ink); }
 .opened-book[data-layout] .opened-photograph { position: absolute; inset: 0; height: auto; }
@@ -2415,7 +2436,6 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book[data-layout] .fixture-row:last-child { border-bottom: 0; }
 /* On a dark page the rows keep the ink the book has always printed them in. */
 :root[data-theme='dark'] .opened-book[data-layout] .fixture-poster { color: var(--fb-cover-ink); }
-:root[data-theme='dark'] .opened-book[data-layout] :is(.book-plaque, .book-leaf) { background-color: var(--fb-cover-black); }
 .opened-book[data-layout]:not(:has([data-scroller='plaque'])) .plaque-scroll:has([data-fixture-id] ~ [data-fixture-id] ~ [data-fixture-id]) { flex-shrink: 1; min-height: 160px; }
 .opened-book[data-layout] [data-scroller='plaque'] .plaque-scroll { overflow-y: visible; }
 /* Wherever the book scrolls, it comes to rest with a whole match in view (the slice 1 brief's
@@ -2442,8 +2462,8 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 /* The ticket: printed stock in both themes, one control with its ribbon or seal. */
 .book-ticket { box-sizing: border-box; margin: 0; padding: 0; border: 0; cursor: pointer; background: none; color: var(--fb-cover-black); text-align: left; }
 .book-ticket:focus-visible { outline: 2px solid var(--fb-cover-black); outline-offset: 0; box-shadow: 0 0 0 4px var(--fb-rift); }
-.ticket-stock { display: flex; flex-direction: column; justify-content: center; background: var(--fb-cover-ink); }
-.ticket-back { font: 600 15.5px/1.25 var(--fb-label); color: var(--fb-blood); }
+.ticket-stock { display: flex; flex-direction: column; justify-content: center; }
+.ticket-back { font: 600 15.5px/1.25 var(--fb-label); color: #511D1D; }
 .ticket-week { margin-top: 3px; font: 500 12px/1.3 var(--fb-mono); letter-spacing: .04em; text-transform: uppercase; }
 .ticket-close i { position: relative; display: block; width: 26px; height: 26px; }
 .ticket-close i::before, .ticket-close i::after { content: ''; position: absolute; inset: 12px -2px; height: 2px; background: currentColor; rotate: 45deg; }
@@ -2451,31 +2471,54 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book:is([data-layout='page'], [data-layout='spread']) .book-ticket { position: absolute; z-index: 2; display: grid; grid-template-columns: 125px minmax(72px, min-content); }
 /* The paper is as tall as its text, and tucks 15 px under the ribbon. */
 .opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-stock { box-sizing: border-box; min-height: 66px; margin: 12px -15px var(--ticket-tail) 0; padding: 12px 20px;
-  box-shadow: inset 0 0 0 5px var(--fb-cover-ink), inset 0 0 0 6px var(--fb-blood), 0 6px 14px rgb(0 0 0 / .35); }
+  position: relative; isolation: isolate; box-shadow: 1px 2px 3px rgb(19 12 8 / .22), 1px 1px 1px rgb(21 6 1 / .15); }
+/* The paper, its punched notch and its perforation are drawn behind the words, and so is the ribbon's
+   cloth: a mask on the button would cut its focus ring. The keyline runs in under the ribbon. */
+.opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-stock::before { content: ''; position: absolute; z-index: -1; inset: 0;
+  -webkit-mask: radial-gradient(circle at 0 50%, #0000 5.7px, #000 6.3px); mask: radial-gradient(circle at 0 50%, #0000 5.7px, #000 6.3px);
+  box-shadow: inset 0 0 0 1px rgb(105 54 29 / .4);
+  background: radial-gradient(circle at 0 50%, rgb(105 54 29 / .4) 7px, #0000 7.4px),
+    linear-gradient(rgb(107 51 38 / .66) 55%, #0000 0) calc(100% - 17px) 1px / 1px 5px repeat-y,
+    linear-gradient(rgb(237 216 175 / .912), rgb(237 216 175 / .912)), var(--paper), #E5D2AC; }
+.opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-stock::after { content: ''; position: absolute; z-index: -1; inset: 5px 0 5px 11px; border: 1px solid rgb(148 50 36 / .8); border-right: 0; }
 .opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-close { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px;
-  padding: 18px 4px 0; background: var(--fb-blood); color: var(--fb-cover-ink); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%);
+  padding: 18px 4px 0; isolation: isolate; filter: drop-shadow(1px 1px 1px rgb(16 8 0 / .34)) drop-shadow(3px 5px 3px rgb(39 16 2 / .4)); color: var(--fb-cover-ink);
   font: 600 12px/1 var(--fb-label); letter-spacing: .14em; text-transform: uppercase; }
+.opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-close::before { content: ''; position: absolute; z-index: -1; inset: 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%);
+  background: linear-gradient(90deg, rgb(84 7 13 / .6) 60%, #0000 0) 0 var(--stitch, 9px) / 5px 1.5px repeat-x,
+    linear-gradient(rgb(249 197 169 / .35) 55%, #0000 0) 4.5px 0 / 1px 3.6px repeat-y, linear-gradient(rgb(249 197 169 / .35) 55%, #0000 0) calc(100% - 4.5px) 0 / 1px 3.6px repeat-y,
+    linear-gradient(90deg, #430916D0, #FFB09142 2.2%, #3E041795 5.6%, #FD7E6128 8.5%, #FD39301C 29%, #FF545100 59%, #23041042 88%, #E886672C 93.2%, #310008A3 97%, #C93D2C90),
+    linear-gradient(#210006DA, #EE6B5850 3.5%, #2F00002A 13%, #99001400 60%, #F88E7314 90%, #58041650),
+    linear-gradient(rgb(178 0 6 / .853), rgb(178 0 6 / .853)), var(--linen), #AE0E1C; }
+/* The focus ring stands outside the button, where the ribbon's shadow would dim it. */
+.opened-book:is([data-layout='page'], [data-layout='spread']) .book-ticket:focus-visible .ticket-close { filter: none; }
 
 /* The phone leaf: the picture under the band, the day's heading, the list, and the pass-out
    check fixed at the foot of the window, above the home bar and never beneath a toolbar. */
 .opened-book[data-layout='phone'] { overflow: hidden; display: flex; flex-direction: column; }
-.opened-book[data-layout='phone'] .book-leaf { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; background: var(--fb-pulp); }
+.opened-book[data-layout='phone'] .book-leaf { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; background: var(--leaf-paper); }
 /* The picture is 130 px at 360 (YysYa) and 148 at 390 (FnhFt), and keeps that step to 160. It
    gives way, down to 84 px, while the heading, a warning and two rows need their 346. */
-.opened-book[data-layout='phone'] .book-front { flex: none; box-sizing: border-box; height: clamp(84px - var(--band-over), 100% - 346px, clamp(130px, 60vw - 86px, 160px) - var(--band-over)); border-bottom: 4px solid var(--fb-blood); }
+.opened-book[data-layout='phone'] .book-front { flex: none; box-sizing: border-box; height: clamp(84px - var(--band-over), 100% - 346px, clamp(130px, 60vw - 86px, 160px) - var(--band-over)); border-bottom: 4px solid transparent; --turn-in: rgb(164 0 4 / .853); }
 .opened-book[data-layout='phone'] .front-title { padding: 0 16px 8px; text-align: center; }
 .opened-book[data-layout='phone'] .front-title .book-title { font-size: clamp(28px, 8vw, 34px); }
+/* The turn-in: 4 px of the cover's cloth, folded over under the picture. */
+.opened-book:is([data-layout='phone'], [data-layout='page']) .book-front { background: linear-gradient(var(--turn-in), var(--turn-in)) 0 100% / 100% 4px no-repeat border-box, var(--tile-linen) 0 calc(100% + 60px) / 64px repeat-x border-box; }
 /* Under the picture, the register: the box that scrolls where the list alone cannot. */
 .opened-book:is([data-layout='phone'], [data-layout='page']) .book-plaque { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--fb-rule-strong) transparent; }
 .opened-book[data-layout='phone'] :is(.plaque-head, .staleness, .plaque-scroll) { margin-inline: 16px; }
 .opened-book[data-layout='phone'] .plaque-head { padding-top: 11px; }
 .opened-book[data-layout='phone'] .this-volume h2 { font-size: 34px; }
 .book-pass { flex: none; display: flex; padding: 10px 16px calc(10px + var(--safe-bottom)); background: var(--fb-cover-black); }
+/* The stub and the ticket are punched at each end of the tear between them. Each draws its half in the
+   ground's own black, behind its words: over them, it would cut the ticket's focus ring. */
+.opened-book[data-layout='phone'] :is(.pass-stub, .book-ticket) { --punched: radial-gradient(circle at var(--tear) 0, var(--fb-cover-black) 5.7px, #0000 6.3px), radial-gradient(circle at var(--tear) 100%, var(--fb-cover-black) 5.7px, #0000 6.3px); }
 .pass-stub { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; margin: 0; padding: 0 14px;
-  background: var(--fb-blood); color: var(--fb-cover-ink); font: 600 12px/1.2 var(--fb-label); letter-spacing: .14em; }
+  --tear: calc(100% + 1px); background: var(--punched), linear-gradient(rgb(167 0 9 / .853), rgb(167 0 9 / .853)), var(--linen), #A5121E; color: var(--fb-cover-ink); font: 600 12px/1.2 var(--fb-label); letter-spacing: .14em; }
 .pass-stub span { font: 400 12px/1.2 var(--fb-mono); letter-spacing: .04em; text-transform: uppercase; }
 .opened-book[data-layout='phone'] .book-ticket { flex: 0 0 172px; min-height: 60px; display: flex; align-items: center; gap: 8px; padding: 0 9px 0 16px;
-  background: var(--fb-cover-ink); border-left: 2px dashed var(--fb-cover-black); }
+  background: var(--punched), linear-gradient(rgb(249 229 197 / .912), rgb(249 229 197 / .912)), var(--paper), #F0DEC0; border-left: 2px dotted var(--fb-cover-black);
+  --tear: 1px; background-origin: border-box; }
 .opened-book[data-layout='phone'] .ticket-stock { flex: 1; }
 .opened-book[data-layout='phone'] .ticket-back { font-size: 17px; }
 .opened-book[data-layout='phone'] .ticket-week { font-size: 13px; }
@@ -2499,7 +2542,7 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 /* The check keeps its foot, which clears the home bar, and the ticket takes 6 of its 10 px. */
 .opened-book[data-layout='phone']:has([data-scroller='leaf']) .book-pass { padding-inline: 4px; padding-top: 4px; }
 .opened-book[data-layout='phone']:has([data-scroller='leaf']) :is(.pass-stub, .ticket-close) { display: none; }
-.opened-book[data-layout='phone']:has([data-scroller='leaf']) .book-ticket { flex: 1; min-width: 0; min-height: 44px; margin-bottom: -6px; padding: 0 8px; border: 0; }
+.opened-book[data-layout='phone']:has([data-scroller='leaf']) .book-ticket { flex: 1; min-width: 0; min-height: 44px; margin-bottom: -6px; padding: 0 8px; border: 0; --tear: -9px; }
 .opened-book[data-layout='phone']:has([data-scroller='leaf']) .ticket-stock { min-width: 0; flex-direction: row; align-items: center; gap: 8px; white-space: nowrap; zoom: var(--line-cut, 1); }
 .opened-book[data-layout='phone']:has([data-scroller='leaf']) .ticket-back { flex: none; }
 .opened-book[data-layout='phone']:has([data-scroller='leaf']) .ticket-week { flex: 1; min-width: 0; margin: 0; text-align: right; }
@@ -2507,8 +2550,8 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 /* One page: a picture header with the title and the ticket, then the register. */
 .opened-book[data-layout='page'] .book-leaf { position: absolute; top: var(--book-top); bottom: var(--page-foot); left: calc(50% - var(--page-width) / 2); width: var(--page-width);
   display: flex; flex-direction: column;
-  background: var(--fb-pulp); box-shadow: 0 0 0 1px rgb(242 235 221 / .14), 0 24px 60px rgb(0 0 0 / .6); }
-.opened-book[data-layout='page'] .book-front { flex: none; min-height: max(var(--page-picture), var(--ticket-height) + 4px); max-height: 55%; border-bottom: 4px solid var(--fb-blood); }
+  background: var(--leaf-paper); box-shadow: 0 9px 18px rgb(0 0 0 / .72); }
+.opened-book[data-layout='page'] .book-front { flex: none; min-height: max(var(--page-picture), var(--ticket-height) + 4px); max-height: 55%; border-bottom: 4px solid transparent; --turn-in: rgb(184 0 5 / .853); }
 .opened-book[data-layout='page'] .front-title { padding: min(60px, var(--ticket-beside)) calc(42px + var(--ticket-beside)) 18px 42px; }
 .opened-book[data-layout='page'] .book-front { box-sizing: border-box; }
 .opened-book[data-layout='page'] .front-title .book-title { font-size: 48px; }
@@ -2521,8 +2564,16 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 /* The spread: boards, the picture leaf on the left, the register on the right. */
 .opened-book[data-layout='spread'] .book-leaf { position: absolute; top: var(--book-top); bottom: var(--book-foot); left: calc(50% - var(--book-width) / 2); width: var(--book-width);
   box-sizing: border-box; display: grid; grid-template: minmax(0, 1fr) / 1fr 1fr; padding: 0 16px 18px; border-radius: 3px 3px 6px 6px;
-  background: color-mix(in srgb, var(--fb-blood) 50%, var(--fb-cover-black)); box-shadow: 0 30px 80px rgb(0 0 0 / .6); }
-.opened-book[data-layout='spread'] :is(.book-front, .book-plaque) { box-shadow: 0 3px 0 -1px rgb(242 235 221 / .55), 0 6px 0 -2px rgb(242 235 221 / .35); }
+  background: linear-gradient(rgb(60 0 4 / .853), rgb(60 0 4 / .853)), var(--linen), #4A171A;
+  box-shadow: inset 0 0 0 1.6px #8F4135, 2px 7px 13px rgb(0 0 0 / .69), 0 22px 42px rgb(0 0 0 / .86); }
+/* The edges of the pages under the leaves: four, each 2.1 px further out and 2.6 px further down
+   than the one before, with a line between them. The clip keeps them off the top, where the
+   leaves are flush, and the shade in the middle is where they turn down into the spine. */
+.opened-book[data-layout='spread'] .book-leaf::before { content: ''; position: absolute; inset: 0 16px 18px; clip-path: inset(0 -16px -18px);
+  box-shadow: 0 .5px 0 1.7px var(--edge-1), 0 .5px 0 2.4px var(--edge-line), 0 1px 0 3.8px var(--edge-2), 0 1px 0 4.5px var(--edge-line),
+    0 1.5px 0 5.9px var(--edge-3), 0 1.5px 0 6.6px var(--edge-line), 0 2px 0 8px var(--edge-4), 0 2px 0 8.7px var(--edge-line), 0 3px 4px 9px rgb(12 3 3 / .6); }
+.opened-book[data-layout='spread'] .book-leaf::after { content: ''; position: absolute; inset: auto 0 0; height: 18px;
+  background: linear-gradient(90deg, #0000 calc(50% - 30px), rgb(12 3 3 / .3) calc(50% - 8px), rgb(12 3 3 / .72) 50%, rgb(12 3 3 / .3) calc(50% + 8px), #0000 calc(50% + 30px)); }
 .opened-book[data-layout='spread'] .opened-photograph img { object-position: 50% 40%; }
 .opened-book[data-layout='spread'] .front-title { padding: 0 18px 28px; text-align: center; }
 .opened-book[data-layout='spread'] .front-title .book-title { font-size: clamp(44px, 4.15vw, 80px); }
@@ -2531,7 +2582,11 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book[data-layout='spread'] .book-front .book-imprint span { font: 400 12px/1.3 var(--fb-mono); letter-spacing: 0; }
 .opened-book[data-layout='spread'] .book-plaque { position: relative; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain;
   padding: 0 var(--book-outer) 0 var(--book-inner); scrollbar-width: thin; scrollbar-color: var(--fb-rule-strong) transparent;
-  background: linear-gradient(90deg, rgb(10 10 12 / .16), rgb(10 10 12 / 0) 28px) var(--fb-pulp); }
+  /* The fold at the spine, then the shade of a leaf that curves down into it, on this side only. B3's
+     shade runs to 10.2% of the leaf; it ends at 8% here, so the red warning keeps 4.5:1 beside it. */
+  background: linear-gradient(90deg, rgb(12 9 8 / .7) 2.2px, #0000 0),
+    linear-gradient(90deg, #110E0BCE, #130D098F .4%, #29190974 1.1%, #3D2A1345 2.3%, #6245281F 5%, #AA7E4B08 8%, var(--gutter-light) 18%, #FFFFFF00 48%, #56381201 91%, #77471112 98.6%, #3E281733 99.7%, #08050770),
+    var(--leaf-paper); }
 .opened-book[data-layout='spread'] .plaque-head { padding-top: 14px; }
 /* The ticket hangs over the heading's right-hand end: its paper, 197 px wide with the ribbon and
    86 px down the leaf at 100%, then the ribbon's tail, 72 px wide to 120. The heading's lines keep
@@ -2570,8 +2625,8 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book[data-layout] .book-front:has(.photograph-picture) > .opened-photograph { grid-area: 1 / 1 / 2 / 2; }
 .opened-book[data-layout] .book-front:has(.photograph-picture) > .opened-photograph > .photograph-picture { grid-area: 1 / 1 / 2 / 2; }
 .opened-book[data-layout] .book-front:has(.photograph-picture) > .book-disclosure { grid-area: 2 / 1; }
-.opened-book[data-layout] .book-front > .book-disclosure { position: relative; flex: none; background: var(--fb-pulp); color: var(--fb-pulp-muted); text-align: left; }
-:root[data-theme='dark'] .opened-book[data-layout] .book-front > .book-disclosure { background: var(--fb-cover-black); color: var(--fb-cover-muted); }
+.opened-book[data-layout] .book-front > .book-disclosure { position: relative; flex: none; background: var(--leaf-paper); color: var(--fb-pulp-muted); text-align: left; }
+:root[data-theme='dark'] .opened-book[data-layout] .book-front > .book-disclosure { color: var(--fb-cover-muted); }
 /* The ticket hangs over the top of the page's picture, and on a spread whose register scrolls, over
    the picture leaf beside the spine: the line keeps to the side of it, as the title does. */
 .opened-book[data-layout='page'] .book-disclosure { padding-inline: 42px calc(58px + var(--ticket-width)); }
@@ -2601,6 +2656,7 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
      register, where a warning or a row could come to rest beneath it. */
   .opened-book[data-layout='page'] { --ticket-height: 60px; --ticket-tail: 8px; }
   .opened-book[data-layout='spread'] { --ticket-height: 72px; --ticket-tail: 8px; }
+  .opened-book[data-layout] { --stitch: 3px; }
   .opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-stock { min-height: 52px; padding-block: 5px; }
   .opened-book[data-layout='page'] .ticket-stock { margin-top: 0; }
   /* Larger type widens it here before it makes it taller: a short leaf has the width to give. */

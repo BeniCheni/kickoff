@@ -1,0 +1,154 @@
+import { readFileSync } from 'node:fs'
+import sharp from 'sharp'
+import { describe, expect, it } from 'vitest'
+import { TILES } from '../scripts/bake-book-materials.ts'
+import { composite, ratio, rgb, secondEditionTokens } from './contrast'
+
+/** What the open book is made of (src/shell.css): its tiles, where they are used, and every ink on them. */
+type RGB = [number, number, number]
+const css = readFileSync(new URL('../src/shell.css', import.meta.url), 'utf8')
+const { paper, black } = secondEditionTokens()
+const token = (stock: Record<string, string>, name: string) => rgb(stock[name]!)
+const tiles = Object.fromEntries([...css.matchAll(/--tile-(\w+): url\(([^)]*)\);/g)].map(([, name, url]) => [name!, url!]))
+const bytes = (name: string) => Buffer.from(tiles[name]!.replace('data:image/png;base64,', ''), 'base64')
+const pixels = (png: Buffer) => sharp(png).ensureAlpha().toColourspace('srgb').raw().toBuffer()
+
+/** The darkest and lightest grey a tile, or the paper over its clouds, can show anywhere. */
+async function shades(name: 'paper' | 'linen'): Promise<[number, number]> {
+  const range = async (tile: string) => {
+    const data = await pixels(bytes(tile)), greys = data.filter((_, at) => at % 4 === 0)
+    return { low: Math.min(...greys), high: Math.max(...greys), alpha: data[3]! / 255 }
+  }
+  const top = await range(name)
+  if (name === 'linen') return [top.low, top.high]
+  const under = await range('mottle')
+  return [top.low * top.alpha + under.low * (1 - top.alpha), top.high * top.alpha + under.high * (1 - top.alpha)]
+}
+function colour(text: string): { color: RGB; alpha: number } {
+  if (/^#[0-9A-F]{8}$/i.test(text)) return { color: rgb(text.slice(0, 7)), alpha: parseInt(text.slice(7), 16) / 255 }
+  if (text === '#0000') return { color: [0, 0, 0], alpha: 0 }
+  const parts = text.match(/^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/)
+  if (!parts) throw new Error('an unread colour: ' + text)
+  return { color: [Number(parts[1]), Number(parts[2]), Number(parts[3])], alpha: Number(parts[4]) }
+}
+/** The colour of `linear-gradient(90deg, …)` at a share of its length, blended with its alpha as CSS blends it. */
+function gradientAt(source: string, share: number): { color: RGB; alpha: number } {
+  const parts = source.split(/,\s*(?![^(]*\))/).map(part => part.trim().match(/^(.*?)(?: ([\d.]+)%)?$/)!)
+  const stops = parts.map((part, at) => ({ ...colour(part[1]!), at: part[2] ? Number(part[2]) / 100 : at ? 1 : 0 }))
+  const next = Math.max(1, stops.findIndex(stop => stop.at >= share)), a = stops[next - 1]!, b = stops[next]!
+  const t = (share - a.at) / (b.at - a.at), alpha = a.alpha * (1 - t) + b.alpha * t
+  return { alpha, color: a.color.map((c, i) => alpha ? (c * a.alpha * (1 - t) + b.color[i]! * b.alpha * t) / alpha : 0) as RGB }
+}
+const over = (top: { color: RGB; alpha: number }, ground: RGB) => composite(top.color, ground, top.alpha)
+const grey = (level: number): RGB => [level, level, level]
+const worst = (ink: RGB, grounds: RGB[]) => Math.min(...grounds.map(ground => ratio(ink, ground)))
+/** The wash and the flat colour of the surface a rule paints over a tile. */
+function surface(selector: string): { wash: { color: RGB; alpha: number }; flat: RGB } {
+  const at = css.indexOf(`\n${selector} {`)
+  if (at < 0) throw new Error('no rule ' + selector)
+  const found = css.slice(at, css.indexOf('}', at)).match(/linear-gradient\((rgb\([^)]*\)), \1\), var\(--(?:paper|linen)\), (#[0-9A-F]{6})/i)
+  if (!found) throw new Error('no material in ' + selector)
+  return { wash: colour(found[1]!), flat: rgb(found[2]!) }
+}
+const washes = [...css.matchAll(/--leaf-wash: (rgb\([^)]*\)); --leaf-stock|--leaf-wash: (rgb\([^)]*\));\n/g)].map(found => colour(found[1] ?? found[2]!))
+const stocks = [...css.matchAll(/--leaf-stock: (#[0-9A-F]{6});/gi)].map(found => rgb(found[1]!))
+const leaf = { light: { wash: washes[0]!, flat: stocks[0]! }, dark: { wash: washes[1]!, flat: stocks[1]! } }
+const hung = ".opened-book:is([data-layout='page'], [data-layout='spread'])"
+
+describe('the tiles', () => {
+  it('are the ones the baker makes, and are inline PNGs', async () => {
+    expect(Object.keys(tiles).sort()).toEqual(['linen', 'mottle', 'paper'])
+    for (const [name, png] of Object.entries(TILES)) {
+      expect(tiles[name]).toMatch(/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/)
+      expect((await pixels(bytes(name))).equals(await pixels(png))).toBe(true)
+    }
+    expect(css.match(/url\(/g)).toHaveLength(3)
+  })
+  it('repeat without a seam: a row and the one after it differ as much across the edge as inside', async () => {
+    for (const [name, size] of [['paper', 128], ['linen', 64]] as const) {
+      const data = await pixels(bytes(name)), at = (x: number, y: number) => data[(y * size + x) * 4]!
+      const step = (y: number) => Array.from({ length: size }, (_, x) => Math.abs(at(x, y) - at(x, (y + 1) % size))).reduce((sum, d) => sum + d) / size
+      const inside = Array.from({ length: size - 1 }, (_, y) => step(y))
+      expect(step(size - 1), name).toBeLessThanOrEqual(Math.max(...inside))
+      expect(step(size - 1), name).toBeGreaterThanOrEqual(Math.min(...inside))
+    }
+  })
+})
+
+it('dresses the drawn layouts of the open book and nothing else', () => {
+  const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]+)\{([^{}]*)\}/g)]
+  const dressed = rules.filter(([, , body]) => /var\(--(?:tile-\w+|paper|linen|leaf-paper)\)/.test(body!)).map(([, selector]) => selector!.trim())
+  expect(dressed.length).toBeGreaterThan(8)
+  // The stub is drawn on the phone alone (OpenedBook.tsx), and the names it uses are set on the drawn book.
+  expect(dressed.filter(selector => !selector.includes('.opened-book') || !selector.includes('[data-layout'))).toEqual(['.pass-stub'])
+  expect(rules.filter(([, , body]) => body!.includes('--tile-paper:')).map(([, selector]) => selector!.trim())).toEqual(['.opened-book[data-layout]'])
+  // Rule of 20 Dec 2026: nothing is drawn over the picture, its grade or its frame.
+  for (const [, selector, body] of rules) if (/opened-photograph|photograph-picture/.test(selector!) && selector!.includes('.opened-book')) expect(body, selector).not.toMatch(/filter|mask|blend|background|box-shadow/)
+})
+
+it('cuts the paper and the cloth, never the button, so its focus ring is whole', () => {
+  const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]+)\{([^{}]*)\}/g)].map(([, selector, body]) => [selector!.trim(), body!] as const)
+  const button = rules.filter(([selector]) => /\.book-ticket(?::[\w-]+)*$/.test(selector))
+  expect(button.length).toBeGreaterThan(3)
+  for (const [selector, body] of button) expect(body, selector).not.toMatch(/(?:mask|clip-path|filter|overflow)\s*:/)
+  const cut = rules.filter(([selector, body]) => /\.(?:book-ticket|ticket-|pass-)/.test(selector) && /(?:mask|clip-path)\s*:/.test(body)).map(([selector]) => selector)
+  expect(cut).toEqual([hung + ' .ticket-stock::before', hung + ' .ticket-close::before'])
+  // The ribbon's shadow falls on the ring outside the button, so the focused ticket goes without it, and the
+  // ribbon keeps a stacking context of its own, or its cloth would slip behind the paper then.
+  expect(css).toContain(`\n${hung} .book-ticket:focus-visible .ticket-close { filter: none; }\n`)
+  expect(rules.find(([selector]) => selector === hung + ' .ticket-close')![1]).toContain('isolation: isolate;')
+})
+
+it('paints each surface in the colour it falls back to', async () => {
+  const [low, high] = await shades('paper'), [slack, tight] = await shades('linen')
+  const middle = (wash: { color: RGB; alpha: number }, a: number, b: number) => over(wash, grey((a + b) / 2))
+  const near = (found: RGB, flat: RGB, slip: number) => found.forEach((channel, i) => expect(Math.abs(channel - flat[i]!)).toBeLessThanOrEqual(slip))
+  for (const { wash, flat } of [leaf.light, leaf.dark, surface(hung + ' .ticket-stock::before'), surface(".opened-book[data-layout='phone'] .book-ticket")]) near(middle(wash, low, high), flat, 3)
+  // Cloth is darker than its middle grey: most of a thread is in shade. A channel near 0 cannot follow it down.
+  for (const { wash, flat } of [surface('.pass-stub'), surface(hung + ' .ticket-close::before'), surface(".opened-book[data-layout='spread'] .book-leaf")]) near(middle(wash, slack, tight), flat, 14)
+})
+
+describe('every ink on the materials is at least 4.5:1 on the least favourable tone', () => {
+  const rows = ['fb-pulp-ink', 'fb-pulp-muted', 'fb-pitch', 'fb-amber', 'fb-alarm']
+  it.each(['light', 'dark'] as const)('the leaf, %s', async theme => {
+    const inks = theme === 'light' ? rows.map(name => [name, token(paper, name)] as const)
+      : [...rows, 'fb-cover-ink', 'fb-cover-muted'].map(name => [name, token(black, name)] as const)
+    const grounds = (await shades('paper')).map(level => over(leaf[theme].wash, grey(level)))
+    for (const [name, ink] of inks) expect(worst(ink, grounds), name).toBeGreaterThanOrEqual(4.5)
+  })
+  it.each(['light', 'dark'] as const)("the register beside the spine, %s, from the column's first pixel to its last", async theme => {
+    const source = css.match(/linear-gradient\(90deg, (#110E0BCE[^;]*?)\),\n/)![1]!
+    const sheen = [...css.matchAll(/--gutter-light: (rgb\([^)]*\));/g)].map(found => found[1]!)[theme === 'light' ? 0 : 1]!
+    const shade = source.replace('var(--gutter-light)', sheen)
+    const levels = await shades('paper'), inks = theme === 'light' ? paper : black
+    // The spread's own arithmetic: --book-width, --book-inner and --book-outer, less the 16 px of board.
+    const column = (vw: number, inset = 0) => {
+      const page = Math.min(vw - 48, Math.max(1072, vw * 0.6 + 350)) / 2 - 16
+      return [(Math.min(90, Math.max(38, vw * 0.03)) + inset) / page, 1 - (Math.min(72, Math.max(30, vw * 0.024)) + inset) / page] as const
+    }
+    expect(css).toContain('--book-width: min(100vw - 48px, max(1072px, 60vw + 350px));\n  --book-inner: clamp(38px, 3vw, 90px);\n  --book-outer: clamp(30px, 2.4vw, 72px);')
+    const grounds = (inset: number) => [1120, 1280, 1440, 1920, 2560, 3000, 3840].flatMap(vw => {
+      const [from, to] = column(vw, inset)
+      return Array.from({ length: 101 }, (_, i) => from + (to - from) * i / 100).flatMap(share => levels.map(level => over(gradientAt(shade, share), over(leaf[theme].wash, grey(level)))))
+    })
+    // A row's red is a pill with a ground of its own. The warning prints red on the paper, 16 px in, past its border.
+    for (const name of rows.slice(0, 4)) expect(worst(token(inks, name), grounds(0)), name).toBeGreaterThanOrEqual(4.5)
+    expect(css).toContain(".opened-book[data-layout] .staleness { flex: none; margin: 8px 0 0; padding: 8px 12px; font-size: 13px; }")
+    expect(css).toMatch(/\n\.staleness \{[^}]*border-left-width: 4px;/)
+    expect(worst(token(inks, 'fb-alarm'), grounds(16)), 'the red warning').toBeGreaterThanOrEqual(4.5)
+  })
+  it('the ticket, the stub and the ribbon', async () => {
+    const levels = await shades('paper'), cloth = await shades('linen'), back = rgb(css.match(/\n\.ticket-back \{[^}]*color: (#[0-9A-F]{6});/i)![1]!)
+    for (const selector of [hung + ' .ticket-stock::before', ".opened-book[data-layout='phone'] .book-ticket"]) {
+      const grounds = levels.map(level => over(surface(selector).wash, grey(level)))
+      for (const ink of [back, token(black, 'fb-cover-black')]) expect(worst(ink, grounds), selector).toBeGreaterThanOrEqual(4.5)
+    }
+    const print = token(black, 'fb-cover-ink')
+    expect(worst(print, cloth.map(level => over(surface('.pass-stub').wash, grey(level))))).toBeGreaterThanOrEqual(4.5)
+    const ribbon = css.slice(css.indexOf(`\n${hung} .ticket-close::before {`)), sheens = [ribbon.match(/linear-gradient\(90deg, (#430916D0[^;]*?)\),\n/)![1]!, ribbon.match(/linear-gradient\((#210006DA[^;]*?)\),\n/)![1]!] as const
+    // "Close" at 100% type is 40 px of the ribbon's 72, from 16 to 56, and stands in its upper three quarters.
+    const grounds = Array.from({ length: 41 }, (_, i) => (16 + i) / 72).flatMap(x => Array.from({ length: 31 }, (_, i) => 0.15 + i / 50).flatMap(y =>
+      cloth.map(level => over(gradientAt(sheens[0], x), over(gradientAt(sheens[1], y), over(surface(hung + ' .ticket-close::before').wash, grey(level)))))))
+    expect(worst(print, grounds)).toBeGreaterThanOrEqual(4.5)
+  })
+})
