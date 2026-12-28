@@ -316,6 +316,8 @@ it('under 360 px wraps the band\'s tabs under the name and its buttons, and hang
   // The strip: eight 44 px targets need 360 px with 4 px each side; under it, two rows of four
   // from 4 px to 4 px of the edges. The width is the wall's own, since a media query counts a
   // scrollbar's room as the window's and left the eighth marker cut off beside one (issue 523).
+  // The query finds the wall by its container's name, and applies to nothing if that name changes.
+  expect(css).toContain('\n.poster-rack { container: poster-rack / inline-size;')
   const wall = css.split('@container poster-rack (width < 360px) {').slice(1).map(part => part.slice(0, part.indexOf('\n}\n')))
   expect(wall).toHaveLength(1)
   expect(wall[0]).toContain(".poster-rack[data-wall='phone'] .rack-controls[data-markers='8'] .rack-markers { flex-basis: calc(100% + 16px); display: grid; grid-template-columns: repeat(4, 44px); justify-content: space-between; }")
