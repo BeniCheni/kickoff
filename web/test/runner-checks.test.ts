@@ -474,6 +474,8 @@ test('where eight do not fit one row, two rows of four whole markers pass, and a
   expect(markerFaults(moved(5, 40), 345)).toEqual(['marker 5 overlaps marker 6, from 40 to 48'])
   // Two rows excuse only markers that are whole: under 44 px, each is still held to an equal share.
   expect(markerFaults(rows(43.96), 345)).toHaveLength(8)
+  // One 64th of a pixel short, the least Chrome can draw, is short.
+  expect(markerFaults(rows(43.984375), 345)).toHaveLength(8)
 })
 
 test('whole markers in any rows but two of four are held to an equal share', () => {

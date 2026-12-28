@@ -4530,7 +4530,7 @@ export function markerFaults(boxes, client) {
   // of four whole ones none does, and any other rows are not the wall's. A row that is cut or overlaps says
   // so, and not this too.
   const rows = [...new Set(boxes.map(box => box.top))].map(top => boxes.filter(box => box.top === top).length)
-  const wall = rows.join() === '4,4' && boxes.every(box => box.width >= HIT - .02)
+  const wall = rows.join() === '4,4' && boxes.every(box => box.width >= HIT)
   const uneven = share >= HIT || wall || cut.length || over.length ? [] : boxes.flatMap((box, i) => Math.abs(box.width - share) < .02 ? []
     : [`marker ${i + 1} is ${box.width} px wide, and an equal share of ${client} is ${share}`])
   return [...cut, ...over, ...uneven]
