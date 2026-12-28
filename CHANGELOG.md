@@ -25,11 +25,14 @@ releases.
   cloth in both themes, with the edges of the pages under each leaf and a shaded fold at the spine,
   on the side of the matches. The ticket is punched and perforated card, its ribbon is woven and
   stitched, and the red line under a picture is a strip of the cover's cloth. Nothing changes size
-  or place: every window measured shows the matches it showed before, no photograph is covered, and
-  the book as one sheet, under 360 px wide and from 600 to 819, is as it was. "Back to week" is
-  printed in a darker red, and all text in the book keeps 4.5:1 on the least favourable part of the
-  paper or cloth behind it. The textures are three small PNG tiles in the stylesheet, which grows
-  from 115.5 KB to 125.3 KB (22.6 KB to 29.7 KB gzipped). `scripts/bake-book-materials.ts` makes them.
+  or place: every window measured shows the matches it showed before, and the book as one sheet,
+  under 360 px wide and from 600 to 819, is as it was. The photographs are as they were too: over a
+  picture the ticket casts only the shadow it always has. "Back to week" is printed in a darker red.
+  All text in the book reads at least 4.5:1 on the paper or cloth behind it, at 100% and at 200%
+  text in the windows measured. That includes the title of a book whose photograph did not load,
+  which larger type used to push onto bare paper. The textures are three small PNG tiles in the
+  stylesheet, which grows from 115.5 KB to 125.4 KB (22.6 KB to 29.6 KB gzipped).
+  `scripts/bake-book-materials.ts` makes them.
 - **The evidence runner finishes, and says how every proof ended.** `web/scripts/evidence.mjs`
   stopped at its first proof, because v0.7.0 hangs the gallery wall where it looked for the Rack.
   It now chooses its weeks and widths from the snapshot, and it goes on to the next proof after one

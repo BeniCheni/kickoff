@@ -2406,7 +2406,7 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 /* The title, the tagline and the spread's imprint are drawn here only where the leaf has no photograph. */
 .opened-book[data-layout] .front-title { position: relative; isolation: isolate; }
 .opened-book[data-layout] .front-title::before { content: ''; position: absolute; z-index: -1; inset: -40px 0 0;
-  background: linear-gradient(rgb(10 10 12 / 0), var(--fb-scrim) 55%); }
+  background: linear-gradient(rgb(10 10 12 / 0), var(--fb-scrim) 40px); }
 .opened-book[data-layout] .front-title .book-title { margin: 0; color: var(--fb-cover-ink); }
 .opened-book[data-layout] .front-title .book-tagline { margin: 8px 0 0; font-size: 15.5px; }
 /* Larger type can leave the title no room beside the ticket. The page then says
@@ -2471,9 +2471,11 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book:is([data-layout='page'], [data-layout='spread']) .book-ticket { position: absolute; z-index: 2; display: grid; grid-template-columns: 125px minmax(72px, min-content); }
 /* The paper is as tall as its text, and tucks 15 px under the ribbon. */
 .opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-stock { box-sizing: border-box; min-height: 66px; margin: 12px -15px var(--ticket-tail) 0; padding: 12px 20px;
-  position: relative; isolation: isolate; box-shadow: 1px 2px 3px rgb(19 12 8 / .22), 1px 1px 1px rgb(21 6 1 / .15); }
+  position: relative; isolation: isolate; box-shadow: 0 6px 14px rgb(0 0 0 / .35); }
 /* The paper, its punched notch and its perforation are drawn behind the words, and so is the ribbon's
-   cloth: a mask on the button would cut its focus ring. The keyline runs in under the ribbon. */
+   cloth: a mask on the button would cut its focus ring. The keyline runs in under the ribbon. The two edge
+   stitches stand 2 px in, outside the 4 px "Close" keeps to when larger type fills the ribbon, and
+   the pale sheen beside them is a little under B3's, for the same word. */
 .opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-stock::before { content: ''; position: absolute; z-index: -1; inset: 0;
   -webkit-mask: radial-gradient(circle at 0 50%, #0000 5.7px, #000 6.3px); mask: radial-gradient(circle at 0 50%, #0000 5.7px, #000 6.3px);
   box-shadow: inset 0 0 0 1px rgb(105 54 29 / .4);
@@ -2482,14 +2484,19 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
     linear-gradient(rgb(237 216 175 / .912), rgb(237 216 175 / .912)), var(--paper), #E5D2AC; }
 .opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-stock::after { content: ''; position: absolute; z-index: -1; inset: 5px 0 5px 11px; border: 1px solid rgb(148 50 36 / .8); border-right: 0; }
 .opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-close { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px;
-  padding: 18px 4px 0; isolation: isolate; filter: drop-shadow(1px 1px 1px rgb(16 8 0 / .34)) drop-shadow(3px 5px 3px rgb(39 16 2 / .4)); color: var(--fb-cover-ink);
+  padding: 18px 4px 0; isolation: isolate; color: var(--fb-cover-ink);
   font: 600 12px/1 var(--fb-label); letter-spacing: .14em; text-transform: uppercase; }
 .opened-book:is([data-layout='page'], [data-layout='spread']) .ticket-close::before { content: ''; position: absolute; z-index: -1; inset: 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%);
   background: linear-gradient(90deg, rgb(84 7 13 / .6) 60%, #0000 0) 0 var(--stitch, 9px) / 5px 1.5px repeat-x,
-    linear-gradient(rgb(249 197 169 / .35) 55%, #0000 0) 4.5px 0 / 1px 3.6px repeat-y, linear-gradient(rgb(249 197 169 / .35) 55%, #0000 0) calc(100% - 4.5px) 0 / 1px 3.6px repeat-y,
-    linear-gradient(90deg, #430916D0, #FFB09142 2.2%, #3E041795 5.6%, #FD7E6128 8.5%, #FD39301C 29%, #FF545100 59%, #23041042 88%, #E886672C 93.2%, #310008A3 97%, #C93D2C90),
+    linear-gradient(rgb(249 197 169 / .35) 55%, #0000 0) 2px 0 / 1px 3.6px repeat-y, linear-gradient(rgb(249 197 169 / .35) 55%, #0000 0) calc(100% - 2px) 0 / 1px 3.6px repeat-y,
+    linear-gradient(90deg, #430916D0, #FFB09142 2.2%, #3E041795 5.6%, #FD7E611E 8.5%, #FD39301C 29%, #FF545100 59%, #23041042 88%, #E8866726 93.2%, #310008A3 97%, #C93D2C90),
     linear-gradient(#210006DA, #EE6B5850 3.5%, #2F00002A 13%, #99001400 60%, #F88E7314 90%, #58041650),
     linear-gradient(rgb(178 0 6 / .853), rgb(178 0 6 / .853)), var(--linen), #AE0E1C; }
+/* Over a photograph the ticket casts the one shadow it always has, so no pixel of the picture changes. Where it
+   hangs on the paper of the spread's heading, it casts B3's, but the ribbon's falls 2 px, not 5: the list starts
+   just under the ribbon's foot, and a row cut by its edge keeps 4.5:1 there. */
+.opened-book[data-layout='spread']:not(:has([data-scroller='plaque'])) .ticket-stock { box-shadow: 1px 2px 3px rgb(19 12 8 / .22), 1px 1px 1px rgb(21 6 1 / .15); }
+.opened-book[data-layout='spread']:not(:has([data-scroller='plaque'])) .ticket-close { filter: drop-shadow(1px 1px 1px rgb(16 8 0 / .34)) drop-shadow(3px 2px 3px rgb(39 16 2 / .4)); }
 /* The focus ring stands outside the button, where the ribbon's shadow would dim it. */
 .opened-book:is([data-layout='page'], [data-layout='spread']) .book-ticket:focus-visible .ticket-close { filter: none; }
 
@@ -2583,9 +2590,10 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 .opened-book[data-layout='spread'] .book-plaque { position: relative; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain;
   padding: 0 var(--book-outer) 0 var(--book-inner); scrollbar-width: thin; scrollbar-color: var(--fb-rule-strong) transparent;
   /* The fold at the spine, then the shade of a leaf that curves down into it, on this side only. B3's
-     shade runs to 10.2% of the leaf; it ends at 8% here, so the red warning keeps 4.5:1 beside it. */
+     shade runs to 10.2% of the leaf; it ends at 8% here, so the red warning keeps 4.5:1 beside it. B3
+     shades the outer edge as well. Larger type runs a venue's name out to that edge, so it stays clear. */
   background: linear-gradient(90deg, rgb(12 9 8 / .7) 2.2px, #0000 0),
-    linear-gradient(90deg, #110E0BCE, #130D098F .4%, #29190974 1.1%, #3D2A1345 2.3%, #6245281F 5%, #AA7E4B08 8%, var(--gutter-light) 18%, #FFFFFF00 48%, #56381201 91%, #77471112 98.6%, #3E281733 99.7%, #08050770),
+    linear-gradient(90deg, #110E0BCE, #130D098F .4%, #29190974 1.1%, #3D2A1345 2.3%, #6245281F 5%, #AA7E4B08 8%, var(--gutter-light) 18%, #FFFFFF00 48%),
     var(--leaf-paper); }
 .opened-book[data-layout='spread'] .plaque-head { padding-top: 14px; }
 /* The ticket hangs over the heading's right-hand end: its paper, 197 px wide with the ribbon and
