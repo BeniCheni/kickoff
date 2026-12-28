@@ -460,6 +460,36 @@ test('in a row too narrow for 44 px each, a marker wider than its share is named
   expect(markerFaults(row(...Array(8).fill(43.109375)), 345)).toEqual([])
   // With room for 44 px each, a wider one takes nothing from the others.
   expect(markerFaults(row(60, 44, 44, 44), 345)).toEqual([])
+  // One whole 44 px marker does not excuse the seven it takes the room from.
+  expect(markerFaults(row(44, ...Array(7).fill(43.857)), 351)).toEqual(['marker 1 is 44 px wide, and an equal share of 351 is 43.875'])
+})
+
+test('where eight do not fit one row, two rows of four whole markers pass, and a cut, covered or narrow one is named', () => {
+  // The phone's wall on a 345 px page (issue 523), as Chrome lays it out.
+  const columns = [4, 101.65625, 199.3125, 296.96875]
+  const rows = (width = 44) => [700, 744].flatMap(top => columns.map(left => ({ left, right: left + width, top, bottom: top + 44, width, height: 44 })))
+  const moved = (index: number, left: number) => rows().map((box, i) => i === index ? { ...box, left, right: left + 44 } : box)
+  expect(markerFaults(rows(), 345)).toEqual([])
+  expect(markerFaults(moved(7, 312), 345)).toEqual(['marker 8 is 44 × 44 from 312 to 356, and the page shows 0 to 345'])
+  expect(markerFaults(moved(5, 40), 345)).toEqual(['marker 5 overlaps marker 6, from 40 to 48'])
+  // Two rows excuse only markers that are whole: under 44 px, each is still held to an equal share.
+  expect(markerFaults(rows(43.96), 345)).toHaveLength(8)
+  // One 64th of a pixel short, the least Chrome can draw, is short.
+  expect(markerFaults(rows(43.984375), 345)).toHaveLength(8)
+})
+
+test('whole markers in any rows but two of four are held to an equal share', () => {
+  const hung = (columns: number[], count: number) => Array.from({ length: count }, (_, i) => {
+    const left = columns[i % columns.length], top = 700 + 44 * Math.floor(i / columns.length)
+    return { left, right: left + 44, top, bottom: top + 44, width: 44, height: 44 }
+  })
+  // Eight in three columns, 3 + 3 + 2, on the 345 px page.
+  const three = markerFaults(hung([4, 150.5, 297], 8), 345)
+  expect(three).toHaveLength(8)
+  expect(three[0]).toBe('marker 1 is 44 px wide, and an equal share of 345 is 43.125')
+  // 5 + 3 is two rows, and so is 3 + 3 of six, but neither is the wall's.
+  expect(markerFaults(hung([4, 77, 150, 223, 296], 8), 345)).toHaveLength(8)
+  expect(markerFaults(hung([4, 108, 212], 6), 260)).toHaveLength(6)
 })
 
 test('the hidden week: seven hidden sections in each lens, or the fault is named', () => {

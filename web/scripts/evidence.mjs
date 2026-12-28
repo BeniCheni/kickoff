@@ -4518,16 +4518,20 @@ export async function provePosterScrollbar(browser, origins, fullShelf, rack, re
 }
 
 /** Every marker is whole inside the page's own width, a scrollbar's gutter taken off, and none overlaps
- *  another: 44 px each way, or every one an equal share of the width where 44 px each do not fit. */
+ *  another: 44 px each way, or every one an equal share of the width where 44 px each do not fit one row.
+ *  There, only the phone wall's two rows of four 44 px markers are excused the equal share. */
 export function markerFaults(boxes, client) {
   const share = client / boxes.length, least = Math.min(HIT, share) - .02
   const cut = boxes.flatMap((box, i) => box.left >= 0 && box.right <= client && box.width >= least && box.height === HIT ? []
     : [`marker ${i + 1} is ${box.width} × ${box.height} from ${box.left} to ${box.right}, and the page shows 0 to ${client}`])
   const over = boxes.flatMap((box, i) => boxes.slice(i + 1).flatMap((other, j) => overlaps(box, other)
     ? [`marker ${i + 1} overlaps marker ${i + j + 2}, from ${other.left} to ${box.right}`] : []))
-  // In a row too narrow for 44 px each, a wider marker takes its room from the others. A row that is cut or
-  // overlaps says so, and not this too.
-  const uneven = share >= HIT || cut.length || over.length ? [] : boxes.flatMap((box, i) => Math.abs(box.width - share) < .02 ? []
+  // In a row too narrow for 44 px each, a wider marker takes its room from the others. In the wall's two rows
+  // of four whole ones none does, and any other rows are not the wall's. A row that is cut or overlaps says
+  // so, and not this too.
+  const rows = [...new Set(boxes.map(box => box.top))].map(top => boxes.filter(box => box.top === top).length)
+  const wall = rows.join() === '4,4' && boxes.every(box => box.width >= HIT)
+  const uneven = share >= HIT || wall || cut.length || over.length ? [] : boxes.flatMap((box, i) => Math.abs(box.width - share) < .02 ? []
     : [`marker ${i + 1} is ${box.width} px wide, and an equal share of ${client} is ${share}`])
   return [...cut, ...over, ...uneven]
 }

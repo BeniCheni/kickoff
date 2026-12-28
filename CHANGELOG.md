@@ -136,6 +136,13 @@ releases.
   one rests on the match nearest where it ends. An up or down drag that starts on the photograph
   or the day's heading keeps moving the matches too, and a swipe sideways and a pinch there work
   as before. A quick flick there can go further than it did.
+- **The phone wall keeps all eight day markers on the page beside a scrollbar** (Sun 27 Dec 2026,
+  issue #523). Eight markers hang in one row, or in two rows of four under 360 px. That went by
+  the window's width, which counts a scrollbar's room, so beside a 15 px scrollbar a window 360
+  to 370 px wide cut up to 11 px off the last marker. It goes by the wall's own width now: with
+  that scrollbar, windows 360 to 374 px wide have two rows, and every marker is a whole
+  44 × 44 px target. Phones, whose scrollbars take no room, are unchanged. The evidence runner
+  accepts two rows of whole markers, and still names a marker that is cut off, covered or narrow.
 
 ## [0.7.0] — 2026-12-16
 
