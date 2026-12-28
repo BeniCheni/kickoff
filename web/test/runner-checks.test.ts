@@ -476,6 +476,20 @@ test('where eight do not fit one row, two rows of four whole markers pass, and a
   expect(markerFaults(rows(43.96), 345)).toHaveLength(8)
 })
 
+test('whole markers in any rows but two of four are held to an equal share', () => {
+  const hung = (columns: number[], count: number) => Array.from({ length: count }, (_, i) => {
+    const left = columns[i % columns.length], top = 700 + 44 * Math.floor(i / columns.length)
+    return { left, right: left + 44, top, bottom: top + 44, width: 44, height: 44 }
+  })
+  // Eight in three columns, 3 + 3 + 2, on the 345 px page.
+  const three = markerFaults(hung([4, 150.5, 297], 8), 345)
+  expect(three).toHaveLength(8)
+  expect(three[0]).toBe('marker 1 is 44 px wide, and an equal share of 345 is 43.125')
+  // 5 + 3 is two rows, and so is 3 + 3 of six, but neither is the wall's.
+  expect(markerFaults(hung([4, 77, 150, 223, 296], 8), 345)).toHaveLength(8)
+  expect(markerFaults(hung([4, 108, 212], 6), 260)).toHaveLength(6)
+})
+
 test('the hidden week: seven hidden sections in each lens, or the fault is named', () => {
   const expected = Array.from({ length: 7 }, (_, i) => ({ date: `2026-11-${String(9 + i).padStart(2, '0')}`, count: i + 1 }))
   const days = expected.map(({ date, count }) => ({ date, hidden: count }))
