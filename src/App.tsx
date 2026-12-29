@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useNow } from './lib/useNow'
 import { useUrlState, useCanonicalSearch } from './lib/useUrlState'
 import { encodeTab, parseTab } from './lib/urlCodecs'
@@ -8,6 +8,7 @@ import { useThemeController } from './lib/useThemeController'
 import { ImprintBand, PageSync, useStillMotion } from './components/ImprintBand'
 import type { Tab } from './components/TabNav'
 import { FixturesPage } from './components/FixturesPage'
+import type { BookEditions } from './components/OpenedBook'
 import { MomentsPage } from './components/MomentsPage'
 import { TablePage } from './components/TablePage'
 import { StalenessBanner } from './components/StalenessBanner'
@@ -21,6 +22,18 @@ import type { MomentsPlayability } from './lib/momentsPlayability'
 import type { MomentsPlayerFactory } from './lib/momentsPlayer'
 
 const useEditionMotion = import.meta.env.MODE === 'single' ? useStillMotion : useMotionController
+
+// Browse to Apply (Living Editions, step 3) is off in every build unless VITE_EDITIONS=on is set as it
+// is built, and this is the one place that reads it. The import is dynamic and inside the condition, so
+// a build with the switch off ships neither the feature's code nor its pictures. If the chunk cannot be
+// loaded the book is the one everybody has.
+const editionsChunk: Promise<BookEditions | undefined> | undefined = import.meta.env.VITE_EDITIONS === 'on'
+  ? import('./components/Editions').then(({ editions }) => editions, () => undefined) : undefined
+function useBookEditions(): BookEditions | null | undefined {
+  const [editions, setEditions] = useState<BookEditions | null | undefined>(editionsChunk && null)
+  useEffect(() => { void editionsChunk?.then(setEditions) }, [])
+  return editions
+}
 
 // A route-level seam allows the isolated harness to exercise the real shell and boundary.
 function MomentsRouteBoundary({ boundaryKey, children }: { boundaryKey: string; children: ReactNode }) {
@@ -54,6 +67,7 @@ export default function App({ momentsEdition = MOMENTS, momentsStorage, momentsR
   useCanonicalSearch(today)
   const { theme, toggle } = useThemeController(lens)
   const { motion, toggle: toggleMotion } = useEditionMotion()
+  const editions = useBookEditions()
 
   return (
     <>
@@ -89,7 +103,7 @@ export default function App({ momentsEdition = MOMENTS, momentsStorage, momentsR
 
         <StalenessBanner strip />
 
-        {tab === 'table' ? <TablePage version={__APP_VERSION__} /> : <FixturesPage today={today} lens={lens} motion={motion} toggleMotion={toggleMotion} onRegister={() => setTab('table')} version={__APP_VERSION__} />}
+        {tab === 'table' ? <TablePage version={__APP_VERSION__} /> : <FixturesPage today={today} lens={lens} motion={motion} toggleMotion={toggleMotion} onRegister={() => setTab('table')} version={__APP_VERSION__} editions={editions} />}
       </ViewBoundary></div>}
     </div>
     </>

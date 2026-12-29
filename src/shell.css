@@ -2937,6 +2937,338 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 /* Online Poster decoration ends. */
 
 /*
+ * Browse to Apply (Living Editions, step 3; Pen, "S2 · Browse"). Every rule here hangs from
+ * data-editions, which only src/components/OpenedBook.tsx sets, and only where the shell was built
+ * with the feature on. The leaf beside the register holds the picture, the title and its disclosure
+ * on paper, and the red cloth strip. Under 360 px and from 600 to 819 the book has none of it.
+ *
+ * The leaf keeps one height in every state, so the first match never moves. Every state's paper is
+ * laid out at all times and one is shown (.edition-block). Under the picture, each of the others also
+ * asks for the least the picture may be, so the leaf is as tall as the tallest state needs, and the
+ * picture takes what the one that shows leaves over. In a short window the paper stands beside the
+ * picture instead (the last part of this section), and each state has its own width there.
+ */
+.opened-book[data-editions] {
+  --card-wash: rgb(243 228 201 / .912); --card-stock: #F3E4C9; --card-edge: #DBBA7F; --card-line: #795730D1; --card-hover: rgb(219 186 127 / .28);
+  --card-ink: #211B14; --card-soft: #51452F; --card-red: #921621; --card-blue: #124960;
+  --keep: 0; --least: 104px; --room: 0px; --room-at: 0;
+}
+.opened-book[data-editions][data-layout='spread'] { --side: 0px; --gap: 7px; --foot: 0px; --leaf-pad: 30px max(28px, 3.6%) 10px 24px; --strip: 115px; --strip-side: 24px; --strip-end: 28px; --seal: 56px; --title: calc((var(--book-width) / 2 - 68px) * .118); }
+/* One page keeps four matches under a leaf that is stacked, and three under one that is not; the phone keeps three. */
+.opened-book[data-editions][data-layout='page'] { --side: 42px; --gap: 6px; --foot: 10px; --leaf-pad: 0; --strip: 56px; --strip-side: 42px; --seal: 44px; --title: 52px; --keep: 4; --over: 16px;
+  --front: min(100% - var(--held, 490px), .73 * var(--page-width) + 154px); --front-most: calc(100% - 96px);
+  --ticket-beside: clamp(0px, (var(--ticket-height) - 130px) * 99, var(--ticket-width) + 16px); }
+.opened-book[data-editions][data-layout='phone'] { --side: 8px; --gap: 5px; --foot: 5px; --leaf-pad: 0; --strip: 54px; --strip-side: 16px; --seal: 38px; --title: min(28px, 7.2vw); --keep: 3; --least: 44px;
+  --front: min(100% - var(--held, 310px), 82.5vw + 136px); --front-most: none; }
+/* Dark is not drawn: the card is the leaf's own dark stock, and the strip's cloth stays red. */
+:root[data-theme='dark'] .opened-book[data-editions] {
+  --card-wash: rgb(21 27 25 / .912); --card-stock: #202524; --card-edge: #7B7565; --card-line: #B9AF98A6; --card-hover: rgb(0 0 0 / .35);
+  --card-ink: var(--fb-cover-ink); --card-soft: var(--fb-cover-muted); --card-red: #F2A28F; --card-blue: #A9D4E5;
+}
+.opened-book[data-editions][data-layout] .book-leaf .book-front { box-sizing: border-box; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); align-items: stretch; gap: 0;
+  height: auto; min-height: var(--front, 0); max-height: var(--front-most, none); padding: 0; border: 0; background: var(--leaf-paper); color: var(--card-ink); }
+.opened-book[data-editions][data-layout='spread'] .book-leaf .book-front {
+  background: linear-gradient(270deg, rgb(12 9 8 / .7) 2.2px, #0000 0),
+    linear-gradient(270deg, #110E0BCE, #130D098F .4%, #29190974 1.1%, #3D2A1345 2.3%, #6245281F 5%, #AA7E4B08 8%, var(--gutter-light) 18%, #FFFFFF00 48%), var(--leaf-paper); }
+:where([data-editions]) .edition-leaf { box-sizing: border-box; min-height: 0; padding: var(--leaf-pad); display: grid; grid-template: minmax(min-content, 1fr) auto / minmax(0, 1fr) auto; overflow: hidden auto; scrollbar-width: thin; }
+/* A finger here moves the matches, as on the rest of the book. The leaf and its paper can each scroll, and a browser asks
+   no box above one that can, so they say it themselves, except while they do scroll (src/components/Editions.tsx). */
+:where([data-editions]) :is(.edition-leaf, .edition-block):not([data-scrolls], [data-scrolls] *) { touch-action: pan-x pinch-zoom; }
+:where([data-editions]) .edition-room { grid-area: 1 / 1; position: relative; min-width: 0; min-height: var(--least); margin: var(--room); }
+:where([data-editions]) .edition-size { position: absolute; inset: 0; container-type: size; }
+/*
+ * The picture. Its frame is as large as its room, never wider than 1.458 of its height nor taller
+ * than 1.045 of its width, which is as far as the Pen frames go, so the black margins round the
+ * artwork never show. Inside it the scene (the eclipse, the tower, the goal and both floodlights,
+ * --at and --scene in the shipped picture's own pixels) is whole at every size, the sky takes 60% of
+ * any height to spare and the grass 40%. One scale both ways: nothing is stretched.
+ */
+:where([data-editions]) .edition-frame { --w: min(100cqw, 145.8cqh - 5.8px); --h: min(100cqh - 4px, 104.5cqw); position: relative; overflow: hidden; width: var(--w); height: var(--h);
+  margin-left: calc((100cqw - var(--w)) * var(--room-at)); border-bottom: 4px solid transparent; }
+.opened-book[data-editions][data-layout] .edition-frame { --turn-in: rgb(164 0 4 / .853);
+  background: linear-gradient(var(--turn-in), var(--turn-in)) 0 100% / 100% 4px no-repeat border-box, var(--tile-linen) 0 calc(100% + 60px) / 64px repeat-x border-box, var(--fb-cover-black); }
+/* The picture element is the size of its frame, so what reads a photograph's box (web/scripts/no-words-evidence.mjs) finds this one. */
+:where([data-editions]) .edition-picture { display: block; position: absolute; inset: 0; --wide: 980; --at-x: 95; --at-y: 92.8; --scene: 672; --fit: 672; }
+/* First Bell's artwork is narrower, and its scene is wider than it is tall. */
+:where([data-editions]) .edition-picture[data-photograph='edition-first-bell'] { --wide: 848; --at-x: 29; --at-y: 111.2; --scene: 581.3; --fit: 766.6; }
+:where([data-editions]) .edition-picture img { --scale: max(min(var(--w) / 790, var(--h) / var(--fit)), var(--w) / var(--wide));
+  position: absolute; max-width: none; height: auto; width: calc(var(--scale) * var(--wide));
+  left: calc((var(--w) - 790 * var(--scale)) / 2 - var(--at-x) * var(--scale));
+  top: calc(-1 * max(0px, var(--at-y) * var(--scale) - .6 * (var(--h) - var(--scene) * var(--scale)))); }
+:where([data-editions]) .edition-picture[data-waiting] { visibility: hidden; }
+:where([data-editions]) .edition-block { grid-area: 1 / 1 / 3 / 3; align-self: end; box-sizing: border-box; min-width: 0; padding: calc(var(--least-over, var(--least)) + var(--gap)) var(--side) var(--foot); visibility: hidden; display: flex; flex-direction: column; }
+:where([data-editions]) .edition-block[data-on] { grid-area: 2 / 1 / 3 / 3; padding-top: var(--gap); visibility: visible; }
+:where([data-editions]) .edition-unseen { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:where([data-editions]) .edition-icon { flex: none; width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* The title, the tagline and what is made up, on paper. */
+:where([data-editions]) .edition-title { margin: 0; font: 400 calc(var(--title) * var(--edition-cut, 1))/1.12 var(--fb-display); text-wrap: balance; }
+:where([data-editions]) .edition-tagline { margin: 0; font: italic 400 17px/1.3 var(--fb-book); text-wrap: pretty; }
+:where([data-editions]) .edition-credit { margin: 0; font: 400 13px/1.3 var(--fb-book); color: var(--card-soft); }
+:where([data-editions]) .edition-credit > span { display: none; }
+/* What does not fit scrolls by itself, and a finger on it moves it and not the matches (src/components/Editions.tsx). */
+.opened-book[data-editions] .edition-leaf [data-scrolls], .opened-book[data-editions] .edition-leaf[data-scrolls] { touch-action: pan-x pan-y pinch-zoom; }
+.opened-book[data-editions]:has(.edition-picture:not([data-waiting])) .credit-photo, :where([data-editions]) .edition-words .credit-both, :where([data-editions]) .edition-under .credit-title { display: inline; }
+/* With no room for its tagline even so, the title stands alone, and the credit speaks of it alone. */
+:where([data-editions]) .book-front[data-alone] .edition-words :is(.edition-tagline, .credit-both) { display: none; }
+:where([data-editions]) .book-front[data-alone] .edition-words .credit-title { display: inline; }
+:where([data-editions]) .edition-small { margin: 0; font: 400 26px/1.2 var(--fb-display); }
+:where([data-editions]) .edition-under { order: -1; padding: 0 var(--ticket-beside, 0) 6px 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; }
+/* The panel and the cards: proof stock, punched at each side in the leaf's own colour, behind the words. */
+:where([data-editions]) .edition-card { position: relative; isolation: isolate; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding: 10px 14px; color: var(--card-ink); }
+.opened-book[data-editions][data-layout] .edition-card::before { content: ''; position: absolute; z-index: -1; inset: 0; border: 1px solid var(--card-edge); border-radius: 3px; box-shadow: 0 3px 8px rgb(1 5 3 / .45);
+  background: radial-gradient(circle at -1px 50%, var(--leaf-stock) 5.5px, var(--card-edge) 6px 6.8px, #0000 7.2px), radial-gradient(circle at calc(100% + 1px) 50%, var(--leaf-stock) 5.5px, var(--card-edge) 6px 6.8px, #0000 7.2px),
+    linear-gradient(var(--card-wash), var(--card-wash)), var(--paper), var(--card-stock); }
+:where([data-editions]) .card-heading { justify-self: start; margin: 0 -4px; padding: 0 4px; font: 400 24px/1.15 var(--fb-display); overflow-wrap: anywhere; }
+:where([data-editions]) .card-kicker { margin: 0; font: 600 12px/1.3 var(--fb-label); letter-spacing: .09em; text-transform: uppercase; color: var(--card-red); }
+:where([data-editions]) .card-button { box-sizing: border-box; min-width: 44px; min-height: 44px; margin: 0; padding: 4px 11px; border: 1px solid var(--card-line); border-radius: 3px; cursor: pointer; background: none; color: inherit;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: 600 16px/1.2 var(--fb-label); letter-spacing: .015em; }
+:where([data-editions]) .card-button[data-strong] { position: relative; isolation: isolate; border-color: #0000; color: #FFF2CF; }
+:where([data-editions]) .card-button[data-strong]::before { content: ''; position: absolute; z-index: -1; inset: -1px; background: #921621;
+  clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px); }
+:where([data-editions]) :is(.edition-card, .edition-strip) button:focus-visible { outline: 2px solid var(--card-blue); outline-offset: 2px; }
+:where([data-editions]) .card-heading:focus-visible { outline: 2px solid var(--card-blue); outline-offset: -1px; }
+:where([data-editions]) .card-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+/* Browse: the heading over its line, Close at the right of both, and three tiles that wrap when larger type asks. */
+:where([data-editions]) .edition-browse .card-button { grid-area: 1 / 2 / 3 / 3; }
+:where([data-editions]) .edition-tiles { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+:where([data-editions]) .edition-tile { box-sizing: border-box; flex: 1 1 0; min-width: fit-content; min-height: 66px; margin: 0; padding: 6px; border: 1px solid var(--card-line); border-radius: 3px; cursor: pointer; background: none; color: inherit;
+  display: flex; align-items: center; gap: 7px; text-align: left; }
+:where([data-editions]) .edition-thumb { flex: none; display: block; width: 70px; height: 52px; }
+:where([data-editions]) .edition-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+:where([data-editions]) .tile-words > span { display: block; }
+:where([data-editions]) .tile-family { font: 600 12px/1.25 var(--fb-label); letter-spacing: .09em; text-transform: uppercase; color: var(--card-soft); }
+:where([data-editions]) .tile-name { font: 400 15px/1.2 var(--fb-display); white-space: nowrap; }
+@media (hover: hover) { :where([data-editions]) .edition-tile:hover, :where([data-editions]) .card-button:not([data-strong]):hover { background: var(--card-hover); } }
+/* A draft: its stamp, family and preset beside Cancel, a tear, then its name beside Browse and Apply. The
+   heading comes first in the page, because focus goes to it, and the buttons follow in the order they stand. */
+:where([data-editions]) .edition-draft .edition-card { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+:where([data-editions]) .edition-draft .card-kicker { order: 1; flex: 1 1 0; min-width: min-content; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; color: var(--card-blue); }
+:where([data-editions]) .card-stamp { flex: none; padding: 1px 9px; border: 1.3px solid currentColor; letter-spacing: .12em; }
+:where([data-editions]) .edition-draft .card-kicker + .card-button { order: 2; margin-left: auto; }
+:where([data-editions]) .card-tear { order: 3; flex: 1 0 100%; height: 0; border-top: 1px dashed var(--card-line); }
+:where([data-editions]) .edition-draft .card-heading { order: 4; margin-right: auto; font-size: 33px; }
+:where([data-editions]) .edition-draft .card-acts { order: 5; margin-left: auto; }
+/* A draft that could not be saved. */
+:where([data-editions]) .edition-blocked .card-heading { color: var(--card-blue); }
+:where([data-editions]) .edition-blocked .card-kicker { display: flex; align-items: center; gap: 7px; font: 400 15px/1.3 var(--fb-book); letter-spacing: 0; text-transform: none; color: var(--card-blue); }
+:where([data-editions]) .edition-blocked .card-kicker + .card-button { grid-area: 1 / 2 / 3 / 3; }
+:where([data-editions]) .card-words { grid-column: 1 / -1; margin: 4px 0 6px; font: 400 15px/1.3 var(--fb-book); }
+:where([data-editions]) .edition-blocked .card-acts { grid-column: 1 / -1; }
+/* The strip: book cloth, foil at its head, the edition in use, and the buttons. Its halves are as wide as the
+   most they say in any state (.strip-widest), so it wraps alike in all of them and never cuts a button. */
+:where([data-editions]) .edition-strip { box-sizing: border-box; min-height: var(--strip); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 5px var(--strip-end, var(--strip-side)) 5px var(--strip-side); border-top: 1px solid #DCB772BB; color: #FFF2CF; --card-blue: #FFF2CF; }
+.opened-book[data-editions][data-layout] .edition-strip { background: linear-gradient(rgb(152 22 27 / .853), rgb(152 22 27 / .853)), var(--linen), #98161B; }
+:where([data-editions]) .edition-seal { flex: none; width: var(--seal); height: var(--seal); }
+:where([data-editions]) .strip-words { flex: 1 1 auto; display: grid; line-height: 1; }
+:where([data-editions]) .strip-words > p { grid-area: 1 / 1; min-width: 0; margin: 0; }
+:where([data-editions]) .strip-words > p > span { display: block; }
+:where([data-editions]) .strip-widest { visibility: hidden; }
+:where([data-editions]) .strip-status { font: 600 12px/1.3 var(--fb-label); letter-spacing: .09em; text-transform: uppercase; }
+:where([data-editions]) .strip-status .edition-icon { display: inline-block; margin-right: 4px; vertical-align: -.12em; }
+:where([data-editions]) .strip-name { font: 400 23px/1.15 var(--fb-display); }
+:where([data-editions]) .strip-acts { flex: 0 1 auto; min-width: 0; margin-left: auto; display: grid; align-items: center; }
+:where([data-editions]) .strip-acts > * { grid-area: 1 / 1; justify-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 8px; }
+:where([data-editions]) .strip-button { box-sizing: border-box; min-width: 44px; min-height: 44px; margin: 0; padding: 4px 13px; border: 1.2px solid #FFF2CFD9; border-radius: 3px; cursor: pointer; background: none; color: inherit;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: 400 16px/1.2 var(--fb-book); }
+@media (hover: hover) { :where([data-editions]) button.strip-button:hover { background: rgb(60 0 4 / .45); } }
+:where([data-editions]) .strip-tide { display: none; width: 150px; height: 48px; fill: none; stroke: #DCB772; stroke-width: .7; }
+:where([data-editions]) .strip-acts > .strip-mark { box-sizing: border-box; min-width: 148px; min-height: 34px; align-items: center; justify-content: center; margin: 0; padding: 4px 8px; border-block: 1px solid #DCB772BB; font: 500 15px/1.2 var(--fb-mono); letter-spacing: .1em; }
+
+/* The spread. The register keeps its place whatever this leaf holds, because the leaf's height is the book's:
+   the states that are not shown need no room here. */
+.opened-book[data-editions][data-layout='spread'] .edition-block:not([data-on]) { display: none; }
+/* The least the picture may be as a length: Safari keeps the height it had where the row asks for its content's. */
+.opened-book[data-editions][data-layout='spread'] .edition-leaf { grid-template-rows: minmax(var(--least), 1fr) auto; }
+.opened-book[data-editions][data-layout='spread'] .edition-words .edition-credit { order: -1; }
+
+/* Where the register scrolls whole, its ticket hangs over this leaf, and the words keep to the side of it. */
+.opened-book[data-editions][data-layout='spread']:has([data-scroller='plaque']) { --ticket-beside: calc(var(--ticket-width) - 4px); }
+.opened-book[data-editions][data-layout='spread']:has([data-scroller='plaque']) .edition-leaf { scroll-padding-top: calc(var(--ticket-height) + var(--ticket-tail)); }
+.opened-book[data-editions][data-layout='spread'] .edition-words { padding-right: var(--ticket-beside, 0); }
+.opened-book[data-editions][data-layout='spread']:has([data-scroller='plaque']) :is(.edition-small, .edition-under .credit-title) { display: none; }
+
+/* One page. Its picture is as wide as the leaf's height allows, and with a panel or a card open it keeps to their margin. */
+.opened-book[data-editions][data-layout='page'] { --room-at: .5; }
+.opened-book[data-editions][data-layout='page']:not(:has([data-view='closed'])) { --room: var(--over) 42px 0; --room-at: 0; }
+.opened-book[data-editions][data-layout='page'] .edition-block:not(.edition-words) { --least-over: calc(var(--least) + var(--over)); }
+.opened-book[data-editions][data-layout='page'] .edition-words { display: grid; grid-template-columns: minmax(0, 1fr) minmax(min-content, 155px); align-items: end; gap: 0 12px; }
+.opened-book[data-editions][data-layout='page'] .edition-words .edition-tagline { grid-area: 2 / 1; }
+.opened-book[data-editions][data-layout='page'] .edition-words .edition-credit { grid-area: 1 / 2 / 3 / 3; }
+.opened-book[data-editions][data-layout='page'] .edition-thumb { width: 96px; height: 68px; }
+.opened-book[data-editions][data-layout='page'] .tile-name { font-size: 18px; }
+
+/* The phone. The seal needs 380 px, the preset is on the ticket bar's stub, and with a panel or a card open
+   the credit stands beside the picture, over the card. */
+.opened-book[data-editions][data-layout='phone'] { --room-at: .5; }
+.opened-book[data-editions][data-layout='phone']:not(:has([data-view='closed'])) { --room: 6px 0 0 8px; --room-at: 0; }
+.opened-book[data-editions][data-layout='phone'] .edition-words { --side: 16px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(min-content, 98px); gap: 0 10px; }
+.opened-book[data-editions][data-layout='phone'] .edition-tagline { grid-area: 2 / 1; font-size: 13px; }
+.opened-book[data-editions][data-layout='phone'] .edition-words .edition-credit { grid-area: 1 / 2 / 3 / 3; }
+.opened-book[data-editions][data-layout='phone'] .edition-credit { font-size: 12px; line-height: 1.25; text-align: right; }
+.opened-book[data-editions][data-layout='phone'] :is(.edition-small, .edition-under .credit-title, .strip-preset) { display: none; }
+.opened-book[data-editions][data-layout='phone'] .edition-card { gap: 0 10px; padding: 7px 10px; }
+.opened-book[data-editions][data-layout='phone'] .card-heading { font-size: 19px; }
+.opened-book[data-editions][data-layout='phone'] .edition-tiles { gap: 6px; margin-top: 6px; }
+.opened-book[data-editions][data-layout='phone'] .edition-tile { flex-direction: column; justify-content: center; gap: 1px; min-height: 78px; padding: 2px 4px; text-align: center; }
+.opened-book[data-editions][data-layout='phone'] .edition-thumb { width: 60px; height: 42px; }
+.opened-book[data-editions][data-layout='phone'] .tile-name { font-size: 14px; }
+.opened-book[data-editions][data-layout='phone'] .edition-draft .edition-card { gap: 6px 10px; }
+.opened-book[data-editions][data-layout='phone'] .edition-draft .card-heading { font-size: 30px; }
+.opened-book[data-editions][data-layout='phone'] .card-tear { margin-block: -3px; border: 0; }
+.opened-book[data-editions][data-layout='phone'] .card-acts > .card-button { padding-inline: 14px; }
+.opened-book[data-editions][data-layout='phone'] .card-acts .edition-icon { display: none; }
+.opened-book[data-editions][data-layout='phone'] :is(.card-words, .edition-blocked .card-kicker) { font-size: 14px; }
+.opened-book[data-editions][data-layout='phone'] .card-words { margin-block: 2px 5px; }
+.opened-book[data-editions][data-layout='phone'] .edition-strip { gap: 6px 7px; padding-block: 4px; }
+.opened-book[data-editions][data-layout='phone'] .strip-acts > .strip-mark { display: none; }
+.opened-book[data-editions][data-layout='phone'] .strip-acts > .strip-tide { display: block; height: 44px; }
+.opened-book[data-editions][data-layout='phone'] .strip-status { letter-spacing: .065em; }
+.opened-book[data-editions][data-layout='phone'] .strip-name { font-size: 18px; }
+.opened-book[data-editions][data-layout='phone'] .strip-acts > * { gap: 5px; }
+.opened-book[data-editions][data-layout='phone'] .strip-button { padding-inline: 9px; font-size: 15px; }
+.opened-book[data-editions][data-layout='phone'] .pass-stub { font: 400 17px/1.15 var(--fb-display); letter-spacing: 0; }
+.opened-book[data-editions][data-layout='phone'] .pass-stub span { font: 500 12px/1.2 var(--fb-label); letter-spacing: .09em; }
+@media (max-width: 379.98px) {
+  .opened-book[data-editions][data-layout='phone'] .edition-seal { display: none; }
+  .opened-book[data-editions][data-layout='phone'] .pass-stub { padding-inline: 10px 6px; font-size: 16px; }
+}
+/* The shown state's credit and card are the leaf's own there. Those not shown are laid out in the same two rows. */
+.opened-book[data-editions][data-layout='phone'] .edition-block:not(.edition-words) { display: grid; grid-template: minmax(var(--least), auto) auto / minmax(0, 1fr); gap: 4px; padding: 6px 8px 5px; }
+.opened-book[data-editions][data-layout='phone'] .edition-block[data-on]:not(.edition-words) { display: contents; }
+.opened-book[data-editions][data-layout='phone'] .edition-under { order: 0; grid-area: 1 / 1; align-self: end; justify-self: end; width: 110px; min-width: min-content; box-sizing: border-box; padding: 0 8px 4px; }
+.opened-book[data-editions][data-layout='phone'] [data-on] > .edition-under { grid-area: 1 / 2; }
+.opened-book[data-editions][data-layout='phone'] .edition-block > .edition-card { grid-area: 2 / 1; }
+.opened-book[data-editions][data-layout='phone'] [data-on] > .edition-card { grid-area: 2 / 1 / 3 / 3; margin: 4px 8px 5px; }
+
+/*
+ * A short window (Pen, 1440 × 560, 1119 × 880 and 390 × 400): the paper stands beside the picture.
+ * On the spread and the page the leaf has a height of its own here, so only the state that shows is laid
+ * out, and with larger type the column is what scrolls. On the phone the others keep their height and
+ * lend the column no width.
+ */
+@media (max-height: 1039.98px) {
+  .opened-book[data-editions][data-layout='page'] { --least: 60px; --leaf-pad: 12px 42px 8px; --title: 38px; --keep: 3; --beside: 306px; --beneath: calc(var(--ticket-height) - 7px); --front-most: max(55%, min(100% - 100px, 232px), 100% - 416px); --front: min(var(--front-most), max(302px, 100% - var(--held, 416px)));
+    --ticket-height: 60px; --ticket-tail: 8px; --stitch: 3px; }
+  .opened-book[data-editions][data-layout='page']:not(:has([data-view='closed'])) { --room: 0; --room-at: 0; }
+  .opened-book[data-editions][data-layout='page'] .edition-block:not([data-on]) { display: none; }
+  .opened-book[data-editions][data-layout='page'] .edition-leaf { container: edition-leaf / size; grid-template-rows: minmax(0, 1fr); }
+  /* The column's margins are its padding, or what scrolls would cut the shadow of a card. */
+  .opened-book[data-editions][data-layout='page'] .edition-block { grid-area: 1 / 2; align-self: start; justify-self: end; box-sizing: content-box; width: var(--beside); min-width: min-content; max-height: calc(100% - var(--beneath, 0px)); margin: calc(var(--beneath, 0px) - 6px) -8px -8px 8px; padding: 6px 8px 8px; overflow-y: auto; scrollbar-width: thin; }
+  .opened-book[data-editions][data-layout='page'] .edition-under { order: 1; padding: 4px 0 0; }
+  .opened-book[data-editions][data-layout='page'] .edition-small { font-size: 20px; }
+  .opened-book[data-editions][data-layout='page'] .edition-words .edition-credit { padding-top: 8px; }
+  .opened-book[data-editions][data-layout='page'] .edition-words { align-content: start; align-items: start; grid-template-columns: minmax(0, 1fr); }
+  .opened-book[data-editions][data-layout='page'] .edition-words :is(.edition-tagline, .edition-credit) { grid-area: auto; }
+  .opened-book[data-editions][data-layout='page'] .edition-tile { flex-direction: column; justify-content: center; gap: 1px; padding: 3px 4px; text-align: center; }
+  .opened-book[data-editions][data-layout='page'] .edition-thumb { width: 60px; height: 42px; }
+  .opened-book[data-editions][data-layout='page'] .tile-name { font-size: 14px; }
+  .opened-book[data-editions][data-layout='page'] .edition-draft .edition-card { gap: 6px 12px; }
+  .opened-book[data-editions][data-layout='page'] .edition-draft .card-heading { font-size: 28px; }
+  .opened-book[data-editions][data-layout='page'] .edition-blocked .card-heading { font-size: 20px; }
+  .opened-book[data-editions][data-layout='page'] .edition-blocked :is(.edition-small, .credit-title) { display: none; }
+  .opened-book[data-editions][data-layout='page'] .card-words { margin-block: 2px 5px; font-size: 14px; }
+  /* The page's ticket is the short one a short window has, so that the paper under it has room for a card. */
+  .opened-book[data-editions][data-layout='page'] .ticket-stock { min-height: 52px; margin-top: 0; padding-block: 5px; }
+  .opened-book[data-editions][data-layout='page'] .book-ticket { grid-template-columns: minmax(125px, max-content) minmax(72px, min-content); }
+  .opened-book[data-editions][data-layout='page'] .ticket-close { gap: 3px; padding-top: 7px; }
+  .opened-book[data-editions][data-layout='page'] .ticket-close i { width: 18px; height: 18px; }
+  .opened-book[data-editions][data-layout='page'] .ticket-close i::before, .opened-book[data-editions][data-layout='page'] .ticket-close i::after { inset: 8px -1px; }
+}
+@media (max-height: 720px) {
+  .opened-book[data-editions][data-layout='spread'] { --least: 60px; --leaf-pad: 16px max(28px, 3.6%) 12px 24px; --strip: 88px; --seal: 46px; --title: 36px; --beside: 128px; }
+  .opened-book[data-editions][data-layout='spread']:not(:has([data-view='closed'])) { --room: 0; --room-at: 0; }
+  .opened-book[data-editions][data-layout='spread']:has([data-scroller='plaque']) { --ticket-beside: 0; --beneath: calc(var(--ticket-height) - 2px); }
+  .opened-book[data-editions][data-layout='spread'] .edition-browse { --beside: 216px; }
+  .opened-book[data-editions][data-layout='spread'] .edition-draft { --beside: 196px; }
+  .opened-book[data-editions][data-layout='spread'] .edition-blocked { --beside: 290px; }
+  .opened-book[data-editions][data-layout='spread'] .edition-leaf { contain: size; grid-template-rows: minmax(0, 1fr); }
+  /* The column's margins are its padding, or what scrolls would cut the shadow of a card. */
+  .opened-book[data-editions][data-layout='spread'] .edition-block { grid-area: 1 / 2; align-self: start; justify-self: end; box-sizing: content-box; width: var(--beside); min-width: min-content; max-height: calc(100% - var(--beneath, 0px)); margin: calc(var(--beneath, 0px) - 6px) -8px -8px 8px; padding: 6px 8px 8px; overflow-y: auto; scrollbar-width: thin; }
+  .opened-book[data-editions][data-layout='spread'] .edition-under { order: 1; padding: 4px 0 0; }
+  .opened-book[data-editions][data-layout='spread'] .edition-small { font-size: 20px; }
+  .opened-book[data-editions][data-layout='spread'] .edition-words[data-on] { align-self: stretch; }
+  .opened-book[data-editions][data-layout='spread'] .edition-words .edition-credit { order: 1; margin-top: auto; }
+  .opened-book[data-editions][data-layout='spread'] .edition-tagline { margin: 8px 0; font-size: 14px; }
+  .opened-book[data-editions][data-layout='spread'] .card-heading { font-size: 19px; }
+  .opened-book[data-editions][data-layout='spread'] .edition-card { gap: 0 8px; padding: 9px 10px; }
+  .opened-book[data-editions][data-layout='spread'] .edition-tiles { gap: 6px; margin-top: 7px; }
+  .opened-book[data-editions][data-layout='spread'] .edition-tile { flex: 1 0 100%; min-height: 56px; padding: 3px 5px; }
+  .opened-book[data-editions][data-layout='spread'] .edition-thumb { height: 48px; }
+  .opened-book[data-editions][data-layout='spread'] .tile-name { font-size: 16px; }
+  .opened-book[data-editions][data-layout='spread'] .edition-draft .edition-card { gap: 8px 0; }
+  .opened-book[data-editions][data-layout='spread'] .edition-draft .card-heading { order: 2; font-size: 30px; }
+  .opened-book[data-editions][data-layout='spread'] .edition-draft .card-kicker { flex-basis: 100%; }
+  .opened-book[data-editions][data-layout='spread'] .edition-draft :is(.card-acts, .card-button) { flex: 1 0 100%; }
+  .opened-book[data-editions][data-layout='spread'] .edition-draft .card-kicker + .card-button { order: 4; }
+}
+@media (max-height: 640px) {
+  .opened-book[data-editions][data-layout='phone'] { --least: 60px; --leaf-pad: 6px 8px 5px; --title: 27px; --beside: 98px; --front: 264px; }
+  .opened-book[data-editions][data-layout='phone']:not(:has([data-view='closed'])) { --room: 0; --room-at: 0; }
+  .opened-book[data-editions][data-layout='phone'] .edition-browse { --beside: 238px; }
+  .opened-book[data-editions][data-layout='phone'] .edition-draft { --beside: 196px; }
+  .opened-book[data-editions][data-layout='phone'] .edition-blocked { --beside: 262px; }
+  .opened-book[data-editions][data-layout='phone'] .edition-block { grid-area: 1 / 2 / 3 / 3; align-self: start; justify-self: end; display: flex; width: var(--beside); min-width: min-content; margin: var(--beneath, 0px) 0 0 -200vw; padding: 0; }
+  .opened-book[data-editions][data-layout='phone'] .edition-under { order: 1; padding: 4px 0 0; }
+  .opened-book[data-editions][data-layout='phone'] .edition-words[data-on] { align-self: stretch; }
+  .opened-book[data-editions][data-layout='phone'] .edition-block[data-on] { margin-left: 8px; }
+  .opened-book[data-editions][data-layout='phone'] .edition-credit { text-align: left; }
+  .opened-book[data-editions][data-layout='phone'] :is(.edition-tagline, .edition-words .credit-both) { display: none; }
+  .opened-book[data-editions][data-layout='phone'] .edition-words .credit-title { display: inline; }
+  .opened-book[data-editions][data-layout='phone'] .edition-words .edition-credit { margin-top: auto; }
+  .opened-book[data-editions][data-layout='phone'] .edition-block:not(.edition-words):not([data-on]) { display: block; padding: 0; }
+  .opened-book[data-editions][data-layout='phone'] .edition-block:not([data-on]) > .edition-under { display: none; }
+  .opened-book[data-editions][data-layout='phone'] [data-on] > .edition-under { grid-area: 2 / 1; justify-self: start; width: auto; padding: 4px 0 0; }
+  .opened-book[data-editions][data-layout='phone'] [data-on] > .edition-card { grid-area: 1 / 2 / 3 / 3; align-self: start; width: var(--beside); min-width: min-content; margin: 0 0 0 8px; }
+  .opened-book[data-editions][data-layout='phone'] .edition-card { gap: 0 6px; padding: 5px 8px; }
+  .opened-book[data-editions][data-layout='phone'] .card-heading { font-size: 17px; }
+  .opened-book[data-editions][data-layout='phone'] .edition-tiles { gap: 4px; margin-top: 4px; }
+  .opened-book[data-editions][data-layout='phone'] .edition-tile { flex: 1 0 100%; flex-direction: row; justify-content: flex-start; gap: 7px; min-height: 44px; padding: 1px 4px; text-align: left; }
+  .opened-book[data-editions][data-layout='phone'] .edition-thumb { width: 54px; height: 38px; }
+  .opened-book[data-editions][data-layout='phone'] .tile-name { font-size: 16px; }
+  .opened-book[data-editions][data-layout='phone'] .edition-draft .edition-card { gap: 5px 6px; }
+  .opened-book[data-editions][data-layout='phone'] .edition-draft .card-kicker { display: contents; }
+  .opened-book[data-editions][data-layout='phone'] .card-stamp { order: 1; }
+  .opened-book[data-editions][data-layout='phone'] .card-stamp + span { order: 3; flex: 1 0 100%; color: var(--card-blue); font: 600 12px/1.3 var(--fb-label); letter-spacing: .09em; text-transform: uppercase; }
+  .opened-book[data-editions][data-layout='phone'] .edition-draft .card-heading { flex: 1 0 100%; }
+  .opened-book[data-editions][data-layout='phone'] .card-tear { order: 4; margin-block: 0; border-top: 1px dashed var(--card-line); }
+  .opened-book[data-editions][data-layout='phone'] .edition-draft .card-acts { flex: 1 0 100%; }
+  .opened-book[data-editions][data-layout='phone'] .card-acts > .card-button { flex: 1 1 0; min-width: min-content; padding-inline: 8px; }
+  .opened-book[data-editions][data-layout='phone'] .edition-blocked .card-kicker { order: 1; grid-column: 1 / -1; }
+  .opened-book[data-editions][data-layout='phone'] .edition-blocked .card-kicker + .card-button { grid-area: 1 / 2; }
+  .opened-book[data-editions][data-layout='phone'] .edition-blocked :is(.card-words, .card-acts) { order: 2; }
+  .opened-book[data-editions][data-layout='phone'] .edition-blocked .card-acts { gap: 5px; }
+  /* The leaf opens on its picture here, so the ticket's bar is the one an unhurried phone has (src/lib/usePlaqueScroller.ts). */
+  .opened-book[data-editions][data-layout='phone']:has([data-picture-first]) .book-pass { padding-inline: 16px; }
+  .opened-book[data-editions][data-layout='phone']:has([data-picture-first]) .pass-stub { display: flex; }
+  .opened-book[data-editions][data-layout='phone']:has([data-picture-first]) .ticket-close { display: grid; }
+  .opened-book[data-editions][data-layout='phone']:has([data-picture-first]) .book-ticket { flex: 0 0 172px; min-height: 52px; margin: 0; padding: 0 9px 0 16px; border-left: 2px dotted var(--fb-cover-black); --tear: 1px; }
+  .opened-book[data-editions][data-layout='phone']:has([data-picture-first]) .ticket-stock { flex-direction: column; align-items: stretch; gap: 0; white-space: normal; zoom: 1; }
+  .opened-book[data-editions][data-layout='phone']:has([data-picture-first]) .ticket-week { flex: none; margin-top: 3px; text-align: left; }
+}
+/* On a day whose first rows wrap, the page's leaf gives up its height to them, and the column takes the width the picture then has to spare. */
+@container edition-leaf (max-height: 285px) {
+  .opened-book[data-editions][data-layout='page'] .edition-block { width: max(var(--beside), var(--page-width) - var(--clear, 102px) - 145.8cqh); }
+  .opened-book[data-editions][data-layout='page'] .edition-small { display: none; }
+}
+/* Shorter still, a page has room for its cards and not for the small title under them. In the shortest, the
+   short ticket hangs beside the paper and not over it. */
+@media (max-height: 879.98px) {
+  .opened-book[data-editions][data-layout='page'] :is(.edition-small, .edition-under .credit-title) { display: none; }
+  .opened-book[data-editions][data-layout='page'] .edition-blocked .edition-card { padding-block: 5px; }
+}
+@media (max-height: 640px) {
+  .opened-book[data-editions][data-layout='page'] { --beneath: 0px; --title: 30px; --clear: calc(118px + var(--ticket-width)); }
+  .opened-book[data-editions][data-layout='page'] .edition-leaf { padding-right: calc(58px + var(--ticket-width)); }
+}
+@media (max-width: 1199.98px) {
+  .opened-book[data-editions][data-layout='spread'] { --seal: 38px; }
+  .opened-book[data-editions][data-layout='spread'] .edition-strip { column-gap: 8px; }
+  .opened-book[data-editions][data-layout='spread'] .strip-button { padding-inline: 9px; }
+}
+/* The opening cover lands on the page's leaf, which is taller here than the picture it holds without editions. */
+.book-landing[data-editions][data-layout='page'] { height: clamp(326px, 100vh - var(--book-top) - var(--page-foot) - 490px, .73 * var(--page-width) + 154px); }
+
+/*
  * The type floor (F6, 7 Dec 2026). No text is set under 12 px at any width, but for
  * the band's strap under 375 px and the sync line in the page under 820 px, which are
  * 11 px as drawn (Beni's ruling, 22 Dec 2026); on a
