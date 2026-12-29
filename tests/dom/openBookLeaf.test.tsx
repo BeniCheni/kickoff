@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { FixturesPage } from '../../src/components/FixturesPage'
-import { SCROLLER } from '../../src/lib/plaqueScroller'
+import type { BookEditions } from '../../src/components/OpenedBook'
+import { PICTURE_FIRST, SCROLLER } from '../../src/lib/plaqueScroller'
 import { addDays } from '../../src/lib/time'
 import { SPECIMEN_MONDAY } from './specimenSnapshot'
 import { wideWindow } from './rig'
@@ -76,10 +77,13 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); clip.remove(); for (const step of undo.reverse()) step(); undo = []; vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
-function open(width = 390) {
+function open(width = 390, { editions, short }: { editions?: BookEditions; short?: boolean } = {}) {
   undo.push(wideWindow(width, 400))
+  // wideWindow answers for the width alone, so a test that needs the height asks for it.
+  const asked = window.matchMedia
+  if (short !== undefined) vi.stubGlobal('matchMedia', (query: string) => query === '(max-height: 640px)' ? { matches: short } : asked(query))
   window.history.replaceState(null, '', '/?date=' + SPECIMEN_MONDAY)
-  const view = render(<FixturesPage today={SPECIMEN_MONDAY} lens="poster" motion="off" />)
+  const view = render(<FixturesPage today={SPECIMEN_MONDAY} lens="poster" motion="off" editions={editions} />)
   const spine = (day: string) => fireEvent.click(view.container.querySelector(`.book-spine[data-date="${day}"]`)!)
   spine(sunday)
   const part = (selector: string) => document.querySelector<HTMLElement>('.opened-book ' + selector)!
@@ -401,4 +405,38 @@ it('prints the ticket\'s line at the largest size its words fit without wrapping
   resize({ under: 900 })
   resize({})
   expect(cut()).toBe('')
+})
+
+// Browse to Apply (Living Editions, step 3) puts a strip under the picture, so at 390 x 400 its register has
+// no room for a match at 100% type either. The window is what is short there, not the type large.
+it('opens a book with editions on its picture and strip in a short window, and on its first match in larger type', () => {
+  const editions: BookEditions = { opened: () => () => {}, Front: () => <div className="book-front" />, Stub: () => null }
+  const small = { ...LARGE, pass: 66, head: 120, rows: [68, 98] }
+  size = { ...small, picture: 216, whole: 264 }
+  const first = open(390, { editions, short: true })
+  expect(first.scrolls()).toBe('leaf')
+  expect(first.part('.book-leaf').hasAttribute(PICTURE_FIRST)).toBe(true)
+  expect([at.leaf, first.match(1)[0]]).toEqual([0, 384])
+  // The reader's place is theirs once they have moved.
+  act(() => { first.part('.book-leaf').scrollTop = 150; fireEvent.scroll(first.part('.book-leaf')) })
+  first.resize({ under: 300 })
+  expect(at.leaf).toBe(150)
+  cleanup()
+  // The same book without them is as it was.
+  size = { ...small, picture: 216, whole: 264 }
+  at = { leaf: 0, register: 0, list: 0 }
+  const plain = open(390, { short: true })
+  expect([plain.scrolls(), plain.part('.book-leaf').hasAttribute(PICTURE_FIRST)]).toEqual(['leaf', false])
+  expect(plain.match(1)[1]).toBe(0)
+  cleanup()
+  // Larger type is the rule above: the first match, whole or from its top.
+  size = { ...LARGE }
+  at = { leaf: 0, register: 0, list: 0 }
+  const large = open(390, { editions, short: true })
+  expect([large.scrolls(), large.part('.book-leaf').hasAttribute(PICTURE_FIRST)]).toEqual(['leaf', false])
+  expect(large.match(1)).toEqual([14, 0])
+  cleanup()
+  size = { ...small, picture: 216, whole: 264 }
+  at = { leaf: 0, register: 0, list: 0 }
+  expect(open(390, { editions, short: false }).part('.book-leaf').hasAttribute(PICTURE_FIRST)).toBe(false)
 })

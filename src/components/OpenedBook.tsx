@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type ComponentType, type RefObject } from 'react'
 import type { BookLayout } from '../lib/bookLayout'
 import { bookCalendar, startOfWeek, weekdayShort, weekRange } from '../lib/time'
 import { catalogueNumber, COVER_LIBRARY, matchCount, nextKickoffId, staleLiveIds, type MatchdayBook } from '../lib/lensSelectors'
@@ -14,6 +14,21 @@ import { FixtureRows } from './FixtureRow'
 import { MatchdayLines } from './MatchdayLines'
 import { Photograph } from './Photograph'
 import { StalenessBanner } from './StalenessBanner'
+
+/**
+ * What a feature brings to the open Sunday book (Living Editions, step 3: src/components/Editions.tsx).
+ * The page is handed it (src/App.tsx) and this book knows no more of it than this. In B3's layouts it
+ * draws what stands beside the register: the picture's leaf, and the red half of the phone's ticket bar.
+ * It is null while it is still on its way, and the leaf then keeps its room, so nothing moves.
+ */
+export interface BookEditions {
+  /** Told when the book opens; what it gives back is told when the book closes. */
+  opened: () => () => void
+  Front: ComponentType<{ titleId: string; title: string; tagline: string; catalogue: string; matches: number }>
+  Stub: ComponentType
+}
+/** An edition belongs to a title, "The Tower Counts", so to every Sunday book that still carries it. */
+export const hasEditions = (book: MatchdayBook): boolean => !book.closed && book.slot === 'sun'
 
 /** Scale only the empty stock. The separate live cover translates without scaling its type. */
 export function OpeningShell({ book, now, bounds, target, finish }: {
@@ -136,16 +151,18 @@ function Counterfoil({ catalogue, total, box, list }: {
  * Every line is the cover's or the day's own: the date line, the hidden count, the matchday
  * line and the rows are the components the week prints, fed the same book.
  */
-export function OpenedBook({ book, back, now, today, layout = 'sheet', early = false, close }: {
-  book: MatchdayBook; back?: MatchdayBook; now: string; today: string; layout?: BookLayout; early?: boolean; close: () => void
+export function OpenedBook({ book, back, now, today, layout = 'sheet', early = false, editions, close }: {
+  book: MatchdayBook; back?: MatchdayBook; now: string; today: string; layout?: BookLayout; early?: boolean; editions?: BookEditions | null; close: () => void
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
   const plaque = useRef<HTMLElement>(null), list = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null), exit = useRef<HTMLButtonElement>(null)
   const title = useId()
+  const edited = editions !== undefined && layout !== 'sheet' && hasEditions(book)
+  const drawn = book.date + ' ' + layout + (edited ? ' editions' : '')
   // The ticket's size first: the heading keeps clear of it, so it is part of what is measured.
-  useTicketRoom(root, exit, book.date + ' ' + layout)
-  usePlaqueScroller(plaque, list, book.date + ' ' + layout)
+  useTicketRoom(root, exit, drawn)
+  usePlaqueScroller(plaque, list, drawn)
   useBookGestures(root, plaque, list, layout)
   // Where the phone's leaf is what scrolls it has opened on the first match, and stays there.
   useLayoutEffect(() => {
@@ -158,6 +175,8 @@ export function OpenedBook({ book, back, now, today, layout = 'sheet', early = f
   useLayoutEffect(() => {
     if (!document.activeElement || document.activeElement === document.body) heading.current?.focus({ preventScroll: true })
   }, [layout])
+  // In every layout, so that a draft outlives a window too narrow for it, and never the book.
+  useEffect(() => editions?.opened(), [editions, book.date])
   // Escape is the page's: it closes the book from the moment it starts to open.
   const slot = book.closed ? 'closed' : book.slot
   const [name, tagline] = COVER_LIBRARY[slot]
@@ -205,9 +224,10 @@ export function OpenedBook({ book, back, now, today, layout = 'sheet', early = f
     </span>
     <span className="ticket-close"><i aria-hidden="true" />{layout === 'phone' ? null : 'Close'}</span>
   </button>
-  return <div ref={root} className="opened-book" data-stock="black" data-slot={slot} data-layout={layout}>
+  return <div ref={root} className="opened-book" data-stock="black" data-slot={slot} data-layout={layout} data-editions={edited ? '' : undefined}>
     <section className="book-leaf" data-stock="paper" data-week-date={book.date} aria-labelledby={title}>
-      <div className="book-front">
+      {edited ? editions ? <editions.Front titleId={title} title={name} tagline={tagline} catalogue={catalogue} matches={book.shown.length} />
+        : <div className="book-front" /> : <div className="book-front">
         {photograph && <div className="opened-photograph"><Photograph files={photograph} priority /></div>}
         <div className="front-title">
           <h3 id={title} className="book-title">{name}</h3>
@@ -215,7 +235,7 @@ export function OpenedBook({ book, back, now, today, layout = 'sheet', early = f
         </div>
         {layout === 'spread' && <p className="book-imprint">FERGIE TIME BOOKS<span>{catalogue}</span></p>}
         <Disclosure />
-      </div>
+      </div>}
       <div ref={plaque as RefObject<HTMLDivElement | null>} className="book-plaque">
         <div className="plaque-head">
           <div className="this-volume">
@@ -234,7 +254,7 @@ export function OpenedBook({ book, back, now, today, layout = 'sheet', early = f
     </section>
     {layout === 'phone'
       ? <div className="book-pass">
-        <p className="pass-stub">FERGIE TIME BOOKS<span>{catalogue} / {weekdayShort(book.date)}</span></p>
+        {edited && editions ? <editions.Stub /> : <p className="pass-stub">FERGIE TIME BOOKS<span>{catalogue} / {weekdayShort(book.date)}</span></p>}
         {ticket}
       </div>
       : ticket}

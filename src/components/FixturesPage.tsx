@@ -15,7 +15,7 @@ import { getPhotograph } from '../lib/photographs'
 import { PageFoot } from './PageFoot'
 import { NextUpStrip } from './NextUpStrip'
 import { QuietWeek } from './QuietWeek'
-import { OpenedBook, OpeningShell } from './OpenedBook'
+import { hasEditions, OpenedBook, OpeningShell, type BookEditions } from './OpenedBook'
 import { BookShelf } from './BookShelf'
 import { PosterRack } from './PosterRack'
 import { WeekRow } from './WeekRow'
@@ -103,10 +103,12 @@ const FICTION_FOOT = 'Titles and taglines are ILLUSTRATIVE.'
  * tab is active. Its navigation state (`date`, `only`) stays in the URL, so it survives
  * a hop to the Table tab and back.
  */
-export function FixturesPage({ today, lens, motion, toggleMotion, onRegister, version }: {
+export function FixturesPage({ today, lens, motion, toggleMotion, onRegister, version, editions }: {
   today: string; lens: Lens; motion?: Motion; toggleMotion?: (() => void) | null; onRegister?: () => void
   /** The shell's version, for the ProvenanceLine the phone wall prints under its markers (G5-3). */
   version?: string
+  /** The open Sunday book's editions, where the shell has the feature on (src/App.tsx), and null until they load. */
+  editions?: BookEditions | null
 }) {
   const encodeAnchor = useCallback((v: string) => encodeDate(v, today), [today])
   const decodeAnchor = useCallback((s: string) => parseDateParam(s, today), [today])
@@ -340,11 +342,12 @@ export function FixturesPage({ today, lens, motion, toggleMotion, onRegister, ve
 
       {!quiet && (lens === 'poster' ? <div ref={contents}>
         {reading?.opening && reading.bounds && book && <>
-          <div ref={landing} className="book-landing" data-layout={bookLayout === 'sheet' ? undefined : bookLayout} aria-hidden="true" />
+          <div ref={landing} className="book-landing" data-layout={bookLayout === 'sheet' ? undefined : bookLayout}
+            data-editions={editions !== undefined && hasEditions(book) ? '' : undefined} aria-hidden="true" />
           <OpeningShell key={book.date} book={book} now={nowUtcIso} bounds={reading.bounds}
             target={landing} finish={() => setReading({ ...reading, opening: false })} />
         </>}
-        {opened ? <OpenedBook book={opened} back={books.find(item => item.date === reading?.centre)} now={nowUtcIso} today={today} layout={bookLayout} early={reading?.early} close={close} />
+        {opened ? <OpenedBook book={opened} back={books.find(item => item.date === reading?.centre)} now={nowUtcIso} today={today} layout={bookLayout} early={reading?.early} editions={editions} close={close} />
           : <WeekView weekStart={weekStart} active={active} today={today} lens={lens} />}
       </div> : <WeekView weekStart={weekStart} active={active} today={today} lens={lens} />)}
 
