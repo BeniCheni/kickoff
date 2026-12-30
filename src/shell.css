@@ -3007,7 +3007,8 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 :where([data-editions]) .edition-credit > span { display: none; }
 /* What does not fit scrolls by itself, and a finger on it moves it and not the matches (src/components/Editions.tsx). */
 .opened-book[data-editions] .edition-leaf [data-scrolls], .opened-book[data-editions] .edition-leaf[data-scrolls] { touch-action: pan-x pan-y pinch-zoom; }
-.opened-book[data-editions]:has(.edition-picture:not([data-waiting])) .credit-photo, :where([data-editions]) .edition-words .credit-both, :where([data-editions]) .edition-under .credit-title { display: inline; }
+.opened-book[data-editions]:has(.edition-picture:not([data-waiting])) .credit-photo, :where([data-editions]) .edition-browse:has(.edition-thumb) .credit-photo,
+:where([data-editions]) .edition-words .credit-both, :where([data-editions]) .edition-under .credit-title { display: inline; }
 /* With no room for its tagline even so, the title stands alone, and the credit speaks of it alone. */
 :where([data-editions]) .book-front[data-alone] .edition-words :is(.edition-tagline, .credit-both) { display: none; }
 :where([data-editions]) .book-front[data-alone] .edition-words .credit-title { display: inline; }

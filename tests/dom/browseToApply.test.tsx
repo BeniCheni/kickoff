@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, within } from '@testing-library/react'
 import { FixturesPage } from '../../src/components/FixturesPage'
@@ -377,6 +378,34 @@ describe('another tab', () => {
     expect(listening()).toBe(1)
     cleanup()
     expect(listening()).toBe(0)
+  })
+})
+
+describe('what the stylesheet decides', () => {
+  /** The sentences that show, by the rules of src/shell.css that say when. */
+  function sentences(at: ReturnType<typeof pageWith>) {
+    const rules = readFileSync('src/shell.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').match(/[^{}]*\.(?:edition-credit|credit-)[^{}]*\{[^{}]*display:[^{}]*\}/g)!
+    const sheet = document.head.appendChild(Object.assign(document.createElement('style'), { textContent: rules.join('\n') }))
+    try { return [...at.front().querySelectorAll('[data-on] .edition-credit > span')].filter(line => getComputedStyle(line).display !== 'none').map(line => line.textContent!.trim()) } finally { sheet.remove() }
+  }
+  const fail = (at: ReturnType<typeof pageWith>, images: string) => { for (const image of [...at.front().querySelectorAll(images)]) fireEvent.error(image) }
+  it('says the photographs are generated in the panel while any shows, and elsewhere of the large one alone', async () => {
+    const at = pageWith(await visit()), title = 'The title is ILLUSTRATIVE.', both = 'The title and tagline are ILLUSTRATIVE.'
+    at.open()
+    expect(sentences(at)).toEqual(['The photograph is generated.', both])
+    at.press('Browse editions')
+    expect(sentences(at)).toEqual(['Every photograph is generated.', title])
+    fail(at, '.edition-picture img')
+    expect(at.front().querySelectorAll('.edition-thumb')).toHaveLength(3)
+    expect(sentences(at)).toEqual(['Every photograph is generated.', title])
+    fail(at, '.edition-tile:not(:last-child) img')
+    expect(at.front().querySelectorAll('.edition-thumb')).toHaveLength(1)
+    expect(sentences(at)).toEqual(['Every photograph is generated.', title])
+    at.press('Close')
+    expect(sentences(at)).toEqual([both])
+    at.press('Browse editions')
+    fail(at, '.edition-tile img')
+    expect(sentences(at)).toEqual([title])
   })
 })
 

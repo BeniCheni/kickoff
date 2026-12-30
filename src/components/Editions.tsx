@@ -141,17 +141,19 @@ function Block({ on, className, children }: { on: boolean; className: string; ch
  * What is made up, said beside it and never on the picture. As in the book's own disclosure all three
  * sentences are here, and the stylesheet shows only those true of what the leaf prints at that
  * moment: the photograph's while there is one, and the title's, or the title's and the tagline's.
+ * The panel has the tiles' photographs beside the leaf's, so its sentence is of every one of them,
+ * and stands while any does: true of all four, and of one tile alone where the others failed to load.
  */
-function Disclosure() {
+function Disclosure({ tiles = false }: { tiles?: boolean }) {
   return <p className="edition-credit">
-    <span className="credit-photo">The photograph is generated. </span>
+    <span className="credit-photo">{tiles ? 'Every' : 'The'} photograph is generated. </span>
     <span className="credit-title">The title is ILLUSTRATIVE.</span>
     <span className="credit-both">The title and tagline are ILLUSTRATIVE.</span>
   </p>
 }
 /** With the panel or a card the title is smaller and has no tagline, and the phone leaves it out. */
-function Under({ title }: { title: string }) {
-  return <div className="edition-under"><p className="edition-small">{title}</p><Disclosure /></div>
+function Under({ title, tiles }: { title: string; tiles?: boolean }) {
+  return <div className="edition-under"><p className="edition-small">{title}</p><Disclosure tiles={tiles} /></div>
 }
 
 function Panel({ on, title }: { on: boolean; title: string }) {
@@ -168,7 +170,7 @@ function Panel({ on, title }: { on: boolean; title: string }) {
         </button>)}
       </div>
     </section>
-    <Under title={title} />
+    <Under title={title} tiles />
   </Block>
 }
 
