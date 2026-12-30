@@ -17,7 +17,7 @@ releases.
   to the panel and the matches never move. None of it is in the app yet: a build has it only when
   `VITE_EDITIONS=on` is set as it is made, and no build of ours sets it. Without it the wall, the
   closed covers and the open book are pixel for pixel what they were. The one thing that ships is the
-  feature's rules in the stylesheet, which grows from 125.4 KB to 153.9 KB (29.9 KB to 34.2 KB
+  feature's rules in the stylesheet, which grows from 125.4 KB to 154.5 KB (29.9 KB to 34.4 KB
   gzipped). The pictures are crops of artwork Beni chose, unretouched, and `src/editions/RECORD.md`
   says where each came from.
 - **Tier 3 gains an optional planner record.** `.elenchus.json` lists one more pass, first:
