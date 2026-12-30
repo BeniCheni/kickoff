@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
-  canReset, CHOICES, createEditions, EDITION_KEY, EDITIONS, editionInUse, escapeStep, FIRST_BELL, parseEdition, readEdition, saveEdition,
+  canReset, CHOICES, createEditions, EDITION_KEY, EDITIONS, editionInUse, escapeStep, FIRST_BELL, onlyThisVisit, parseEdition, readEdition, saveEdition,
   type EditionsStep,
 } from '../src/lib/editions'
 
-/** A browser's storage, and the three ways it can fail. */
-function storage(held?: string, { reads = true, writes = 'kept' as 'kept' | 'refused' | 'dropped' } = {}) {
+/** A browser's storage, and the ways it can fail: a read that throws, a write that throws, and one that is
+ *  dropped or garbled without a word. `wrote` is called after each write, and can fail what comes next. */
+function storage(held?: string, { reads = true, writes = 'kept' as 'kept' | 'refused' | 'dropped' | 'garbled', wrote = undefined as undefined | ((how: { reads: boolean; writes: string }) => void) } = {}) {
   const map = new Map<string, string>(held === undefined ? [] : [[EDITION_KEY, held]])
   const how = { reads, writes }
   return {
@@ -17,6 +18,13 @@ function storage(held?: string, { reads = true, writes = 'kept' as 'kept' | 'ref
           if (how.writes === 'refused') throw new Error('write refused')
           this.written.push(value)
           if (how.writes === 'kept') map.set(key, value)
+          if (how.writes === 'garbled') { map.set(key, value + '?'); how.writes = 'kept' }
+          wrote?.(how)
+        },
+        removeItem: (key: string) => {
+          if (how.writes === 'refused') throw new Error('write refused')
+          if (how.writes === 'kept') map.delete(key)
+          wrote?.(how)
         },
       }
     },
@@ -126,6 +134,57 @@ describe('a save that fails', () => {
   }
   it('keeps the draft when storage throws on read', () => {
     expect(seen(visit(storage(undefined, { reads: false }), 'browse', 'mistfall', 'apply'))).toMatchObject({ saved: FIRST_BELL, view: 'blocked', draft: 'mistfall' })
+  })
+})
+
+describe('a save that cannot be checked', () => {
+  const tries = ['browse', 'blood-moon', 'apply'] as const
+  for (const held of [undefined, 'matchbill'] as const) {
+    const was = held ? [[EDITION_KEY, held]] : [], name = held ?? 'nothing'
+    it(`writes nothing where storage cannot be read first, over ${name}`, () => {
+      const shelf = storage(held), editions = visit(shelf, 'browse', 'blood-moon')
+      shelf.how.reads = false
+      editions.step('apply')
+      expect(seen(editions)).toMatchObject({ view: 'blocked', draft: 'blood-moon', saved: held ?? FIRST_BELL })
+      expect([...shelf.map]).toEqual(was)
+      expect(shelf.written).toEqual([])
+      editions.step('visit')
+      expect(onlyThisVisit(editions.get())).toBe(true)
+      expect(editions.get().cue?.say).toBe('Blood Moon is in use for this visit.')
+      // And that is so: the next visit, with storage that works, has what was there before.
+      shelf.how.reads = true
+      expect(seen(visit(shelf))).toMatchObject({ saved: held ?? FIRST_BELL, visit: null })
+    })
+    it(`takes back a write that only then cannot be read, over ${name}`, () => {
+      const shelf = storage(held, { wrote: how => { how.reads = false } }), editions = visit(shelf, ...tries)
+      expect(seen(editions)).toMatchObject({ view: 'blocked', draft: 'blood-moon', saved: held ?? FIRST_BELL })
+      expect([...shelf.map]).toEqual(was)
+    })
+    it(`takes back a write that reads as something else, and may then speak of this visit, over ${name}`, () => {
+      const shelf = storage(held, { writes: 'garbled' }), editions = visit(shelf, ...tries)
+      expect([...shelf.map]).toEqual(was)
+      expect(editions.get()).toMatchObject({ view: 'blocked', unsure: false })
+    })
+    it(`promises nothing about the next visit where the write cannot be taken back, over ${name}`, () => {
+      const shelf = storage(held, { wrote: how => { how.reads = false; how.writes = 'refused' } }), editions = visit(shelf, ...tries)
+      expect([...shelf.map]).toEqual([[EDITION_KEY, 'blood-moon']])
+      expect(editions.get()).toMatchObject({ view: 'blocked', unsure: true })
+      editions.step('visit')
+      expect(seen(editions)).toMatchObject({ saved: held ?? FIRST_BELL, visit: 'blood-moon', view: 'closed', undo: 1 })
+      expect(onlyThisVisit(editions.get())).toBe(false)
+      expect(editions.get().cue?.say).toBe('Blood Moon is in use.')
+    })
+  }
+  it('says the same of an Undo, whose edition may or may not be there next time', () => {
+    const shelf = storage('matchbill'), editions = visit(shelf, ...tries), real = shelf.access.bind(shelf)
+    shelf.access = () => { const store = real(); return { ...store, setItem: (key, value) => { store.setItem(key, value); shelf.how.reads = false; shelf.how.writes = 'refused' } } }
+    editions.step('undo')
+    expect(shelf.map.get(EDITION_KEY)).toBe('matchbill')
+    expect(editions.get()).toMatchObject({ saved: 'blood-moon', visit: 'matchbill', unsure: true })
+    expect(editions.get().cue?.say).toBe('Matchbill is in use.')
+  })
+  it('is not in doubt where the edition was there already', () => {
+    expect(saveEdition('matchbill', () => storage('matchbill', { writes: 'refused' }).access())).toBe(true)
   })
 })
 

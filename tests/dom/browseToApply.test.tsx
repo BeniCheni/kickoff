@@ -294,6 +294,34 @@ describe('storage that will not keep an edition', () => {
   })
 })
 
+describe('storage that cannot be checked', () => {
+  /** Reads of this key throw from the first write on, and so does every write after it: nothing can be taken back. */
+  function lostAfterWriting() {
+    const { getItem, setItem, removeItem } = Storage.prototype
+    let wrote = false
+    const spies = [
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, key) { if (wrote && key === EDITION_KEY) throw new Error('read'); return getItem.call(this, key) }),
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) { if (wrote && key === EDITION_KEY) throw new Error('write'); setItem.call(this, key, value); wrote ||= key === EDITION_KEY }),
+      vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(function (this: Storage, key) { if (wrote && key === EDITION_KEY) throw new Error('write'); removeItem.call(this, key) }),
+    ]
+    return () => { for (const spy of spies) spy.mockRestore() }
+  }
+  it('says the draft may be saved, and nowhere that it is for this visit', async () => {
+    const mend = lostAfterWriting()
+    try {
+      const at = pageWith(await visit(), 390)
+      at.open()
+      at.press('Browse editions'); at.press('Weather Mistfall'); at.press('Apply')
+      expect(at.front().querySelector('[data-on] .card-words')!.textContent).toBe('Storage is blocked. Your draft may be saved. First Bell is still in use.')
+      expect(at.buttons()).toEqual(['Cancel draft', 'Use it anyway', 'Try again', 'Browse editions'])
+      at.press('Use it anyway')
+      expect(at.said()).toBe('Mistfall is in use.')
+      expect(at.strip()).toBe('In use / Preset: NocturneMistfall')
+      expect(at.opened()!.querySelector('.pass-stub')!.textContent).toBe('In use: MistfallPreset: Nocturne')
+    } finally { mend() }
+  })
+})
+
 describe('the switch, read in src/App.tsx alone', () => {
   async function shell(value?: string) {
     vi.resetModules()

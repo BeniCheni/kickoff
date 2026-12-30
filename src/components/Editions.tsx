@@ -14,7 +14,7 @@ import matchbillWebp from '../editions/matchbill.webp'
 import matchbillThumbAvif from '../editions/matchbill-thumb.avif'
 import matchbillThumbWebp from '../editions/matchbill-thumb.webp'
 import {
-  canReset, CHOICES, createEditions, EDITIONS, editionInUse, escapeStep, type Edition, type EditionId, type EditionsState,
+  canReset, CHOICES, createEditions, EDITIONS, editionInUse, escapeStep, onlyThisVisit, type Edition, type EditionId, type EditionsState,
 } from '../lib/editions'
 import type { BookEditions } from './OpenedBook'
 
@@ -181,16 +181,18 @@ function DraftCard({ on, edition, title }: { on: boolean; edition: Edition; titl
   </Block>
 }
 
-function BlockedCard({ on, edition, inUse, title }: { on: boolean; edition: Edition; inUse: Edition; title: string }) {
+/** A draft that could not be stored. Where storage could be neither read nor put back it is `unsure`: the draft may
+ *  be there on the next visit all the same, so the card says that, and offers no use that would end with this one. */
+function BlockedCard({ on, edition, inUse, title, unsure = false }: { on: boolean; edition: Edition; inUse: Edition; title: string; unsure?: boolean }) {
   const heading = useId()
   return <Block on={on} className="edition-blocked">
     <section className="edition-card" aria-labelledby={heading}>
       <h3 id={heading} className="card-heading" data-cue={on ? 'card' : undefined} tabIndex={-1}>Couldn’t apply edition</h3>
       <p className="card-kicker"><Icon name="drive" />{edition.name} · {edition.preset}</p>
       <button type="button" className="card-button" onClick={() => store.step('cancel')}>Cancel draft</button>
-      <p className="card-words">Storage is blocked. Your draft is still open. {inUse.name} is still in use.</p>
+      <p className="card-words">Storage is blocked. {unsure ? 'Your draft may be saved.' : 'Your draft is still open.'} {inUse.name} is still in use.</p>
       <div className="card-acts">
-        <button type="button" className="card-button" onClick={() => store.step('visit')}>Use for this visit</button>
+        <button type="button" className="card-button" onClick={() => store.step('visit')}>{unsure ? 'Use it anyway' : 'Use for this visit'}</button>
         <button type="button" className="card-button" data-strong="" onClick={() => store.step('apply')}><Icon name="again" />Try again</button>
       </div>
     </section>
@@ -199,8 +201,8 @@ function BlockedCard({ on, edition, inUse, title }: { on: boolean; edition: Edit
 }
 
 /** What the strip and the phone's stub call the edition in use. */
-function standing({ visit, applied }: EditionsState): 'In use' | 'Applied' | 'For this visit' {
-  return visit ? 'For this visit' : applied ? 'Applied' : 'In use'
+function standing(state: EditionsState): 'In use' | 'Applied' | 'For this visit' {
+  return onlyThisVisit(state) ? 'For this visit' : state.applied ? 'Applied' : 'In use'
 }
 
 /** The red cloth strip. Its two halves are as wide as the most they ever say, so neither its height nor
@@ -338,7 +340,7 @@ const Front: BookEditions['Front'] = ({ titleId, title, tagline, catalogue, matc
       </Block>
       <Panel on={view === 'browse'} title={title} />
       {CHOICES.map(id => <DraftCard key={id} on={view === 'draft' && draft === id} edition={EDITIONS[id]} title={title} />)}
-      <BlockedCard on={view === 'blocked'} edition={EDITIONS[draft ?? 'blood-moon']} inUse={inUse} title={title} />
+      <BlockedCard on={view === 'blocked'} edition={EDITIONS[draft ?? 'blood-moon']} inUse={inUse} title={title} unsure={state.unsure} />
       <BlockedCard on={false} edition={EDITIONS['blood-moon']} inUse={EDITIONS['blood-moon']} title={title} />
     </div>
     <Strip catalogue={catalogue} rays={matches} />
@@ -348,8 +350,8 @@ const Front: BookEditions['Front'] = ({ titleId, title, tagline, catalogue, matc
 
 /** The red half of the phone's ticket bar. */
 const Stub: BookEditions['Stub'] = () => {
-  const state = useEditions(), { name, preset } = EDITIONS[editionInUse(state)]
-  return <p className="pass-stub">{state.visit ? name : 'In use: ' + name}<span>{state.visit ? 'For this visit' : 'Preset: ' + preset}</span></p>
+  const state = useEditions(), { name, preset } = EDITIONS[editionInUse(state)], brief = onlyThisVisit(state)
+  return <p className="pass-stub">{brief ? name : 'In use: ' + name}<span>{brief ? 'For this visit' : 'Preset: ' + preset}</span></p>
 }
 
 export const editions: BookEditions = { opened: () => () => store.step('leave'), Front, Stub }
