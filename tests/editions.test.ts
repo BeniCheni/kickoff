@@ -160,6 +160,26 @@ describe('Undo and Reset', () => {
       expect(seen(visit(shelf))).toMatchObject({ saved: 'matchbill', visit: null })
     })
   }
+  it('can be undone when only what is stored changed, and not the picture', () => {
+    const shelf = storage(), editions = visit(shelf, 'browse', 'mistfall', 'apply')
+    shelf.how.writes = 'refused'
+    editions.step('undo')
+    expect(seen(editions)).toMatchObject({ saved: 'mistfall', visit: FIRST_BELL, undo: 0 })
+    shelf.how.writes = 'kept'
+    editions.step('reset')
+    expect(seen(editions)).toMatchObject({ saved: FIRST_BELL, visit: null, undo: 1 })
+    editions.step('undo')
+    expect(seen(editions)).toMatchObject({ saved: 'mistfall', visit: FIRST_BELL, undo: 0 })
+    expect(shelf.map.get(EDITION_KEY)).toBe('mistfall')
+  })
+  it('can be undone when an edition used for this visit is then stored', () => {
+    const shelf = storage(undefined, { writes: 'refused' }), editions = visit(shelf, 'browse', 'mistfall', 'apply', 'visit')
+    shelf.how.writes = 'kept'
+    for (const step of ['browse', 'mistfall', 'apply'] as const) editions.step(step)
+    expect(seen(editions)).toMatchObject({ saved: 'mistfall', visit: null, applied: true, undo: 2 })
+    editions.step('undo')
+    expect(seen(editions)).toMatchObject({ saved: FIRST_BELL, visit: 'mistfall', undo: 1 })
+  })
   it('leaves a visit-only edition without a write, and goes back to one without storing it', () => {
     const shelf = storage(undefined, { writes: 'refused' }), editions = visit(shelf, 'browse', 'mistfall', 'apply', 'visit')
     editions.step('undo')

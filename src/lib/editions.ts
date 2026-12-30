@@ -73,9 +73,10 @@ export function stepEditions(state: EditionsState, step: EditionsStep, save: (id
   const { view, draft } = state, name = (id: EditionId) => EDITIONS[id].name
   const go = (next: Partial<EditionsState>, focus: Cue['focus'], say = ''): EditionsState =>
     ({ ...state, applied: false, ...next, cue: { count: (state.cue?.count ?? 0) + 1, focus, say } })
-  /** Puts another edition on, and drops any draft. Undo can go back to the one it replaces. */
+  /** Changes what is worn, and drops any draft. Undo can go back to what it replaces: another picture, or the
+   *  same one that is now stored, or no longer is. */
   const wear = (worn: Worn, next: Partial<EditionsState>, focus: Cue['focus'], say: string) => go({ ...worn, view: 'closed', draft: null,
-    past: editionInUse(worn) === editionInUse(state) ? state.past : [...state.past, { saved: state.saved, visit: state.visit }], ...next }, focus, say)
+    past: worn.saved === state.saved && worn.visit === state.visit ? state.past : [...state.past, { saved: state.saved, visit: state.visit }], ...next }, focus, say)
   /** Goes back to `worn`, by Undo or by Reset. Where that cannot be stored it holds for this visit. */
   const back = (worn: Worn, next: Partial<EditionsState>) => {
     const kept = worn.saved === state.saved || save(worn.saved), id = editionInUse(worn)
