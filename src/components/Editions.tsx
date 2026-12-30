@@ -14,7 +14,7 @@ import matchbillWebp from '../editions/matchbill.webp'
 import matchbillThumbAvif from '../editions/matchbill-thumb.avif'
 import matchbillThumbWebp from '../editions/matchbill-thumb.webp'
 import {
-  canReset, CHOICES, createEditions, EDITIONS, editionInUse, escapeStep, onlyThisVisit, type Edition, type EditionId, type EditionsState,
+  canReset, CHOICES, createEditions, EDITION_KEY, EDITIONS, editionInUse, escapeStep, onlyThisVisit, type Edition, type EditionId, type EditionsState,
 } from '../lib/editions'
 import type { BookEditions } from './OpenedBook'
 
@@ -43,6 +43,14 @@ const THUMBS: Partial<Record<EditionId, readonly [avif: string, webp: string]>> 
 
 const store = createEditions()
 const useEditions = () => useSyncExternalStore(store.subscribe, store.get)
+/** Follows what other tabs store while the book is open, and first takes in what they stored while it was not.
+ *  A browser says so for the one key, or for no key where a tab has cleared them all. */
+function follow(): () => void {
+  const onStorage = ({ key }: StorageEvent) => { if (key === EDITION_KEY || key === null) store.hear() }
+  store.hear()
+  window.addEventListener('storage', onStorage)
+  return () => window.removeEventListener('storage', onStorage)
+}
 
 /**
  * The edition's picture. Another edition's is laid over it unseen until it has loaded and decoded,
@@ -291,15 +299,17 @@ const Front: BookEditions['Front'] = ({ titleId, title, tagline, catalogue, matc
     return () => document.body.removeEventListener('keydown', onKey)
   }, [])
   // A step says where focus goes. A leaf that is drawn again (a window that came back to a width the
-  // book is drawn at) finds the last cue already taken.
-  const taken = useRef(cue?.count ?? 0)
+  // book is drawn at) finds the last cue already taken. A change from another tab leaves focus where it is,
+  // unless it took away the button that had it: React keeps that from the blur below, so it is still `held`.
+  const taken = useRef(cue?.count ?? 0), held = useRef<Element | null>(null)
   useLayoutEffect(() => {
     if (!cue || cue.count === taken.current) return
     taken.current = cue.count
+    if (!cue.focus && (!held.current || held.current.isConnected)) return
     const target = root.current!.querySelector<HTMLElement>(`[data-cue='${cue.focus}']`) ?? root.current!.querySelector<HTMLElement>("[data-cue='browse']")
     if (!target) return
     target.focus({ preventScroll: true })
-    reveal(target)
+    if (cue.focus) reveal(target)
   }, [cue])
   // A hand on the leaf moves the matches (src/lib/useBookGestures.ts, on the book), except on paper that
   // has more to show than its room: a wheel or a finger there is the browser's, so the book is not told.
@@ -330,7 +340,8 @@ const Front: BookEditions['Front'] = ({ titleId, title, tagline, catalogue, matc
     for (const part of [book, head, ...list.children]) observer.observe(part)
     return () => { observer.disconnect(); book.style.removeProperty('--held') }
   }, [])
-  return <div ref={root} className="book-front" data-view={view} data-edition={draft ?? inUse.id}>
+  return <div ref={root} className="book-front" data-view={view} data-edition={draft ?? inUse.id}
+    onFocus={event => { held.current = event.target }} onBlur={() => { held.current = null }}>
     <div className="edition-leaf">
       <EditionPicture id={draft ?? inUse.id} />
       <Block on={view === 'closed'} className="edition-words">
@@ -354,4 +365,10 @@ const Stub: BookEditions['Stub'] = () => {
   return <p className="pass-stub">{brief ? name : 'In use: ' + name}<span>{brief ? 'For this visit' : 'Preset: ' + preset}</span></p>
 }
 
-export const editions: BookEditions = { opened: () => () => store.step('leave'), Front, Stub }
+export const editions: BookEditions = {
+  opened() {
+    const stop = follow()
+    return () => { stop(); store.step('leave') }
+  },
+  Front, Stub,
+}

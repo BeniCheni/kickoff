@@ -173,6 +173,10 @@ describe('a save that cannot be checked', () => {
       expect(seen(editions)).toMatchObject({ saved: held ?? FIRST_BELL, visit: 'blood-moon', view: 'closed', undo: 1 })
       expect(onlyThisVisit(editions.get())).toBe(false)
       expect(editions.get().cue?.say).toBe('Blood Moon is in use.')
+      // Once storage can be read again there is no doubt left, and what it holds is the saved edition.
+      shelf.how.reads = true
+      editions.hear()
+      expect(editions.get()).toMatchObject({ saved: 'blood-moon', visit: null, unsure: false })
     })
   }
   it('says the same of an Undo, whose edition may or may not be there next time', () => {
@@ -185,6 +189,66 @@ describe('a save that cannot be checked', () => {
   })
   it('is not in doubt where the edition was there already', () => {
     expect(saveEdition('matchbill', () => storage('matchbill', { writes: 'refused' }).access())).toBe(true)
+  })
+})
+
+describe('another tab', () => {
+  /** Two tabs of one browser: the first applies Mistfall, then the second Matchbill. */
+  function tabs() {
+    const shelf = storage(), first = visit(shelf, 'browse', 'mistfall', 'apply'), second = visit(shelf, 'browse', 'matchbill', 'apply')
+    return { shelf, first, second, written: shelf.written.length }
+  }
+  for (const step of ['undo', 'reset'] as const) {
+    it(`keeps what it applied when this one, which has not heard, presses ${step}`, () => {
+      const { shelf, first, written } = tabs()
+      first.step(step)
+      expect(shelf.map.get(EDITION_KEY)).toBe('matchbill')
+      expect(shelf.written).toHaveLength(written)
+      expect(seen(first)).toEqual({ saved: 'matchbill', visit: null, view: 'closed', draft: null, applied: false, undo: 0, focus: 'browse' })
+      expect(first.get().cue?.say).toBe('Matchbill is in use.')
+      // The reader now sees what is there, and a second press is about that.
+      first.step('reset')
+      expect(seen(first)).toMatchObject({ saved: FIRST_BELL, undo: 1 })
+      expect(shelf.map.get(EDITION_KEY)).toBe(FIRST_BELL)
+    })
+  }
+  it('is heard without moving focus, and drops this tab’s Undo', () => {
+    const { first } = tabs()
+    first.hear()
+    expect(seen(first)).toEqual({ saved: 'matchbill', visit: null, view: 'closed', draft: null, applied: false, undo: 0, focus: null })
+    const was = first.get()
+    first.hear()
+    expect(first.get()).toBe(was)
+  })
+  it('leaves a draft open, and an edition used for this visit in use', () => {
+    const shelf = storage(undefined, { writes: 'refused' }), first = visit(shelf, 'browse', 'mistfall', 'apply', 'visit', 'browse', 'blood-moon')
+    shelf.how.writes = 'kept'
+    visit(shelf, 'browse', 'matchbill', 'apply')
+    first.hear()
+    expect(seen(first)).toMatchObject({ saved: 'matchbill', visit: 'mistfall', view: 'draft', draft: 'blood-moon', undo: 0 })
+    // Unless it is that very edition the other tab stored: it is still in use, and no longer for this visit only.
+    visit(shelf, 'browse', 'mistfall', 'apply')
+    first.hear()
+    expect(seen(first)).toMatchObject({ saved: 'mistfall', visit: null, draft: 'blood-moon' })
+  })
+  it('is what Undo goes back to after this tab applies over it', () => {
+    const { shelf, first } = tabs()
+    for (const step of ['browse', 'blood-moon', 'apply', 'undo'] as const) first.step(step)
+    expect(seen(first)).toMatchObject({ saved: 'matchbill', visit: null, undo: 0 })
+    expect(shelf.map.get(EDITION_KEY)).toBe('matchbill')
+  })
+  it('that clears storage leaves First Bell, and storage that cannot be read says nothing', () => {
+    const { shelf, first } = tabs(), was = first.get()
+    shelf.how.reads = false
+    first.hear()
+    expect(first.get()).toBe(was)
+    first.step('undo')
+    expect(seen(first)).toMatchObject({ saved: 'mistfall', visit: FIRST_BELL })
+    expect(shelf.map.get(EDITION_KEY)).toBe('matchbill')
+    shelf.how.reads = true
+    shelf.map.clear()
+    first.hear()
+    expect(seen(first)).toMatchObject({ saved: FIRST_BELL, visit: null, undo: 0 })
   })
 })
 

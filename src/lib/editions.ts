@@ -62,8 +62,9 @@ export function saveEdition(id: EditionId, access: StorageAccess = browserStorag
 export interface Worn { saved: EditionId; visit: EditionId | null }
 /** Where the reader is: the strip alone, the panel, a draft's card, or the card of a draft that could not be saved. */
 export type EditionView = 'closed' | 'browse' | 'draft' | 'blocked'
-/** Where focus goes after a step, and what a screen reader is told. `count` tells one cue from the next. */
-export interface Cue { count: number; focus: 'panel' | 'card' | 'browse' | 'undo'; say: string }
+/** Where focus goes after a step, and what a screen reader is told. `count` tells one cue from the next. No
+ *  `focus` is a change the reader did not make, from another tab, which leaves theirs alone. */
+export interface Cue { count: number; focus: 'panel' | 'card' | 'browse' | 'undo' | null; say: string }
 export interface EditionsState extends Worn {
   /** What Undo goes back to, the latest last. It lasts for this visit and is never stored. */
   past: readonly Worn[]
@@ -134,6 +135,17 @@ export function stepEditions(state: EditionsState, step: EditionsStep, save: (id
   }
 }
 
+/**
+ * Storage has been read, and it may be another tab that wrote what is there. If so that is the saved edition
+ * now, and this tab's Undo goes, because it would put back what was saved before it. A draft stays open, and an
+ * edition used for this visit stays in use.
+ */
+export function hearEditions(state: EditionsState, stored: EditionId, focus: Cue['focus']): EditionsState {
+  if (stored === state.saved) return state.unsure ? { ...state, unsure: false } : state
+  const worn = wornOver(stored, state.visit ?? stored)
+  return { ...state, ...worn, past: [], applied: false, unsure: false, cue: { count: (state.cue?.count ?? 0) + 1, focus, say: inUse(worn, false) } }
+}
+
 /** The step Escape takes from here: Browse first, then the draft. Null where only the book is left to close. */
 export const escapeStep = (view: EditionView): EditionsStep | null => view === 'browse' ? 'close' : view === 'closed' ? null : 'cancel'
 
@@ -141,14 +153,29 @@ export const escapeStep = (view: EditionView): EditionsStep | null => view === '
 export function createEditions(access?: StorageAccess) {
   let state = startEditions(readEdition(access))
   const heard = new Set<() => void>()
+  const set = (next: EditionsState) => {
+    if (next === state) return
+    state = next
+    for (const change of [...heard]) change()
+  }
+  /** Takes in what storage holds. One that cannot be read has said nothing, and least of all First Bell. */
+  const hear = (focus: Cue['focus'] = null) => {
+    const stored = storedEdition(access)
+    if (stored) set(hearEditions(state, stored, focus))
+  }
   return {
     get: () => state,
     subscribe(change: () => void) { heard.add(change); return () => { heard.delete(change) } },
     step(step: EditionsStep) {
-      const next = stepEditions(state, step, id => saveEdition(id, access))
-      if (next === state) return
-      state = next
-      for (const change of [...heard]) change()
+      const { saved } = state
+      if (step === 'undo' || step === 'reset') {
+        // Either would write over an edition stored in another tab, so that press only shows the reader what it is.
+        hear('browse')
+        if (state.saved !== saved) return
+      } else if (step === 'apply') hear()
+      set(stepEditions(state, step, id => saveEdition(id, access)))
     },
+    /** To be told when another tab may have stored an edition (src/components/Editions.tsx). */
+    hear() { hear() },
   }
 }

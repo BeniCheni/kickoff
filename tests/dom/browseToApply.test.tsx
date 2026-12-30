@@ -322,6 +322,64 @@ describe('storage that cannot be checked', () => {
   })
 })
 
+describe('another tab', () => {
+  /** What a browser does in every other tab once one has written: the value is there, and then the event comes. */
+  const elsewhere = (value: string | null, key: string | null = EDITION_KEY) => act(() => {
+    if (value === null) window.localStorage.clear()
+    else window.localStorage.setItem(key!, value)
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue: value, storageArea: window.localStorage }))
+  })
+  it('shows what that tab stored, and moves focus only if its button has gone', async () => {
+    const at = pageWith(await visit(), 390)
+    at.open()
+    at.press('Browse editions'); at.press('Weather Mistfall'); at.press('Apply')
+    const list = at.opened()!.querySelector<HTMLElement>('.plaque-scroll')!
+    list.focus()
+    elsewhere('matchbill')
+    expect(at.strip()).toBe('In use / Preset: NewsprintMatchbill')
+    expect(at.opened()!.querySelector('.pass-stub')!.textContent).toBe('In use: MatchbillPreset: Newsprint')
+    expect(at.said()).toBe('Matchbill is in use.')
+    expect(at.buttons()).toEqual(['Reset to First Bell', 'Browse editions'])
+    expect(document.activeElement).toBe(list)
+    at.press('Browse editions'); at.press('Weather Mistfall'); at.press('Apply')
+    expect(focused()).toBe('Undo')
+    elsewhere('blood-moon')
+    expect(focused()).toBe('Browse editions')
+    expect(window.localStorage.getItem(EDITION_KEY)).toBe('blood-moon')
+    // A tab that clears its storage names no key.
+    elsewhere(null, null)
+    expect(at.strip()).toBe('In use / Preset: OmenFirst Bell')
+  })
+  it('leaves a draft where it is, and is not told of any other key', async () => {
+    const at = pageWith(await visit())
+    at.open()
+    at.press('Browse editions'); at.press('Print Matchbill')
+    elsewhere('dark', 'kickoff-theme')
+    expect(at.said()).toBe('')
+    elsewhere('blood-moon')
+    expect([at.front().dataset.view, at.front().dataset.edition]).toEqual(['draft', 'matchbill'])
+    expect(focused()).toBe('Draft: Matchbill')
+    expect(at.strip()).toBe('In use / Preset: NocturneBlood Moon')
+  })
+  it('is listened to while the book is open and not after, and is caught up with when it opens again', async () => {
+    const on = vi.spyOn(window, 'addEventListener'), off = vi.spyOn(window, 'removeEventListener')
+    undo.push(() => { on.mockRestore(); off.mockRestore() })
+    const listening = () => on.mock.calls.filter(([type]) => type === 'storage').length - off.mock.calls.filter(([type]) => type === 'storage').length
+    const at = pageWith(await visit())
+    expect(listening()).toBe(0)
+    at.open()
+    expect(listening()).toBe(1)
+    act(() => popTo(URL))
+    expect(listening()).toBe(0)
+    elsewhere('matchbill')
+    at.open()
+    expect(at.strip()).toBe('In use / Preset: NewsprintMatchbill')
+    expect(listening()).toBe(1)
+    cleanup()
+    expect(listening()).toBe(0)
+  })
+})
+
 describe('the switch, read in src/App.tsx alone', () => {
   async function shell(value?: string) {
     vi.resetModules()
