@@ -313,7 +313,7 @@ describe('storage that cannot be checked', () => {
       const at = pageWith(await visit(), 390)
       at.open()
       at.press('Browse editions'); at.press('Weather Mistfall'); at.press('Apply')
-      expect(at.front().querySelector('[data-on] .card-words')!.textContent).toBe('Storage is blocked. Your draft may be saved. First Bell is still in use.')
+      expect(at.front().querySelector('[data-on] .card-words')!.textContent).toBe('Storage failed. The draft may be saved. First Bell is still in use.')
       expect(at.buttons()).toEqual(['Cancel draft', 'Use it anyway', 'Try again', 'Browse editions'])
       at.press('Use it anyway')
       expect(at.said()).toBe('Mistfall is in use.')

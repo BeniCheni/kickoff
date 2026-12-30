@@ -192,7 +192,8 @@ function DraftCard({ on, edition, title }: { on: boolean; edition: Edition; titl
 }
 
 /** A draft that could not be stored. Where storage could be neither read nor put back it is `unsure`: the draft may
- *  be there on the next visit all the same, so the card says that, and offers no use that would end with this one. */
+ *  be there on the next visit all the same, so the card says that, and offers no use that would end with this one. Those words
+ *  must never take more lines than the usual ones, which are what the leaf keeps room for. */
 function BlockedCard({ on, edition, inUse, title, unsure = false }: { on: boolean; edition: Edition; inUse: Edition; title: string; unsure?: boolean }) {
   const heading = useId()
   return <Block on={on} className="edition-blocked">
@@ -200,7 +201,7 @@ function BlockedCard({ on, edition, inUse, title, unsure = false }: { on: boolea
       <h3 id={heading} className="card-heading" data-cue={on ? 'card' : undefined} tabIndex={-1}>Couldn’t apply edition</h3>
       <p className="card-kicker"><Icon name="drive" />{edition.name} · {edition.preset}</p>
       <button type="button" className="card-button" onClick={() => store.step('cancel')}>Cancel draft</button>
-      <p className="card-words">Storage is blocked. {unsure ? 'Your draft may be saved.' : 'Your draft is still open.'} {inUse.name} is still in use.</p>
+      <p className="card-words">{unsure ? 'Storage failed. The draft may be saved.' : 'Storage is blocked. Your draft is still open.'} {inUse.name} is still in use.</p>
       <div className="card-acts">
         <button type="button" className="card-button" onClick={() => store.step('visit')}>{unsure ? 'Use it anyway' : 'Use for this visit'}</button>
         <button type="button" className="card-button" data-strong="" onClick={() => store.step('apply')}><Icon name="again" />Try again</button>
