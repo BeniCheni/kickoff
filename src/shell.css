@@ -2959,7 +2959,7 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
   --front: min(100% - var(--held, 490px), .73 * var(--page-width) + 154px); --front-most: calc(100% - 96px);
   --ticket-beside: clamp(0px, (var(--ticket-height) - 130px) * 99, var(--ticket-width) + 16px); }
 .opened-book[data-editions][data-layout='phone'] { --side: 8px; --gap: 5px; --foot: 5px; --leaf-pad: 0; --strip: 54px; --strip-side: 16px; --seal: 38px; --title: min(28px, 7.2vw); --keep: 3; --least: 44px;
-  --front: min(100% - var(--held, 310px), 82.5vw + 136px); --front-most: none; }
+  --front: min(100% - var(--held, 310px), 82.5vw + 136px); --front-most: none; --pass-side: 16px; }
 /* Dark is not drawn: the card is the leaf's own dark stock, and the strip's cloth stays red. */
 :root[data-theme='dark'] .opened-book[data-editions] {
   --card-wash: rgb(21 27 25 / .912); --card-stock: #202524; --card-edge: #7B7565; --card-line: #B9AF98A6; --card-hover: rgb(0 0 0 / .35);
@@ -3014,12 +3014,13 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 :where([data-editions]) .book-front[data-alone] .edition-words .credit-title { display: inline; }
 :where([data-editions]) .edition-small { margin: 0; font: 400 26px/1.2 var(--fb-display); }
 :where([data-editions]) .edition-under { order: -1; padding: 0 var(--ticket-beside, 0) 6px 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; }
-/* The panel and the cards: proof stock, punched at each side in the leaf's own colour, behind the words. */
-:where([data-editions]) .edition-card { position: relative; isolation: isolate; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding: 10px 14px; color: var(--card-ink); }
+/* The panel and the cards: proof stock, punched at each side in the leaf's own colour, behind the words. Where larger
+   type leaves a line's longest word no room beside a button, it is the button's words that break. */
+:where([data-editions]) .edition-card { position: relative; isolation: isolate; box-sizing: border-box; display: grid; grid-template-columns: minmax(min-content, 1fr) minmax(min-content, auto); align-items: center; gap: 0 12px; padding: 10px 14px; color: var(--card-ink); }
 .opened-book[data-editions][data-layout] .edition-card::before { content: ''; position: absolute; z-index: -1; inset: 0; border: 1px solid var(--card-edge); border-radius: 3px; box-shadow: 0 3px 8px rgb(1 5 3 / .45);
   background: radial-gradient(circle at -1px 50%, var(--leaf-stock) 5.5px, var(--card-edge) 6px 6.8px, #0000 7.2px), radial-gradient(circle at calc(100% + 1px) 50%, var(--leaf-stock) 5.5px, var(--card-edge) 6px 6.8px, #0000 7.2px),
     linear-gradient(var(--card-wash), var(--card-wash)), var(--paper), var(--card-stock); }
-:where([data-editions]) .card-heading { justify-self: start; margin: 0 -4px; padding: 0 4px; font: 400 24px/1.15 var(--fb-display); overflow-wrap: anywhere; }
+:where([data-editions]) .card-heading { justify-self: start; margin: 0 -4px; padding: 0 4px; font: 400 24px/1.15 var(--fb-display); }
 :where([data-editions]) .card-kicker { margin: 0; font: 600 12px/1.3 var(--fb-label); letter-spacing: .09em; text-transform: uppercase; color: var(--card-red); }
 :where([data-editions]) .card-button { box-sizing: border-box; min-width: 44px; min-height: 44px; margin: 0; padding: 4px 11px; border: 1px solid var(--card-line); border-radius: 3px; cursor: pointer; background: none; color: inherit;
   display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: 600 16px/1.2 var(--fb-label); letter-spacing: .015em; }
@@ -3047,7 +3048,7 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 :where([data-editions]) .card-stamp { flex: none; padding: 1px 9px; border: 1.3px solid currentColor; letter-spacing: .12em; }
 :where([data-editions]) .edition-draft .card-kicker + .card-button { order: 2; margin-left: auto; }
 :where([data-editions]) .card-tear { order: 3; flex: 1 0 100%; height: 0; border-top: 1px dashed var(--card-line); }
-:where([data-editions]) .edition-draft .card-heading { order: 4; margin-right: auto; font-size: 33px; }
+:where([data-editions]) .edition-draft .card-heading { order: 4; margin-right: auto; font-size: 33px; overflow-wrap: anywhere; }
 :where([data-editions]) .edition-draft .card-acts { order: 5; margin-left: auto; }
 /* A draft that could not be saved. */
 :where([data-editions]) .edition-blocked .card-heading { color: var(--card-blue); }
@@ -3100,6 +3101,13 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 
 /* The phone. The seal needs 380 px, the preset is on the ticket bar's stub, and with a panel or a card open
    the credit stands beside the picture, over the card. */
+/* With large type the page behind the book is wider than the screen (the sync line at its foot does not break),
+   and a phone then lays the book out as wide as that page. The leaf's paper, the strip's cloth and the ticket's bar
+   run on to that edge, and what is on them keeps to the screen's own width, which 100vw still is. */
+.opened-book[data-editions][data-layout='phone'] .edition-leaf { margin-right: max(0px, 100% - 100vw); }
+.opened-book[data-editions][data-layout='phone'] .edition-strip { padding-right: calc(var(--strip-side) + max(0px, 100% - 100vw)); }
+.opened-book[data-editions][data-layout='phone']:has([data-scroller='leaf']) { --pass-side: 4px; }
+.opened-book[data-editions][data-layout='phone'] .book-pass { padding-inline: var(--pass-side) calc(var(--pass-side) + max(0px, 100% - 100vw)); }
 .opened-book[data-editions][data-layout='phone'] { --room-at: .5; }
 .opened-book[data-editions][data-layout='phone']:not(:has([data-view='closed'])) { --room: 6px 0 0 8px; --room-at: 0; }
 .opened-book[data-editions][data-layout='phone'] .edition-words { --side: 16px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(min-content, 98px); gap: 0 10px; }
@@ -3225,7 +3233,7 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
   .opened-book[data-editions][data-layout='phone'] .edition-tiles { gap: 4px; margin-top: 4px; }
   .opened-book[data-editions][data-layout='phone'] .edition-tile { flex: 1 0 100%; flex-direction: row; justify-content: flex-start; gap: 7px; min-height: 44px; padding: 1px 4px; text-align: left; }
   .opened-book[data-editions][data-layout='phone'] .edition-thumb { width: 54px; height: 38px; }
-  .opened-book[data-editions][data-layout='phone'] .tile-name { font-size: 16px; }
+  .opened-book[data-editions][data-layout='phone'] .tile-name { font-size: 16px; white-space: normal; }
   .opened-book[data-editions][data-layout='phone'] .edition-draft .edition-card { gap: 5px 6px; }
   .opened-book[data-editions][data-layout='phone'] .edition-draft .card-kicker { display: contents; }
   .opened-book[data-editions][data-layout='phone'] .card-stamp { order: 1; }
@@ -3239,7 +3247,7 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
   .opened-book[data-editions][data-layout='phone'] .edition-blocked :is(.card-words, .card-acts) { order: 2; }
   .opened-book[data-editions][data-layout='phone'] .edition-blocked .card-acts { gap: 5px; }
   /* The leaf opens on its picture here, so the ticket's bar is the one an unhurried phone has (src/lib/usePlaqueScroller.ts). */
-  .opened-book[data-editions][data-layout='phone']:has([data-picture-first]) .book-pass { padding-inline: 16px; }
+  .opened-book[data-editions][data-layout='phone']:has([data-picture-first]) { --pass-side: 16px; }
   .opened-book[data-editions][data-layout='phone']:has([data-picture-first]) .pass-stub { display: flex; }
   .opened-book[data-editions][data-layout='phone']:has([data-picture-first]) .ticket-close { display: grid; }
   .opened-book[data-editions][data-layout='phone']:has([data-picture-first]) .book-ticket { flex: 0 0 172px; min-height: 52px; margin: 0; padding: 0 9px 0 16px; border-left: 2px dotted var(--fb-cover-black); --tear: 1px; }

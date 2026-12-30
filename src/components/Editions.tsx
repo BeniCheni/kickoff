@@ -254,16 +254,16 @@ const SCROLLS = 'data-scrolls'
 const CUTS = [1, .9, .8, .7, .6, .5]
 /**
  * Fits the leaf to its type, which nothing in the stylesheet can read. The title prints as large as it can
- * without its paper being taller than the tallest card, or than the leaf has where only the state that shows
- * is laid out, and the tagline goes if half is still too large. Then whatever is still taller than its room
- * is marked.
+ * with every word inside its column, and without its paper being taller than the tallest card, or than the
+ * leaf has where only the state that shows is laid out, and the tagline goes if half is still too large. Then
+ * whatever is still taller than its room is marked.
  */
 function fit(front: HTMLElement) {
   const leaf = front.querySelector<HTMLElement>('.edition-leaf')!, blocks = front.querySelectorAll<HTMLElement>('.edition-block')
   const [title, tagline, credit] = blocks[0]!.children as unknown as [HTMLElement, HTMLElement, HTMLElement]
   const most = Math.max(...[...front.querySelectorAll<HTMLElement>('.edition-card')].map(card => card.offsetHeight))
-  const fits = () => most ? title.offsetHeight + tagline.offsetHeight + (credit.offsetLeft > title.offsetLeft ? 0 : credit.offsetHeight) <= most
-    : [leaf, blocks[0]!].every(part => part.scrollHeight <= part.clientHeight + 1)
+  const fits = () => title.scrollWidth <= title.clientWidth && (most ? title.offsetHeight + tagline.offsetHeight + (credit.offsetLeft > title.offsetLeft ? 0 : credit.offsetHeight) <= most
+    : [leaf, blocks[0]!].every(part => part.scrollHeight <= part.clientHeight + 1))
   if (title.offsetHeight) for (const alone of [false, true]) {
     front.toggleAttribute('data-alone', alone)
     if (CUTS.some(cut => { front.style.setProperty('--edition-cut', String(cut)); return fits() })) break
@@ -271,15 +271,19 @@ function fit(front: HTMLElement) {
   for (const part of [leaf, ...blocks]) part.toggleAttribute(SCROLLS, part.clientHeight > 0 && part.scrollHeight > part.clientHeight + 1)
 }
 
-/** Brings a card into view in whatever scrolls round it, by the least it takes, its head first and clear of the ticket where that hangs over it. */
+/** Brings a card into view in whatever scrolls round it, by the least it takes, its head first and clear of the ticket where that hangs over it.
+ *  The phone's leaf rests only where its parts do (src/shell.css), which can be past the card's head. That is so only where the picture, the
+ *  card and the strip all fit in the view together, and the leaf's top, the resting place before, shows them. */
 function reveal(target: HTMLElement) {
   const part = target.closest('.edition-card') ?? target.closest('.edition-strip') ?? target, ticket = target.closest('.opened-book')?.querySelector('.book-ticket')?.getBoundingClientRect()
   for (const box of [target.closest('.edition-block'), target.closest('.edition-leaf'), target.closest("[data-scroller='leaf']")]) {
     if (!box) continue
     const { top, bottom, left, right } = part.getBoundingClientRect(), edge = box.getBoundingClientRect().top + box.clientTop, foot = edge + box.clientHeight
     const head = ticket && ticket.left < right && ticket.right > left && ticket.bottom < foot ? Math.max(edge, ticket.bottom) : edge
-    if (top < head) box.scrollTop += top - head
-    else if (bottom > foot) box.scrollTop += Math.min(top - head, bottom - foot)
+    if (top < head) {
+      box.scrollTop += top - head
+      if (part.getBoundingClientRect().top < head - 1) box.scrollTop = 0
+    } else if (bottom > foot) box.scrollTop += Math.min(top - head, bottom - foot)
   }
 }
 

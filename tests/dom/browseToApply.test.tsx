@@ -381,7 +381,7 @@ describe('another tab', () => {
   })
 })
 
-describe('what the stylesheet decides', () => {
+describe('what the stylesheet and the browser’s own figures decide', () => {
   /** The sentences that show, by the rules of src/shell.css that say when. */
   function sentences(at: ReturnType<typeof pageWith>) {
     const rules = readFileSync('src/shell.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').match(/[^{}]*\.(?:edition-credit|credit-)[^{}]*\{[^{}]*display:[^{}]*\}/g)!
@@ -406,6 +406,36 @@ describe('what the stylesheet decides', () => {
     at.press('Browse editions')
     fail(at, '.edition-tile img')
     expect(sentences(at)).toEqual([title])
+  })
+  it('goes to the top of a leaf that will not rest at a card’s head', async () => {
+    const at = pageWith(await visit(), 390), leaf = at.open().querySelector<HTMLElement>('.book-leaf')!
+    // 390 × 844 at 200%: the storage card is from 134 to 609 on the leaf, 794 px of it show, and it rests at 0 and at 220.
+    let stands = 220
+    leaf.setAttribute('data-scroller', 'leaf')
+    Object.defineProperty(leaf, 'scrollTop', { configurable: true, get: () => stands, set: (to: number) => { stands = to < 110 ? 0 : 220 } })
+    Object.defineProperty(leaf, 'clientHeight', { configurable: true, value: 794 })
+    const boxes = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this.matches('.edition-blocked[data-on] .edition-card') ? new DOMRect(8, 134 - stands, 374, 475) : this.matches('.edition-card') ? new DOMRect(8, 20, 374, 300) : new DOMRect()
+    })
+    const { restore } = refusingWrites()
+    undo.push(() => { restore(); boxes.mockRestore() })
+    at.press('Browse editions'); at.press('Print Matchbill')
+    expect(stands).toBe(220)
+    at.press('Apply')
+    expect(focused()).toBe('Couldn’t apply edition')
+    expect(stands).toBe(0)
+  })
+  it('cuts the title until its longest word is inside its column', async () => {
+    const measured = { offsetHeight: () => 60, clientWidth: () => 156, scrollWidth: (cut: number) => Math.round(183 * cut) }
+    const own = Object.keys(measured).map(name => [name, Object.getOwnPropertyDescriptor(HTMLElement.prototype, name)] as const)
+    for (const [name, figure] of Object.entries(measured)) Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get(this: HTMLElement) {
+      return this.classList.contains('edition-title') ? figure(Number(this.closest<HTMLElement>('.book-front')!.style.getPropertyValue('--edition-cut') || 1)) : 0
+    } })
+    undo.push(() => { for (const [name, was] of own) if (was) Object.defineProperty(HTMLElement.prototype, name, was); else Reflect.deleteProperty(HTMLElement.prototype, name) })
+    const at = pageWith(await visit(), 390)
+    at.open()
+    expect(at.front().style.getPropertyValue('--edition-cut')).toBe('0.8')
+    expect(at.front().hasAttribute('data-alone')).toBe(false)
   })
 })
 
