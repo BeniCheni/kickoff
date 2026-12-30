@@ -2981,9 +2981,10 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
  * than 1.045 of its width, which is as far as the Pen frames go, so the black margins round the
  * artwork never show. Inside it the scene (the eclipse, the tower, the goal and both floodlights,
  * --at and --scene in the shipped picture's own pixels) is whole at every size, the sky takes 60% of
- * any height to spare and the grass 40%. One scale both ways: nothing is stretched.
+ * any height to spare and the grass 40%. One scale both ways: nothing is stretched. The red edge under
+ * the picture is 4 px of the room that --h leaves out, so the frame is measured without it.
  */
-:where([data-editions]) .edition-frame { --w: min(100cqw, 145.8cqh - 5.8px); --h: min(100cqh - 4px, 104.5cqw); position: relative; overflow: hidden; width: var(--w); height: var(--h);
+:where([data-editions]) .edition-frame { --w: min(100cqw, 145.8cqh - 5.8px); --h: min(100cqh - 4px, 104.5cqw); box-sizing: content-box; position: relative; overflow: hidden; width: var(--w); height: var(--h);
   margin-left: calc((100cqw - var(--w)) * var(--room-at)); border-bottom: 4px solid transparent; }
 .opened-book[data-editions][data-layout] .edition-frame { --turn-in: rgb(164 0 4 / .853);
   background: linear-gradient(var(--turn-in), var(--turn-in)) 0 100% / 100% 4px no-repeat border-box, var(--tile-linen) 0 calc(100% + 60px) / 64px repeat-x border-box, var(--fb-cover-black); }
