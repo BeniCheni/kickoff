@@ -155,15 +155,19 @@ describe('a save that cannot be checked', () => {
       shelf.how.reads = true
       expect(seen(visit(shelf))).toMatchObject({ saved: held ?? FIRST_BELL, visit: null })
     })
-    it(`takes back a write that only then cannot be read, over ${name}`, () => {
+    it(`leaves a write that only then cannot be read, and does not know what is there, over ${name}`, () => {
       const shelf = storage(held, { wrote: how => { how.reads = false } }), editions = visit(shelf, ...tries)
       expect(seen(editions)).toMatchObject({ view: 'blocked', draft: 'blood-moon', saved: held ?? FIRST_BELL })
-      expect([...shelf.map]).toEqual(was)
+      expect(editions.get()).toMatchObject({ known: false, unsure: true })
+      expect(shelf.written).toEqual(['blood-moon'])
+      expect([...shelf.map]).toEqual([[EDITION_KEY, 'blood-moon']])
     })
-    it(`takes back a write that reads as something else, and may then speak of this visit, over ${name}`, () => {
+    it(`leaves a write that reads as something else, and takes in what is there, over ${name}`, () => {
       const shelf = storage(held, { writes: 'garbled' }), editions = visit(shelf, ...tries)
-      expect([...shelf.map]).toEqual(was)
-      expect(editions.get()).toMatchObject({ view: 'blocked', unsure: false })
+      expect(shelf.written).toEqual(['blood-moon'])
+      expect([...shelf.map]).toEqual([[EDITION_KEY, 'blood-moon?']])
+      expect(seen(editions)).toEqual({ saved: FIRST_BELL, visit: null, view: 'draft', draft: 'blood-moon', applied: false, undo: 0, focus: 'card' })
+      expect(editions.get()).toMatchObject({ known: true, unsure: false, cue: { say: 'First Bell is in use.' } })
     })
     it(`promises nothing about the next visit where the write cannot be taken back, over ${name}`, () => {
       const shelf = storage(held, { wrote: how => { how.reads = false; how.writes = 'refused' } }), editions = visit(shelf, ...tries)
@@ -187,8 +191,139 @@ describe('a save that cannot be checked', () => {
     expect(editions.get()).toMatchObject({ saved: 'blood-moon', visit: 'matchbill', unsure: true })
     expect(editions.get().cue?.say).toBe('Matchbill is in use.')
   })
+  it('tells a draft that may be stored from the next one, which was never written', () => {
+    const shelf = storage(undefined, { wrote: how => { how.reads = false } }), editions = visit(shelf, ...tries)
+    editions.step('apply')
+    expect(editions.get()).toMatchObject({ view: 'blocked', known: false, unsure: true })
+    for (const step of ['browse', 'matchbill', 'apply'] as const) editions.step(step)
+    expect(editions.get()).toMatchObject({ view: 'blocked', draft: 'matchbill', known: false, unsure: false })
+    expect(shelf.written).toEqual(['blood-moon'])
+  })
   it('is not in doubt where the edition was there already', () => {
     expect(saveEdition('matchbill', () => storage('matchbill', { writes: 'refused' }).access())).toBe(true)
+  })
+})
+
+describe('what a press reads and writes', () => {
+  /** Everything the key is asked, in order. `at` runs once, just before the call it names. */
+  function traced(held?: string) {
+    const shelf = storage(held), calls: string[] = [], at = new Map<string, () => void>()
+    const call = (name: string) => { calls.push(name); const run = at.get(name + ' ' + calls.filter(each => each === name).length); run?.() }
+    const editions = createEditions(() => {
+      const store = shelf.access()
+      return {
+        getItem: key => { call('read'); return store.getItem(key) },
+        setItem: (key, value) => { call('write'); store.setItem(key, value) },
+        removeItem: (key: string) => { call('remove'); store.removeItem(key) },
+      }
+    })
+    const press = (...steps: EditionsStep[]) => { calls.length = 0; for (const step of steps) editions.step(step); return [...calls] }
+    return { shelf, editions, at, press }
+  }
+  it('is one read, one write at the most, and one read more, and nothing for a step that stores nothing', () => {
+    const { shelf, press } = traced()
+    expect(press('browse', 'mistfall', 'browse', 'close', 'cancel', 'browse', 'mistfall')).toEqual([])
+    expect(press('apply')).toEqual(['read', 'write', 'read'])
+    expect(press('undo')).toEqual(['read', 'write', 'read'])
+    expect(press('browse', 'mistfall', 'apply', 'reset')).toEqual(['read', 'write', 'read', 'read', 'write', 'read'])
+    shelf.how.writes = 'refused'
+    expect(press('browse', 'mistfall', 'apply')).toEqual(['read', 'write', 'read'])
+    expect(press('visit')).toEqual([])
+    expect(press('undo')).toEqual(['read'])
+    shelf.map.set(EDITION_KEY, 'matchbill')
+    expect(press('browse', 'mistfall', 'apply', 'cancel', 'reset')).toEqual(['read', 'write', 'read', 'read', 'write', 'read'])
+    shelf.how.reads = false
+    expect(press('browse', 'mistfall', 'apply')).toEqual(['read'])
+  })
+  /** This tab wears Mistfall, which it stored over First Bell, and has a draft of Blood Moon. The other stores Matchbill just before the call. */
+  function crossing(name: string, step: 'apply' | 'undo' | 'reset') {
+    const { shelf, editions, at, press } = traced(), other = visit(shelf)
+    press('browse', 'mistfall', 'apply', ...step === 'apply' ? ['browse', 'blood-moon'] as const : [])
+    at.set(name, () => { at.clear(); for (const each of ['browse', 'matchbill', 'apply'] as const) other.step(each) })
+    shelf.written.length = 0
+    press(step)
+    expect(other.get().cue?.say).toBe('Matchbill is applied.')
+    return { shelf, editions }
+  }
+  it('applies over an edition stored before it, and Undo goes back to that one', () => {
+    const { shelf, editions } = crossing('read 1', 'apply')
+    expect(shelf.written).toEqual(['matchbill', 'blood-moon'])
+    expect(editions.get().past).toEqual([{ saved: 'matchbill', visit: null }])
+    editions.step('undo')
+    expect(shelf.map.get(EDITION_KEY)).toBe('matchbill')
+    expect(editions.get().cue?.say).toBe('Matchbill is in use.')
+  })
+  it('writes over an edition stored between its read and its write: the last writer wins', () => {
+    const { shelf, editions } = crossing('write 1', 'apply')
+    expect(shelf.written).toEqual(['matchbill', 'blood-moon'])
+    expect(seen(editions)).toMatchObject({ saved: 'blood-moon', applied: true })
+    // It never saw Matchbill, so its Undo goes back to what it did see.
+    editions.step('undo')
+    expect(shelf.map.get(EDITION_KEY)).toBe('mistfall')
+  })
+  it('leaves an edition stored after its write, keeps the draft open, and does not say it was applied', () => {
+    const { shelf, editions } = crossing('read 2', 'apply')
+    expect(shelf.written).toEqual(['blood-moon', 'matchbill'])
+    expect(shelf.map.get(EDITION_KEY)).toBe('matchbill')
+    expect(seen(editions)).toEqual({ saved: 'matchbill', visit: null, view: 'draft', draft: 'blood-moon', applied: false, undo: 0, focus: 'card' })
+    expect(editions.get().cue?.say).toBe('Matchbill is in use.')
+    // The draft can be applied again, over an edition the reader has now been told of.
+    editions.step('apply')
+    expect(seen(editions)).toMatchObject({ saved: 'blood-moon', applied: true, undo: 1 })
+  })
+  for (const step of ['undo', 'reset'] as const) {
+    it(`leaves an edition stored before ${step}, or after its write`, () => {
+      for (const [when, written] of [['read 1', ['matchbill']], ['read 2', [FIRST_BELL, 'matchbill']]] as const) {
+        const { shelf, editions } = crossing(when, step)
+        expect(shelf.written, when).toEqual(written)
+        expect(seen(editions), when).toEqual({ saved: 'matchbill', visit: null, view: 'closed', draft: null, applied: false, undo: 0, focus: 'browse' })
+        expect(editions.get().cue?.say, when).toBe('Matchbill is in use.')
+      }
+    })
+    it(`writes nothing where the one read before ${step} fails, though the next would work`, () => {
+      const { shelf, editions, at, press } = traced(), other = visit(shelf)
+      press('browse', 'mistfall', 'apply')
+      for (const each of ['browse', 'matchbill', 'apply'] as const) other.step(each)
+      shelf.written.length = 0
+      at.set('read 1', () => { at.clear(); throw new Error('one read') })
+      expect(press(step)).toEqual(['read'])
+      expect(shelf.written).toEqual([])
+      expect(shelf.map.get(EDITION_KEY)).toBe('matchbill')
+      expect(seen(editions)).toMatchObject({ saved: 'mistfall', visit: FIRST_BELL, view: 'closed' })
+      // What the other tab stored is taken in with the next read, and what is used for this visit stays.
+      editions.hear()
+      expect(seen(editions)).toMatchObject({ saved: 'matchbill', visit: FIRST_BELL, undo: 0 })
+    })
+  }
+})
+
+describe('storage that cannot be read when the page loads', () => {
+  const steps = ['browse', 'mistfall', 'apply'] as const
+  for (const held of ['mistfall', 'matchbill', undefined] as const) {
+    it(`promises nothing about the next visit until a read succeeds, over ${held ?? 'nothing'}`, () => {
+      const shelf = storage(held, { reads: false }), editions = visit(shelf, ...steps)
+      // Nothing was written, so the draft is not stored by this. What was there before nobody has seen.
+      expect(editions.get()).toMatchObject({ view: 'blocked', draft: 'mistfall', known: false, unsure: false })
+      editions.step('visit')
+      expect(shelf.written).toEqual([])
+      expect(onlyThisVisit(editions.get())).toBe(false)
+      expect(editions.get().cue?.say).toBe('Mistfall is in use.')
+      editions.step('undo')
+      expect(editions.get().cue?.say).toBe('First Bell is in use.')
+      for (const step of [...steps, 'visit'] as const) editions.step(step)
+      shelf.how.reads = true
+      editions.hear()
+      expect(editions.get()).toMatchObject({ saved: held ?? FIRST_BELL, visit: held === 'mistfall' ? null : 'mistfall', known: true })
+      expect(onlyThisVisit(editions.get())).toBe(held !== 'mistfall')
+    })
+  }
+  it('is not the same as no storage at all, where nothing done lasts, and the words say so', () => {
+    for (const access of [() => undefined, () => { throw new Error('denied') }]) {
+      const editions = createEditions(access)
+      for (const step of [...steps, 'visit'] as const) editions.step(step)
+      expect(onlyThisVisit(editions.get())).toBe(true)
+      expect(editions.get().cue?.say).toBe('Mistfall is in use for this visit.')
+    }
   })
 })
 

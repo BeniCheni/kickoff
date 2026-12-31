@@ -256,7 +256,13 @@ describe('storage that will not keep an edition', () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {})
     return () => setItem.mockRestore()
   }
-  const failures = { 'a write that throws': () => refusingWrites().restore, 'a write that is dropped': droppedWrites, 'storage that throws on every call': throwingStorage }
+  /** What a reader who blocks storage meets: the page is given none, and reaching for it throws. */
+  function noStorage() {
+    const own = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')!
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new DOMException('Access is denied for this document.', 'SecurityError') } })
+    return () => Object.defineProperty(globalThis, 'localStorage', own)
+  }
+  const failures = { 'a write that throws': () => refusingWrites().restore, 'a write that is dropped': droppedWrites, 'no storage at all': noStorage }
   for (const [name, break_] of Object.entries(failures)) {
     it(`${name}: the draft stays, and can be used for this visit or tried again`, async () => {
       const mend = break_()
@@ -285,6 +291,33 @@ describe('storage that will not keep an edition', () => {
       expect(again.strip()).toBe('In use / Preset: OmenFirst Bell')
     })
   }
+  it('storage that throws on every call, from the first: the same, and nowhere that it is for this visit', async () => {
+    const mend = throwingStorage()
+    try {
+      const at = pageWith(await visit(), 390)
+      at.open()
+      at.press('Browse editions'); at.press('Light Blood Moon'); at.press('Apply')
+      expect(focused()).toBe('Couldn’t apply edition')
+      expect(at.front().querySelector('[data-on] .card-words')!.textContent).toBe('Storage is blocked. Your draft is still open. First Bell is still in use.')
+      expect(at.strip()).toBe('In use / Preset: OmenFirst Bell')
+      expect(at.buttons()).toEqual(['Cancel draft', 'Use it anyway', 'Try again', 'Browse editions'])
+      at.press('Try again')
+      expect(focused()).toBe('Couldn’t apply edition')
+      at.press('Use it anyway')
+      expect(focused()).toBe('Undo')
+      expect(at.said()).toBe('Blood Moon is in use.')
+      expect(at.strip()).toBe('In use / Preset: NocturneBlood Moon')
+      expect(at.opened()!.querySelector('.pass-stub')!.textContent).toBe('In use: Blood MoonPreset: Nocturne')
+      act(() => popTo(URL))
+      at.open()
+      expect(at.strip()).toBe('In use / Preset: NocturneBlood Moon')
+    } finally { mend() }
+    cleanup()
+    // The next load has nothing of it.
+    const again = pageWith(await visit())
+    again.open()
+    expect(again.strip()).toBe('In use / Preset: OmenFirst Bell')
+  })
   it('Try again applies the draft once storage works', async () => {
     const { restore } = refusingWrites(), at = pageWith(await visit())
     at.open()

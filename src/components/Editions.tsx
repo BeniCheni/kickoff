@@ -191,10 +191,11 @@ function DraftCard({ on, edition, title }: { on: boolean; edition: Edition; titl
   </Block>
 }
 
-/** A draft that could not be stored. Where storage could be neither read nor put back it is `unsure`: the draft may
- *  be there on the next visit all the same, so the card says that, and offers no use that would end with this one. Those words
- *  must never take more lines than the usual ones, which are what the leaf keeps room for. */
-function BlockedCard({ on, edition, inUse, title, unsure = false }: { on: boolean; edition: Edition; inUse: Edition; title: string; unsure?: boolean }) {
+/** A draft that could not be stored. It is `unsure` where the write could not be read back: the draft may be there on the
+ *  next visit all the same, and the card says so. Where storage has not said what it holds, `known` is false, and the card
+ *  offers no use that would end with this visit. None of those words may take more lines than the usual ones, which are
+ *  what the leaf keeps room for. */
+function BlockedCard({ on, edition, inUse, title, known = true, unsure = false }: { on: boolean; edition: Edition; inUse: Edition; title: string; known?: boolean; unsure?: boolean }) {
   const heading = useId()
   return <Block on={on} className="edition-blocked">
     <section className="edition-card" aria-labelledby={heading}>
@@ -203,7 +204,7 @@ function BlockedCard({ on, edition, inUse, title, unsure = false }: { on: boolea
       <button type="button" className="card-button" onClick={() => store.step('cancel')}>Cancel draft</button>
       <p className="card-words">{unsure ? 'Storage failed. The draft may be saved.' : 'Storage is blocked. Your draft is still open.'} {inUse.name} is still in use.</p>
       <div className="card-acts">
-        <button type="button" className="card-button" onClick={() => store.step('visit')}>{unsure ? 'Use it anyway' : 'Use for this visit'}</button>
+        <button type="button" className="card-button" onClick={() => store.step('visit')}>{known ? 'Use for this visit' : 'Use it anyway'}</button>
         <button type="button" className="card-button" data-strong="" onClick={() => store.step('apply')}><Icon name="again" />Try again</button>
       </div>
     </section>
@@ -358,7 +359,7 @@ const Front: BookEditions['Front'] = ({ titleId, title, tagline, catalogue, matc
       </Block>
       <Panel on={view === 'browse'} title={title} />
       {CHOICES.map(id => <DraftCard key={id} on={view === 'draft' && draft === id} edition={EDITIONS[id]} title={title} />)}
-      <BlockedCard on={view === 'blocked'} edition={EDITIONS[draft ?? 'blood-moon']} inUse={inUse} title={title} unsure={state.unsure} />
+      <BlockedCard on={view === 'blocked'} edition={EDITIONS[draft ?? 'blood-moon']} inUse={inUse} title={title} known={state.known} unsure={state.unsure} />
       <BlockedCard on={false} edition={EDITIONS['blood-moon']} inUse={EDITIONS['blood-moon']} title={title} />
     </div>
     <Strip catalogue={catalogue} rays={matches} />
