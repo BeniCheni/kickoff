@@ -403,8 +403,11 @@ describe('another tab', () => {
     const at = pageWith(await visit())
     at.open()
     at.press('Browse editions'); at.press('Print Matchbill')
+    // The other tab has stored an edition, and what arrives first is about another key: nothing is read for that.
+    window.localStorage.setItem(EDITION_KEY, 'blood-moon')
     elsewhere('dark', 'kickoff-theme')
     expect(at.said()).toBe('')
+    expect(at.strip()).toBe('In use / Preset: OmenFirst Bell')
     elsewhere('blood-moon')
     expect([at.front().dataset.view, at.front().dataset.edition]).toEqual(['draft', 'matchbill'])
     expect(focused()).toBe('Draft: Matchbill')
