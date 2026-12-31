@@ -2959,7 +2959,7 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
   --front: min(100% - var(--held, 490px), .73 * var(--page-width) + 154px); --front-most: calc(100% - 96px);
   --ticket-beside: clamp(0px, (var(--ticket-height) - 130px) * 99, var(--ticket-width) + 16px); }
 .opened-book[data-editions][data-layout='phone'] { --side: 8px; --gap: 5px; --foot: 5px; --leaf-pad: 0; --strip: 54px; --strip-side: 16px; --seal: 38px; --title: min(28px, 7.2vw); --keep: 3; --least: 44px;
-  --front: min(100% - var(--held, 310px), 82.5vw + 136px); --front-most: none; --pass-side: 16px; }
+  --front: min(100% - var(--held, 310px), 82.5vw + 136px); --front-most: none; }
 /* Dark is not drawn: the card is the leaf's own dark stock, and the strip's cloth stays red. */
 :root[data-theme='dark'] .opened-book[data-editions] {
   --card-wash: rgb(21 27 25 / .912); --card-stock: #202524; --card-edge: #7B7565; --card-line: #B9AF98A6; --card-hover: rgb(0 0 0 / .35);
@@ -3102,13 +3102,10 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
 
 /* The phone. The seal needs 380 px, the preset is on the ticket bar's stub, and with a panel or a card open
    the credit stands beside the picture, over the card. */
-/* With large type the page behind the book is wider than the screen (the sync line at its foot does not break),
-   and a phone then lays the book out as wide as that page. The leaf's paper, the strip's cloth and the ticket's bar
-   run on to that edge, and what is on them keeps to the screen's own width, which 100vw still is. */
-.opened-book[data-editions][data-layout='phone'] .edition-leaf { margin-right: max(0px, 100% - 100vw); }
-.opened-book[data-editions][data-layout='phone'] .edition-strip { padding-right: calc(var(--strip-side) + max(0px, 100% - 100vw)); }
-.opened-book[data-editions][data-layout='phone']:has([data-scroller='leaf']) { --pass-side: 4px; }
-.opened-book[data-editions][data-layout='phone'] .book-pass { padding-inline: var(--pass-side) calc(var(--pass-side) + max(0px, 100% - 100vw)); }
+/* With large type the sync line at the foot of the page behind the book is wider than the screen, and does not break.
+   A phone then lays the page and the book out as wide as that line, and as much taller, so the ticket's bar and
+   whatever has focus at the book's foot are below the screen. While this book is open the line breaks. */
+:root:has(.opened-book[data-editions][data-layout='phone']) .page-foot .provenance-sync { white-space: normal; overflow-wrap: anywhere; }
 .opened-book[data-editions][data-layout='phone'] { --room-at: .5; }
 .opened-book[data-editions][data-layout='phone']:not(:has([data-view='closed'])) { --room: 6px 0 0 8px; --room-at: 0; }
 .opened-book[data-editions][data-layout='phone'] .edition-words { --side: 16px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(min-content, 98px); gap: 0 10px; }
@@ -3248,7 +3245,7 @@ html[data-band='wall'] :is(.opened-book[data-layout], .book-landing[data-layout]
   .opened-book[data-editions][data-layout='phone'] .edition-blocked :is(.card-words, .card-acts) { order: 2; }
   .opened-book[data-editions][data-layout='phone'] .edition-blocked .card-acts { gap: 5px; }
   /* The leaf opens on its picture here, so the ticket's bar is the one an unhurried phone has (src/lib/usePlaqueScroller.ts). */
-  .opened-book[data-editions][data-layout='phone']:has([data-picture-first]) { --pass-side: 16px; }
+  .opened-book[data-editions][data-layout='phone']:has([data-picture-first]) .book-pass { padding-inline: 16px; }
   .opened-book[data-editions][data-layout='phone']:has([data-picture-first]) .pass-stub { display: flex; }
   .opened-book[data-editions][data-layout='phone']:has([data-picture-first]) .ticket-close { display: grid; }
   .opened-book[data-editions][data-layout='phone']:has([data-picture-first]) .book-ticket { flex: 0 0 172px; min-height: 52px; margin: 0; padding: 0 9px 0 16px; border-left: 2px dotted var(--fb-cover-black); --tear: 1px; }

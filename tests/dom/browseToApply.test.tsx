@@ -455,6 +455,23 @@ describe('what the stylesheet and the browser’s own figures decide', () => {
     fail(at, '.edition-tile img')
     expect(sentences(at)).toEqual([title])
   })
+  it('lets the sync line at the page’s foot break while the phone’s book is open over it, and at no other time', async () => {
+    // A line that does not break makes a phone lay the page out wider and taller than its screen at 200% text, and the book with it.
+    const rules = readFileSync('src/shell.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').match(/(?<=[;}]\s*)[^{};@]*\.provenance-sync(?![\w-])[^{}]*\{[^{}]*white-space:[^{}]*\}/g)!
+    const sheet = document.head.appendChild(Object.assign(document.createElement('style'), { textContent: rules.filter(rule => !rule.includes('.page-sync')).join('\n') }))
+    undo.push(() => sheet.remove())
+    const line = () => getComputedStyle(document.querySelector('.page-foot .provenance-sync')!).whiteSpace
+    const editions = await visit()
+    for (const [width, given, open] of [[390, editions, 'normal'], [390, undefined, 'nowrap'], [1000, editions, 'nowrap'], [1440, editions, 'nowrap'], [340, editions, 'nowrap']] as const) {
+      const at = pageWith(given, width)
+      expect(line(), `${width}, closed`).toBe('nowrap')
+      at.open()
+      expect(line(), `${width}, open`).toBe(open)
+      act(() => popTo(URL))
+      expect(line(), `${width}, closed again`).toBe('nowrap')
+      cleanup()
+    }
+  })
   it('goes to the top of a leaf that will not rest at a card’s head', async () => {
     const at = pageWith(await visit(), 390), leaf = at.open().querySelector<HTMLElement>('.book-leaf')!
     // 390 × 844 at 200%: the storage card is from 134 to 609 on the leaf, 794 px of it show, and it rests at 0 and at 220.
