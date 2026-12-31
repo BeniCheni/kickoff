@@ -384,6 +384,21 @@ describe('another tab', () => {
     elsewhere(null, null)
     expect(at.strip()).toBe('In use / Preset: OmenFirst Bell')
   })
+  it('puts focus on Browse when its button goes while the reader is in that other tab', async () => {
+    const at = pageWith(await visit())
+    at.open()
+    at.press('Browse editions'); at.press('Weather Mistfall'); at.press('Apply')
+    // Leaving the tab blurs the button, which stays the page's active element.
+    fireEvent.blur(document.activeElement!)
+    expect(focused()).toBe('Undo')
+    elsewhere('blood-moon')
+    expect(focused()).toBe('Browse editions')
+    // A blur that takes focus out of the leaf is the end of it: nothing is given back.
+    at.press('Browse editions'); at.press('Weather Mistfall'); at.press('Apply')
+    act(() => (document.activeElement as HTMLElement).blur())
+    elsewhere('matchbill')
+    expect(document.activeElement).toBe(document.body)
+  })
   it('leaves a draft where it is, and is not told of any other key', async () => {
     const at = pageWith(await visit())
     at.open()

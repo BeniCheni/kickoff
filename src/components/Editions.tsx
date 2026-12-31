@@ -309,6 +309,7 @@ const Front: BookEditions['Front'] = ({ titleId, title, tagline, catalogue, matc
   // A step says where focus goes. A leaf that is drawn again (a window that came back to a width the
   // book is drawn at) finds the last cue already taken. A change from another tab leaves focus where it is,
   // unless it took away the button that had it: React keeps that from the blur below, so it is still `held`.
+  // Leaving for another tab blurs the button too, but it is still the page's active element, and is still held.
   const taken = useRef(cue?.count ?? 0), held = useRef<Element | null>(null)
   useLayoutEffect(() => {
     if (!cue || cue.count === taken.current) return
@@ -349,7 +350,7 @@ const Front: BookEditions['Front'] = ({ titleId, title, tagline, catalogue, matc
     return () => { observer.disconnect(); book.style.removeProperty('--held') }
   }, [])
   return <div ref={root} className="book-front" data-view={view} data-edition={draft ?? inUse.id}
-    onFocus={event => { held.current = event.target }} onBlur={() => { held.current = null }}>
+    onFocus={event => { held.current = event.target }} onBlur={event => { if (document.activeElement !== event.target) held.current = null }}>
     <div className="edition-leaf">
       <EditionPicture id={draft ?? inUse.id} />
       <Block on={view === 'closed'} className="edition-words">
