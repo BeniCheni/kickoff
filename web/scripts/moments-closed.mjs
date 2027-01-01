@@ -49,7 +49,7 @@ async function start(name, settings, run) {
       await new Promise(resolve => setTimeout(resolve, 250))
     }
     const found = await run({ local, get })
-    return { name, settings, ...found, connections, log: log.split('\n').filter(line => /catalog read|demo social|similar read/.test(line)) }
+    return { name, settings, ...found, connections, log: log.split('\n').filter(line => /catalog read|demo social|similar read|^moments:/.test(line)) }
   } finally {
     child.kill('SIGTERM')
     await new Promise(resolve => child.exitCode !== null || child.signalCode !== null ? resolve() : child.once('exit', resolve))
@@ -95,7 +95,7 @@ for (const [name, settings] of [['production, not set', {}], ['production, missp
 // reader refuses a loopback address where VERCEL_ENV is set, so only the last start connects.
 for (const [name, settings, connects, failure] of [
   ['production, open', { VERCEL_ENV: 'production', KICKOFF_MOMENTS: 'open' }, false, 'catalog read: loopback database is local only'],
-  ['not production, closed asked for', { KICKOFF_MOMENTS: 'closed' }, true, /^catalog read: (?!closed)/],
+  ['not production, closed asked for', { KICKOFF_MOMENTS: 'closed' }, true, /^catalog read: /],
 ]) {
   const row = await start(name, settings, async app => ({ shown: await look(app) }))
   for (const { main, payload } of row.shown) {
@@ -103,6 +103,7 @@ for (const [name, settings, connects, failure] of [
     assert(payload[0].startsWith('{"state":"unavailable"'), name)
   }
   assert.equal(row.connections > 0, connects, name)
+  assert(!row.log.includes(line), name + ' says it is closed')
   assert(row.log.some(text => typeof failure === 'string' ? text === failure : failure.test(text)), name + ': ' + row.log)
   rows.push(row)
 }
