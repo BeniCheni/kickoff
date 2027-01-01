@@ -72,7 +72,7 @@ async function look({ get }) {
 }
 
 const closed = '{"state":"closed"}'
-const line = 'catalog read: closed, KICKOFF_MOMENTS is not open'
+const line = 'moments: closed, KICKOFF_MOMENTS is not open, nothing was read'
 const rows = []
 for (const [name, settings] of [['production, not set', {}], ['production, misspelt', { KICKOFF_MOMENTS: 'Open' }]]) {
   const row = await start(name, { VERCEL_ENV: 'production', ...settings }, async app => {

@@ -76,7 +76,7 @@ it("closed, shows the public site's page at every Moments address and reads noth
 it('says so once per process, with the setting and without its value or the address', async () => {
   await request({}, { ...production, KICKOFF_MOMENTS: 'opne' })
   await request({ tab: 'moments' }, { ...production, KICKOFF_MOMENTS: 'opne' })
-  expect(warn.mock.calls).toEqual([['catalog read: closed, KICKOFF_MOMENTS is not open']])
+  expect(warn.mock.calls).toEqual([['moments: closed, KICKOFF_MOMENTS is not open, nothing was read']])
 })
 
 it('open, reads the catalog, and a read that fails is unavailable, never an empty gallery', async () => {

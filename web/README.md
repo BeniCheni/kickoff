@@ -41,7 +41,7 @@ Moments tab shows the public site's own empty page ("No moments curated yet."), 
 keeps it closed. This is Beni's "Keep it closed" ruling. While it is closed nothing is read: no
 database connection is opened even when an address is set, and the page carries no catalog,
 sample audience or similarity data. The log says so once per process,
-`catalog read: closed, KICKOFF_MOMENTS is not open`. Anywhere else the setting is not read.
+`moments: closed, KICKOFF_MOMENTS is not open, nothing was read`. Anywhere else the setting is not read.
 Open, a read that fails still shows `The gallery is unavailable.`, never the empty page.
 
 Stub catalog, off unless both are set: `KICKOFF_CATALOG=stub` and
