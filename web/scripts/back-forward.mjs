@@ -4,12 +4,16 @@
 // Usage, from the repo root, against two production servers of one checkout:
 //   node web/scripts/back-forward.mjs [receipt.json]
 // Env: KICKOFF_VITE_ORIGIN (default http://127.0.0.1:5282), KICKOFF_NEXT_ORIGIN (http://127.0.0.1:5275),
+//      KICKOFF_GALLERY_ORIGIN (a Next server with an open gallery, such as the stub catalog's; none by default),
 //      BACK_SIZE (1440x900), BACK_NOW (an instant; default an hour after the snapshot's sync), CHROME_PATH.
 //
 // Each journey is the same clicks, keys and history presses in both apps. After every step the page is
 // read: the address with its fragment, the tab, the lens, the week, the filters, the league and its
 // leader, the open book with the history entry that names it, and what has focus. It exits 1 if a step
 // reads differently in the two apps, or if either console says anything.
+//
+// The public site has no open gallery to stand beside, so a walk through one is held to itself: Back
+// and Forward must each show what was there when the reader left that entry.
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 import puppeteer from 'puppeteer-core'
@@ -42,6 +46,10 @@ const journeys = {
   'a malformed address': ['/?only=pl&only=laliga&lens=nope&date=2026-99-99&league=%zz&x=1&x=2#a%20b', tab('Table'), ['click', 'Ligue 1', '[data-league="ligue1"]'], back, forward],
 }
 
+const watch = id => ['click', `watch ${id}`, `main a[href*="watch=${id}"]`]
+const gallery = ['/?tab=moments&only=pl&lens=ledger&league=laliga#read',
+  watch('stub-fenway-one'), watch('stub-title-fenway'), back, back, forward, forward, tab('Table'), back, tab('Fixtures'), back, back, forward, forward]
+
 function pin({ at }) {
   const Real = Date, shift = at - Real.now()
   globalThis.Date = class extends Real {
@@ -66,11 +74,12 @@ function read() {
     leader: text(one('[data-table="mobile"] .register-row')),
     centre: one('[data-position="center"][data-date]')?.dataset.date ?? null,
     open: !!one('.opened-book'), entry: book,
+    heading: text(one('main h2')),
     focus: name(document.activeElement),
   }
 }
 
-async function walk(browser, app, [address, ...steps]) {
+async function walk(browser, app, [address, ...steps], origin = origins[app]) {
   const context = await browser.createBrowserContext()
   const page = await context.newPage()
   const logs = []
@@ -91,7 +100,7 @@ async function walk(browser, app, [address, ...steps]) {
     throw new Error(`${app} did not settle at ${address}`)
   }
   const seen = []
-  await page.goto(origins[app] + address, { waitUntil: 'networkidle0', timeout: 60_000 })
+  await page.goto(origin + address, { waitUntil: 'networkidle0', timeout: 60_000 })
   seen.push({ step: 'open ' + address, ...await settled() })
   for (const [kind, label, target] of steps) {
     if (kind === 'back' || kind === 'forward') await page.evaluate(way => history[way](), kind)
@@ -118,12 +127,13 @@ async function walk(browser, app, [address, ...steps]) {
 }
 
 const browser = await puppeteer.launch({ executablePath: chrome, headless: true })
-let results
+let results, opened
 try {
   results = await Promise.all(Object.entries(journeys).map(async ([name, journey]) => {
     const [vite, next] = await Promise.all([walk(browser, 'vite', journey), walk(browser, 'next', journey)])
     return { name, vite, next }
   }))
+  if (process.env.KICKOFF_GALLERY_ORIGIN) opened = await walk(browser, 'next', gallery, process.env.KICKOFF_GALLERY_ORIGIN)
 } finally { await browser.close() }
 
 const faults = []
@@ -137,7 +147,25 @@ for (const { name, vite, next } of results) {
   }
   for (const [app, walked] of [['vite', vite], ['next', next]]) for (const log of walked.logs) faults.push(`${name}: the ${app} console says ${log}`)
 }
-if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify({ size: `${width}x${height}`, now: new Date(now).toISOString(), origins, results, faults }, null, 2) + '\n')
+if (opened) {
+  // The browser's own list of entries, kept beside the page's: what each showed when it was left.
+  const { focus: _, ...first } = opened.seen[0]
+  const entries = [first]
+  let at = 0
+  for (const [i, { focus: __, ...state }] of opened.seen.entries()) {
+    if (i === 0) continue
+    steps++
+    if (state.step === 'Back' || state.step === 'Forward') {
+      at += state.step === 'Back' ? -1 : 1
+      for (const part of Object.keys(state)) {
+        if (part !== 'step' && state[part] !== entries[at][part]) faults.push(`the open gallery, step ${i} (${state.step}): ${part} is ${JSON.stringify(state[part])}, and was ${JSON.stringify(entries[at][part])}`)
+      }
+    } else entries.splice(++at, Infinity, state)
+  }
+  for (const log of opened.logs) faults.push(`the open gallery: the console says ${log}`)
+}
+if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify({ size: `${width}x${height}`, now: new Date(now).toISOString(), origins, results, gallery: opened, faults }, null, 2) + '\n')
 for (const fault of faults) console.log('FAULT ' + fault)
-console.log(faults.length ? `${faults.length} faults in ${steps} steps` : `Back and Forward agree: ${results.length} journeys, ${steps} steps`)
-process.exitCode = faults.length ? 1 : 0
+console.log(faults.length ? `${faults.length} faults in ${steps} steps` : `Back and Forward agree: ${results.length + (opened ? 1 : 0)} journeys, ${steps} steps`)
+// Said outright: after a page has played a video Node can wait for ever on a browser that has closed.
+process.exit(faults.length ? 1 : 0)
