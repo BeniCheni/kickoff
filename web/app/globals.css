@@ -38,6 +38,33 @@
 @source "../../src/components/RegisterCover.tsx";
 @import "../../src/shell.css";
 
+/* The closed Moments tab's colours (MomentsEmpty): the public site's own block, which is in
+   src/index.css with the public gallery's layout, and that sheet is the Vite app's alone. This
+   copy is held to it by tests/momentsVoices.test.ts. */
+.moments-voices {
+  --bg: var(--fb-pulp);
+  --surface: var(--fb-typescript);
+  --surface-alt: var(--fb-pulp);
+  --media: var(--fb-pulp);
+  --text: var(--fb-pulp-ink);
+  --text-secondary: var(--fb-pulp-muted);
+  --text-muted: var(--fb-pulp-muted);
+  --border: var(--fb-rule);
+  --border-strong: var(--fb-rule-strong);
+  --pitch: var(--fb-pitch);
+  --pitch-deep: var(--fb-pitch);
+  --floodlight: var(--fb-amber);
+  --floodlight-strong: var(--fb-amber);
+  --floodlight-bg: var(--fb-pulp);
+  --accent: var(--fb-alarm);
+  --accent-strong: var(--fb-alarm);
+  --accent-lead: var(--fb-pitch);
+  --accent-lead-strong: var(--fb-pitch);
+  --lens-accent: var(--fb-pitch);
+  --on-accent-lead: var(--fb-on-pitch);
+  color: var(--text);
+}
+
 /*
  * The first paint of a week that hangs the gallery wall, before the app has the page. The
  * server's HTML holds the Rack, and its own script has named the wall this window will hang
