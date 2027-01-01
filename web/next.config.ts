@@ -6,6 +6,13 @@ const webpackAliases = Object.fromEntries(Object.entries(reactAliases).map(([key
   typeof value === 'string' ? value : value.default,
 ]))
 
+// Files served under names that do not change when their bytes do, so a browser may keep them for a
+// while and never for good: no `immutable`. A day for the faces and the pictures. Ten minutes for
+// the stylesheet that names the faces, so a new face is asked for soon after it ships. Everything
+// else, the page and /api/snapshot above all, keeps Next's own headers and is not stored.
+const DAY = 'public, max-age=86400'
+const TEN_MINUTES = 'public, max-age=600'
+
 const config: NextConfig = {
   cacheComponents: false,
   // The catalog package ships TypeScript and this repo is not an npm workspace,
@@ -35,6 +42,11 @@ const config: NextConfig = {
     '/': ['./generated/theme-boot.txt', './generated/shell.css', '../src/data/fixtures.json', '../src/data/meta.json', '../src/data/standings.json'],
     '/api/snapshot': ['../src/data/fixtures.json', '../src/data/meta.json', '../src/data/standings.json'],
   },
+  headers: async () => [
+    { source: '/fonts/:path*', headers: [{ key: 'Cache-Control', value: DAY }] },
+    { source: '/photographs/:path*', headers: [{ key: 'Cache-Control', value: DAY }] },
+    { source: '/faces.css', headers: [{ key: 'Cache-Control', value: TEN_MINUTES }] },
+  ],
   webpack: (webpackConfig) => {
     const resolve = webpackConfig.resolve ?? {}
     const current = resolve.alias
