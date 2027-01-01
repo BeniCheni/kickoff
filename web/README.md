@@ -436,15 +436,16 @@ npm run build && npm --prefix web run build
 node web/scripts/public-matrix.mjs /tmp/kickoff-public-matrix
 node web/scripts/moments-closed.mjs /tmp/kickoff-moments-closed.json
 node web/scripts/late-app.mjs /tmp/kickoff-late-app.json
+node web/scripts/first-wall.mjs /tmp/kickoff-first-wall
 npx vite preview --host 127.0.0.1 --port 5282 --strictPort
 VERCEL_ENV=production npm --prefix web run start -- --hostname 127.0.0.1 --port 5275
-node web/scripts/first-wall.mjs /tmp/kickoff-first-wall
 node web/scripts/back-forward.mjs /tmp/kickoff-back-forward.json
 ```
 
-`public-matrix.mjs` compares whole pages pixel by pixel, both clocks frozen to one instant.
+Only `back-forward.mjs` needs the two servers; the others start their own, the clocks of the
+server and of the page stopped at one instant. `public-matrix.mjs` compares whole pages pixel by pixel.
 `first-wall.mjs` measures the first seconds on a slow connection: what each frame draws, each
-layout shift and each picture asked for. `late-app.mjs` shows that a reader whose scripts fail, or
+layout shift and each picture asked for. No shift may be larger than Vite's, whatever moved it. `late-app.mjs` shows that a reader whose scripts fail, or
 take more than ten seconds, is given the Rack back and not left with the wall's empty stage. `back-forward.mjs` walks the history and the keyboard.
 Each exits 1 on a difference.
 
