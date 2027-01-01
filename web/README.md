@@ -443,7 +443,9 @@ node web/scripts/back-forward.mjs /tmp/kickoff-back-forward.json
 ```
 
 Only `back-forward.mjs` needs the two servers; the others start their own, the clocks of the
-server and of the page stopped at one instant. `public-matrix.mjs` compares whole pages pixel by pixel.
+server and of the page stopped at one instant. `public-matrix.mjs` compares whole pages pixel by pixel,
+three captures of each app in each cell. Every one must be the same, so a fault that shows now and then
+is a fault; Chrome draws without the graphics processor there, since with it no app is the same twice.
 `first-wall.mjs` measures the first seconds on a slow connection: what each frame draws, each
 layout shift and each picture asked for. No shift may be larger than Vite's, whatever moved it.
 `late-app.mjs` shows that a reader whose scripts fail, or take more than ten seconds, is given the

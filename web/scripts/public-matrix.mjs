@@ -4,7 +4,8 @@
 // Usage, from the repo root, after `npm run build` at the root and in web/:
 //   node web/scripts/public-matrix.mjs <outDir>
 // Env: MATRIX_NOW (an instant; default an hour after the snapshot's sync), MATRIX_ONLY (a part of a cell's
-//      name), MATRIX_VITE and MATRIX_NEXT (checkouts to take `dist/` and `web/.next` from; default this one),
+//      name), MATRIX_TAKES (captures of each app in each cell, 3; 2 at the least), MATRIX_PLANT (1: move the
+//      tabs by 1 px in the second app's second capture of every cell, which must be a fault), MATRIX_VITE and MATRIX_NEXT (checkouts to take `dist/` and `web/.next` from; default this one),
 //      MATRIX_LEFT=next or MATRIX_RIGHT=vite (compare two builds of one app), CHROME_PATH.
 //
 // It serves both builds itself. The Next app is started as the public deployment is (VERCEL_ENV=production)
@@ -12,10 +13,14 @@
 // instant. Motion is off as a reader turns it off. The viewport is set before the page is opened. A cell is
 // the whole page, after its faces and every picture have come.
 //
-// One build draws some edges one way in one capture and another way in the next. So a cell is the same when
-// one capture of each app is the same, byte for byte once decoded, out of up to five each; what is left is
-// reported with how far apart the nearest two are and how far one app is from itself.
-// It exits 1 on a cell that differs, scrolls sideways, or says anything in the console.
+// Chrome draws the page's tiles on the graphics processor by default, and there one build is not drawn twice
+// alike: the covers' photographs under their shading come out a step of 1 in 255 apart, and some edges up to 32,
+// in tens of thousands of pixels, from one capture of the Vite app to the next. No wait settles it, since each
+// tile is a result and not a stage. Here the tiles are drawn by the processor, where the same page is the
+// same picture, and so nothing has to be let off: in a cell, every capture of either app must be the same,
+// byte for byte once decoded. One that is not is a fault, whatever the others are, and so is an app that
+// is not the same as itself. The receipt says how many cells that happened in, and how far apart.
+// It exits 1 on that, on a cell that scrolls sideways or says anything in the console, and if no cell is chosen.
 import assert from 'node:assert/strict'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -28,7 +33,8 @@ assert.ok(outDir, 'Pass an output directory')
 const checkouts = { vite: path.resolve(process.env.MATRIX_VITE ?? root), next: path.resolve(process.env.MATRIX_NEXT ?? root) }
 const sides = [process.env.MATRIX_LEFT ?? 'vite', process.env.MATRIX_RIGHT ?? 'next']
 const now = instant(process.env.MATRIX_NOW)
-const LANES = 4, TRIES = 5
+const LANES = 4, takes = Number(process.env.MATRIX_TAKES ?? 3), plant = process.env.MATRIX_PLANT === '1'
+assert.ok(Number.isInteger(takes) && takes >= 2, 'MATRIX_TAKES is a whole number, 2 at the least')
 
 const cells = []
 for (const tab of ['fixtures', 'table', 'moments']) for (const lens of ['poster', 'ledger']) for (const theme of ['light', 'dark'])
@@ -36,8 +42,9 @@ for (const tab of ['fixtures', 'table', 'moments']) for (const lens of ['poster'
     const name = [tab, lens, theme, width].join('-')
     if (name.includes(process.env.MATRIX_ONLY ?? '')) cells.push({ name, tab, lens, theme, width })
   }
+assert.ok(cells.length, `No cell has ${process.env.MATRIX_ONLY} in its name, so nothing would be compared`)
 
-async function capture(browser, origin, { tab, lens, theme, width }) {
+async function capture(browser, origin, { tab, lens, theme, width }, planted) {
   const context = await browser.createBrowserContext()
   const page = await context.newPage()
   const logs = []
@@ -65,13 +72,17 @@ async function capture(browser, origin, { tab, lens, theme, width }) {
       text: document.body.innerText.replace(/\s+/g, ' ').trim(),
     }
   })
+  if (planted) await page.evaluate(() => { document.querySelector('nav[aria-label="Primary"]').style.translate = '0 1px' })
   const png = Buffer.from(await page.screenshot({ type: 'png', fullPage: true }))
   await context.close()
-  return { ...state, logs, png, image: decodePng(png) }
+  return { ...state, logs, png }
 }
 
 /** How two captures differ: the pixels, the box that holds them, and the largest step of one channel. */
-function apart(a, b) {
+function apart(one, two) {
+  // One file is one picture; only two are worth the seconds it takes to decode them.
+  if (one.png.equals(two.png)) return { pixels: 0, most: 0, box: null }
+  const a = decodePng(one.png), b = decodePng(two.png)
   if (a.width !== b.width || a.height !== b.height) return { pixels: Infinity, size: [a.width, a.height, b.width, b.height] }
   let pixels = 0, most = 0, box = [Infinity, Infinity, 0, 0]
   const step = a.data.length / (a.width * a.height), other = b.data.length / (b.width * b.height)
@@ -86,53 +97,56 @@ function apart(a, b) {
   return { pixels, most, box: pixels ? box : null }
 }
 
+const far = gap => gap.size ? `pages of ${gap.size.slice(0, 2).join('x')} and ${gap.size.slice(2).join('x')}` : `${gap.pixels} pixels, up to ${gap.most} of 255, in ${gap.box.join(',')}`
+const farthest = gaps => gaps.reduce((most, gap) => gap.pixels > most.pixels ? gap : most, { pixels: 0, most: 0, box: null })
+
 async function compare(browser, origins, cell) {
   const taken = [[], []]
-  let nearest = null
-  for (let attempt = 0; attempt < TRIES; attempt++) {
-    const fresh = await Promise.all(origins.map(origin => capture(browser, origin, cell)))
+  for (let take = 0; take < takes; take++) {
+    const fresh = await Promise.all(origins.map((origin, side) => capture(browser, origin, cell, plant && side === 1 && take === 1)))
     fresh.forEach((one, side) => taken[side].push(one))
-    for (const [l, left] of taken[0].entries()) for (const [r, right] of taken[1].entries()) {
-      if (l !== attempt && r !== attempt) continue
-      const gap = apart(left.image, right.image)
-      if (!nearest || gap.pixels < nearest.pixels) nearest = { ...gap, l, r }
-    }
-    if (!nearest.pixels) break
-    // Pages of two sizes, or far apart, do not come together with another capture.
-    if (attempt === 1 && nearest.pixels > 20_000) break
   }
-  const own = taken.map(side => Math.max(0, ...side.slice(1).map(one => apart(side[0].image, one.image).pixels)))
   const faults = []
-  if (nearest.pixels) faults.push(`differs: ${nearest.size ? `pages of ${nearest.size.slice(0, 2).join('x')} and ${nearest.size.slice(2).join('x')}` : `${nearest.pixels} pixels, up to ${nearest.most} of 255, in ${nearest.box.join(',')}`}; from itself ${own.join(' and ')}`)
+  // Each app beside its own first capture, and every capture of the second beside the first of the first.
+  const own = taken.map(side => farthest(side.slice(1).map(one => apart(side[0], one))))
+  const gaps = taken[1].map(one => apart(taken[0][0], one)), between = farthest(gaps)
+  for (const [side, gap] of own.entries()) if (gap.pixels) faults.push(`${sides[side]} is not the same in every capture: ${far(gap)}`)
+  if (between.pixels) faults.push(`differs in ${gaps.filter(gap => gap.pixels).length} of ${takes} captures: ${far(between)}`)
   for (const [side, captures] of taken.entries()) for (const one of captures) {
     if (one.scrollWidth !== one.innerWidth) faults.push(`${sides[side]} scrolls sideways: ${one.scrollWidth} in ${one.innerWidth}`)
     for (const log of one.logs) faults.push(`${sides[side]} console: ${log}`)
     assert.deepEqual([one.theme, one.lens], [cell.theme, cell.lens], `${sides[side]} did not open ${cell.name}`)
   }
-  const [left, right] = [taken[0][nearest.l], taken[1][nearest.r]]
-  if (left.text !== right.text) faults.push('the words differ')
-  if (left.title !== right.title) faults.push(`titles ${left.title} and ${right.title}`)
+  const left = taken[0][0], right = taken[1][Math.max(0, gaps.indexOf(between))]
+  for (const one of taken.flat()) {
+    if (one.text !== left.text) faults.push('the words differ')
+    if (one.title !== left.title) faults.push(`titles ${left.title} and ${one.title}`)
+  }
   writeFileSync(path.join(outDir, `${cell.name}-${sides[0]}.png`), left.png)
   writeFileSync(path.join(outDir, `${cell.name}-${sides[1]}${sides[0] === sides[1] ? '-2' : ''}.png`), right.png)
-  const row = { cell: cell.name, size: [left.image.width, left.image.height], captures: taken[0].length, nearest: { ...nearest, pixels: Number.isFinite(nearest.pixels) ? nearest.pixels : 'another size' }, own, title: right.title, faults: [...new Set(faults)] }
-  console.log(row.faults.length ? 'DIFF' : 'SAME', cell.name.padEnd(30), row.size.join('x').padEnd(10), row.faults.join('; ') || (row.captures > 1 ? `at capture ${row.captures}` : ''))
+  const told = gap => ({ ...gap, pixels: Number.isFinite(gap.pixels) ? gap.pixels : 'another size' })
+  const row = { cell: cell.name, size: [left.png.readUInt32BE(16), left.png.readUInt32BE(20)], captures: takes, between: told(between), own: own.map(told), title: right.title, faults: [...new Set(faults)] }
+  console.log(row.faults.length ? 'DIFF' : 'SAME', cell.name.padEnd(30), row.size.join('x').padEnd(10), row.faults.join('; '))
   return row
 }
 
 rmSync(outDir, { recursive: true, force: true })
 mkdirSync(outDir, { recursive: true })
 const rows = []
-const browser = await puppeteer.launch({ executablePath: chrome, headless: true })
+// A browser to each lane: in one, every page waits its turn to be drawn.
+const browsers = await Promise.all(Array.from({ length: LANES }, () => puppeteer.launch({ executablePath: chrome, headless: true, args: ['--disable-gpu-rasterization'] })))
 try {
   const origins = await Promise.all(sides.map((app, side) => serve(app, now, side && sides[0] === app ? root : checkouts[app])))
   const waiting = [...cells]
-  await Promise.all(Array.from({ length: LANES }, async () => { for (let cell; (cell = waiting.shift());) rows.push(await compare(browser, origins, cell)) }))
+  await Promise.all(browsers.map(async browser => { for (let cell; (cell = waiting.shift());) rows.push(await compare(browser, origins, cell)) }))
 } finally {
-  await browser.close()
+  await Promise.all(browsers.map(browser => browser.close()))
   stop()
 }
 rows.sort((a, b) => cells.findIndex(({ name }) => name === a.cell) - cells.findIndex(({ name }) => name === b.cell))
 const wrong = rows.filter(row => row.faults.length)
-writeFileSync(path.join(outDir, 'receipt.json'), JSON.stringify({ now, sides, cells: rows.length, same: rows.length - wrong.length, rows }, null, 2) + '\n')
+const unlike = sides.map((_, side) => rows.filter(row => row.own[side].pixels))
+writeFileSync(path.join(outDir, 'receipt.json'), JSON.stringify({ now, sides, captures: takes, cells: rows.length, same: rows.length - wrong.length, notTheSameAsItself: unlike.map(side => side.length), rows }, null, 2) + '\n')
+for (const [side, app] of sides.entries()) console.log(`${app}: ${unlike[side].length} of ${rows.length} cells are not the same in all ${takes} captures${unlike[side].length ? ', ' + Math.max(...unlike[side].map(row => Number(row.own[side].pixels) || Infinity)) + ' pixels apart at the most' : ''}`)
 console.log(`${rows.length - wrong.length} of ${rows.length} cells are the same in ${sides.join(' and ')} at ${now}`)
 process.exit(wrong.length ? 1 : 0)
