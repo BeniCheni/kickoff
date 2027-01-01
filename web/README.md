@@ -429,6 +429,23 @@ demonstrates failing and passing assertions in disposable source/bundle copies,
 without editing the reader. The scanner does not claim to detect arbitrary
 obfuscated/computed module paths.
 
+Beside the public site, in production mode. Receipts and captures stay outside the repo:
+
+```sh
+npm run build && npm --prefix web run build
+node web/scripts/public-matrix.mjs /tmp/kickoff-public-matrix
+node web/scripts/moments-closed.mjs /tmp/kickoff-moments-closed.json
+npx vite preview --host 127.0.0.1 --port 5282 --strictPort
+VERCEL_ENV=production npm --prefix web run start -- --hostname 127.0.0.1 --port 5275
+node web/scripts/first-wall.mjs /tmp/kickoff-first-wall
+node web/scripts/back-forward.mjs /tmp/kickoff-back-forward.json
+```
+
+`public-matrix.mjs` compares whole pages pixel by pixel, both clocks frozen to one instant.
+`first-wall.mjs` measures the first seconds on a slow connection: what each frame draws, each
+layout shift and each picture asked for. `back-forward.mjs` walks the history and the keyboard.
+Each exits 1 on a difference.
+
 N4b receipts, PNGs outside the repo:
 
 - `verification/n4b-next-vite.json` — Fixtures and Table against the Vite preview. Moments is recorded and not treated as a Vite mismatch.

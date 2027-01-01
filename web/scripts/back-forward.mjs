@@ -43,6 +43,8 @@ const journeys = {
   'a week, then the Table': ['/#read', ['click', 'Next week', '.week-next'], ['click', 'Next week', '.week-next'], tab('Table'), back, lens('Ledger'), forward, back],
   'an open book': ['/?only=pl,laliga,bundesliga,seriea,ligue1,ucl,uel#read', focus('[data-position="center"] .rack-face-hit'), key('Enter'), back, forward, tab('Table'), back, key('Escape'), forward, back],
   'Moments and back': ['/?only=pl&lens=ledger#read', tab('Moments'), back, forward, tab('Table'), ['click', 'Serie A', '[data-league="seriea"]'], back, back, forward, forward],
+  // No pointer: through the band and the wall's controls, into a book and out of it again.
+  'the keyboard alone': ['/#read', ...Array(18).fill(key('Tab')), focus('[data-position="center"] .rack-face-hit'), key('Enter'), key('Tab'), key('Tab'), back, forward, key('Escape'), key('Tab'), key('ArrowRight')],
   'a malformed address': ['/?only=pl&only=laliga&lens=nope&date=2026-99-99&league=%zz&x=1&x=2#a%20b', tab('Table'), ['click', 'Ligue 1', '[data-league="ligue1"]'], back, forward],
 }
 
@@ -61,7 +63,8 @@ function pin({ at }) {
 function read() {
   const text = node => node?.textContent?.replace(/\s+/g, ' ').trim() ?? null
   const one = selector => document.querySelector(selector)
-  const name = node => !node || node === document.body ? 'the page' : node.getAttribute('aria-label') ?? text(node)?.slice(0, 60)
+  // As shown: the Next app's theme and motion buttons hold both of their labels, and hide one.
+  const name = node => !node || node === document.body ? 'the page' : node.getAttribute('aria-label') ?? node.innerText.replace(/\s+/g, ' ').trim().slice(0, 60)
   const book = history.state && typeof history.state === 'object' ? history.state.kickoffBook ?? null : null
   return {
     address: location.pathname + location.search + location.hash,
