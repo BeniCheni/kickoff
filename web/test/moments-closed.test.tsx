@@ -38,9 +38,12 @@ async function request(params: Record<string, string | undefined>, env: { VERCEL
   for (const key of ['VERCEL_ENV', 'KICKOFF_MOMENTS'] as const) vi.stubEnv(key, env[key])
   const { default: Home } = await import('../app/page')
   const { RequestClock } = await import('../../src/lib/RequestClock')
-  const shell = await Home({ searchParams: Promise.resolve(params) }) as ReactElement<Parameters<typeof Shell>[0]>
-  const html = () => renderToStaticMarkup(<RequestClock snapshot={clockSnapshotAt(Date.parse('2026-12-28T17:00:00Z'))}>{shell}</RequestClock>)
-  return { props: shell.props, html }
+  const page = await Home({ searchParams: Promise.resolve(params) }) as ReactElement<{ children: ReactElement[] }>
+  // Beside the shell there are only the page's own scripts, which the HTML below holds too.
+  const [shell, ...more] = page.props.children.filter(child => child.type !== 'script') as ReactElement<Parameters<typeof Shell>[0]>[]
+  expect(more).toEqual([])
+  const html = () => renderToStaticMarkup(<RequestClock snapshot={clockSnapshotAt(Date.parse('2026-12-28T17:00:00Z'))}>{page}</RequestClock>)
+  return { props: shell!.props, html }
 }
 const main = (html: string) => html.match(/<main[\s\S]*<\/main>/)?.[0]
 const production = { VERCEL_ENV: 'production' }

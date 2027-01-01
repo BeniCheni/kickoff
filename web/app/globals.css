@@ -66,6 +66,12 @@
 }
 
 /*
+ * The page is laid out unseen until its typefaces have come (facesHold, web/app/boot.ts).
+ * Some parts of the wall say `visible` for themselves, and would show through a hidden body.
+ */
+html[data-faces] body, html[data-faces] body * { visibility: hidden !important; }
+
+/*
  * The first paint of a week that hangs the gallery wall, before the app has the page. The
  * server's HTML holds the Rack, and its own script has named the wall this window will hang
  * (WALL_BOOT, src/lib/useWallWindow.ts). The Rack's faces are then the wall's dark stage: the

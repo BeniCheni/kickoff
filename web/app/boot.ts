@@ -23,3 +23,34 @@ export const LATE_AFTER = 10_000
  * is read from the browser's own record of what it asked for.
  */
 export const LATE_BOOT = `(function(){var h=document.documentElement,t,own=function(u){return u.indexOf(location.origin+'/_next/')===0},end=function(){clearTimeout(t);removeEventListener('error',failed,true)},late=function(){end();h.setAttribute('data-app-late','');var r=document.querySelector('.poster-rack[data-wall]');if(r)r.removeAttribute('data-wall')};function failed(e){if(e.target.tagName==='SCRIPT'&&own(e.target.src))late()}addEventListener('error',failed,true);document.addEventListener('${PAGE_OWNED}',function(){end();h.removeAttribute('data-app-late')},{once:true});t=setTimeout(late,Math.max(0,${LATE_AFTER}-performance.now()));if(performance.getEntriesByType('resource').some(function(e){return e.initiatorType==='script'&&own(e.name)&&(e.responseStatus>=400||!e.decodedBodySize)}))late()})()`
+
+/** The longest the page is kept back for a typeface, in milliseconds from when its stylesheet has come. */
+export const FACES_LIMIT = 700
+
+/** Families that come in late without moving a word: what they draw is in boxes of a set size. */
+export const STILL_FACES = ['Inter', 'Chakra Petch', 'Kickoff Mono']
+
+/**
+ * Keeps the page back until its typefaces have come. Its HTML and its stylesheet are here well
+ * before its faces, so it was painted in the faces that stand in for them, and words moved by a few
+ * pixels, and a line or two wrapped, as each came. The Vite app never shows that: its own scripts
+ * come after its faces. So from here the page is laid out unseen (`data-faces` on <html>,
+ * web/app/globals.css), until `FACES_SHOW`, or until `FACES_LIMIT` has passed: no face that is late
+ * or lost keeps a page from its reader for longer. Without scripts it is never put away.
+ *
+ * Nothing unseen can take the keyboard. A page that comes back with a book open (`BOOK_ENTRY`,
+ * src/components/FixturesPage.tsx) gives the book's heading focus as the app takes the page over,
+ * so there the wait also ends with that.
+ *
+ * `ask` names, as a font shorthand, the faces of this page's first screen that the layout does not
+ * preload. They are asked for here, ahead of the many a page uses further down.
+ */
+export const facesHold = (ask: readonly string[]) =>
+  `(function(){var h=document.documentElement,f=document.fonts;if(!f||!f.forEach)return;function show(){h.removeAttribute('data-faces')}h.setAttribute('data-faces','');setTimeout(show,${FACES_LIMIT});if(history.state&&history.state.kickoffBook)document.addEventListener('${PAGE_OWNED}',show,{once:true});${JSON.stringify(ask)}.forEach(function(face){f.load(face).catch(function(){})})})()`
+
+/**
+ * The end of `facesHold`, straight after the page's own HTML. Laying the page out is what asks for
+ * the faces its words are in: it is shown when each of those has come or failed, but for the ones
+ * that move nothing.
+ */
+export const FACES_SHOW = `(function(){var h=document.documentElement,come=[];if(!h.hasAttribute('data-faces'))return;h.getBoundingClientRect();document.fonts.forEach(function(face){if(face.status==='loading'&&${JSON.stringify(STILL_FACES)}.indexOf(face.family.replace(/["']/g,''))<0)come.push(face.loaded.catch(function(){}))});Promise.all(come).then(function(){h.removeAttribute('data-faces')})})()`

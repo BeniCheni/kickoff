@@ -90,7 +90,10 @@ async function load(browser, app, origin, week, [width, height], run) {
   const context = await browser.createBrowserContext()
   const page = await context.newPage()
   const logs = []
-  page.on('console', message => { if (['error', 'warn', 'assert'].includes(message.type())) logs.push(message.text()) })
+  page.on('console', message => {
+    if (faces === 'refused' && /^Failed to load resource/.test(message.text()) && message.location().url?.includes('/fonts/')) return
+    if (['error', 'warn', 'assert'].includes(message.type())) logs.push(message.text())
+  })
   page.on('pageerror', error => logs.push(String(error)))
   const pictures = []
   page.on('request', request => {
@@ -117,9 +120,9 @@ async function load(browser, app, origin, week, [width, height], run) {
     void client.send('Page.screencastFrameAck', { sessionId: frame.sessionId }).catch(() => {})
   })
   await client.send('Page.startScreencast', { format: 'jpeg', quality: 70, everyNthFrame: 1 })
-  // A typeface that is never answered leaves the network busy for good.
-  await page.goto(origin + '/' + week, { waitUntil: faces === 'never' ? 'networkidle2' : 'networkidle0', timeout: 60_000 }).catch(error => { if (faces !== 'never') throw error })
-  if (faces !== 'never') await page.evaluate(() => document.fonts.ready)
+  // A typeface that is never answered keeps the network busy and the page loading for good.
+  if (faces === 'never') { await page.goto(origin + '/' + week, { waitUntil: 'domcontentloaded' }); await new Promise(done => setTimeout(done, 5_000)) }
+  else { await page.goto(origin + '/' + week, { waitUntil: 'networkidle0', timeout: 60_000 }); await page.evaluate(() => document.fonts.ready) }
   await new Promise(resolve => setTimeout(resolve, AFTER))
   const seen = await page.evaluate(() => ({ ...window.firstSeconds, origin: performance.timeOrigin,
     paint: Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? -1), slides: document.querySelectorAll('.rack-marker').length,

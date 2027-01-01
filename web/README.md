@@ -445,9 +445,15 @@ node web/scripts/back-forward.mjs /tmp/kickoff-back-forward.json
 Only `back-forward.mjs` needs the two servers; the others start their own, the clocks of the
 server and of the page stopped at one instant. `public-matrix.mjs` compares whole pages pixel by pixel.
 `first-wall.mjs` measures the first seconds on a slow connection: what each frame draws, each
-layout shift and each picture asked for. No shift may be larger than Vite's, whatever moved it. `late-app.mjs` shows that a reader whose scripts fail, or
-take more than ten seconds, is given the Rack back and not left with the wall's empty stage. `back-forward.mjs` walks the history and the keyboard.
-Each exits 1 on a difference.
+layout shift and each picture asked for. No shift may be larger than Vite's, whatever moved it.
+`late-app.mjs` shows that a reader whose scripts fail, or take more than ten seconds, is given the
+Rack back and not left with the wall's empty stage. `back-forward.mjs` walks the history and the
+keyboard. Each exits 1 on a difference.
+
+The page is laid out unseen until the typefaces its words are in have come (`facesHold`,
+`web/app/boot.ts`), so no word moves as they do. A face that is late, refused or lost keeps it unseen
+for 0.7 seconds at most, counted from when the page's stylesheet has come. Without scripts nothing waits.
+`FIRST_FACES` in `first-wall.mjs` brings the typefaces late, refuses them or never answers.
 
 N4b receipts, PNGs outside the repo:
 

@@ -1,10 +1,12 @@
 import { headers } from 'next/headers'
-import { searchParamsToQuery } from '../../src/lib/urlCodecs'
+import { parseLens } from '../../src/lib/lens'
+import { parseTab, searchParamsToQuery } from '../../src/lib/urlCodecs'
 import { requestStorageOrigin } from '../lib/catalog/origin'
 import { momentsClosed, momentsFor, tabIsMoments, watchIdFrom } from '../lib/catalog/request'
 import { warnCatalogRead, warnMomentsClosed } from '../lib/catalog/failure'
 import { CatalogReadError, type MomentsPayload } from '../lib/catalog/types'
 import { loadMomentsRead } from '../lib/moments-read'
+import { FACES_SHOW, facesHold } from './boot'
 import { Shell } from './shell'
 
 // Tailwind boundary probe (never applied): outline-[#bada71]
@@ -22,7 +24,19 @@ export default async function Home({
   const catalogMode = process.env.KICKOFF_CATALOG === 'stub' && process.env.VERCEL_ENV !== 'production' ? 'stub' : 'closed'
   const origin = requestStorageOrigin(await headers())
   const moments = await momentsPayload(search, origin)
-  return <Shell search={search} moments={moments} catalogMode={catalogMode} />
+  return <>
+    <script data-kickoff-faces="" dangerouslySetInnerHTML={{ __html: facesHold(firstFaces(search)) }} />
+    <Shell search={search} moments={moments} catalogMode={catalogMode} />
+    <script data-kickoff-faces="" dangerouslySetInnerHTML={{ __html: FACES_SHOW }} />
+  </>
+}
+
+/** The faces of this page's first screen that the layout does not preload (facesHold). */
+function firstFaces(search: string) {
+  const params = new URLSearchParams(search), tab = parseTab(params.get('tab') ?? '')
+  const sync = '1em "Kickoff Mono Text"', title = '1em "Kickoff Display"', aside = 'italic 1em "Libre Caslon Text"'
+  if (tab === 'table') return [sync, title]
+  return tab === 'fixtures' && parseLens(params.get('lens')) === 'poster' ? [sync, aside] : [sync]
 }
 
 async function momentsPayload(search: string, origin: string | null): Promise<MomentsPayload> {
