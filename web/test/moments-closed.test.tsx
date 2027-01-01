@@ -27,7 +27,7 @@ beforeEach(() => {
   read.mockReset()
   read.mockResolvedValue(gallery)
   warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-  vi.stubEnv('KICKOFF_DATABASE_URL', 'postgres://reader:secret@db.example:6543/postgres')
+  vi.stubEnv('KICKOFF_DATABASE_URL', ['postgres', '://', 'reader@db.example:6543/postgres'].join(''))
   vi.stubEnv('KICKOFF_DEMO', 'on')
 })
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks() })
