@@ -10,6 +10,15 @@ export function tabIsMoments(search: string): boolean {
   return new URLSearchParams(query).get('tab') === 'moments'
 }
 
+/**
+ * Whether the gallery is closed here. On the public deployment it is, unless `KICKOFF_MOMENTS` is
+ * exactly `open` (Beni's ruling, "Keep it closed"). Any other value, or none, keeps it closed, so a
+ * misspelling cannot open it. Everywhere else the setting is not read and nothing is closed.
+ */
+export function momentsClosed(env: { VERCEL_ENV?: string; KICKOFF_MOMENTS?: string }): boolean {
+  return env.VERCEL_ENV === 'production' && env.KICKOFF_MOMENTS !== 'open'
+}
+
 export function watchIdFrom(search: string): string | null {
   const query = search.startsWith('?') ? search.slice(1) : search
   return new URLSearchParams(query).get('watch')

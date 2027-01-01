@@ -28,7 +28,8 @@ export function MomentsRegion({
   catalogMode,
   search = '',
 }: {
-  moments: MomentsPayload
+  /** A closed gallery never reaches the region: the shell shows the public site's page (MomentsEmpty). */
+  moments: Exclude<MomentsPayload, { state: 'closed' }>
   catalogMode: CatalogMode
   search?: string
 }) {

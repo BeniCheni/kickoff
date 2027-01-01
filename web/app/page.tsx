@@ -1,8 +1,8 @@
 import { headers } from 'next/headers'
 import { searchParamsToQuery } from '../../src/lib/urlCodecs'
 import { requestStorageOrigin } from '../lib/catalog/origin'
-import { momentsFor, tabIsMoments, watchIdFrom } from '../lib/catalog/request'
-import { warnCatalogRead } from '../lib/catalog/failure'
+import { momentsClosed, momentsFor, tabIsMoments, watchIdFrom } from '../lib/catalog/request'
+import { warnCatalogRead, warnMomentsClosed } from '../lib/catalog/failure'
 import { CatalogReadError, type MomentsPayload } from '../lib/catalog/types'
 import { loadMomentsRead } from '../lib/moments-read'
 import { Shell } from './shell'
@@ -26,6 +26,12 @@ export default async function Home({
 }
 
 async function momentsPayload(search: string, origin: string | null): Promise<MomentsPayload> {
+  // Before the tab is looked at, so the browser knows from any page that the tab is closed, and
+  // before anything that could read: no catalog, no sample audience, no database.
+  if (momentsClosed({ VERCEL_ENV: process.env.VERCEL_ENV, KICKOFF_MOMENTS: process.env.KICKOFF_MOMENTS })) {
+    warnMomentsClosed()
+    return { state: 'closed' }
+  }
   if (!tabIsMoments(search)) return { state: 'skipped' }
   try {
     const read = await loadMomentsRead(search)

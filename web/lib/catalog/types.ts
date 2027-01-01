@@ -24,9 +24,12 @@ export type MomentSocial = {
   comments: MomentComment[]
 }
 
-/** What the Moments region may render. A skipped read means this request is not Moments. */
+/** What the Moments tab may render. A skipped read means this request is not Moments. Closed means the
+ *  gallery is not open here (`momentsClosed`): nothing was read, whatever the tab, and the tab is the
+ *  public site's own empty page. It is not `CatalogMode`'s 'closed', which only refuses stub records. */
 export type MomentsPayload =
   | { state: 'skipped' }
+  | { state: 'closed' }
   | { state: 'unavailable'; preview: boolean; watchId: string | null }
   | {
       state: 'ready'

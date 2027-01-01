@@ -30,6 +30,20 @@ For a production-mode look: `npm run start -- --port 5174`.
 Next commands disable telemetry in the package scripts. Builds use the default
 Next output; Cache Components is disabled.
 
+Response headers: `next.config.ts` lets a browser keep `/fonts/` and `/photographs/` for a
+day and `/faces.css` for ten minutes, and never says `immutable`, since those files keep
+their names when their bytes change. The page, `/api/snapshot` and every 404 keep Next's own
+headers and are not stored.
+
+The gallery is closed on the public deployment: when `VERCEL_ENV` is `production`, the
+Moments tab shows the public site's own empty page ("No moments curated yet."), at a
+`?watch=` address too, unless `KICKOFF_MOMENTS` is exactly `open`. Any other value, or none,
+keeps it closed. This is Beni's "Keep it closed" ruling. While it is closed nothing is read: no
+database connection is opened even when an address is set, and the page carries no catalog,
+sample audience or similarity data. The log says so once per process,
+`catalog read: closed, KICKOFF_MOMENTS is not open`. Anywhere else the setting is not read.
+Open, a read that fails still shows `The gallery is unavailable.`, never the empty page.
+
 Stub catalog, off unless both are set: `KICKOFF_CATALOG=stub` and
 `KICKOFF_STUB_CATALOG_FILE` (an absolute path to one file under
 `web/fixtures/catalog/`). There is no default path. `KICKOFF_STUB_STORAGE_ORIGIN`

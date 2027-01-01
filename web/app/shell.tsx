@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import pkg from '../../package.json'
 import { BandHeightBoot, ImprintBand, PageSync } from '../../src/components/ImprintBand'
+import { MomentsEmpty } from '../../src/components/MomentsEmpty'
 import { StalenessBanner } from '../../src/components/StalenessBanner'
 import { ViewBoundary } from '../../src/components/ViewBoundary'
 import { MomentsRegion } from './moments/region'
@@ -62,7 +63,11 @@ function ShellInner({ moments, catalogMode }: { moments: MomentsPayload; catalog
   useIgnoredWatchScrub()
   const { toggle } = useThemeController(lens)
   const { motion, toggle: toggleMotion } = useMotionController()
+  // Where the gallery is closed the tab is one page with nothing to ask the server for, and it is
+  // gone to as the Table is, and as the public site goes to it.
+  const closed = moments.state === 'closed'
   function onSelect(next: Tab) {
+    if (closed) { setTab(next); return }
     const currentWatch = new URLSearchParams(window.location.search).get('watch')
     const enteringMoments = next === 'moments' && tab !== 'moments'
     const leavingWithWatch = tab === 'moments' && next !== 'moments' && currentWatch !== null
@@ -100,10 +105,10 @@ function ShellInner({ moments, catalogMode }: { moments: MomentsPayload; catalog
     <BandHeightBoot />
     <div className="page-measure" data-measure={tab === 'moments' ? 'moments' : tab === 'table' ? 'register' : 'poster'} data-ground={tab === 'table' || tab === 'moments' ? 'black' : lens === 'ledger' ? 'typescript' : 'pulp'}>
       <PageSync version={pkg.version} tab={tab} lens={lens} />
-      {tab === 'moments' ? <ViewBoundary key={tab}><StalenessBanner strip /><MomentsRegion moments={moments} catalogMode={catalogMode} search={liveSearch} /></ViewBoundary> : (
+      {tab === 'moments' && moments.state !== 'closed' ? <ViewBoundary key={tab}><StalenessBanner strip /><MomentsRegion moments={moments} catalogMode={catalogMode} search={liveSearch} /></ViewBoundary> : (
         <div data-moments-background="route"><ViewBoundary key={`${tab}:${lens}`}>
           <StalenessBanner strip />
-          {tab === 'table' ? <TablePage version={pkg.version} /> : <FixturesPage today={today} lens={lens} motion={motion} toggleMotion={toggleMotion} onRegister={() => onSelect('table')} version={pkg.version} />}
+          {tab === 'table' ? <TablePage version={pkg.version} /> : tab === 'moments' ? <MomentsEmpty /> : <FixturesPage today={today} lens={lens} motion={motion} toggleMotion={toggleMotion} onRegister={() => onSelect('table')} version={pkg.version} />}
         </ViewBoundary></div>
       )}
       <PrivacyFoot />
