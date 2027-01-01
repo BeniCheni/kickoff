@@ -94,13 +94,12 @@ html[data-motion='off'] .the-drift[data-served] .drift-reason[data-why='motion']
 @media (max-width: 599.98px) and (min-height: 600.02px) {
   html:has(.poster-rack[data-wall='phone'] > .rack-faces) .page-sync { display: none; }
 }
-/* From 1280 px the band prints the next kickoff over the sync line once the wall hangs (NextLine):
-   one line, or two where the band is narrowest and most pairs need them. Its room is kept. */
+/* From 1280 px the band prints the next kickoff over the sync line once the wall hangs (NextLine),
+   and the server's HTML has the line already (ServedNextLine). These are the wall's own two rules
+   for it in src/shell.css, over the stage. */
 @media (min-width: 1280px) {
-  html:has(.poster-rack[data-wall='desk'] > .rack-faces) .imprint-lines { padding-block-start: 20px; }
-}
-@media (min-width: 1280px) and (max-width: 1339.98px) {
-  html:has(.poster-rack[data-wall='desk'] > .rack-faces) .imprint-lines { padding-block-start: 38px; }
+  html:has(.poster-rack[data-wall='desk'] > .rack-faces) .imprint-lines { display: flex; flex-direction: column; justify-content: center; gap: 1px; }
+  html:has(.poster-rack[data-wall='desk'] > .rack-faces) .next-line { order: -1; display: block; width: 0; min-width: 100%; margin: 0; font: 400 15px/18px var(--fb-book); }
 }
 /*
  * At 375 px the lockup and the tabs fill the band's one row to within 1.6 px in Oswald, and in the

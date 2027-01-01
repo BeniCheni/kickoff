@@ -2,11 +2,12 @@ import { useRef, type ReactNode } from 'react'
 import type { Lens } from '../lib/lens'
 import type { Tab } from '../lib/urlCodecs'
 import { BAND_HEIGHT_BOOT, useBandHeight } from '../lib/useBandHeight'
-import { useSyncInPage } from '../lib/useWallWindow'
+import { useServed, useSyncInPage } from '../lib/useWallWindow'
 import { DisplayMenu } from './DisplayMenu'
 import { LensSwitcher } from './LensSwitcher'
 import { MotionControl } from './MotionControl'
 import { Glyph, PlusFive } from './glyphs'
+import { ServedNextLine } from './NextLine'
 import { ProvenanceLine } from './ProvenanceLine'
 import { TabNav } from './TabNav'
 
@@ -51,6 +52,7 @@ export function ImprintBand({
   // The band is pinned. What pins below it reads the height measured here.
   const band = useRef<HTMLElement>(null)
   useBandHeight(band)
+  const served = useServed()
   return (
     <header
       ref={band}
@@ -69,7 +71,10 @@ export function ImprintBand({
       </div>
       <TabNav tab={tab} onSelect={onSelectTab} tabs={tabs} />
       {/* Over the gallery wall the Fixtures page prints the next kickoff here (NextLine). */}
-      <div className="imprint-lines"><ProvenanceLine version={version} /></div>
+      <div className="imprint-lines">
+        <ProvenanceLine version={version} />
+        {served && tab === 'fixtures' && lens === 'poster' && <ServedNextLine />}
+      </div>
       <div className="imprint-controls" data-imprint-row="controls">
         {onToggleMotion ? <MotionControl label={motionLabel} onToggle={onToggleMotion} />
           : <fieldset disabled className="contents"><MotionControl label={motionLabel} onToggle={() => {}} /></fieldset>}

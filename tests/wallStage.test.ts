@@ -35,4 +35,11 @@ describe("the wall's dark stage, before the app has the page", () => {
     expect(where).toContain(`max-width: ${PHONE_WALL_MAX - .02}px`)
     expect(stage).toMatch(new RegExp(`@media ${where!.replace(/[().]/g, '\\$&')} \\{\\s*html:has\\(\\.poster-rack\\[data-wall='phone'\\] > \\.rack-faces\\) \\.page-sync \\{ display: none; \\}`))
   })
+
+  it("prints the next kickoff in the band as the desk wall does", () => {
+    for (const part of ['imprint-lines', 'next-line']) {
+      const wall = one(reader, new RegExp(`^  html\\[data-band='wall'\\]:not\\(\\[data-book-open\\]\\) \\.${part} \\{([^}]+)\\}$`, 'gm'))[1]
+      expect(one(stage, new RegExp(`^  html:has\\(\\.poster-rack\\[data-wall='desk'\\] > \\.rack-faces\\) \\.${part} \\{([^}]+)\\}$`, 'gm'))[1], part).toBe(wall)
+    }
+  })
 })

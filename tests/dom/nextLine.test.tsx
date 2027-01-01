@@ -1,6 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render } from '@testing-library/react'
+import { act, cleanup, fireEvent, render } from '@testing-library/react'
+import { hydrateRoot } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
 import App from '../../src/App'
+import { FixturesPage } from '../../src/components/FixturesPage'
+import { ImprintBand } from '../../src/components/ImprintBand'
+import type { Lens } from '../../src/lib/lens'
 import { FIXTURES } from '../../src/lib/fixtures'
 import { fixtureTimes } from '../../src/lib/time'
 import { SPECIMEN_MONDAY } from './specimenSnapshot'
@@ -85,5 +90,54 @@ it('leaves the band as it shipped under 1280 px, on the Ledger, on the Table and
   for (const tab of ['Table', 'Moments']) {
     fireEvent.click([...document.querySelectorAll('nav[aria-label="Primary"] button')].find(button => button.textContent === tab)!)
     plain()
+  }
+})
+
+// The Next app's page: the band and the Fixtures page beside it, as web/app/shell.tsx has them, in
+// the server's HTML and then with the app in it. Where the line is drawn is the stylesheet's.
+function served(at: string, { width = 1440, search = '', lens = 'poster' as Lens, today = '2030-01-08' } = {}) {
+  undo.push(wideWindow(width, 900))
+  undo.push(primeClock(new Date(at)))
+  window.history.replaceState(null, '', '/?date=' + SPECIMEN_MONDAY + search)
+  const page = <>
+    <ImprintBand version="0.0.0" tab="fixtures" lens={lens} onSelectTab={() => {}} onSelectLens={() => {}}
+      themeLabel="Dark mode" onToggleTheme={() => {}} motionLabel="Stop motion" onToggleMotion={() => {}} />
+    <FixturesPage today={today} lens={lens} motion="off" version="0.0.0" />
+  </>
+  const host = document.createElement('div')
+  host.innerHTML = renderToString(page)
+  document.body.append(host)
+  undo.push(() => host.remove())
+  const lines = () => [...host.querySelectorAll('.next-line')].map(line => line.parentElement!.className + ': ' + line.textContent)
+  const before = lines()
+  const recovered: unknown[] = []
+  let root: ReturnType<typeof hydrateRoot>
+  act(() => { root = hydrateRoot(host, page, { onRecoverableError(error) { recovered.push(error) } }) })
+  undo.push(() => act(() => root.unmount()))
+  expect(recovered).toEqual([])
+  return [before, lines()]
+}
+
+it("is in the server's band already, the same line, and the page's own takes its place", () => {
+  const [before, after] = served('2030-01-08T11:00:00.000Z')
+  expect(before).toHaveLength(1)
+  expect(before![0]).toMatch(/^imprint-lines: Next .+ v .+ 7:00 AM ET/)
+  expect(after).toEqual(before)
+  // A window that hangs no wall keeps none of it.
+  cleanup()
+  for (const step of undo.reverse()) step()
+  undo = []
+  expect(served('2030-01-08T11:00:00.000Z', { width: 1000 })[1]).toEqual([])
+})
+
+it("is not in the server's band when there is none to print: nothing ahead, a kickoff not set, the filters, or the Ledger", () => {
+  const sunday = '2030-01-13T15:00:00.000Z'
+  for (const [name, at, options] of [
+    ['nothing ahead', '2030-01-14T06:00:00.000Z', { today: '2030-01-14' }], ['not set', '2030-01-09T11:00:00.000Z', { today: '2030-01-09' }],
+    ['the filters', sunday, { today: '2030-01-13', search: '&only=pl' }], ['the Ledger', '2030-01-08T11:00:00.000Z', { lens: 'ledger' as Lens, search: '&lens=ledger' }],
+  ] as const) {
+    expect(served(at, options), name).toEqual([[], []])
+    for (const step of undo.reverse()) step()
+    undo = []
   }
 })

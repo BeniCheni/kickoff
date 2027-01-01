@@ -20,28 +20,28 @@ const themeLabel = (
 )
 
 test('Next renders the band from the shared module', () => {
-  const html = renderToStaticMarkup(
-    <RequestClock snapshot={clockSnapshotAt(Date.parse('2026-09-14T16:00:00Z'))}>
-      <Shell search="" />
-    </RequestClock>,
-  )
+  // The band prints the next kickoff in a server's HTML, so it asks for the request's clock too.
+  const snapshot = clockSnapshotAt(Date.parse('2026-09-14T16:00:00Z'))
+  const html = renderToStaticMarkup(<RequestClock snapshot={snapshot}><Shell search="" /></RequestClock>)
   const fromModule = renderToStaticMarkup(
-    <ImprintBand
-      version="0.7.0"
-      tab="fixtures"
-      lens="poster"
-      onSelectTab={() => {}}
-      onSelectLens={() => {}}
-      onToggleTheme={() => {}}
-      themeLabel={themeLabel}
-      onToggleMotion={() => {}}
-      motionLabel={(
-        <>
-          <span className="motion-when-on">Stop motion</span>
-          <span className="motion-when-off">Start motion</span>
-        </>
-      )}
-    />,
+    <RequestClock snapshot={snapshot}>
+      <ImprintBand
+        version="0.7.0"
+        tab="fixtures"
+        lens="poster"
+        onSelectTab={() => {}}
+        onSelectLens={() => {}}
+        onToggleTheme={() => {}}
+        themeLabel={themeLabel}
+        onToggleMotion={() => {}}
+        motionLabel={(
+          <>
+            <span className="motion-when-on">Stop motion</span>
+            <span className="motion-when-off">Start motion</span>
+          </>
+        )}
+      />
+    </RequestClock>,
   )
   expect(headerHtml(html)).toBe(fromModule)
   expect(fromModule).toContain('Brooklyn · ET')
