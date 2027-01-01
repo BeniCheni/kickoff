@@ -29,6 +29,10 @@ releases.
 
 ### Changed
 
+- **The header loses two things that said nothing** (Thu 31 Dec 2026). The small "+5" tile beside the
+  name is gone: it was the imprint's emblem, an added-time board, and it did nothing. So is the word
+  "Layout" before Poster and Ledger, which still names the pair for a screen reader. From 820 px wide
+  the three tabs start a little further left.
 - **The open book is made of paper, cloth and thread** (Sun 27 Dec 2026), as the design's B3 draws
   it. The leaves are fibred stock, cream on a light page and black on a dark one, where the book
   was the page's own black and its cover could not be seen. The spread is bound in dark red book

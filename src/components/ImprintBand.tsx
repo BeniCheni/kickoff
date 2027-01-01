@@ -6,7 +6,7 @@ import { useSyncInPage } from '../lib/useWallWindow'
 import { DisplayMenu } from './DisplayMenu'
 import { LensSwitcher } from './LensSwitcher'
 import { MotionControl } from './MotionControl'
-import { Glyph, PlusFive } from './glyphs'
+import { Glyph } from './glyphs'
 import { ProvenanceLine } from './ProvenanceLine'
 import { TabNav } from './TabNav'
 
@@ -59,13 +59,11 @@ export function ImprintBand({
       data-ground={stock === 'paper' ? 'typescript' : 'black'}
       data-moments-background="header"
     >
-      {/* The +5 is the imprint's mark, set beside the name. It is a picture, not a control. */}
       <div className="wordmark">
         <div className="wordmark-type">
           <span className="wordmark-name">Kickoff</span>
           <span className="wordmark-strap" data-voice="pitch">Brooklyn · ET</span>
         </div>
-        <PlusFive />
       </div>
       <TabNav tab={tab} onSelect={onSelectTab} tabs={tabs} />
       {/* Over the gallery wall the Fixtures page prints the next kickoff here (NextLine). */}
@@ -77,7 +75,6 @@ export function ImprintBand({
           <span className="theme-disc" aria-hidden="true"><Glyph name="moon" /></span>
           <span className="imprint-name">{themeLabel}</span>
         </button>
-        <span className="lens-label" aria-hidden="true">Layout</span>
         <LensSwitcher lens={lens} onSelect={onSelectLens} />
         <DisplayMenu version={version} lens={lens} onSelectLens={onSelectLens} onToggleTheme={onToggleTheme} onToggleMotion={onToggleMotion} />
       </div>

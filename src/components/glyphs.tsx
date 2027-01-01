@@ -54,15 +54,3 @@ export function Glyph({ name }: { name: GlyphName }) {
 export function Tick() {
   return <svg className="glyph drift-tick" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 6.2l2.3 2.3 4.7-5" /></svg>
 }
-
-/** 26 × 33. The lamp is rift on its own black ground. Not a control. */
-export function PlusFive() {
-  return (
-    <svg className="plus-five" viewBox="0 0 26 33" width="26" height="33" aria-hidden="true" focusable="false">
-      <rect className="plus-five-ground" x="0.75" y="0.75" width="24.5" height="31.5" rx="2.5" />
-      <circle className="plus-five-lamp" cx="13" cy="9" r="3.25" />
-      <path className="plus-five-filament" d="M13 7.15v3.7M11.15 9h3.7" />
-      <path className="plus-five-mark" d="M5.1 24.6h4.4M7.3 22.4v4.4M15.6 22.5h4.6M15.6 22.5v2.15h3.7c.7 0 1.25.5 1.25 1.2S20 27 19.2 27h-3.6" />
-    </svg>
-  )
-}
