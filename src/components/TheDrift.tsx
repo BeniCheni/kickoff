@@ -53,6 +53,23 @@ export function DriftSeat({ tookFocus, within, left, children }: {
   return children
 }
 
+/**
+ * The room The Drift takes under a phone's wall, in the HTML a server sends. A server cannot know
+ * the saved pace, whether motion is stopped or whether the reader asks for less of it, so it
+ * sends the parts that set the room's size, unseen and out of reach, and the stylesheet keeps
+ * the ones this reader's Drift will have (web/app/globals.css): its title in the row, or the
+ * reason line under it. The Drift itself comes with the wall, in the same place.
+ */
+export function DriftRoom() {
+  const reason = (why: 'motion' | 'reduced') => <span className="drift-reason" data-why={why}>
+    <span className="drift-reason-title">The Drift</span> · {driftStill('off', why === 'reduced')!.replace(/^Still/, 'still')}</span>
+  return <div className="the-drift" data-size="compact" data-served="" aria-hidden="true">
+    <span className="drift-label">The Drift</span>
+    <span className="drift-settings">{DRIFTS.map(name => <button type="button" disabled key={name}><span>{WORD[name]}</span></button>)}</span>
+    {reason('motion')}{reason('reduced')}
+  </div>
+}
+
 /** Where focus goes when The Drift leaves and none takes its place: Pause, or, where Pause
  *  cannot be pressed, the resting marker. The nearest live control, in the Rack's controls. */
 export const RACK_HEIRS = ['.rack-stop', '.rack-marker[aria-current]', '.rack-marker'].map(control => `.rack-controls ${control}:not(:disabled)`)

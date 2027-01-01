@@ -14,11 +14,11 @@ import { holdRack, releaseRack, useRackHeld } from '../lib/rackPause'
 import { BookCover } from './BookCover'
 import { Glyph } from './glyphs'
 import { Photograph } from './Photograph'
-import { DriftSeat, handDriftFocus, RACK_HEIRS } from './TheDrift'
+import { DriftRoom, DriftSeat, handDriftFocus, RACK_HEIRS } from './TheDrift'
 import { WallPlacard } from './WallPlacard'
-import { getWallBook, getWallPhotograph, type PhotographFiles } from '../lib/photographs'
-import { deskWindow, useWallWindow } from '../lib/useWallWindow'
-import { WALL_SLIDES } from '../lib/wallGeometry'
+import { getPhotograph, getWallBook, getWallPhotograph, photographUrl, type PhotographFiles } from '../lib/photographs'
+import { deskWindow, useServed, useWallWindow, WALL_BOOT } from '../lib/useWallWindow'
+import { PHONE_WALL_MAX, WALL_MIN_WIDTH, WALL_SLIDES } from '../lib/wallGeometry'
 
 function lane(slide: number, center: number, count: number) {
   const offset = (slide - center + count) % count
@@ -201,6 +201,20 @@ export function WallPhotographs({ first, second, mix }: { first?: PhotographFile
   </div>
 }
 
+/**
+ * The resting cover's picture, asked for as the server's HTML is read, at the widths that keep
+ * the Rack and at no other. The cover cannot ask for itself there: a picture a page asks for at
+ * once is asked for whether or not it is drawn, and where the wall will hang it is not the
+ * wall's. So in the server's HTML that cover waits until it is laid out, as its neighbours do,
+ * which under the wall's dark stage it never is.
+ */
+function RackPreload({ files }: { files: PhotographFiles }) {
+  return files.sources.map((source, i) => <link key={i} rel="preload" as="image" type="image/avif" fetchPriority="high"
+    media={[`(min-width: ${PHONE_WALL_MAX}px) and (max-width: ${WALL_MIN_WIDTH - .02}px)`, source.media,
+      ...files.sources.slice(0, i).map(earlier => `(not ${earlier.media})`)].filter(Boolean).join(' and ')}
+    imageSrcSet={source.widths.map(width => photographUrl(files, width, 'avif') + ' ' + width + 'w').join(', ')} imageSizes={source.sizes} />)
+}
+
 export function PosterRack({
   books, resting, now, motion = 'off', toggleMotion, locked = false, opening = false, onOpen, onRegister, drift, provenance,
 }: RackProps) {
@@ -209,12 +223,17 @@ export function PosterRack({
   const rest = slides.findIndex(book => (book?.date ?? 'register') === resting)
   const root = useRef<HTMLDivElement>(null)
   // A week of five slides or more hangs as the gallery wall from 1280 px, and as the phone's
-  // wall under 600 px; a shorter week, a window from 600 to 1279 px and a server render keep
-  // the Rack as shipped.
+  // wall under 600 px; a shorter week and a window from 600 to 1279 px keep the Rack as
+  // shipped. A server render sends the Rack too, and where the wall will hang its faces are
+  // the wall's dark stage until the app hangs it (`WALL_BOOT`).
   const geometry = useWallWindow()
   const wall = slides.length >= WALL_SLIDES ? geometry : null
   const hung = wall !== null
   const phone = wall?.size === 'phone'
+  const served = useServed() && slides.length >= WALL_SLIDES
+  // React did not write the attribute the server's script left, so it does not take it away in
+  // a window that stopped hanging a wall as the app took over.
+  useLayoutEffect(() => { if (!served && !wall) root.current?.removeAttribute('data-wall') }, [served, wall])
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const [touchHeld, setTouchHeld] = useState(false)
@@ -434,7 +453,8 @@ export function PosterRack({
       step(event.key === 'ArrowLeft' ? -1 : 1)
     }}
     onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}
-    className="poster-rack" data-wall={wall?.size} role="region" aria-roledescription="carousel" aria-label="The Rack">
+    className="poster-rack" data-wall={wall?.size} suppressHydrationWarning role="region" aria-roledescription="carousel" aria-label="The Rack">
+    {served && <script data-kickoff-wall="" dangerouslySetInnerHTML={{ __html: WALL_BOOT }} />}
     {/* First, so Tab reaches it straight after the band (G8). */}
     {wall?.size === 'desk' && <div className="wall-drift">
       <DriftSeat tookFocus={driftTookFocus} within=".wall-drift" left={leftDesk}>{drift}</DriftSeat>
@@ -456,6 +476,7 @@ export function PosterRack({
         </span>
       </button>
       {phone && <DriftSeat tookFocus={driftTookFocus} within=".rack-controls .the-drift">{drift}</DriftSeat>}
+      {served && drift && <DriftRoom />}
       {/* Previous and next, for a mouse: shown where a fine pointer can hover. */}
       {count > 1 && <button type="button" className="rack-step" data-step="previous" disabled={locked}
         aria-label={'Previous book, ' + names[(index - 1 + count) % count]} onClick={() => step(-1)}>
@@ -480,6 +501,7 @@ export function PosterRack({
         <span className="rack-hint-fine">Click to open · drag or ← →</span>
       </em>}
       {phone && provenance}
+      {served && <div data-served="">{provenance}</div>}
     </div>
     {wall ? <section className="gallery-wall" aria-label="The gallery wall"
       onPointerDown={down} onPointerMove={move} onPointerUp={release} onPointerCancel={release}
@@ -549,6 +571,7 @@ export function PosterRack({
       })}
       {slides.map((book, i) => {
         const position = positions[lane(i, crossing?.text ?? index, slides.length) + 1]
+        const files = served && i === rest ? getPhotograph(book ? book.closed ? 'closed' : book.slot : 'register') : undefined
         return <div className="rack-slide" role="group" aria-roledescription="slide" aria-label={names[i]} style={crossing ? { opacity: position === 'center' ? crossing.opacity : 0 } : undefined}
           data-position={position} data-date={book?.date ?? 'register'} key={book?.date ?? 'register'}>
           <button type="button" className="rack-face-hit" tabIndex={position === 'center' ? 0 : -1}
@@ -565,7 +588,8 @@ export function PosterRack({
                 onRegister()
               }
             }} />
-          <BookCover book={book} now={now} league={COMPETITIONS[league].name} priority={i === rest} />
+          <BookCover book={book} now={now} league={COMPETITIONS[league].name} priority={i === rest && !served} />
+          {files && <RackPreload files={files} />}
         </div>
       })}
     </div>}
