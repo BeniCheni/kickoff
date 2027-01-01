@@ -1,5 +1,6 @@
 'use client'
 
+import { useSyncExternalStore } from 'react'
 import pkg from '../../package.json'
 import { BandHeightBoot, ImprintBand, PageSync } from '../../src/components/ImprintBand'
 import { StalenessBanner } from '../../src/components/StalenessBanner'
@@ -12,7 +13,7 @@ import { DEFAULT_LENS, encodeLens, parseLens } from '../../src/lib/lens'
 import { useMotionController } from '../../src/lib/useMotionController'
 import { useThemeController } from '../../src/lib/useThemeController'
 import { useNow } from '../../src/lib/useNow'
-import { SearchProvider, useCanonicalSearch, useUrlState } from '../../src/lib/useUrlState'
+import { SearchContext, useCanonicalSearch, useUrlState } from '../../src/lib/useUrlState'
 import { useSearchParams } from 'next/navigation'
 import { useWatchNavigation, WatchNavigationProvider, useIgnoredWatchScrub } from './moments/watch-url'
 import { encodeTab, parseTab, type Tab } from '../../src/lib/urlCodecs'
@@ -20,6 +21,20 @@ import { encodeTab, parseTab, type Tab } from '../../src/lib/urlCodecs'
 /** Empty until N5 mounts the Privacy & terms link. Renders no element. */
 export function PrivacyFoot() {
   return null
+}
+
+const never = () => () => {}
+
+/**
+ * The request's search, for as long as it is the only address there is: in the server's HTML and
+ * in the render that hydrates it, which must agree. After that the browser's own address is the
+ * truth, as it is in the Vite app, and the provider says nothing. A view that mounts later (the
+ * Table, another lens, a page the reader comes back to) then starts from the address it is
+ * opened at. Given the request's search for the whole visit, it started from the address the
+ * visit began at, and lost the league, filters or week chosen since (issue 360).
+ */
+function useRequestSearch(search: string): string | null {
+  return useSyncExternalStore(never, () => null, () => search)
 }
 
 export function Shell({
@@ -31,7 +46,8 @@ export function Shell({
   moments?: MomentsPayload
   catalogMode?: CatalogMode
 }) {
-  return <SearchProvider search={search}><WatchNavigationProvider><ShellInner moments={moments} catalogMode={catalogMode} /></WatchNavigationProvider></SearchProvider>
+  const requested = useRequestSearch(search)
+  return <SearchContext.Provider value={requested}><WatchNavigationProvider><ShellInner moments={moments} catalogMode={catalogMode} /></WatchNavigationProvider></SearchContext.Provider>
 }
 
 function ShellInner({ moments, catalogMode }: { moments: MomentsPayload; catalogMode: CatalogMode }) {
