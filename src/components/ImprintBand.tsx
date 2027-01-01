@@ -36,6 +36,7 @@ export function ImprintBand({
   onToggleTheme,
   motionLabel,
   onToggleMotion,
+  serveNext = false,
 }: {
   version: string
   tab: Tab
@@ -47,6 +48,8 @@ export function ImprintBand({
   onToggleTheme: () => void
   motionLabel: ReactNode
   onToggleMotion: (() => void) | null
+  /** Print the next kickoff in a server's HTML (ServedNextLine). It needs the request's clock. */
+  serveNext?: boolean
 }) {
   const stock = bandStock(tab, lens)
   // The band is pinned. What pins below it reads the height measured here.
@@ -73,7 +76,7 @@ export function ImprintBand({
       {/* Over the gallery wall the Fixtures page prints the next kickoff here (NextLine). */}
       <div className="imprint-lines">
         <ProvenanceLine version={version} />
-        {served && tab === 'fixtures' && lens === 'poster' && <ServedNextLine />}
+        {serveNext && served && tab === 'fixtures' && lens === 'poster' && <ServedNextLine />}
       </div>
       <div className="imprint-controls" data-imprint-row="controls">
         {onToggleMotion ? <MotionControl label={motionLabel} onToggle={onToggleMotion} />

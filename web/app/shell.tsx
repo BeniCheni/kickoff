@@ -43,18 +43,21 @@ export function Shell({
   search,
   moments = { state: 'skipped' },
   catalogMode = 'closed',
+  serveNext = false,
 }: {
   search: string
   moments?: MomentsPayload
   catalogMode?: CatalogMode
+  /** The page asks for the next kickoff in the band's HTML, so that its room is there from the first paint. */
+  serveNext?: boolean
 }) {
   const requested = useRequestSearch(search)
   // Tells the page's own script that its scripts have come (LATE_BOOT), before anything is painted.
   useLayoutEffect(() => { document.dispatchEvent(new Event(PAGE_OWNED)) }, [])
-  return <SearchContext.Provider value={requested}><WatchNavigationProvider><ShellInner moments={moments} catalogMode={catalogMode} /></WatchNavigationProvider></SearchContext.Provider>
+  return <SearchContext.Provider value={requested}><WatchNavigationProvider><ShellInner moments={moments} catalogMode={catalogMode} serveNext={serveNext} /></WatchNavigationProvider></SearchContext.Provider>
 }
 
-function ShellInner({ moments, catalogMode }: { moments: MomentsPayload; catalogMode: CatalogMode }) {
+function ShellInner({ moments, catalogMode, serveNext }: { moments: MomentsPayload; catalogMode: CatalogMode; serveNext: boolean }) {
   const { today } = useNow()
   const [, setTab] = useUrlState('tab', 'fixtures', encodeTab, parseTab, 'push')
   const params = useSearchParams()
@@ -104,6 +107,7 @@ function ShellInner({ moments, catalogMode }: { moments: MomentsPayload; catalog
           <span className="motion-when-off">Start motion</span>
         </>
       )}
+      serveNext={serveNext}
     />
     <BandHeightBoot />
     <div className="page-measure" data-measure={tab === 'moments' ? 'moments' : tab === 'table' ? 'register' : 'poster'} data-ground={tab === 'table' || tab === 'moments' ? 'black' : lens === 'ledger' ? 'typescript' : 'pulp'}>

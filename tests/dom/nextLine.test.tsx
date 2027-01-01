@@ -101,7 +101,7 @@ function served(at: string, { width = 1440, search = '', lens = 'poster' as Lens
   window.history.replaceState(null, '', '/?date=' + SPECIMEN_MONDAY + search)
   const page = <>
     <ImprintBand version="0.0.0" tab="fixtures" lens={lens} onSelectTab={() => {}} onSelectLens={() => {}}
-      themeLabel="Dark mode" onToggleTheme={() => {}} motionLabel="Stop motion" onToggleMotion={() => {}} />
+      themeLabel="Dark mode" onToggleTheme={() => {}} motionLabel="Stop motion" onToggleMotion={() => {}} serveNext />
     <FixturesPage today={today} lens={lens} motion="off" version="0.0.0" />
   </>
   const host = document.createElement('div')

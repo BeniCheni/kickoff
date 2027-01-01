@@ -26,7 +26,7 @@ export default async function Home({
   const moments = await momentsPayload(search, origin)
   return <>
     <script data-kickoff-faces="" dangerouslySetInnerHTML={{ __html: facesHold(firstFaces(search)) }} />
-    <Shell search={search} moments={moments} catalogMode={catalogMode} />
+    <Shell search={search} moments={moments} catalogMode={catalogMode} serveNext />
     <script data-kickoff-faces="" dangerouslySetInnerHTML={{ __html: FACES_SHOW }} />
   </>
 }
