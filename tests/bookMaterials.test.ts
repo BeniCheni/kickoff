@@ -241,3 +241,54 @@ describe('every ink on the materials is at least 4.5:1 on the least favourable t
       expect(draw(theme, layout).ink(name), `${name}, ${layout}, ${theme}`).toEqual(ink)
   })
 })
+
+/* Browse to Apply (Living Editions, step 3): the leaf beside the register, its cards and its strip. */
+it('leaves a finger on the editions’ leaf to the matches, except on paper that scrolls by itself', () => {
+  expect(css).toContain(':is(.edition-leaf, .edition-block):not([data-scrolls], [data-scrolls] *) { touch-action: pan-x pinch-zoom; }')
+})
+it('gives the edition’s picture element the box it fills, which is what the no-words proof reads', () => {
+  expect(css).toMatch(/\.edition-picture \{ display: block; position: absolute; inset: 0; /)
+})
+describe('the editions’ inks clear 4.5:1 against the least favourable tone behind them', () => {
+  const section = css.slice(css.indexOf('/*\n * Browse to Apply (Living Editions, step 3;'))
+  const inkOf = (theme: 'light' | 'dark', name: string) => {
+    const rule = section.slice(section.indexOf(theme === 'light' ? '\n.opened-book[data-editions] {' : "\n:root[data-theme='dark'] .opened-book[data-editions] {"))
+    const text = rule.slice(0, rule.indexOf('}')).match(new RegExp(`--${name}: ([^;]*);`))![1]!, token_ = text.match(/^var\(--(fb-[\w-]+)\)$/)
+    return colour(token_ ? black[token_[1]!]! + 'FF' : /^#[0-9A-F]{6}$/i.test(text) ? text + 'FF' : text)
+  }
+  const least = (ink: RGB, grounds: RGB[], floor = 4.5) => expect(worst(ink, grounds)).toBeGreaterThanOrEqual(floor)
+
+  for (const theme of ['light', 'dark'] as const) {
+    it(`on the leaf’s paper and in the spread’s gutter, ${theme}`, async () => {
+      const light = [...css.matchAll(/--gutter-light: (rgb\([^)]*\));/g)].map(found => found[1]!)[theme === 'light' ? 0 : 1]!
+      const shade = section.match(/linear-gradient\(270deg, (#110E0BCE,.*?)\), var\(--leaf-paper\)/)![1]!.replace('var(--gutter-light)', light)
+      const paper_ = (await shades('paper')).map(level => over(leaf[theme].wash, grey(level)))
+      // The words keep this share of the leaf clear of the fold, or 28 px where that is more.
+      const clear = [...section.matchAll(/--leaf-pad: \d+px max\(28px, ([\d.]+)%\)/g)].map(found => Number(found[1]) / 100)
+      expect(clear).toHaveLength(2)
+      const fold = Array.from({ length: 120 }, (_, i) => Math.min(...clear) + i * .008).flatMap(share => paper_.map(ground => over(gradientAt(shade, share), ground)))
+      for (const name of ['card-ink', 'card-soft']) least(inkOf(theme, name).color, [...paper_, ...fold])
+      least(inkOf(theme, 'card-blue').color, paper_, 3)
+    })
+    it(`on a card and its buttons, ${theme}`, async () => {
+      const card = (await shades('paper')).map(level => over(inkOf(theme, 'card-wash'), grey(level)))
+      expect(section).toContain('.card-button:not([data-strong]):hover { background: var(--card-hover); }')
+      const hover = card.map(ground => over(inkOf(theme, 'card-hover'), ground))
+      for (const name of ['card-ink', 'card-soft', 'card-red', 'card-blue']) least(inkOf(theme, name).color, card)
+      for (const name of ['card-ink', 'card-soft']) least(inkOf(theme, name).color, hover)
+      // A button is a line round its words, so the line is seen; and the one filled in is seen by its fill.
+      for (const ground of card) least(over(inkOf(theme, 'card-line'), ground), [ground], 3)
+      const strong = section.match(/\.card-button\[data-strong\] \{[^}]*color: (#[0-9A-F]{6}); \}/)![1]!, fill = section.match(/\.card-button\[data-strong\]::before \{[^}]*background: (#[0-9A-F]{6});/)![1]!
+      least(rgb(strong), [rgb(fill)])
+    })
+  }
+  it('on the strip’s cloth, the same in both themes', async () => {
+    const rule = section.slice(section.indexOf('.opened-book[data-editions][data-layout] .edition-strip {'))
+    const wash = colour(rule.match(/linear-gradient\((rgb\([^)]*\)), \1\), var\(--linen\), (#[0-9A-F]{6})/)![1]!)
+    const cloth = (await shades('linen')).map(level => over(wash, grey(level))), print = rgb(section.match(/\.edition-strip \{[^}]*color: (#[0-9A-F]{6});/)![1]!)
+    least(print, cloth)
+    least(print, cloth.map(ground => over(colour(section.match(/strip-button:hover \{ background: (rgb\([^)]*\)); \}/)![1]!), ground)))
+    const line = colour(section.match(/\.strip-button \{[^}]*border: 1\.2px solid (#[0-9A-F]{8});/)![1]!)
+    for (const ground of cloth) least(over(line, ground), [ground], 3)
+  })
+})

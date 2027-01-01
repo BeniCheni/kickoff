@@ -1,5 +1,8 @@
 import { useLayoutEffect, type RefObject } from 'react'
-import { HANDOVER, matchesBefore, plaqueScroller, SCROLLER, sheetOpening } from './plaqueScroller'
+import { HANDOVER, matchesBefore, PICTURE_FIRST, plaqueScroller, SCROLLER, sheetOpening } from './plaqueScroller'
+
+/** The least the phone's picture is, in a short window, in a book with no editions (src/shell.css). */
+const PICTURE_LEAST = 60
 
 /** What the sheet's warning gives up in a window 640 px tall or less (src/shell.css). */
 const WARNING_TRIM = 18
@@ -34,6 +37,11 @@ export function scrollingBox(plaque: HTMLElement, list: HTMLElement): HTMLElemen
  * leaf scrolls instead, the picture with it, and only the ticket holds (Beni ruled "Scroll",
  * 18 Dec 2026). It opens on the first match, with the picture above. Whether it comes to that is
  * always asked of the book with its picture held, so that answer does not move either.
+ *
+ * A book with editions (src/components/Editions.tsx) has a taller picture and a strip under it, so a
+ * window as short as 400 px leaves its register no room at normal type either. That one opens on the
+ * picture and the strip, with the matches one scroll below. Where a book without editions would have
+ * scrolled its leaf in the same window, the type is what is large, and the rule above holds.
  */
 export function usePlaqueScroller(plaque: RefObject<HTMLElement | null>, list: RefObject<HTMLElement | null>, day: string): void {
   useLayoutEffect(() => {
@@ -77,7 +85,7 @@ export function usePlaqueScroller(plaque: RefObject<HTMLElement | null>, list: R
     }
     const settle = () => {
       const at = leaf?.hasAttribute(SCROLLER) ? leaf.scrollTop : undefined
-      leaf?.removeAttribute(SCROLLER)
+      for (const name of [SCROLLER, PICTURE_FIRST]) leaf?.removeAttribute(name)
       // In the 64ths of a pixel a browser lays out in: the totals it rounds differ by one between
       // the two states, and at the limit the answer would then depend on the state it made.
       const px = (length: number) => Math.round(length * 64) / 64
@@ -90,7 +98,9 @@ export function usePlaqueScroller(plaque: RefObject<HTMLElement | null>, list: R
       if (next === 'plaque') { if (box.getAttribute(SCROLLER) !== next) box.setAttribute(SCROLLER, next) }
       else if (box.hasAttribute(SCROLLER)) box.removeAttribute(SCROLLER)
       const opening = leaf && next === 'plaque' ? matches()[0] : undefined
-      if (leaf && opening && opening.getBoundingClientRect().height > box.clientHeight) {
+      const tall = opening?.getBoundingClientRect().height ?? 0
+      if (leaf && tall > box.clientHeight) {
+        leaf.toggleAttribute(PICTURE_FIRST, !!leaf.closest('[data-editions]') && tall <= leaf.clientHeight - PICTURE_LEAST && !!window.matchMedia?.('(max-height: 640px)').matches)
         leaf.setAttribute(SCROLLER, 'leaf')
         if (at !== undefined) leaf.scrollTop = at
       }
@@ -102,7 +112,7 @@ export function usePlaqueScroller(plaque: RefObject<HTMLElement | null>, list: R
     const opening = matches()[0]
     if (leaf && place?.on === leaf && opening) {
       leaf.scrollTop = 0
-      leaf.scrollTop = toShow(leaf, opening.getBoundingClientRect())
+      if (!leaf.hasAttribute(PICTURE_FIRST)) leaf.scrollTop = toShow(leaf, opening.getBoundingClientRect())
       note()
     }
     if (typeof ResizeObserver === 'undefined') return
@@ -117,7 +127,7 @@ export function usePlaqueScroller(plaque: RefObject<HTMLElement | null>, list: R
     return () => {
       observer.disconnect()
       for (const part of boxes) part.removeEventListener('scroll', scrolled)
-      leaf?.removeAttribute(SCROLLER)
+      for (const name of [SCROLLER, PICTURE_FIRST]) leaf?.removeAttribute(name)
     }
   }, [plaque, list, day])
 }

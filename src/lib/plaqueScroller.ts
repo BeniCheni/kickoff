@@ -6,6 +6,10 @@ export const LIST_FLOOR = 160
  *  while the leaf scrolls with the plaque laid out whole inside it. Absent, the list scrolls. */
 export const SCROLLER = 'data-scroller'
 
+/** On a phone's leaf that scrolls because the window is short, not because the type is large, in a book
+ *  with editions: it opens on its picture and its strip (src/lib/usePlaqueScroller.ts). */
+export const PICTURE_FIRST = 'data-picture-first'
+
 /** What the plaque is sent, as it happens, when a resize hands the scroll to another box and the reader's
  *  place has been put in it (src/lib/usePlaqueScroller.ts), for a wheel or a finger that is moving the matches. */
 export const HANDOVER = 'bookhandover'
