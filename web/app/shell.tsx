@@ -1,11 +1,12 @@
 'use client'
 
-import { useSyncExternalStore } from 'react'
+import { useLayoutEffect, useSyncExternalStore } from 'react'
 import pkg from '../../package.json'
 import { BandHeightBoot, ImprintBand, PageSync } from '../../src/components/ImprintBand'
 import { MomentsEmpty } from '../../src/components/MomentsEmpty'
 import { StalenessBanner } from '../../src/components/StalenessBanner'
 import { ViewBoundary } from '../../src/components/ViewBoundary'
+import { PAGE_OWNED } from './boot'
 import { MomentsRegion } from './moments/region'
 import type { CatalogMode, MomentsPayload } from '../lib/catalog/types'
 import { FixturesPage } from '../../src/components/FixturesPage'
@@ -48,6 +49,8 @@ export function Shell({
   catalogMode?: CatalogMode
 }) {
   const requested = useRequestSearch(search)
+  // Tells the page's own script that its scripts have come (LATE_BOOT), before anything is painted.
+  useLayoutEffect(() => { document.dispatchEvent(new Event(PAGE_OWNED)) }, [])
   return <SearchContext.Provider value={requested}><WatchNavigationProvider><ShellInner moments={moments} catalogMode={catalogMode} /></WatchNavigationProvider></SearchContext.Provider>
 }
 

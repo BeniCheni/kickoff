@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { connection } from 'next/server'
 import { clockSnapshotAt } from '../../src/lib/clock'
 import { RequestClock } from '../../src/lib/RequestClock'
+import { LATE_BOOT } from './boot'
 import { ThemeAttributes } from './theme-attributes'
 
 const themeScript = readFileSync(path.join(process.cwd(), 'generated/theme-boot.txt'), 'utf8')
@@ -15,6 +16,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <script data-kickoff-late="" dangerouslySetInnerHTML={{ __html: LATE_BOOT }} />
         <script data-kickoff-theme="" dangerouslySetInnerHTML={{ __html: themeScript }} />
         {/* The public page's own title and icons, as index.html has them (lines 6 to 10). They are
             written here and not as Next metadata, which a page rendered per request can send after

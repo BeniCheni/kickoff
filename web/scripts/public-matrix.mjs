@@ -17,22 +17,17 @@
 // reported with how far apart the nearest two are and how far one app is from itself.
 // It exits 1 on a cell that differs, scrolls sideways, or says anything in the console.
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import net from 'node:net'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import puppeteer from 'puppeteer-core'
 import { decodePng } from '../../scripts/decode-png.mjs'
+import { chrome, freeze, instant, root, serve, stop } from './frozen-apps.mjs'
 
 const outDir = process.argv[2]
 assert.ok(outDir, 'Pass an output directory')
-const root = fileURLToPath(new URL('../..', import.meta.url))
 const checkouts = { vite: path.resolve(process.env.MATRIX_VITE ?? root), next: path.resolve(process.env.MATRIX_NEXT ?? root) }
 const sides = [process.env.MATRIX_LEFT ?? 'vite', process.env.MATRIX_RIGHT ?? 'next']
-const synced = JSON.parse(readFileSync(path.join(root, 'src/data/meta.json'), 'utf8')).lastSyncAt
-const now = new Date(process.env.MATRIX_NOW ?? Date.parse(synced) + 3600e3).toISOString()
-const chrome = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+const now = instant(process.env.MATRIX_NOW)
 const LANES = 4, TRIES = 5
 
 const cells = []
@@ -41,42 +36,6 @@ for (const tab of ['fixtures', 'table', 'moments']) for (const lens of ['poster'
     const name = [tab, lens, theme, width].join('-')
     if (name.includes(process.env.MATRIX_ONLY ?? '')) cells.push({ name, tab, lens, theme, width })
   }
-
-function freeze(instant) {
-  const Real = Date, at = Date.parse(instant)
-  globalThis.Date = class extends Real {
-    constructor(...args) { if (args.length) super(...args); else super(at) }
-    static now() { return at }
-    // Next wraps the server's Date again and copies only what is the class's own.
-    static parse(text) { return Real.parse(text) }
-    static UTC(...parts) { return Real.UTC(...parts) }
-  }
-}
-
-async function freePort() {
-  const server = net.createServer()
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
-  const { port } = server.address()
-  await new Promise(resolve => server.close(resolve))
-  return port
-}
-const children = []
-async function serve(app, checkout) {
-  const port = await freePort()
-  const origin = `http://127.0.0.1:${port}`
-  const env = { PATH: process.env.PATH, HOME: process.env.HOME, NEXT_TELEMETRY_DISABLED: '1' }
-  const child = app === 'vite'
-    ? spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], { cwd: checkout, env, stdio: 'ignore' })
-    : spawn(process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(`(${freeze})(${JSON.stringify(now)})`), 'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(port)],
-      { cwd: path.join(checkout, 'web'), env: { ...env, VERCEL_ENV: 'production' }, stdio: 'ignore' })
-  children.push(child)
-  for (let attempt = 0; attempt < 40; attempt++) {
-    try { if ((await fetch(origin)).ok) return origin } catch { /* booting */ }
-    assert.equal(child.exitCode, null, `${app} did not start`)
-    await new Promise(resolve => setTimeout(resolve, 250))
-  }
-  throw new Error(`${app} did not start`)
-}
 
 async function capture(browser, origin, { tab, lens, theme, width }) {
   const context = await browser.createBrowserContext()
@@ -165,12 +124,12 @@ mkdirSync(outDir, { recursive: true })
 const rows = []
 const browser = await puppeteer.launch({ executablePath: chrome, headless: true })
 try {
-  const origins = await Promise.all(sides.map((app, side) => serve(app, side && sides[0] === app ? root : checkouts[app])))
+  const origins = await Promise.all(sides.map((app, side) => serve(app, now, side && sides[0] === app ? root : checkouts[app])))
   const waiting = [...cells]
   await Promise.all(Array.from({ length: LANES }, async () => { for (let cell; (cell = waiting.shift());) rows.push(await compare(browser, origins, cell)) }))
 } finally {
   await browser.close()
-  for (const child of children) child.kill('SIGTERM')
+  stop()
 }
 rows.sort((a, b) => cells.findIndex(({ name }) => name === a.cell) - cells.findIndex(({ name }) => name === b.cell))
 const wrong = rows.filter(row => row.faults.length)

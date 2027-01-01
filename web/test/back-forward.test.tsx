@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 //
-// The one web suite with a document: jsdom is the repo root's, found by walking up, as the build
-// finds its tsx. Everything else here stays server markup on node.
+// A web suite with a document, as late-app.test.tsx is: jsdom is the repo root's, found by walking
+// up, as the build finds its tsx. Everything else here stays server markup on node.
 import { act } from 'react'
 import { hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { PAGE_OWNED } from '../app/boot'
 import { Shell } from '../app/shell'
 
 vi.hoisted(() => { (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true })
@@ -90,4 +91,13 @@ it('hydrates the view the request asked for, and the first value of a repeated k
   expect(served).toMatch(/aria-pressed="true" data-league="seriea"/)
   expect(league()).toBe('seriea')
   expect(new URLSearchParams(window.location.search).getAll('x')).toEqual(['1', '2'])
+})
+
+it("tells the page's own script that the app has the page, once (web/app/boot.ts)", () => {
+  const owned = vi.fn()
+  document.addEventListener(PAGE_OWNED, owned)
+  visit('/')
+  tab('Table')
+  document.removeEventListener(PAGE_OWNED, owned)
+  expect(owned).toHaveBeenCalledTimes(1)
 })
