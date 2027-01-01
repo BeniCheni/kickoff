@@ -1,18 +1,16 @@
-import { readFileSync } from 'node:fs'
 import { render } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { GLYPHS, Glyph, PlusFive } from '../../src/components/glyphs'
+import { GLYPHS, Glyph } from '../../src/components/glyphs'
 import { ImprintBand } from '../../src/components/ImprintBand'
 
-it('draws the six stroke glyphs and the badge, with no accessible name', () => {
+it('draws the six stroke glyphs, with no accessible name', () => {
   const { container } = render(
     <>
       {GLYPHS.map((name) => <Glyph key={name} name={name} />)}
-      <PlusFive />
     </>,
   )
   const drawn = [...container.querySelectorAll('svg')]
-  expect(drawn).toHaveLength(GLYPHS.length + 1)
+  expect(drawn).toHaveLength(GLYPHS.length)
   for (const svg of drawn) {
     expect(svg.getAttribute('aria-hidden')).toBe('true')
     expect(svg.querySelector('img, use')).toBeNull()
@@ -20,20 +18,16 @@ it('draws the six stroke glyphs and the badge, with no accessible name', () => {
   expect(container.textContent).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u)
 })
 
-it('sets the +5 in the wordmark as the imprint’s mark, never among the controls', () => {
+// Beni, 31 Dec 2026: no +5 beside the name, and no word "Layout" before Poster and Ledger.
+it('the wordmark is words alone, and Poster and Ledger stand without a printed caption', () => {
   const { container } = render(
     <ImprintBand version="0.0.0" tab="fixtures" lens="poster" onSelectTab={() => {}} onSelectLens={() => {}}
       themeLabel="Dark mode" onToggleTheme={() => {}} motionLabel="Stop motion" onToggleMotion={() => {}} />,
   )
-  const mark = container.querySelector('.plus-five')!
-  expect(mark.closest('.wordmark')).toBeTruthy()
-  expect(mark.closest('.imprint-controls, button, a, [tabindex]')).toBeNull()
-  expect(mark.getAttribute('aria-hidden')).toBe('true')
-  expect(mark.getAttribute('focusable')).toBe('false')
-  expect(container.querySelector('.imprint-controls .plus-five')).toBeNull()
-  // The tile keeps its black ground and loses the outline that drew it as a button.
-  const css = readFileSync('src/shell.css', 'utf8')
-  const ground = css.match(/^\.plus-five-ground \{([^}]*)\}/m)?.[1] ?? ''
-  expect(ground).not.toMatch(/stroke/)
-  expect(css).not.toMatch(/\.plus-five[^{]*\{[^}]*cursor/)
+  const wordmark = container.querySelector('.wordmark')!
+  expect(wordmark.textContent).toBe('KickoffBrooklyn · ET')
+  expect(wordmark.querySelector('svg, img')).toBeNull()
+  // The group keeps its name for a screen reader; only the printed word is gone.
+  expect(container.querySelector('.lens-switch')!.getAttribute('aria-label')).toBe('Layout')
+  expect(container.querySelector('.imprint-controls')!.textContent).not.toContain('Layout')
 })

@@ -66,7 +66,7 @@ function band(tabs = ['Fixtures', 'Table', 'Moments']) {
   }
 }
 
-/** The band as measured at 390: 56 tall, no +5, both controls as discs, the sync line in the page. */
+/** The band as measured at 390: 56 tall, both controls as discs, the sync line in the page. */
 function phoneBand() {
   const phone = band()
   Object.assign(phone, { innerWidth: 390, innerHeight: 844, height: 56, box: { left: 0, top: 0, width: 390, height: 56 }, provenance: null })
@@ -1016,7 +1016,7 @@ test('Motion prints its name from 1100 px and Display from 600, and each is a 44
     shown.controls.splice(3, 4, { ...box('Stop motion', width - 160 - motion, 10, motion), row: 'controls' }, { ...box('Display', width - 148, 10, display), row: 'controls' })
     // The sync line's own place is not what this asks: it is in the band from 820, clear of both.
     if (width < 820) shown.provenance = null
-    // Without the +5 the tabs start 56 px further left.
+    // band() was measured with a mark beside the name. Without it the tabs start 56 px further left.
     if (width < 820) for (const tab of shown.controls.slice(0, 3)) for (const drawing of [tab, tab.drawn!]) { drawing.left -= 56; drawing.right -= 56 }
     shown.data = shown.data.slice(0, 2)
     return bandFaults(shown)

@@ -101,7 +101,7 @@ it('what the band has no room for is in the page or in Display, at the widths it
   expect(css).toContain("@media (max-width: 599.98px) and (min-height: 600.02px) { html[data-band='wall'] .page-sync { display: none; } }")
   // One set of controls is drawn at each width: Theme and Layout, or Display.
   expect(css).toMatch(/@media \(min-width: 1280px\) \{\s*:is\(\.display-button, \.display-menu\) \{ display: none; \}\s*\}/)
-  expect(css).toMatch(/@media \(max-width: 1279\.98px\) \{\s*\.imprint-controls > :is\(\.theme-toggle, \.lens-label, \.lens-switch\) \{ display: none; \}\s*\}/)
+  expect(css).toMatch(/@media \(max-width: 1279\.98px\) \{\s*\.imprint-controls > :is\(\.theme-toggle, \.lens-switch\) \{ display: none; \}\s*\}/)
   // Display's menu never runs past the window, and scrolls inside itself.
   const menu = css.slice(css.indexOf('\n.display-menu {'), css.indexOf('}', css.indexOf('\n.display-menu {')))
   expect(menu).toContain('max-height: calc(100dvh - var(--band-height) - 16px);')
