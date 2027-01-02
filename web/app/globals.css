@@ -79,13 +79,17 @@
  * wall's colour and the wall's height, with no book on it, so nothing under it moves when the
  * wall hangs there. Only the server's HTML has faces in a region with a wall, so nothing here
  * touches the app's own Rack or wall, and without scripts nothing here applies.
+ * Where the app is late (LATE_BOOT, web/app/boot.ts) the Rack's books are shown in the same room:
+ * as tall as the stage on a phone, and on a desk as tall as the Rack draws them from 900 px, in
+ * the middle of it. So nothing moves when they come, nor when the wall hangs after them.
  * The heights are wallGeometry's and the phone wall's own rule in src/shell.css;
  * tests/wallStage.test.ts holds the three together.
  */
 .poster-rack[data-wall] > .rack-faces { height: calc(max(100vh, 780px) - 244px); background: var(--fb-cover-black); }
 .poster-rack[data-wall='phone'] > .rack-faces { height: clamp(388px, 75svh - 98px, 400px); }
 @media (max-width: 374.98px) { .poster-rack[data-wall='phone'] > .rack-faces { height: 388px; } }
-.poster-rack[data-wall] > .rack-faces > * { display: none; }
+html:not([data-app-late]) .poster-rack[data-wall] > .rack-faces > * { display: none; }
+.poster-rack[data-wall='desk'] > .rack-faces > .rack-slide { height: 450px; top: calc(50% - 225px); }
 /* A phone's wall has the sync line under its markers and not at the head of the page, and The
    Drift beside Pause: the line is here already, and The Drift's room is kept. */
 .rack-controls > [data-served] { display: none; }

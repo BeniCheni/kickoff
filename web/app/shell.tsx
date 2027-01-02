@@ -1,6 +1,6 @@
 'use client'
 
-import { useLayoutEffect, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react'
 import pkg from '../../package.json'
 import { BandHeightBoot, ImprintBand, PageSync } from '../../src/components/ImprintBand'
 import { MomentsEmpty } from '../../src/components/MomentsEmpty'
@@ -54,6 +54,9 @@ export function Shell({
   const requested = useRequestSearch(search)
   // Tells the page's own script that its scripts have come (LATE_BOOT), before anything is painted.
   useLayoutEffect(() => { document.dispatchEvent(new Event(PAGE_OWNED)) }, [])
+  // A page that was marked late shows the server's books until the wall hangs. React learns of the window,
+  // and hangs the wall, as these effects run, so the mark goes now and not a frame before.
+  useEffect(() => { document.documentElement.removeAttribute('data-app-late') }, [])
   return <SearchContext.Provider value={requested}><WatchNavigationProvider><ShellInner moments={moments} catalogMode={catalogMode} serveNext={serveNext} /></WatchNavigationProvider></SearchContext.Provider>
 }
 

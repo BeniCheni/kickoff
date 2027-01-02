@@ -30,6 +30,17 @@ describe("the wall's dark stage, before the app has the page", () => {
     expect(stage).toContain(tight.replace('.X', ".poster-rack[data-wall='phone'] > .rack-faces"))
   })
 
+  // Where the app is late the server's books are shown in the stage's room, and the stage is not resized for them.
+  it("shows the Rack's books as tall as the Rack draws them, in the middle of the desk's stage", () => {
+    const rack = one(reader, /^  \.rack-faces \{ height: (\d+)px; --neighbour-offset/gm)[1]
+    const [, height, half] = one(stage, /^\.poster-rack\[data-wall='desk'\] > \.rack-faces > \.rack-slide \{ height: (\d+)px; top: calc\(50% - (\d+)px\); \}$/gm)
+    expect([height, Number(half) * 2]).toEqual([rack, Number(rack)])
+    // The stage has room for them in the lowest window.
+    expect(wallGeometry(WALL_MIN_WIDTH, 500).wall).toBeGreaterThan(Number(rack))
+    expect(stage.match(/data-app-late/g)).toHaveLength(1)
+    expect(stage).toContain("html:not([data-app-late]) .poster-rack[data-wall] > .rack-faces > * { display: none; }")
+  })
+
   it("puts the page's own sync line away where the phone wall does", () => {
     const where = one(reader, /@media ([^{]+) \{ html\[data-band='wall'\] \.page-sync \{ display: none; \} \}/g)[1]
     expect(where).toContain(`max-width: ${PHONE_WALL_MAX - .02}px`)

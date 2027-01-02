@@ -10,13 +10,15 @@ export const PAGE_OWNED = 'kickoff:page-owned'
 export const LATE_AFTER = 10_000
 
 /**
- * Gives the Rack back to a reader whose scripts do not come. Where the gallery wall will hang, the
- * server's Rack is put away under the wall's dark stage (`WALL_BOOT`, src/lib/useWallWindow.ts),
- * and only the app can hang the wall. So when one of the page's own script files fails to load, or
- * ten seconds after the page began to load, this marks the page late (`data-app-late` on <html>)
- * and takes the stage off the Rack. `WALL_BOOT` reads the mark, so a stage is not put up after it,
- * nor by a window that changes size. If the app comes after all it says so (`PAGE_OWNED`), the mark
- * goes, and the app hangs the wall as it always does.
+ * Gives a reader whose scripts do not come the server's books. Where the gallery wall will hang, the
+ * server's Rack is put away under the wall's dark stage (`WALL_BOOT`, src/lib/useWallWindow.ts), and
+ * only the app can hang the wall. So when one of the page's own script files fails to load, or ten
+ * seconds after the page began to load, this marks the page late (`data-app-late` on <html>), and the
+ * stylesheet shows the Rack's books in the stage's own room (web/app/globals.css): nothing under or
+ * over them moves, then or when a window changes size. If the app comes after all it says so
+ * (`PAGE_OWNED`), which ends this, and hangs the wall in the same room, as it always does. It takes
+ * the mark away in the step that hangs the wall (Shell, web/app/shell.tsx), so no empty stage is
+ * painted between the books and the wall.
  *
  * It is the first script of the page's own, and still not the first to run: Next writes its script
  * files above it, and it waits for a stylesheet. A file that failed before then told nobody, and is
@@ -25,7 +27,7 @@ export const LATE_AFTER = 10_000
  * nothing was read of a healthy file from its cache, so a record with no status proves nothing. A
  * file that failed there before this ran is left to the ten seconds.
  */
-export const LATE_BOOT = `(function(){var h=document.documentElement,t,own=function(u){return u.indexOf(location.origin+'/_next/')===0},end=function(){clearTimeout(t);removeEventListener('error',failed,true)},late=function(){end();h.setAttribute('data-app-late','');var r=document.querySelector('.poster-rack[data-wall]');if(r)r.removeAttribute('data-wall')};function failed(e){if(e.target.tagName==='SCRIPT'&&own(e.target.src))late()}addEventListener('error',failed,true);document.addEventListener('${PAGE_OWNED}',function(){end();h.removeAttribute('data-app-late')},{once:true});t=setTimeout(late,Math.max(0,${LATE_AFTER}-performance.now()));if(performance.getEntriesByType('resource').some(function(e){return e.initiatorType==='script'&&own(e.name)&&(e.responseStatus>=400||e.responseStatus===0&&!e.decodedBodySize)}))late()})()`
+export const LATE_BOOT = `(function(){var h=document.documentElement,t,own=function(u){return u.indexOf(location.origin+'/_next/')===0},end=function(){clearTimeout(t);removeEventListener('error',failed,true)},late=function(){end();h.setAttribute('data-app-late','')};function failed(e){if(e.target.tagName==='SCRIPT'&&own(e.target.src))late()}addEventListener('error',failed,true);document.addEventListener('${PAGE_OWNED}',end,{once:true});t=setTimeout(late,Math.max(0,${LATE_AFTER}-performance.now()));if(performance.getEntriesByType('resource').some(function(e){return e.initiatorType==='script'&&own(e.name)&&(e.responseStatus>=400||e.responseStatus===0&&!e.decodedBodySize)}))late()})()`
 
 /** The longest the page is kept back for a typeface, in milliseconds from when its stylesheet has come. */
 export const FACES_LIMIT = 3000

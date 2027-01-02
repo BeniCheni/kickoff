@@ -50,10 +50,10 @@ export function useServed(): boolean {
  * (`data-wall`), and the stylesheet then draws the wall's dark stage at the wall's height and
  * gives the controls their place under it (web/app/globals.css). It follows a window that
  * changes size, until the app has taken the page over and this element is gone. Without scripts
- * it does not run, and the Rack is drawn at every width. A page whose app is late has been given
- * its Rack back (`data-app-late`, web/app/boot.ts), and no stage is put up over it again.
+ * it does not run, and the Rack is drawn at every width. Where the app is late the same stylesheet
+ * shows the Rack's books in the stage's room (`data-app-late`, web/app/boot.ts).
  */
-export const WALL_BOOT = `(function(){var b=document.currentScript,r=b.parentElement,d=matchMedia('${desk}'),p=matchMedia('${phone}');var n=function(){if(!b.isConnected){d.removeEventListener('change',n);p.removeEventListener('change',n);return}if((d.matches||p.matches)&&!document.documentElement.hasAttribute('data-app-late'))r.dataset.wall=d.matches?'desk':'phone';else delete r.dataset.wall};n();d.addEventListener('change',n);p.addEventListener('change',n)})()`
+export const WALL_BOOT = `(function(){var b=document.currentScript,r=b.parentElement,d=matchMedia('${desk}'),p=matchMedia('${phone}');var n=function(){if(!b.isConnected){d.removeEventListener('change',n);p.removeEventListener('change',n);return}if(d.matches||p.matches)r.dataset.wall=d.matches?'desk':'phone';else delete r.dataset.wall};n();d.addEventListener('change',n);p.addEventListener('change',n)})()`
 
 /** Whether the window is still wide enough for the desk wall, as the stylesheet reads it. */
 export function deskWindow() {
