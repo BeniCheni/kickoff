@@ -234,7 +234,8 @@ for (const week of weeks) for (const [width, height] of sizes) {
     if (rack) faults.push(`${at}: the Rack is drawn at ${rack.at} ms`)
     if (neither) faults.push(`${at}: at ${neither.at} ms the page is drawn, and neither the stage nor the wall is`)
     const stages = seen.filter(frame => frame.drawn.stage)
-    if (!stages.length && faces === 'in time') faults.push(`${at}: no frame draws the stage`)
+    // On a line so slow that the page is first drawn after the books are due, they are what it opens on.
+    if (!stages.length && faces === 'in time' && !(seen[0]?.at >= LATE - 50)) faults.push(`${at}: no frame draws the stage`)
     // The stage runs from the region's head to the controls under it.
     for (const { at: time, box } of stages) {
       const room = Math.round((box.controls[1] - box.region[1]) * 100) / 100
