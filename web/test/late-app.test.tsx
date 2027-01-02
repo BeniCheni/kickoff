@@ -80,13 +80,19 @@ it("gives it back at once when one of the page's own script files fails, and for
   expect(wall(region)).toEqual([null, true])
 })
 
+// A file's record: the bytes that travelled, the bytes that were read, and the status.
 it.each([
-  ['blocked', { responseStatus: 0, decodedBodySize: 0 }, true], ['missing', { responseStatus: 404, decodedBodySize: 90 }, true],
-  ['blocked, in a browser that keeps no status', { decodedBodySize: 0 }, true],
-  ['here', { responseStatus: 200, decodedBodySize: 9000 }, false], ['kept from before', { responseStatus: 304, decodedBodySize: 9000 }, false],
-])('knows of a file that was %s before it was listening', (_, entry, late) => {
-  asked = [{ name: own, initiatorType: 'script', ...entry }, { name: own, initiatorType: 'link', decodedBodySize: 0 }, { name: location.origin + '/x.js', initiatorType: 'script', decodedBodySize: 0 }]
-  expect(wall(serve())).toEqual(late ? [null, true] : ['desk', false])
+  ['blocked', [0, 0, 0], true], ['missing', [390, 90, 404], true], ['refused with nothing said', [300, 0, 503], true],
+  ['here', [9300, 9000, 200], false], ['kept from before', [0, 9000, 200], false], ['asked after and not changed', [300, 9000, 304], false],
+  // Safari keeps no status, and reads nothing of a healthy file from its cache. So nothing is known of this one.
+  ["kept from before, in Safari's words", [0, 0, undefined], false], ["here, in Safari's words", [9300, 9000, undefined], false],
+] as const)('knows of a file that was %s before it was listening', (_, [transferSize, decodedBodySize, responseStatus], late) => {
+  asked = [{ name: own, initiatorType: 'script', transferSize, decodedBodySize, responseStatus }, { name: own, initiatorType: 'link', decodedBodySize: 0, responseStatus: 0 }, { name: location.origin + '/x.js', initiatorType: 'script', decodedBodySize: 0, responseStatus: 0 }]
+  const region = serve()
+  expect(wall(region)).toEqual(late ? [null, true] : ['desk', false])
+  // What a record cannot say is left to the ten seconds.
+  vi.advanceTimersByTime(LATE_AFTER)
+  expect(wall(region)).toEqual([null, true])
 })
 
 it('does not put the stage up again when the window changes size', () => {

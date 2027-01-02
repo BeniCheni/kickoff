@@ -19,10 +19,13 @@ export const LATE_AFTER = 10_000
  * goes, and the app hangs the wall as it always does.
  *
  * It is the first script of the page's own, and still not the first to run: Next writes its script
- * files above it, and it waits for a stylesheet. A file that failed before then told nobody, and
- * is read from the browser's own record of what it asked for.
+ * files above it, and it waits for a stylesheet. A file that failed before then told nobody, and is
+ * read from the browser's own record of what it asked for. Only evidence of failure counts there: a
+ * status of 400 or more, or a status of 0 with nothing read. Safari keeps no status, and says that
+ * nothing was read of a healthy file from its cache, so a record with no status proves nothing. A
+ * file that failed there before this ran is left to the ten seconds.
  */
-export const LATE_BOOT = `(function(){var h=document.documentElement,t,own=function(u){return u.indexOf(location.origin+'/_next/')===0},end=function(){clearTimeout(t);removeEventListener('error',failed,true)},late=function(){end();h.setAttribute('data-app-late','');var r=document.querySelector('.poster-rack[data-wall]');if(r)r.removeAttribute('data-wall')};function failed(e){if(e.target.tagName==='SCRIPT'&&own(e.target.src))late()}addEventListener('error',failed,true);document.addEventListener('${PAGE_OWNED}',function(){end();h.removeAttribute('data-app-late')},{once:true});t=setTimeout(late,Math.max(0,${LATE_AFTER}-performance.now()));if(performance.getEntriesByType('resource').some(function(e){return e.initiatorType==='script'&&own(e.name)&&(e.responseStatus>=400||!e.decodedBodySize)}))late()})()`
+export const LATE_BOOT = `(function(){var h=document.documentElement,t,own=function(u){return u.indexOf(location.origin+'/_next/')===0},end=function(){clearTimeout(t);removeEventListener('error',failed,true)},late=function(){end();h.setAttribute('data-app-late','');var r=document.querySelector('.poster-rack[data-wall]');if(r)r.removeAttribute('data-wall')};function failed(e){if(e.target.tagName==='SCRIPT'&&own(e.target.src))late()}addEventListener('error',failed,true);document.addEventListener('${PAGE_OWNED}',function(){end();h.removeAttribute('data-app-late')},{once:true});t=setTimeout(late,Math.max(0,${LATE_AFTER}-performance.now()));if(performance.getEntriesByType('resource').some(function(e){return e.initiatorType==='script'&&own(e.name)&&(e.responseStatus>=400||e.responseStatus===0&&!e.decodedBodySize)}))late()})()`
 
 /** The longest the page is kept back for a typeface, in milliseconds from when its stylesheet has come. */
 export const FACES_LIMIT = 3000
