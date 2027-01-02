@@ -69,7 +69,7 @@ it('waits for no face that moves nothing, and not at all where every face is the
 })
 
 it('shows the page when the time is up, whether or not its HTML has all come', async () => {
-  expect(FACES_LIMIT).toBe(3000)
+  expect(FACES_LIMIT).toBe(10_000)
   for (const ended of [true, false]) {
     faces = [face('Oswald')]
     run(facesHold([]))

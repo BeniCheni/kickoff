@@ -454,7 +454,7 @@ Rack's books in the stage's own room, and that nothing moves as they come or as 
 scripts one at a time. `FIRST_PLANT` and `LATE_PLANT` put a fault in the page, which must be found.
 
 The page is laid out unseen until the typefaces its words are in have come or failed, or the app has
-taken the page over (`facesHold`, `web/app/boot.ts`), so no word moves as they come. It waits three
+taken the page over (`facesHold`, `web/app/boot.ts`), so no word moves as they come. It waits ten
 seconds at most, counted from when its stylesheet has come: on a line so slow that a typeface comes
 after that, and before the app, a few words can move. A script that fails does not end the wait. On
 paper, and without scripts, nothing waits. `FIRST_FACES` in `first-wall.mjs` brings the typefaces

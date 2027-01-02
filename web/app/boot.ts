@@ -30,7 +30,7 @@ export const LATE_AFTER = 10_000
 export const LATE_BOOT = `(function(){var h=document.documentElement,t,own=function(u){return u.indexOf(location.origin+'/_next/')===0},end=function(){clearTimeout(t);removeEventListener('error',failed,true)},late=function(){end();h.setAttribute('data-app-late','')};function failed(e){if(e.target.tagName==='SCRIPT'&&own(e.target.src))late()}addEventListener('error',failed,true);document.addEventListener('${PAGE_OWNED}',end,{once:true});t=setTimeout(late,Math.max(0,${LATE_AFTER}-performance.now()));if(performance.getEntriesByType('resource').some(function(e){return e.initiatorType==='script'&&own(e.name)&&(e.responseStatus>=400||e.responseStatus===0&&!e.decodedBodySize)}))late()})()`
 
 /** The longest the page is kept back for a typeface, in milliseconds from when its stylesheet has come. */
-export const FACES_LIMIT = 3000
+export const FACES_LIMIT = 10_000
 
 /** Families that come in late without moving a word: what they draw is in boxes of a set size. */
 export const STILL_FACES = ['Inter', 'Chakra Petch', 'Kickoff Mono']
