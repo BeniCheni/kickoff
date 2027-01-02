@@ -20,7 +20,8 @@
 // books once shown are taken away by anything but the wall; or if the app, when it comes, finds an error or
 // leaves something of the server's behind. Whether the app was in time is read from the app's own word
 // (`ownedAt`) and not from when its scripts were let go, since a slow machine can need the two seconds
-// between eight and ten: the script then says so, and holds that load to the rule for a late one.
+// between eight and ten: the script then says so, and holds that load to the rule for a late one. An app
+// that had the page within half a second after the limit may come with no books drawn before its wall.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import puppeteer from 'puppeteer-core'
@@ -142,7 +143,9 @@ try {
     check(result, !result.logs.length, `the console says ${result.logs.join(' | ')}`)
     const books = first(result, 'books')
     if (result.ownedAt !== null && result.ownedAt < LIMIT) check(result, books === null && !result.marked, 'the books are drawn first, and the app was in time')
-    else {
+    // An app that is starting as the time runs out keeps the browser busy past it, and can have the page before
+    // the books are drawn: the reader goes from the stage to the wall, as on any load.
+    else if (books !== null || result.ownedAt === null || result.ownedAt >= LIMIT + SOON) {
       check(result, books >= LIMIT - 50 && books < LIMIT + SOON, `the books are shown at ${books} ms`)
       check(result, result.frames.filter(frame => frame.at > books).every(frame => frame.shows === 'wall'), 'the books are taken away before the wall hangs')
     }
