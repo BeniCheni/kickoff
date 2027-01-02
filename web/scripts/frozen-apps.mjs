@@ -60,9 +60,9 @@ export async function serve(app, now, checkout = root) {
 }
 export function stop() { for (const child of children.splice(0)) child.kill('SIGTERM') }
 
-/** The connection the cutover brief names: 100 ms of delay, 500 KB/s down, and a processor slowed four times. */
-export async function slow(client) {
+/** The connection the cutover brief names: 100 ms of delay, 500 KB/s down, and a processor slowed four times. Or another delay and speed. */
+export async function slow(client, [delay, speed] = [100, 500]) {
   await client.send('Network.enable')
-  await client.send('Network.emulateNetworkConditions', { offline: false, latency: 100, downloadThroughput: 500 * 1024, uploadThroughput: 500 * 1024 })
+  await client.send('Network.emulateNetworkConditions', { offline: false, latency: delay, downloadThroughput: speed * 1024, uploadThroughput: speed * 1024 })
   await client.send('Emulation.setCPUThrottlingRate', { rate: 4 })
 }

@@ -448,14 +448,18 @@ three captures of each app in each cell. Every one must be the same, so a fault 
 is a fault; Chrome draws without the graphics processor there, since with it no app is the same twice.
 `first-wall.mjs` measures the first seconds on a slow connection: what each frame draws, each
 layout shift and each picture asked for. No shift may be larger than Vite's, whatever moved it.
-`late-app.mjs` shows that a reader whose scripts fail, or take more than ten seconds, is given the
-Rack back and not left with the wall's empty stage. `back-forward.mjs` walks the history and the
-keyboard. Each exits 1 on a difference.
+`late-app.mjs` shows that a reader whose scripts fail, or take more than ten seconds, is shown the
+Rack's books in the stage's own room, and that nothing moves as they come or as the wall does.
+`back-forward.mjs` walks the history and the keyboard. Each exits 1 on a difference. Run the timing
+scripts one at a time. `FIRST_PLANT` and `LATE_PLANT` put a fault in the page, which must be found.
 
-The page is laid out unseen until the typefaces its words are in have come (`facesHold`,
-`web/app/boot.ts`), so no word moves as they do. A face that is late, refused or lost keeps it unseen
-for 0.7 seconds at most, counted from when the page's stylesheet has come. Without scripts nothing waits.
-`FIRST_FACES` in `first-wall.mjs` brings the typefaces late, refuses them or never answers.
+The page is laid out unseen until the typefaces its words are in have come or failed, or the app has
+taken the page over (`facesHold`, `web/app/boot.ts`), so no word moves as they come. It waits three
+seconds at most, counted from when its stylesheet has come: on a line so slow that a typeface comes
+after that, and before the app, a few words can move. A script that fails does not end the wait. On
+paper, and without scripts, nothing waits. `FIRST_FACES` in `first-wall.mjs` brings the typefaces
+late, or one of them by name (`'Oswald@1100'`), refuses them or never answers. `FIRST_LINE` measures
+another connection.
 
 N4b receipts, PNGs outside the repo:
 

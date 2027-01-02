@@ -103,7 +103,8 @@ for (const [name, settings, connects, failure] of [
     assert(payload[0].startsWith('{"state":"unavailable"'), name)
   }
   assert.equal(row.connections > 0, connects, name)
-  assert(!row.log.includes(line), name + ' says it is closed')
+  // In either wording: round 1 began the line "catalog read", as a failed read's does.
+  assert(!row.log.some(text => /^(?:moments|catalog read): closed/.test(text)), name + ' says it is closed: ' + row.log)
   assert(row.log.some(text => typeof failure === 'string' ? text === failure : failure.test(text)), name + ': ' + row.log)
   rows.push(row)
 }

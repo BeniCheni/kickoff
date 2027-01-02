@@ -8,8 +8,11 @@
 //      Premier League alone in that week, which is mostly too few books for a wall), FIRST_SIZES (default 390x900,1000x900,1440x900),
 //      FIRST_THEME (dark), FIRST_MOTION (off, which also asks for reduced motion; stopped, the
 //      page's own Stop motion alone; or on), FIRST_RUNS (1), FIRST_FACES (how the typefaces come: in time;
-//      a number, that many ms late; refused; or never, asked for and not answered), FIRST_PLANT (1: move the
-//      Next page's week row by 4 px as a typeface arrives, which must be a fault),
+//      a number, that many ms late; refused; never, asked for and not answered; or one typeface by name and
+//      the ms from the start of the load at which it comes, the others in time: 'Oswald@1100',
+//      'Libre Caslon Text italic@2000'), FIRST_LINE (another connection, its delay in ms and its KB/s: 400,50),
+//      FIRST_PLANT (a fault in the Next page, which must be found: row moves the week row by 4 px soon
+//      after the first paint; stage and wall keep that one unseen in its place, with its box),
 //      FIRST_NOW (an instant; default an hour after the snapshot's sync), FIRST_VITE and FIRST_NEXT
 //      (checkouts to take `dist/` and `web/.next` from; default this one), CHROME_PATH.
 //
@@ -19,22 +22,30 @@
 // context, so nothing is in the cache. Loads run one at a time: two at once would share the processor, and
 // the times would be each other's.
 //
-// A frame is read by the page itself, once an animation frame from the first: whether the Rack's faces
-// are drawn, and the box of the stage (the wall, or the dark ground that stands in for it). The receipt
-// says when the app took the page over (`hungAt`, the first frame with a wall in the document). The pictures
-// beside it are the browser's own screencast.
+// A frame is read by the page itself, once an animation frame from the first. What is drawn in it (`drawn`:
+// the page's band, the wall's dark stage, the Rack's books, the wall) is kept apart from where things are
+// (`box`), since a page that is laid out unseen has every box and shows nothing, and from when the Rack and
+// the wall came into the document (`entered`). What a reader sees is said of drawn frames alone. The receipt
+// also says when the app told the page it had it (`ownedAt`; the Vite app does not). The pictures beside it
+// are the browser's own screencast.
 //
 // The wall should hang from 1280 px and under 600 px, in a week of five books or more with the Register. It
-// exits 1 if, at any size and week, an app hangs a wall where none should hang or none where one should; one
-// shift of the Next app is larger than the largest of the Vite app's at the same size and week, whatever
-// moved; the two do not ask for the same pictures once each; the Next page is first painted no sooner than
-// the Vite one, scrolls sideways or says anything in the console. Where a wall should hang, it also exits 1 if
-// a frame of the Next app draws the Rack, or the stage is not where the wall will be and as tall.
+// exits 1 if, at any size and week, an app draws a wall at the end where none should hang or none where one
+// should; one shift of the Next app is larger than the largest of the Vite app's at the same size and week,
+// whatever moved; the two do not ask for the same pictures once each; the Next page scrolls sideways or says
+// anything in the console; or it is first painted no sooner than the Vite one. Where the typefaces are not in
+// time the page may wait for the app, as Vite's always does: then it is a fault to be painted after both
+// Vite's page and the app's taking this one over. Where a wall should hang, it also exits 1 if a frame of the
+// Next app draws the Rack, or neither the stage nor the wall, or a stage that is not where the wall will be
+// and as tall; and, with the typefaces in time, if no frame draws the stage. On a line so slow that the app
+// has not got the page in ten seconds (FIRST_LINE) the Rack's books are due in the stage's room from then
+// (late-app.mjs), with pictures of their own: there the Rack is a fault only if it is drawn sooner, and the
+// two apps' pictures are not compared.
 import assert from 'node:assert/strict'
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import puppeteer from 'puppeteer-core'
-import { chrome, freeze, instant, serve, slow, stop } from './frozen-apps.mjs'
+import { chrome, freeze, instant, root, serve, slow, stop } from './frozen-apps.mjs'
 
 const outDir = process.argv[2]
 assert.ok(outDir, 'Pass an output directory')
@@ -46,9 +57,25 @@ const sizes = (process.env.FIRST_SIZES ?? '390x900,1000x900,1440x900').split(','
 const theme = process.env.FIRST_THEME ?? 'dark'
 const motion = process.env.FIRST_MOTION ?? 'off'
 const faces = process.env.FIRST_FACES ?? 'in time'
+const [, heldFace, heldTo] = /^(.+)@(\d+)$/.exec(faces) ?? []
+const line = process.env.FIRST_LINE?.split(',').map(Number)
+const plant = process.env.FIRST_PLANT
+assert.ok(!plant || ['row', 'stage', 'wall'].includes(plant), 'FIRST_PLANT is row, stage or wall')
 const runs = Number(process.env.FIRST_RUNS ?? 1)
+/** The files of one typeface: a family, with "italic" after it for that face of it. */
+function filesOf(name) {
+  const rules = [...readFileSync(path.join(root, 'public/faces.css'), 'utf8').matchAll(/@font-face \{([^}]+)\}/g)].map(([, rule]) => rule)
+  const files = rules.filter(rule => name === /font-family: "([^"]+)"/.exec(rule)[1] + (/font-style: italic/.test(rule) ? ' italic' : '')).map(rule => /url\("\.\/([^"]+)"\)/.exec(rule)[1])
+  assert.ok(files.length, `no typeface is named ${name}`)
+  return [...new Set(files)]
+}
+const heldFiles = heldFace ? filesOf(heldFace) : []
 /** How long a load is watched after the app has the page and its pictures: the last shift is long past. */
 const AFTER = 1500
+/** How long a page the app has just taken over may take to be painted, its processor slowed four times. */
+const PAINT = 400
+/** When the server's books are due in the stage's room, if the app has not come (LATE_AFTER, web/app/boot.ts). */
+const LATE = 10_000
 /** Whether a window of this width hangs the wall in a week of this many books, the Register counted. */
 const hangs = (width, slides) => slides >= 5 && (width >= 1280 || width < 600)
 
@@ -56,7 +83,8 @@ const hangs = (width, slides) => slides >= 5 && (width >= 1280 || width < 600)
 function watch({ chosenTheme, chosenMotion, plant }) {
   localStorage.setItem('kickoff-theme', chosenTheme)
   localStorage.setItem('kickoff-motion', chosenMotion)
-  const seen = window.firstSeconds = { frames: [], shifts: [] }
+  const seen = window.firstSeconds = { frames: [], shifts: [], entered: {}, ownedAt: null }
+  document.addEventListener('kickoff:page-owned', () => { seen.ownedAt ??= Math.round(performance.now()) })
   const name = node => !node ? 'gone' : node.nodeType !== 1 ? '#text in ' + name(node.parentElement)
     : node.tagName.toLowerCase() + (typeof node.className === 'string' && node.className ? '.' + node.className.split(/\s+/)[0] : '')
   new PerformanceObserver(list => {
@@ -64,26 +92,31 @@ function watch({ chosenTheme, chosenMotion, plant }) {
       sources: entry.sources.map(source => name(source.node) + ' ' + [source.previousRect, source.currentRect].map(r => [r.x, r.y, r.width, r.height].map(Math.round).join(',')).join(' > ')) })
   }).observe({ type: 'layout-shift', buffered: true })
   const box = node => { const r = node.getBoundingClientRect(); return [r.left, r.top + scrollY, r.width, r.height].map(n => Math.round(n * 100) / 100) }
+  // Drawn is laid out with a box, and not hidden: what a reader sees, whatever the document holds.
+  const drawn = node => !!node && node.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && node.getBoundingClientRect().height > 0
   const look = time => {
-    const rack = document.querySelector('.rack-faces')
-    const wall = document.querySelector('.gallery-wall')
-    const region = document.querySelector('.poster-rack')
-    // Drawn is laid out with a box, and not hidden: what a reader sees, whatever the document holds.
-    const drawn = node => !!node && node.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && node.getBoundingClientRect().height > 0
-    const controls = document.querySelector('.rack-controls')
-    const week = document.querySelector('.week-row')
+    const at = Math.round(time)
+    const part = { band: '.imprint-band', faces: '.rack-faces', wall: '.gallery-wall', region: '.poster-rack', controls: '.rack-controls', week: '.week-row' }
+    for (const key in part) part[key] = document.querySelector(part[key])
+    if (part.faces) seen.entered.rack ??= at
+    if (part.wall) seen.entered.wall ??= at
+    const books = drawn(part.faces) && [...part.faces.querySelectorAll('.rack-slide')].some(drawn)
     const state = JSON.stringify({
-      rack: drawn(rack) && [...rack.querySelectorAll('.rack-slide')].some(drawn), wall: wall ? box(wall) : null, region: region ? box(region) : null,
-      controls: controls ? box(controls) : null, week: week ? box(week) : null,
+      drawn: { band: drawn(part.band), stage: drawn(part.faces) && !books, rack: books, wall: drawn(part.wall) },
+      box: Object.fromEntries(Object.entries(part).map(([key, node]) => [key, node && box(node)])),
     })
-    if (seen.last !== state) { seen.last = state; seen.frames.push({ at: Math.round(time), ...JSON.parse(state) }) }
+    if (seen.last !== state) { seen.last = state; seen.frames.push({ at, ...JSON.parse(state) }) }
     requestAnimationFrame(look)
   }
   requestAnimationFrame(look)
-  if (plant) document.fonts.addEventListener('loadingdone', () => {
-    const row = document.querySelector('.week-row')
-    if (row && performance.getEntriesByName('first-contentful-paint').length) Object.assign(row.style, { position: 'relative', top: '4px' })
-  })
+  if (plant === 'stage' || plant === 'wall') {
+    const unseen = new CSSStyleSheet()
+    unseen.replaceSync((plant === 'stage' ? '.poster-rack[data-wall] > .rack-faces' : '.gallery-wall, .gallery-wall *') + ' { visibility: hidden !important; }')
+    document.adoptedStyleSheets.push(unseen)
+  }
+  if (plant === 'row') new PerformanceObserver(list => {
+    if (list.getEntriesByName('first-contentful-paint').length) setTimeout(() => Object.assign(document.querySelector('.week-row').style, { position: 'relative', top: '4px' }), 100)
+  }).observe({ type: 'paint', buffered: true })
 }
 
 async function load(browser, app, origin, week, [width, height], run) {
@@ -103,10 +136,18 @@ async function load(browser, app, origin, week, [width, height], run) {
   await page.setViewport({ width, height, deviceScaleFactor: 1 })
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: motion === 'off' ? 'reduce' : 'no-preference' }])
   await page.evaluateOnNewDocument(freeze, now)
-  await page.evaluateOnNewDocument(watch, { chosenTheme: theme, chosenMotion: motion === 'on' ? 'on' : 'off', plant: !!process.env.FIRST_PLANT && app === 'next' })
+  await page.evaluateOnNewDocument(watch, { chosenTheme: theme, chosenMotion: motion === 'on' ? 'on' : 'off', plant: app === 'next' ? plant : undefined })
   const client = await page.createCDPSession()
-  await slow(client)
-  if (faces !== 'in time') {
+  await slow(client, line)
+  let loading = Date.now()
+  if (heldFace) {
+    // Held once it has been answered, so it comes at that time and not a journey later.
+    client.on('Fetch.requestPaused', async ({ requestId }) => {
+      await new Promise(resolve => setTimeout(resolve, Math.max(0, Number(heldTo) - (Date.now() - loading))))
+      await client.send('Fetch.continueRequest', { requestId }).catch(() => {})
+    })
+    await client.send('Fetch.enable', { patterns: heldFiles.map(file => ({ urlPattern: '*/' + file, requestStage: 'Response' })) })
+  } else if (faces !== 'in time') {
     client.on('Fetch.requestPaused', async ({ requestId }) => {
       if (faces === 'never') return
       if (faces !== 'refused') await new Promise(resolve => setTimeout(resolve, Number(faces)))
@@ -120,9 +161,10 @@ async function load(browser, app, origin, week, [width, height], run) {
     void client.send('Page.screencastFrameAck', { sessionId: frame.sessionId }).catch(() => {})
   })
   await client.send('Page.startScreencast', { format: 'jpeg', quality: 70, everyNthFrame: 1 })
+  loading = Date.now()
   // A typeface that is never answered keeps the network busy and the page loading for good.
   if (faces === 'never') { await page.goto(origin + '/' + week, { waitUntil: 'domcontentloaded' }); await new Promise(done => setTimeout(done, 5_000)) }
-  else { await page.goto(origin + '/' + week, { waitUntil: 'networkidle0', timeout: 60_000 }); await page.evaluate(() => document.fonts.ready) }
+  else { await page.goto(origin + '/' + week, { waitUntil: 'networkidle0', timeout: 120_000 }); await page.evaluate(() => document.fonts.ready) }
   await new Promise(resolve => setTimeout(resolve, AFTER))
   const seen = await page.evaluate(() => ({ ...window.firstSeconds, origin: performance.timeOrigin,
     paint: Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? -1), slides: document.querySelectorAll('.rack-marker').length,
@@ -131,7 +173,7 @@ async function load(browser, app, origin, week, [width, height], run) {
   await client.send('Page.stopScreencast')
   await context.close()
 
-  const hung = seen.frames.find(frame => frame.wall)
+  const first = part => seen.frames.find(frame => frame.drawn[part])?.at ?? null
   const dir = path.join(outDir, `${app}-${width}x${height}-${week.replace(/[^a-z0-9]+/gi, '-').slice(1) || 'this-week'}-run${run}`)
   rmSync(dir, { recursive: true, force: true }) // this load's own frames, from an earlier run
   mkdirSync(dir, { recursive: true })
@@ -139,8 +181,8 @@ async function load(browser, app, origin, week, [width, height], run) {
   const counts = {}
   for (const picture of pictures) counts[picture] = (counts[picture] ?? 0) + 1
   return {
-    app, week, width, height, run, firstPaint: seen.paint, slides: seen.slides, hungAt: hung?.at ?? null,
-    rackFrames: seen.frames.filter(frame => frame.rack).map(frame => frame.at), frames: seen.frames, captured: cast.length,
+    app, week, width, height, run, firstPaint: seen.paint, slides: seen.slides,
+    entered: seen.entered, ownedAt: seen.ownedAt, drawnFrom: { band: first('band'), stage: first('stage'), rack: first('rack'), wall: first('wall') }, frames: seen.frames, captured: cast.length,
     largestShift: Math.max(0, ...seen.shifts.map(shift => shift.value)), totalShift: seen.shifts.reduce((sum, shift) => sum + shift.value, 0),
     faces: seen.faces, shifts: seen.shifts, pictures: counts, overflow: seen.overflow, logs,
   }
@@ -161,38 +203,46 @@ for (const week of weeks) for (const [width, height] of sizes) {
   const should = hangs(width, of('vite')[0].slides)
   // Whatever moved and whatever moved it: nothing is let off for coming as a typeface did.
   const limit = Math.max(...of('vite').map(result => result.largestShift))
-  const wall = of('vite')[0].frames.at(-1).wall
+  const { wall } = of('vite')[0].frames.at(-1).box
   const paints = Math.min(...of('vite').map(result => result.firstPaint))
   for (const result of pair) {
-    console.log(JSON.stringify({ app: result.app, week: result.week, size: `${width}x${height}`, run: result.run, books: result.slides, wall: should ? 'should hang' : 'should not', hungAt: result.hungAt,
-      firstPaint: result.firstPaint, rackDrawnFrom: result.rackFrames[0] ?? null, largestShift: round(result.largestShift), totalShift: round(result.totalShift),
+    console.log(JSON.stringify({ app: result.app, week: result.week, size: `${width}x${height}`, run: result.run, books: result.slides, wall: should ? 'should hang' : 'should not',
+      firstPaint: result.firstPaint, drawnFrom: result.drawnFrom, wallEntered: result.entered.wall ?? null, ownedAt: result.ownedAt, largestShift: round(result.largestShift), totalShift: round(result.totalShift),
       pictures: Object.values(result.pictures).reduce((sum, n) => sum + n, 0), overflow: result.overflow, console: result.logs.length }))
     const at = `${result.app} ${week || 'this week'}, ${width}x${height}, run ${result.run}`
-    if (should !== !!result.frames.at(-1).wall) faults.push(`${at}: ${should ? 'no wall hangs' : 'a wall hangs'}, in a week of ${result.slides} with the Register`)
+    if (should !== result.frames.at(-1).drawn.wall) faults.push(`${at}: ${should ? 'no wall hangs' : 'a wall hangs'}, in a week of ${result.slides} with the Register`)
     if (result.slides !== of('vite')[0].slides) faults.push(`${at}: the week is of ${result.slides}, and Vite's first of ${of('vite')[0].slides}`)
   }
   for (const result of of('next')) {
     const at = `${week || 'this week'}, ${width}x${height}, run ${result.run}`
     if (result.overflow !== 0) faults.push(`${at}: the page is ${result.overflow} px wider than its window`)
     if (result.logs.length) faults.push(`${at}: the console says ${result.logs.join(' | ')}`)
-    if (!(result.firstPaint > 0 && result.firstPaint < paints)) faults.push(`${at}: it is first painted at ${result.firstPaint} ms, and Vite at ${paints}`)
+    if (!(result.firstPaint > 0 && result.firstPaint < paints)) {
+      if (!(faces !== 'in time' && result.firstPaint > 0 && result.firstPaint <= result.ownedAt + PAINT)) faults.push(`${at}: it is first painted at ${result.firstPaint} ms, and Vite at ${paints}; the app had the page at ${result.ownedAt}`)
+    }
     for (const shift of result.shifts) if (shift.value > limit) faults.push(`${at}: a shift of ${round(shift.value)} at ${shift.at} ms, over Vite's largest, ${round(limit)}: ${shift.sources.join('; ')}`)
-    const vite = of('vite')[0].pictures
+    const late = !(result.ownedAt < LATE)
+    const vite = late ? result.pictures : of('vite')[0].pictures
     const names = [...new Set([...Object.keys(vite), ...Object.keys(result.pictures)])].sort()
     for (const name of names) if (vite[name] !== result.pictures[name]) faults.push(`${at}: ${name} is asked for ${result.pictures[name] ?? 0} times, and by Vite ${vite[name] ?? 0}`)
     for (const [name, count] of Object.entries(result.pictures)) if (count > 1) faults.push(`${at}: ${name} is asked for ${count} times`)
     if (!should || !wall) continue
-    if (result.rackFrames.length) faults.push(`${at}: the Rack is drawn at ${result.rackFrames[0]} ms`)
-    const before = result.frames.filter(frame => !frame.wall && frame.controls)
-    if (!before.length) faults.push(`${at}: no frame shows the stage`)
+    // What a reader sees, so of the frames that draw the page alone.
+    const seen = result.frames.filter(frame => frame.drawn.band)
+    const rack = seen.find(frame => frame.drawn.rack && !(late && frame.at >= LATE - 50)), neither = seen.find(frame => !frame.drawn.stage && !frame.drawn.rack && !frame.drawn.wall)
+    if (!seen.length) faults.push(`${at}: no frame draws the page`)
+    if (rack) faults.push(`${at}: the Rack is drawn at ${rack.at} ms`)
+    if (neither) faults.push(`${at}: at ${neither.at} ms the page is drawn, and neither the stage nor the wall is`)
+    const stages = seen.filter(frame => frame.drawn.stage)
+    if (!stages.length && faces === 'in time') faults.push(`${at}: no frame draws the stage`)
     // The stage runs from the region's head to the controls under it.
-    for (const frame of before) {
-      const stage = Math.round((frame.controls[1] - frame.region[1]) * 100) / 100
-      if (stage !== wall[3] || frame.region[1] !== wall[1]) faults.push(`${at}: at ${frame.at} ms the stage is ${stage} px at ${frame.region[1]}, and the wall is ${wall[3]} px at ${wall[1]}`)
+    for (const { at: time, box } of stages) {
+      const room = Math.round((box.controls[1] - box.region[1]) * 100) / 100
+      if (room !== wall[3] || box.faces[3] !== wall[3] || box.faces[1] !== wall[1]) faults.push(`${at}: at ${time} ms the stage is ${box.faces[3]} px at ${box.faces[1]} in ${room} px of room, and the wall is ${wall[3]} px at ${wall[1]}`)
     }
   }
 }
-writeFileSync(path.join(outDir, 'first-wall.json'), JSON.stringify({ weeks, theme, motion, typefaces: faces, now, results, faults }, null, 2) + '\n')
+writeFileSync(path.join(outDir, 'first-wall.json'), JSON.stringify({ weeks, theme, motion, typefaces: faces, line: line ?? 'the brief\'s', plant: plant ?? null, now, results, faults }, null, 2) + '\n')
 for (const fault of faults) console.log('FAULT ' + fault)
 console.log(faults.length ? `${faults.length} faults` : 'The first wall holds')
 process.exit(faults.length ? 1 : 0)
