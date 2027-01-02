@@ -35,11 +35,13 @@ releases.
   the same title and icons, in every tab, layout, theme and width measured. Back and Forward keep
   the week, the filters, the layout and the league (issue #360). The gallery wall's place is held
   by its own dark stage while the page loads, where the Rack used to show for a second and then
-  jump. If the app's scripts fail or take more than ten seconds, the Rack comes back in the
-  stage's place. The page is shown once its typefaces have come, and no later than 0.7 seconds
-  after its stylesheet, so its words do not move. Browsers may keep the typefaces and pictures for
-  a day. Moments stays closed there, as on the public site, until `KICKOFF_MOMENTS` is set to
-  `open`.
+  jump. If the app's scripts fail or take more than ten seconds, the Rack's books are shown in the
+  stage's own room, and nothing above or under them moves, then or when the wall comes. The page is
+  shown once its typefaces have come or the app has taken it over, so its words do not move as a
+  typeface arrives. It waits for them three seconds at most after its stylesheet; on a line so slow
+  that they come later still, a few words can move once. A page printed in that time has its
+  content. Browsers may keep the typefaces and pictures for a day. Moments stays closed there, as on
+  the public site, until `KICKOFF_MOMENTS` is set to `open`.
 - **The open book is made of paper, cloth and thread** (Sun 27 Dec 2026), as the design's B3 draws
   it. The leaves are fibred stock, cream on a light page and black on a dark one, where the book
   was the page's own black and its cover could not be seen. The spread is bound in dark red book
