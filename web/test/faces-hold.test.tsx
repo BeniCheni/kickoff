@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { FACES_LIMIT, FACES_SHOW, LATE_BOOT, PAGE_OWNED, facesHold } from '../app/boot'
@@ -114,6 +115,11 @@ it('goes on when a script of the page fails, since its faces are still to come',
   expect(hidden()).toBe(true)
   oswald.come(); await settle()
   expect(hidden()).toBe(false)
+})
+
+it('puts the page away on a screen alone, so one that is printed in that time has its words', () => {
+  const rules = readFileSync('app/globals.css', 'utf8').split('\n').filter(line => line.includes('html[data-faces]'))
+  expect(rules).toEqual(['@media screen { html[data-faces] body, html[data-faces] body * { visibility: hidden !important; } }'])
 })
 
 it("asks early for the faces of each page's own first screen, around the page's HTML", async () => {

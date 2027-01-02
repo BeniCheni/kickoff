@@ -68,8 +68,9 @@
 /*
  * The page is laid out unseen until its typefaces have come (facesHold, web/app/boot.ts).
  * Some parts of the wall say `visible` for themselves, and would show through a hidden body.
+ * On a screen only: a page that is printed in that time has all its words.
  */
-html[data-faces] body, html[data-faces] body * { visibility: hidden !important; }
+@media screen { html[data-faces] body, html[data-faces] body * { visibility: hidden !important; } }
 
 /*
  * The first paint of a week that hangs the gallery wall, before the app has the page. The
