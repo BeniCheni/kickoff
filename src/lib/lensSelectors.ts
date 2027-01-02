@@ -183,7 +183,7 @@ export function groupWeekDays<T extends { total: number; covered?: boolean }>(da
 /** Each slot owns its fiction. Counts, dates and match states come from the snapshot. */
 export const COVER_LIBRARY = {
   fri: ['The Fifth Minute', 'The lights came back on in the ninety-fifth minute. So did something else.'],
-  sat: ['The Valley Doors', 'Every door was left open that Saturday. The whistle did not close them all.'],
+  sat: ['The Extra Ground', 'Every ground was lit that Saturday. One of them was never built.'],
   sun: ['The Tower Counts', 'The tower counts its bells every Sunday. It has never been wrong.'],
   mon: ['The Empty Hallways', 'It is only Monday. The week has not finished with you.'],
   midweek: ['The Night Between', 'The weekend is days away. Something could not wait.'],

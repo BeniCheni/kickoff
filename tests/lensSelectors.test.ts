@@ -389,14 +389,14 @@ describe('matchday cover slots', () => {
   it('uses the date for the catalogue and the approved library for the eleven distinct covers', () => {
     expect(catalogueNumber('2026-11-20')).toBe('FT-1120')
     expect(Object.values(COVER_LIBRARY).map(([title]) => title)).toEqual([
-      'The Fifth Minute', 'The Valley Doors', 'The Tower Counts', 'The Empty Hallways',
+      'The Fifth Minute', 'The Extra Ground', 'The Tower Counts', 'The Empty Hallways',
       'The Night Between', 'The First Night', 'The Second Night', 'The Far Windows',
       'The Long Whistle', 'A Quiet Week', 'The Register',
     ])
     expect(new Set(Object.values(COVER_LIBRARY).map(([, line]) => line)).size).toBe(11)
     expect(Object.values(COVER_LIBRARY).map(([, line]) => line)).toEqual([
       'The lights came back on in the ninety-fifth minute. So did something else.',
-      'Every door was left open that Saturday. The whistle did not close them all.',
+      'Every ground was lit that Saturday. One of them was never built.',
       'The tower counts its bells every Sunday. It has never been wrong.',
       'It is only Monday. The week has not finished with you.',
       'The weekend is days away. Something could not wait.',
