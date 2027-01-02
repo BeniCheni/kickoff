@@ -30,6 +30,20 @@ For a production-mode look: `npm run start -- --port 5174`.
 Next commands disable telemetry in the package scripts. Builds use the default
 Next output; Cache Components is disabled.
 
+Response headers: `next.config.ts` lets a browser keep `/fonts/` and `/photographs/` for a
+day and `/faces.css` for ten minutes, and never says `immutable`, since those files keep
+their names when their bytes change. The page, `/api/snapshot` and every 404 keep Next's own
+headers and are not stored.
+
+The gallery is closed on the public deployment: when `VERCEL_ENV` is `production`, the
+Moments tab shows the public site's own empty page ("No moments curated yet."), at a
+`?watch=` address too, unless `KICKOFF_MOMENTS` is exactly `open`. Any other value, or none,
+keeps it closed. This is Beni's "Keep it closed" ruling. While it is closed nothing is read: no
+database connection is opened even when an address is set, and the page carries no catalog,
+sample audience or similarity data. The log says so once per process,
+`moments: closed, KICKOFF_MOMENTS is not open, nothing was read`. Anywhere else the setting is not read.
+Open, a read that fails still shows `The gallery is unavailable.`, never the empty page.
+
 Stub catalog, off unless both are set: `KICKOFF_CATALOG=stub` and
 `KICKOFF_STUB_CATALOG_FILE` (an absolute path to one file under
 `web/fixtures/catalog/`). There is no default path. `KICKOFF_STUB_STORAGE_ORIGIN`
@@ -414,6 +428,38 @@ usable prefix, leaving no CDP body to inspect. It is not a streaming-latency pro
 demonstrates failing and passing assertions in disposable source/bundle copies,
 without editing the reader. The scanner does not claim to detect arbitrary
 obfuscated/computed module paths.
+
+Beside the public site, in production mode. Receipts and captures stay outside the repo:
+
+```sh
+npm run build && npm --prefix web run build
+node web/scripts/public-matrix.mjs /tmp/kickoff-public-matrix
+node web/scripts/moments-closed.mjs /tmp/kickoff-moments-closed.json
+node web/scripts/late-app.mjs /tmp/kickoff-late-app.json
+node web/scripts/first-wall.mjs /tmp/kickoff-first-wall
+npx vite preview --host 127.0.0.1 --port 5282 --strictPort
+VERCEL_ENV=production npm --prefix web run start -- --hostname 127.0.0.1 --port 5275
+node web/scripts/back-forward.mjs /tmp/kickoff-back-forward.json
+```
+
+Only `back-forward.mjs` needs the two servers; the others start their own, the clocks of the
+server and of the page stopped at one instant. `public-matrix.mjs` compares whole pages pixel by pixel,
+three captures of each app in each cell. Every one must be the same, so a fault that shows now and then
+is a fault; Chrome draws without the graphics processor there, since with it no app is the same twice.
+`first-wall.mjs` measures the first seconds on a slow connection: what each frame draws, each
+layout shift and each picture asked for. No shift may be larger than Vite's, whatever moved it.
+`late-app.mjs` shows that a reader whose scripts fail, or take more than ten seconds, is shown the
+Rack's books in the stage's own room, and that nothing moves as they come or as the wall does.
+`back-forward.mjs` walks the history and the keyboard. Each exits 1 on a difference. Run the timing
+scripts one at a time. `FIRST_PLANT` and `LATE_PLANT` put a fault in the page, which must be found.
+
+The page is laid out unseen until the typefaces its words are in have come or failed, or the app has
+taken the page over (`facesHold`, `web/app/boot.ts`), so no word moves as they come. It waits ten
+seconds at most, counted from when its stylesheet has come: on a line so slow that a typeface comes
+after that, and before the app, a few words can move. A script that fails does not end the wait. On
+paper, and without scripts, nothing waits. `FIRST_FACES` in `first-wall.mjs` brings the typefaces
+late, or one of them by name (`'Oswald@1100'`), refuses them or never answers. `FIRST_LINE` measures
+another connection.
 
 N4b receipts, PNGs outside the repo:
 

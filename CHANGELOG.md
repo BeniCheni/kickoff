@@ -29,6 +29,19 @@ releases.
 
 ### Changed
 
+- **The Next.js app is ready to be the public site** (Fri 1 Jan 2027). Readers see no change yet:
+  GitHub Pages still serves the public site, and its pages are pixel for pixel what they were.
+  This is the first of two steps. In production mode the Next app now shows the same pages, with
+  the same title and icons, in every tab, layout, theme and width measured. Back and Forward keep
+  the week, the filters, the layout and the league (issue #360). The gallery wall's place is held
+  by its own dark stage while the page loads, where the Rack used to show for a second and then
+  jump. If the app's scripts fail or take more than ten seconds, the Rack's books are shown in the
+  stage's own room, and nothing above or under them moves, then or when the wall comes. The page is
+  shown once its typefaces have come or the app has taken it over, so its words do not move as a
+  typeface arrives. It waits for them ten seconds at most after its stylesheet; on a line so slow
+  that they come later still, a few words can move once. A page printed in that time has its
+  content. Browsers may keep the typefaces and pictures for a day. Moments stays closed there, as on
+  the public site, until `KICKOFF_MOMENTS` is set to `open`.
 - **Saturday's book has a new name** (Sat 2 Jan 2027). "The Valley Doors" is now "The Extra Ground",
   and its line is "Every ground was lit that Saturday. One of them was never built." The old line, about
   doors left open on a Saturday, could recall Hillsborough, and the old title Valley Parade. Beni asked

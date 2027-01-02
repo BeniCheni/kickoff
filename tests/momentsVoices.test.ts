@@ -76,6 +76,16 @@ it('the production-empty route takes the voices and none of the gallery’s layo
   expect(empty).not.toContain('moments-gallery')
 })
 
+it('the Next app gives its closed Moments tab the same block, and nothing more', () => {
+  const declarations = (file: string, selector: string) => {
+    const block = voicesBlock(file, selector)
+    return block.slice(block.indexOf('{') + 1).split(';').map(line => line.trim()).filter(Boolean)
+  }
+  const ours = declarations('../web/app/globals.css', '.moments-voices')
+  expect(ours).toEqual(declarations('../src/index.css', '.moments-gallery, .moments-voices'))
+  expect(ours).toHaveLength(voices.length + 1)
+})
+
 it('the page behind the Moments route is pulp, on the shared sheet both apps load', () => {
   const shell = readFileSync(new URL('../src/shell.css', import.meta.url), 'utf8')
   expect(shell).toContain("body:has(.page-measure[data-measure='moments']) {\n  background: var(--fb-pulp);\n}")

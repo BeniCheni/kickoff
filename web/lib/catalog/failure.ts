@@ -63,6 +63,16 @@ export function warnCatalogRead(error: unknown, warn: (line: string) => void = c
   warn(`catalog read: ${failure}`)
 }
 
+let closedSaid = false
+
+/** Where the gallery is closed, once per process. A line of its own and not a catalog read's, since none
+ *  is made. It names the setting and never its value. */
+export function warnMomentsClosed(warn: (line: string) => void = console.warn) {
+  if (closedSaid) return
+  closedSaid = true
+  warn('moments: closed, KICKOFF_MOMENTS is not open, nothing was read')
+}
+
 const similarSeen = new Set<string>()
 
 /** One line per process per class. The line is the class only, never the row or the query. */

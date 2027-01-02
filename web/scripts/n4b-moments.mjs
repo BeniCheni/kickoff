@@ -126,7 +126,7 @@ try {
     ['production dummy address', null, 'production', { KICKOFF_DATABASE_URL: 'present' }, false, true],
     ['unknown word', null, 'yes', {}, false, true],
     ['stub missing file', null, 'stub', {}, true, true],
-    ['stub production refuses', 'several.json', 'stub', { VERCEL_ENV: 'production' }, false, true],
+    ['stub production refuses', 'several.json', 'stub', { VERCEL_ENV: 'production', KICKOFF_MOMENTS: 'open' }, false, true],
     ['stub empty', 'empty.json', 'stub', {}, true, false],
     ['stub one', 'one.json', 'stub', {}, true, false],
     ['stub several', 'several.json', 'stub', {}, true, false],
