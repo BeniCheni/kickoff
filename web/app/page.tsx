@@ -36,7 +36,7 @@ function firstFaces(search: string) {
   const params = new URLSearchParams(search), tab = parseTab(params.get('tab') ?? '')
   const sync = '1em "Kickoff Mono Text"', title = '1em "Kickoff Display"', aside = 'italic 1em "Libre Caslon Text"'
   if (tab === 'table') return [sync, title]
-  return tab === 'fixtures' && parseLens(params.get('lens')) === 'poster' ? [sync, aside] : [sync]
+  return tab === 'fixtures' && parseLens(params.get('lens')) === 'poster' ? [sync, aside, title] : [sync]
 }
 
 async function momentsPayload(search: string, origin: string | null): Promise<MomentsPayload> {

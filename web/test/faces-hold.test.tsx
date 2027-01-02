@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { FACES_LIMIT, FACES_SHOW, PAGE_OWNED, facesHold } from '../app/boot'
+import { FACES_LIMIT, FACES_SHOW, LATE_BOOT, PAGE_OWNED, facesHold } from '../app/boot'
 
 // The page's two scripts that keep it unseen until its typefaces have come, as the parser runs
 // them. What they spare a reader is measured in a real browser, by web/scripts/first-wall.mjs.
@@ -69,7 +68,7 @@ it('waits for no face that moves nothing, and not at all where every face is the
 })
 
 it('shows the page when the time is up, whether or not its HTML has all come', async () => {
-  expect(FACES_LIMIT).toBe(700)
+  expect(FACES_LIMIT).toBe(3000)
   for (const ended of [true, false]) {
     faces = [face('Oswald')]
     run(facesHold([]))
@@ -87,16 +86,33 @@ it('never puts the page away in a browser that cannot say when a face has come',
   expect(hidden()).toBe(false)
 })
 
-it('ends with the app taking the page over where a book is open, which must take the keyboard', () => {
-  faces = [face('Oswald')]
+it('ends with the app taking the page over, as the Vite app paints whatever its faces do', async () => {
+  const oswald = face('Oswald')
+  faces = [oswald]
   run(facesHold([])); run(FACES_SHOW)
-  document.dispatchEvent(new Event(PAGE_OWNED))
+  await vi.advanceTimersByTimeAsync(FACES_LIMIT - 1)
   expect(hidden()).toBe(true)
-  // The name is the public page's own (BOOK_ENTRY).
-  const name = /const BOOK_ENTRY = '(\w+)'/.exec(readFileSync('../src/components/FixturesPage.tsx', 'utf8'))![1]
-  history.replaceState({ [name]: '2027-01-01' }, '')
-  run(facesHold([])); run(FACES_SHOW)
+  // At once: a book that is open takes the keyboard in the same step, and nothing unseen can.
   document.dispatchEvent(new Event(PAGE_OWNED))
+  expect(hidden()).toBe(false)
+  oswald.come(); await settle()
+  expect(hidden()).toBe(false)
+})
+
+it('goes on when a script of the page fails, since its faces are still to come', async () => {
+  const oswald = face('Oswald')
+  faces = [oswald]
+  run(LATE_BOOT); run(facesHold([])); run(FACES_SHOW)
+  const script = document.createElement('script')
+  script.setAttribute('src', location.origin + '/_next/static/chunks/a.js')
+  document.head.append(script)
+  script.dispatchEvent(new Event('error'))
+  script.remove()
+  expect(document.documentElement.hasAttribute('data-app-late')).toBe(true)
+  document.documentElement.removeAttribute('data-app-late')
+  await settle()
+  expect(hidden()).toBe(true)
+  oswald.come(); await settle()
   expect(hidden()).toBe(false)
 })
 
@@ -104,7 +120,7 @@ it("asks early for the faces of each page's own first screen, around the page's 
   const { default: Home } = await import('../app/page')
   const page = async (query: Record<string, string>) => renderToStaticMarkup(await Home({ searchParams: Promise.resolve(query) }))
   const text = '1em "Kickoff Mono Text"', title = '1em "Kickoff Display"', aside = 'italic 1em "Libre Caslon Text"'
-  for (const [query, ask] of [[{}, [text, aside]], [{ lens: 'ledger' }, [text]], [{ tab: 'table', lens: 'ledger' }, [text, title]], [{ tab: 'moments' }, [text]]] as const) {
+  for (const [query, ask] of [[{}, [text, aside, title]], [{ lens: 'ledger' }, [text]], [{ tab: 'table', lens: 'ledger' }, [text, title]], [{ tab: 'moments' }, [text]]] as const) {
     expect(await page(query)).toBe(`<script data-kickoff-faces="">${facesHold(ask)}</script><main></main><script data-kickoff-faces="">${FACES_SHOW}</script>`)
   }
 })
