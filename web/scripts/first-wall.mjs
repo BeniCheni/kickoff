@@ -12,7 +12,8 @@
 //      the ms from the start of the load at which it comes, the others in time: 'Oswald@1100',
 //      'Libre Caslon Text italic@2000'), FIRST_LINE (another connection, its delay in ms and its KB/s: 400,50),
 //      FIRST_PLANT (a fault in the Next page, which must be found: row moves the week row by 4 px soon
-//      after the first paint; stage and wall keep that one unseen in its place, with its box),
+//      after the first paint; stage and wall keep that one unseen in its place, with its box; books does so with
+//      the Rack's books once they are due, and needs a FIRST_LINE so slow that they are),
 //      FIRST_NOW (an instant; default an hour after the snapshot's sync), FIRST_VITE and FIRST_NEXT
 //      (checkouts to take `dist/` and `web/.next` from; default this one), CHROME_PATH.
 //
@@ -39,8 +40,8 @@
 // Next app draws the Rack, or neither the stage nor the wall, or a stage that is not where the wall will be
 // and as tall; and, with the typefaces in time, if no frame draws the stage. On a line so slow that the app
 // has not got the page in ten seconds (FIRST_LINE) the Rack's books are due in the stage's room from then
-// (late-app.mjs), with pictures of their own: there the Rack is a fault only if it is drawn sooner, and the
-// two apps' pictures are not compared.
+// (late-app.mjs), with pictures of their own: there the Rack is a fault only if it is drawn sooner, an empty
+// stage is one if any frame draws it later, and the two apps' pictures are not compared.
 import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -60,7 +61,7 @@ const faces = process.env.FIRST_FACES ?? 'in time'
 const [, heldFace, heldTo] = /^(.+)@(\d+)$/.exec(faces) ?? []
 const line = process.env.FIRST_LINE?.split(',').map(Number)
 const plant = process.env.FIRST_PLANT
-assert.ok(!plant || ['row', 'stage', 'wall'].includes(plant), 'FIRST_PLANT is row, stage or wall')
+assert.ok(!plant || ['row', 'stage', 'wall', 'books'].includes(plant), 'FIRST_PLANT is row, stage, wall or books')
 const runs = Number(process.env.FIRST_RUNS ?? 1)
 /** The files of one typeface: a family, with "italic" after it for that face of it. */
 function filesOf(name) {
@@ -106,12 +107,15 @@ function watch({ chosenTheme, chosenMotion, plant }) {
       box: Object.fromEntries(Object.entries(part).map(([key, node]) => [key, node && box(node)])),
     })
     if (seen.last !== state) { seen.last = state; seen.frames.push({ at, ...JSON.parse(state) }) }
+    // The last frame that was still like this one.
+    seen.frames.at(-1).till = at
     requestAnimationFrame(look)
   }
   requestAnimationFrame(look)
-  if (plant === 'stage' || plant === 'wall') {
+  const parts = { stage: '.poster-rack[data-wall] > .rack-faces', wall: '.gallery-wall, .gallery-wall *', books: 'html[data-app-late] .rack-faces > *, html[data-app-late] .rack-faces > * *' }
+  if (parts[plant]) {
     const unseen = new CSSStyleSheet()
-    unseen.replaceSync((plant === 'stage' ? '.poster-rack[data-wall] > .rack-faces' : '.gallery-wall, .gallery-wall *') + ' { visibility: hidden !important; }')
+    unseen.replaceSync(parts[plant] + ' { visibility: hidden !important; }')
     document.adoptedStyleSheets.push(unseen)
   }
   if (plant === 'row') new PerformanceObserver(list => {
@@ -236,6 +240,9 @@ for (const week of weeks) for (const [width, height] of sizes) {
     const stages = seen.filter(frame => frame.drawn.stage)
     // On a line so slow that the page is first drawn after the books are due, they are what it opens on.
     if (!stages.length && faces === 'in time' && !(seen[0]?.at >= LATE - 50)) faults.push(`${at}: no frame draws the stage`)
+    // Once the books are due, no frame draws the stage without them: the next after it has them, or the wall.
+    const empty = (late || result.ownedAt === null) && stages.find(frame => frame.till > LATE + 50)
+    if (empty) faults.push(`${at}: the stage is drawn empty at ${empty.till} ms, and the books were due at ${LATE}; the app had the page at ${result.ownedAt}`)
     // The stage runs from the region's head to the controls under it.
     for (const { at: time, box } of stages) {
       const room = Math.round((box.controls[1] - box.region[1]) * 100) / 100

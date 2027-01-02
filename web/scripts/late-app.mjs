@@ -7,10 +7,11 @@
 //   node web/scripts/late-app.mjs [receipt.json]
 // Env: LATE_NOW (an instant; default an hour after the snapshot's sync), LATE_NEXT (a checkout to take
 //      `web/.next` from; default this one), LATE_SIZES (default 390x844,1440x900), LATE_FILES (off: do not
-//      fail each script file in turn), LATE_SHOTS (a folder for a picture of each load as it ends, and of the
+//      fail each script file in turn), LATE_SCRIPTS (one load at each size and no other, its scripts let go at
+//      this many ms), LATE_SHOTS (a folder for a picture of each load as it ends, and of the
 //      books in the stage's room), LATE_PLANT (a fault which must be found: move pushes the week row down by
 //      4 px half a second after the books are shown; wall keeps the wall unseen in its place; early shows
-//      the books two seconds before the limit), CHROME_PATH.
+//      the books two seconds before the limit; books keeps them unseen in their place), CHROME_PATH.
 //
 // Every load is on the cutover brief's slow connection, in a new browser context. Each animation frame says
 // what is drawn where the wall hangs, and when the Rack and the wall came into the document is kept apart
@@ -21,7 +22,8 @@
 // leaves something of the server's behind. Whether the app was in time is read from the app's own word
 // (`ownedAt`) and not from when its scripts were let go, since a slow machine can need the two seconds
 // between eight and ten: the script then says so, and holds that load to the rule for a late one. An app
-// that had the page within half a second after the limit may come with no books drawn before its wall.
+// that had the page within half a second after the limit may come with no books drawn before its wall, but
+// only if no frame between the two drew the page: one that did must show the books.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import puppeteer from 'puppeteer-core'
@@ -33,7 +35,8 @@ const sizes = (process.env.LATE_SIZES ?? '390x844,1440x900').split(',').map(size
 const shots = process.env.LATE_SHOTS
 if (shots) mkdirSync(shots, { recursive: true })
 const plant = process.env.LATE_PLANT
-if (plant && !['move', 'wall', 'early'].includes(plant)) throw new Error('LATE_PLANT is move, wall or early')
+if (plant && !['move', 'wall', 'early', 'books'].includes(plant)) throw new Error('LATE_PLANT is move, wall, early or books')
+const letGo = process.env.LATE_SCRIPTS && Number(process.env.LATE_SCRIPTS)
 /** Another window of the same wall, to change to and back from while the books are in the stage's room. */
 const other = width => width < 600 ? [430, 900] : [1300, 800]
 /** How long an empty stage may be seen once a script is known to have failed and the page is shown. */
@@ -65,13 +68,17 @@ function watch({ limit, plant }) {
     if (document.body && !document.documentElement.hasAttribute('data-faces')) seen.heldTo ??= at
     const shows = !drawn(document.querySelector('.imprint-band')) ? 'nothing' : drawn(wall) ? 'wall' : !drawn(faces) ? 'neither' : [...faces.querySelectorAll('.rack-slide')].some(drawn) ? 'books' : 'stage'
     if (document.documentElement.hasAttribute('data-app-late')) seen.marked = true
-    if (seen.frames.at(-1)?.shows !== shows) seen.frames.push({ at, shows })
+    if (seen.frames.at(-1)?.shows !== shows) seen.frames.push({ at, shows, count: 0 })
+    // The last frame that still showed this, and how many did.
+    seen.frames.at(-1).till = at
+    seen.frames.at(-1).count++
     requestAnimationFrame(look)
   }
   requestAnimationFrame(look)
-  if (plant === 'wall') {
+  const parts = { wall: '.gallery-wall, .gallery-wall *', books: 'html[data-app-late] .rack-faces > *, html[data-app-late] .rack-faces > * *' }
+  if (parts[plant]) {
     const unseen = new CSSStyleSheet()
-    unseen.replaceSync('.gallery-wall, .gallery-wall * { visibility: hidden !important; }')
+    unseen.replaceSync(parts[plant] + ' { visibility: hidden !important; }')
     document.adoptedStyleSheets.push(unseen)
   }
   if (plant === 'move') setTimeout(() => Object.assign(document.querySelector('.week-row').style, { position: 'relative', top: '4px' }), limit + 500)
@@ -143,11 +150,16 @@ try {
     check(result, !result.logs.length, `the console says ${result.logs.join(' | ')}`)
     const books = first(result, 'books')
     if (result.ownedAt !== null && result.ownedAt < LIMIT) check(result, books === null && !result.marked, 'the books are drawn first, and the app was in time')
-    // An app that is starting as the time runs out keeps the browser busy past it, and can have the page before
-    // the books are drawn: the reader goes from the stage to the wall, as on any load.
-    else if (books !== null || result.ownedAt === null || result.ownedAt >= LIMIT + SOON) {
-      check(result, books >= LIMIT - 50 && books < LIMIT + SOON, `the books are shown at ${books} ms`)
-      check(result, result.frames.filter(frame => frame.at > books).every(frame => frame.shows === 'wall'), 'the books are taken away before the wall hangs')
+    else {
+      // An app that is starting as the time runs out keeps the browser busy past it, and can have the page before
+      // any frame is drawn that could show the books: the reader goes from the stage to the wall, as on any load.
+      const soon = result.ownedAt !== null && result.ownedAt < LIMIT + SOON
+      const empty = result.frames.find(frame => frame.shows === 'stage' && frame.till > LIMIT + 50)
+      if (soon) check(result, !empty, `the stage is drawn empty at ${empty?.till} ms, and the books were due at ${LIMIT}`)
+      if (books !== null || !soon) {
+        check(result, books >= LIMIT - 50 && books < LIMIT + SOON, `the books are shown at ${books} ms`)
+        check(result, result.frames.filter(frame => frame.at > books).every(frame => frame.shows === 'wall'), 'the books are taken away before the wall hangs')
+      }
     }
     still(result)
   }
@@ -162,7 +174,7 @@ try {
     still(result)
   }
   // The longest first, so that none of them is left running alone at the end.
-  const jobs = [
+  const jobs = letGo ? sizes.map(size => async () => came(await load(browser, origin, size, `scripts come after ${letGo / 1000} s`, () => letGo, { until: letGo + 4500 }))) : [
     ...sizes.map(size => async () => came(await load(browser, origin, size, 'scripts come after 30 s', () => 30_000, { until: 33_500 }))),
     ...sizes.map(size => async () => came(await load(browser, origin, size, 'scripts come after 12 s', () => 12_000, { resize: 10_700, until: 15_500 }))),
     ...sizes.map(size => async () => {
