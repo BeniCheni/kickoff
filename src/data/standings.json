@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-31T20:36:46.248Z",
+  "fetchedAt": "2027-01-02T01:24:11.890Z",
   "provider": "espn",
   "season": 2026,
   "leagues": {
@@ -894,11 +894,26 @@
         "pts": 34
       },
       {
+        "teamId": "357",
+        "name": "Leeds United",
+        "shortName": "Leeds",
+        "abbrev": "LEE",
+        "rank": 4,
+        "rankChange": 0,
+        "played": 19,
+        "w": 9,
+        "d": 6,
+        "l": 4,
+        "gf": 30,
+        "ga": 15,
+        "pts": 33
+      },
+      {
         "teamId": "364",
         "name": "Liverpool",
         "shortName": "Liverpool",
         "abbrev": "LIV",
-        "rank": 4,
+        "rank": 5,
         "rankChange": 0,
         "played": 18,
         "w": 9,
@@ -907,21 +922,6 @@
         "gf": 29,
         "ga": 19,
         "pts": 33
-      },
-      {
-        "teamId": "357",
-        "name": "Leeds United",
-        "shortName": "Leeds",
-        "abbrev": "LEE",
-        "rank": 5,
-        "rankChange": 0,
-        "played": 18,
-        "w": 8,
-        "d": 6,
-        "l": 4,
-        "gf": 27,
-        "ga": 14,
-        "pts": 30
       },
       {
         "teamId": "337",
@@ -1050,12 +1050,12 @@
         "abbrev": "EVE",
         "rank": 14,
         "rankChange": 0,
-        "played": 18,
+        "played": 19,
         "w": 4,
         "d": 7,
-        "l": 7,
-        "gf": 18,
-        "ga": 25,
+        "l": 8,
+        "gf": 19,
+        "ga": 28,
         "pts": 19
       },
       {
